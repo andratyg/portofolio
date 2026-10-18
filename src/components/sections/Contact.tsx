@@ -1,33 +1,87 @@
+"use client";
 
-"use client"
-
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { Button } from '../ui/button';
-import { Input } from '../ui/input';
-import { Textarea } from '../ui/textarea';
-import { Send, Linkedin, ExternalLink, Github, Instagram, Mail, Loader2 } from 'lucide-react';
+import { useTheme } from '../providers/ThemeContext';
+import { useThemeLayout } from '@/hooks/use-theme-layout';
+import { LayoutFamily, ThemeContactVariantProps } from '@/types/theme-layout';
+import { 
+  Linkedin, 
+  ExternalLink, 
+  Github, 
+  Instagram, 
+  Mail, 
+  MessageSquare,
+  Radio, 
+  Sparkles,
+  Terminal,
+  Flame
+} from 'lucide-react';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
+import { cn } from '@/lib/utils';
 
-// Inline WhatsApp SVG — replaces react-icons/fa (441 KiB bundle) with zero overhead
+// Archetypes
+import { TerminalConsoleContact } from '../theme-archetypes/contact/TerminalConsoleContact';
+import { SwissTelegramContact } from '../theme-archetypes/contact/SwissTelegramContact';
+import { SpatialAirDropContact } from '../theme-archetypes/contact/SpatialAirDropContact';
+import { JournalPostDeskContact } from '../theme-archetypes/contact/JournalPostDeskContact';
+import { CoastalBottleContact } from '../theme-archetypes/contact/CoastalBottleContact';
+import { PalaceMajlisContact } from '../theme-archetypes/contact/PalaceMajlisContact';
+import { ScrollPacketContact } from '../theme-archetypes/contact/ScrollPacketContact';
+import { CabinFiresideContact } from '../theme-archetypes/contact/CabinFiresideContact';
+import { DossierDispatchContact } from '../theme-archetypes/contact/DossierDispatchContact';
+
+const CONTACT_REGISTRY: Record<string, React.FC<ThemeContactVariantProps>> = {
+  dark: TerminalConsoleContact,
+  light: SwissTelegramContact,
+  editorial: SwissTelegramContact,
+  liquid: SpatialAirDropContact,
+  catppuccin: JournalPostDeskContact,
+  sunset: CoastalBottleContact,
+  ramadan: PalaceMajlisContact,
+  imlek: ScrollPacketContact,
+  natal: CabinFiresideContact,
+  dossier: DossierDispatchContact,
+};
+
+const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeContactVariantProps>> = {
+  terminal: TerminalConsoleContact,
+  editorial: SwissTelegramContact,
+  spatial: SpatialAirDropContact,
+  journal: JournalPostDeskContact,
+  coastal: CoastalBottleContact,
+  palace: PalaceMajlisContact,
+  scroll: ScrollPacketContact,
+  cabin: CabinFiresideContact,
+  dossier: DossierDispatchContact,
+};
+
+// Inline WhatsApp SVG
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg className={className} width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
     <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
   </svg>
 );
-import { m as motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
 
 export const Contact = () => {
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
   const { profile } = useProjectStore();
+  const { theme } = useTheme();
+  const { layoutFamily } = useThemeLayout();
+  const [mounted, setMounted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  const currentTheme = mounted ? theme : 'light';
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    const form = e.target as HTMLFormElement;
+    const form = e.currentTarget;
     const name = (form.elements.namedItem('name') as HTMLInputElement).value;
     const email = (form.elements.namedItem('email') as HTMLInputElement).value;
     const message = (form.elements.namedItem('message') as HTMLTextAreaElement).value;
@@ -72,7 +126,7 @@ export const Contact = () => {
       setIsSuccess(true);
       form.reset();
       setTimeout(() => setIsSuccess(false), 3000);
-    } catch (error) {
+    } catch {
       alert("Transmission Failed. Node error. Please try again.");
     } finally {
       setIsSubmitting(false);
@@ -80,88 +134,210 @@ export const Contact = () => {
   };
 
   const socialLinks = [
-    { id: 'wa', label: t.waLink, value: profile.whatsapp, url: `https://wa.me/${profile.whatsapp}`, icon: WhatsAppIcon, color: 'bg-green-500', active: !!profile.whatsapp },
+    { id: 'wa', label: t.waLink, value: profile.whatsapp, url: `https://wa.me/${profile.whatsapp}`, icon: WhatsAppIcon, color: 'bg-emerald-600', active: !!profile.whatsapp },
     { id: 'li', label: t.liLink, value: profile.linkedin?.replace('https://', ''), url: profile.linkedin, icon: Linkedin, color: 'bg-blue-600', active: !!profile.linkedin },
     { id: 'ig', label: 'Instagram', value: profile.instagram?.split('/').pop() || 'Instagram', url: profile.instagram, icon: Instagram, color: 'bg-pink-600', active: !!profile.instagram },
-    { id: 'gh', label: 'GitHub', value: profile.github?.split('/').pop() || 'GitHub', url: profile.github, icon: Github, color: 'bg-slate-800', active: !!profile.github },
-    { id: 'tt', label: 'TikTok', value: profile.tiktok?.split('/').pop() || 'TikTok', url: profile.tiktok, icon: TikTokIcon, color: 'bg-black border border-zinc-800', active: !!profile.tiktok },
+    { id: 'gh', label: 'GitHub', value: profile.github?.split('/').pop() || 'GitHub', url: profile.github, icon: Github, color: 'bg-zinc-800', active: !!profile.github },
+    { id: 'tt', label: 'TikTok', value: profile.tiktok?.split('/').pop() || 'TikTok', url: profile.tiktok, icon: TikTokIcon, color: 'bg-black border border-zinc-700', active: !!profile.tiktok },
   ].filter(link => link.active);
 
+  const VariantComponent = 
+    CONTACT_REGISTRY[currentTheme] ||
+    LAYOUT_FAMILY_FALLBACKS[layoutFamily] ||
+    TerminalConsoleContact;
+
   return (
-    <section id="contact" className="py-16 md:py-24 bg-primary text-primary-foreground overflow-hidden relative">
-      <div className="absolute top-0 right-0 w-1/2 h-full bg-white/5 skew-x-12 translate-x-1/2"></div>
-      <div className="container mx-auto px-4 sm:px-6 relative z-10">
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-16 items-start overflow-hidden">
-          <div className="min-w-0">
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold mb-4 sm:mb-6">{t.contactMe}</h2>
-            <p className="text-base sm:text-xl text-primary-foreground/80 mb-8 sm:mb-12 max-w-prose break-words">
-              {t.contactSubtitle || "Hubungi saya untuk mendiskusikan peluang kerja sama atau proyek impian Anda."}
-            </p>
-            <div className="space-y-3 sm:space-y-6">
+    <section id="contact" className="py-20 md:py-32 relative overflow-hidden transition-colors duration-500">
+      {/* Background Ambience */}
+      {currentTheme === 'dark' && (
+        <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
+      )}
+      {currentTheme === 'light' && (
+        <div className="absolute inset-0 editorial-grid-bg opacity-20 pointer-events-none" />
+      )}
+      {currentTheme === 'liquid' && (
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-blue-500/5 to-transparent pointer-events-none" />
+      )}
+
+      <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
+        
+        {/* ========================================================================= */}
+        {/* HEADER: Bespoke per theme */}
+        {/* ========================================================================= */}
+        {currentTheme === 'dark' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+              <span>{language === 'id' ? 'Mari Terhubung & Berkolaborasi' : "Let's Connect & Collaborate"}</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-sans font-black tracking-tight text-white">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'light' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-3">
+            <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase border-b-2 border-foreground pb-1">
+              <span>FIG. 07</span>
+              <span>—</span>
+              <span>COMMUNICATION DISPATCH</span>
+            </div>
+            <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-foreground font-sans">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'catppuccin' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
+            <div className="craft-stitched-border inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fffcf7] text-xs text-amber-900">
+              <span>✦</span> POSTAL DESK // LETTERS <span>✦</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#3b2b1b] dark:text-[#f2e9e1]">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'sunset' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600">
+              <span>🌊</span> PACIFIC SWELL // DISPATCH
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'ramadan' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/80 border border-yellow-500/30 text-xs text-yellow-300">
+              <span>۞</span> MAJLIS KORESPONDENSI <span>۞</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-yellow-100">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'imlek' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
+            <div className="oriental-seal-stamp inline-flex items-center gap-2 px-4 py-1.5 rounded-md bg-red-950 text-xs text-yellow-300 font-bold">
+              <span>🏮</span> 传信结缘 · CONTACT <span>🏮</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-yellow-200">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : currentTheme === 'natal' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
+            <div className="frost-window-card inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-xs text-emerald-200">
+              <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
+              <span>Winter Hearth Dispatch</span>
+            </div>
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-100">
+              {t.contactMe}
+            </h2>
+          </div>
+        ) : (
+          <div className="text-center mb-16 md:mb-20 space-y-4">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-xs font-bold tracking-wider uppercase backdrop-blur-xl">
+              <MessageSquare className="h-3.5 w-3.5 text-primary" />
+              <span>Get In Touch</span>
+            </div>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
+              {t.contactMe}
+            </h2>
+          </div>
+        )}
+
+        {/* ========================================================================= */}
+        {/* TWO-COLUMN GRID: DIRECT CHANNELS & INTERACTIVE THEME CONSOLE */}
+        {/* ========================================================================= */}
+        <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          {/* Left Column: Direct Channels (5 Cols) */}
+          <div className="lg:col-span-5 space-y-4">
+            <div className="mb-6">
+              <h3 className="text-xl font-bold text-foreground mb-2">
+                {language === 'id' ? 'Saluran Langsung' : 'Direct Channels'}
+              </h3>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {language === 'id' 
+                  ? 'Pilih kanal komunikasi yang paling nyaman bagi Anda untuk memulai diskusi cepat.'
+                  : 'Choose the most convenient platform to initiate our collaborative discussion.'}
+              </p>
+            </div>
+
+            <div className="space-y-3">
               {socialLinks.map((link) => (
-                <a key={link.id} href={link.url} target="_blank" rel="noopener noreferrer"
-                   className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl bg-white/10 border border-white/10 group no-print min-w-0
-                              hover:bg-white/20 hover:border-white/20 hover:-translate-y-0.5
-                              transition-[background-color,border-color,transform] duration-300 ease-out"
+                <a
+                  key={link.id}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={cn(
+                    "flex items-center gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 group min-w-0",
+                    currentTheme === 'dark' 
+                      ? "bg-card/80 border-primary/20 hover:border-primary/60 font-mono hover:bg-card shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+                      : currentTheme === 'light'
+                      ? "border-foreground/15 hover:border-foreground/60 hover:bg-foreground/[0.02]"
+                      : currentTheme === 'catppuccin'
+                      ? "craft-stitched-border bg-card/90 rounded-2xl hover:-translate-y-0.5"
+                      : currentTheme === 'ramadan'
+                      ? "mihrab-arch-card border-amber-500/30 bg-card/80 hover:border-amber-400/60"
+                      : currentTheme === 'imlek'
+                      ? "border-red-700/40 bg-card/80 hover:border-amber-500/60"
+                      : currentTheme === 'natal'
+                      ? "frost-window-card border-cyan-400/30 bg-card/80 hover:border-cyan-300/60"
+                      : "glass-card border-white/10 hover:border-primary/40 hover:-translate-y-0.5"
+                  )}
                 >
-                  <div className={`p-2 sm:p-3 ${link.color} rounded-xl shadow-lg shrink-0`}><link.icon className="h-5 w-5 sm:h-6 sm:w-6 text-white" /></div>
-                  <div className="flex-1 min-w-0 overflow-hidden"><p className="font-bold text-sm sm:text-lg">{link.label}</p><p className="text-xs sm:text-sm text-primary-foreground/70 truncate">{link.value}</p></div>
-                  <ExternalLink className="h-4 w-4 sm:h-5 sm:w-5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shrink-0" />
+                  <div className={`p-2.5 ${link.color} rounded-lg text-white shadow-md shrink-0`}>
+                    <link.icon className="h-4 w-4 sm:h-5 sm:w-5" />
+                  </div>
+                  <div className="flex-1 min-w-0 overflow-hidden">
+                    <p className="font-bold text-xs sm:text-sm text-foreground">{link.label}</p>
+                    <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{link.value}</p>
+                  </div>
+                  <ExternalLink className="h-4 w-4 text-muted-foreground opacity-40 group-hover:opacity-100 group-hover:text-primary transition-all shrink-0" />
                 </a>
               ))}
-              <a href={`mailto:${profile.email || 'admin@karyapro.app'}`}
-                 className="flex items-center gap-3 sm:gap-4 p-3 sm:p-4 rounded-2xl bg-white/5 border border-white/10 group
-                            hover:bg-white/20 hover:border-white/20 hover:-translate-y-0.5
-                            transition-[background-color,border-color,transform] duration-300 ease-out"
+
+              {/* Email Card */}
+              <a
+                href={`mailto:${profile.email || 'admin@karyapro.app'}`}
+                className={cn(
+                  "flex items-center gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 group min-w-0",
+                  currentTheme === 'dark' 
+                    ? "bg-card/80 border-primary/20 hover:border-primary/60 font-mono hover:bg-card shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+                    : currentTheme === 'light'
+                    ? "border-foreground/15 hover:border-foreground/60 hover:bg-foreground/[0.02]"
+                    : currentTheme === 'catppuccin'
+                    ? "craft-stitched-border bg-card/90 rounded-2xl hover:-translate-y-0.5"
+                    : currentTheme === 'ramadan'
+                    ? "mihrab-arch-card border-amber-500/30 bg-card/80 hover:border-amber-400/60"
+                    : currentTheme === 'imlek'
+                    ? "border-red-700/40 bg-card/80 hover:border-amber-500/60"
+                    : currentTheme === 'natal'
+                    ? "frost-window-card border-cyan-400/30 bg-card/80 hover:border-cyan-300/60"
+                    : "glass-card border-white/10 hover:border-primary/40 hover:-translate-y-0.5"
+                )}
               >
-                <div className="p-2 sm:p-3 bg-white/10 rounded-xl shrink-0"><Mail className="h-5 w-5 sm:h-6 sm:w-6 text-white" /></div>
-                <div className="flex-1 min-w-0"><p className="font-bold text-sm sm:text-lg">{t.emailLink || 'Email'}</p><p className="text-xs sm:text-sm text-primary-foreground/70 truncate">{profile.email || 'admin@karyapro.app'}</p></div>
-                <ExternalLink className="h-4 w-4 sm:h-5 sm:w-5 opacity-0 group-hover:opacity-100 transition-opacity duration-300 shrink-0" />
+                <div className="p-2.5 bg-primary/10 border border-primary/20 rounded-lg text-primary shrink-0">
+                  <Mail className="h-4 w-4 sm:h-5 sm:w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="font-bold text-xs sm:text-sm text-foreground">{t.emailLink || 'Email'}</p>
+                  <p className="text-[11px] sm:text-xs text-muted-foreground truncate">{profile.email || 'admin@karyapro.app'}</p>
+                </div>
+                <ExternalLink className="h-4 w-4 text-muted-foreground opacity-40 group-hover:opacity-100 group-hover:text-primary transition-all shrink-0" />
               </a>
             </div>
           </div>
-          <div className="bg-background rounded-[2rem] sm:rounded-[3rem] p-6 sm:p-10 shadow-2xl text-foreground no-print">
-            <form onSubmit={handleSubmit} className="space-y-4 sm:space-y-6">
-              <input type="text" name="_honey" style={{ display: 'none' }} className="hidden" tabIndex={-1} autoComplete="off" />
-              <div className="grid sm:grid-cols-2 gap-4 sm:gap-6">
-                <div className="relative group">
-                  <Input id="name" required name="name" placeholder="User Alpha" className="h-12 sm:h-14 rounded-xl peer placeholder-transparent bg-transparent border-2 border-border/50 focus:border-primary pt-4" />
-                  <label htmlFor="name" className="absolute left-4 top-4 sm:top-5 text-sm text-muted-foreground transition-all duration-300 peer-focus:-translate-y-3 sm:peer-focus:-translate-y-4 peer-focus:text-xs peer-focus:font-bold peer-focus:text-primary peer-autofill:-translate-y-3 sm:peer-autofill:-translate-y-4 peer-autofill:text-xs peer-autofill:font-bold peer-autofill:text-primary peer-[:not(:placeholder-shown)]:-translate-y-3 sm:peer-[:not(:placeholder-shown)]:-translate-y-4 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:font-bold cursor-text">
-                    {t.contactName}
-                  </label>
-                </div>
-                <div className="relative group">
-                  <Input id="email" required type="email" name="email" placeholder="alpha@network.com" className="h-12 sm:h-14 rounded-xl peer placeholder-transparent bg-transparent border-2 border-border/50 focus:border-primary pt-4" />
-                  <label htmlFor="email" className="absolute left-4 top-4 sm:top-5 text-sm text-muted-foreground transition-all duration-300 peer-focus:-translate-y-3 sm:peer-focus:-translate-y-4 peer-focus:text-xs peer-focus:font-bold peer-focus:text-primary peer-autofill:-translate-y-3 sm:peer-autofill:-translate-y-4 peer-autofill:text-xs peer-autofill:font-bold peer-autofill:text-primary peer-[:not(:placeholder-shown)]:-translate-y-3 sm:peer-[:not(:placeholder-shown)]:-translate-y-4 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:font-bold cursor-text">
-                    {t.contactEmail}
-                  </label>
-                </div>
-              </div>
-              <div className="relative group">
-                <Textarea id="message" required name="message" placeholder="Input payload..." className="min-h-[120px] sm:min-h-[150px] rounded-xl peer placeholder-transparent bg-transparent border-2 border-border/50 focus:border-primary pt-6" />
-                <label htmlFor="message" className="absolute left-4 top-4 sm:top-5 text-sm text-muted-foreground transition-all duration-300 peer-focus:-translate-y-2 sm:peer-focus:-translate-y-3 peer-focus:text-xs peer-focus:font-bold peer-focus:text-primary peer-autofill:-translate-y-2 sm:peer-autofill:-translate-y-3 peer-autofill:text-xs peer-autofill:font-bold peer-autofill:text-primary peer-[:not(:placeholder-shown)]:-translate-y-2 sm:peer-[:not(:placeholder-shown)]:-translate-y-3 peer-[:not(:placeholder-shown)]:text-xs peer-[:not(:placeholder-shown)]:font-bold cursor-text">
-                  {t.contactMessage}
-                </label>
-              </div>
-              <Button type="submit" className={cn("w-full h-12 sm:h-14 rounded-2xl text-base sm:text-lg font-bold bg-primary text-primary-foreground relative overflow-hidden group hover:shadow-lg hover:shadow-primary/20 transition-all duration-300", isSuccess && "bg-green-500 hover:bg-green-600")} disabled={isSubmitting || isSuccess}>
-                <AnimatePresence mode="wait">
-                  {isSubmitting ? (
-                    <motion.div key="loading" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-                      <Loader2 className="h-5 w-5 animate-spin mx-auto" />
-                    </motion.div>
-                  ) : isSuccess ? (
-                    <motion.div key="success" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }} className="flex items-center justify-center gap-2">
-                      <span>Message Sent!</span>
-                    </motion.div>
-                  ) : (
-                    <motion.div key="default" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="flex items-center justify-center gap-2">
-                      <span className="relative">{t.sendMessage}</span>
-                      <Send className="relative h-5 w-5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </Button>
-            </form>
+
+          {/* Right Column: Delegated Archetype Console (7 Cols) with Reserved Min Height */}
+          <div className="lg:col-span-7 min-h-[520px] flex items-center">
+            <VariantComponent
+              layoutFamily={layoutFamily}
+              currentTheme={currentTheme}
+              profile={profile}
+              language={language}
+              isSubmitting={isSubmitting}
+              isSuccess={isSuccess}
+              onSubmit={handleSubmit}
+            />
           </div>
         </div>
       </div>

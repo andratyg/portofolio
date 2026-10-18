@@ -30,6 +30,7 @@ export interface Experience {
   company: string;
   descriptionId: string;
   descriptionEn: string;
+  type?: string;
 }
 
 export interface Testimonial {
@@ -91,9 +92,158 @@ export interface ProfileData {
   tiktok?: string;
   cvUrl?: string;
   cvFileName?: string;
+  greetingEmoji?: string;
+  greetingHeadlineId?: string;
+  greetingHeadlineEn?: string;
+  greetingPrefixId?: string;
+  greetingPrefixEn?: string;
+  aboutHeadingId?: string;
+  aboutHeadingEn?: string;
+  typewriterRolesId?: string[];
+  typewriterRolesEn?: string[];
   cvUpdatedAt?: string;
   cvStoragePath?: string;
+  highlight1Icon?: string;
+  highlight1LabelId?: string;
+  highlight1LabelEn?: string;
+  highlight1ValueId?: string;
+  highlight1ValueEn?: string;
+  highlight2Icon?: string;
+  highlight2LabelId?: string;
+  highlight2LabelEn?: string;
+  highlight2ValueId?: string;
+  highlight2ValueEn?: string;
+  highlight3Icon?: string;
+  highlight3LabelId?: string;
+  highlight3LabelEn?: string;
+  highlight3ValueId?: string;
+  highlight3ValueEn?: string;
+  highlight4Icon?: string;
+  highlight4LabelId?: string;
+  highlight4LabelEn?: string;
+  highlight4ValueId?: string;
+  highlight4ValueEn?: string;
+  defaultTheme?: Theme;
+  themeUpdatedAt?: string;
+  portfolioTitleId?: string;
+  portfolioTitleEn?: string;
+  portfolioSubtitleId?: string;
+  portfolioSubtitleEn?: string;
+  certificatesTitleId?: string;
+  certificatesTitleEn?: string;
+  certificatesSubtitleId?: string;
+  certificatesSubtitleEn?: string;
+  techStackTitleId?: string;
+  techStackTitleEn?: string;
+  techStackSubtitleId?: string;
+  techStackSubtitleEn?: string;
+  timelineTitleId?: string;
+  timelineTitleEn?: string;
+  timelineSubtitleId?: string;
+  timelineSubtitleEn?: string;
+  testimonialsTitleId?: string;
+  testimonialsTitleEn?: string;
+  testimonialsSubtitleId?: string;
+  testimonialsSubtitleEn?: string;
+  contactTitleId?: string;
+  contactTitleEn?: string;
+  contactSubtitleId?: string;
+  contactSubtitleEn?: string;
 }
+
+export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier';
+
+export const ADMIN_THEMES_CATALOG: {
+  id: Theme;
+  name: string;
+  nameEn: string;
+  archetype: string;
+  emoji: string;
+  desc: string;
+  colors: { bg: string; primary: string; accent: string };
+}[] = [
+  {
+    id: 'light',
+    name: 'Swiss Minimalis',
+    nameEn: 'Swiss Minimalist',
+    archetype: 'Arsitektur Swiss & Tipografi Bersih',
+    emoji: '☀️',
+    desc: 'Bersih, kontras jernih, tipografi arsitektur & showcase karya berbingkai',
+    colors: { bg: '#f8fafc', primary: '#0284c7', accent: '#38bdf8' }
+  },
+  {
+    id: 'dark',
+    name: 'Obsidian Midnight',
+    nameEn: 'Obsidian Midnight',
+    archetype: 'Slate Gelap Modern & Elegan',
+    emoji: '🌙',
+    desc: 'Palet obsidian pekat, pendar aksen biru elektrik & sangat nyaman di mata',
+    colors: { bg: '#0b0f19', primary: '#3b82f6', accent: '#60a5fa' }
+  },
+  {
+    id: 'liquid',
+    name: 'Liquid Glass',
+    nameEn: 'Liquid Glass',
+    archetype: 'Kaca Spasial 3D & VisionOS',
+    emoji: '💎',
+    desc: 'Kaca kristal tembus pandang, specular edge & squircle bento dinamis',
+    colors: { bg: '#f6f8fc', primary: '#007AFF', accent: '#5856D6' }
+  },
+  {
+    id: 'catppuccin',
+    name: 'Artisan Mocha',
+    nameEn: 'Artisan Mocha',
+    archetype: 'Buku Jurnal & Kedai Kopi Vintage',
+    emoji: '☕',
+    desc: 'Ivory parchment hangat, susu krim lembut, aroma espresso & resep jilid tepi',
+    colors: { bg: '#fdf8f0', primary: '#b34d0e', accent: '#cd611e' }
+  },
+  {
+    id: 'sunset',
+    name: 'Senja Pasifik',
+    nameEn: 'Pacific Sunset',
+    archetype: 'Pesisir Pasifik & Deburan Ombak',
+    emoji: '🌅',
+    desc: 'Biru samudra cerah, koral hangat matahari terbenam & kartu kerikil pantai',
+    colors: { bg: '#4ca8e8', primary: '#F77F00', accent: '#FDC830' }
+  },
+  {
+    id: 'ramadan',
+    name: 'Kemuliaan Ramadan',
+    nameEn: 'Moorish Palace',
+    archetype: 'Istana Moor & Kubah Mihrab',
+    emoji: '🕌',
+    desc: 'Zamrud agung, bintang segi delapan berputar & lengkung kubah mihrab emas',
+    colors: { bg: '#064e3b', primary: '#eab308', accent: '#fde047' }
+  },
+  {
+    id: 'imlek',
+    name: 'Sutra Kekaisaran',
+    nameEn: 'Imperial Silk',
+    archetype: 'Gulungan Sutra Kekaisaran',
+    emoji: '🏮',
+    desc: 'Merah oriental crimson, amplop hongbao timbul, rumbai sutra & koin kuno',
+    colors: { bg: '#7f1d1d', primary: '#eab308', accent: '#facc15' }
+  },
+  {
+    id: 'natal',
+    name: 'Pondok Salju',
+    nameEn: 'Nordic Hearth',
+    archetype: 'Pondok Cemara & Perapian Salju',
+    emoji: '🎄',
+    desc: 'Midnight navy bersalju, kaca beku jendela perapian kayu & pita kado liburan',
+    colors: { bg: '#0c2340', primary: '#dc2626', accent: '#e2e8f0' }
+  },
+  {
+    id: 'dossier',
+    name: 'Berkas Rahasia',
+    nameEn: 'Tactical Dossier',
+    archetype: 'Map Berkas Arsip Rahasia',
+    emoji: '📁',
+    desc: 'Map karton manila arsip, stempel rahasia merah, paperclip & bukti polaroid',
+    colors: { bg: '#e6dac1', primary: '#78350f', accent: '#b91c1c' }
+  },
+];
 
 export interface AdminUser {
   id: string;
@@ -180,7 +330,62 @@ export const DEFAULT_PROFILE: ProfileData = {
   tiktok: 'https://www.tiktok.com/@naradev',
   cvUrl: '',
   cvFileName: '',
+  greetingEmoji: '👋',
+  greetingHeadlineId: 'Halo! Saya Nara Andra Tyaga',
+  greetingHeadlineEn: "Hello! I'm Nara Andra Tyaga",
+  greetingPrefixId: 'Halo! Saya',
+  greetingPrefixEn: "Hello! I'm",
+  aboutHeadingId: 'Mengenal Lebih Dekat',
+  aboutHeadingEn: 'Behind The Code',
+  typewriterRolesId: ['Pengembang Full-Stack', 'Desainer UI/UX', 'Ahli Firebase', 'Kreator Digital'],
+  typewriterRolesEn: ['Full-Stack Developer', 'UI/UX Designer', 'Firebase Expert', 'Digital Creator'],
   cvUpdatedAt: '',
   cvStoragePath: '',
+  highlight1Icon: 'GraduationCap',
+  highlight1LabelId: 'Edukasi',
+  highlight1LabelEn: 'Education',
+  highlight1ValueId: 'Sarjana Komputer',
+  highlight1ValueEn: 'B.S. in Computer Science',
+  highlight2Icon: 'MapPin',
+  highlight2LabelId: 'Domisili',
+  highlight2LabelEn: 'Location',
+  highlight2ValueId: 'Bogor, Jawa Barat',
+  highlight2ValueEn: 'Bogor, West Java',
+  highlight3Icon: 'Compass',
+  highlight3LabelId: 'Fokus Utama',
+  highlight3LabelEn: 'Core Focus',
+  highlight3ValueId: 'Modern Web & Full-Stack Systems',
+  highlight3ValueEn: 'Modern Web & Full-Stack Systems',
+  highlight4Icon: 'Sparkles',
+  highlight4LabelId: 'Gaya Kerja',
+  highlight4LabelEn: 'Approach',
+  highlight4ValueId: 'Human-Crafted & Performa',
+  highlight4ValueEn: 'Human-Crafted & High Performance',
+  defaultTheme: 'light',
+  themeUpdatedAt: '',
+  portfolioTitleId: 'Portofolio Pilihan',
+  portfolioTitleEn: 'Featured Portfolio',
+  portfolioSubtitleId: 'Koleksi proyek pilihan yang menunjukkan kemampuan arsitektur kode dan estetika desain.',
+  portfolioSubtitleEn: 'Curated collection of projects demonstrating code architecture and design aesthetics.',
+  certificatesTitleId: 'Sertifikasi & Kredensial',
+  certificatesTitleEn: 'Certificates & Credentials',
+  certificatesSubtitleId: 'Validasi kompetensi teknis dari berbagai platform dan institusi terpercaya.',
+  certificatesSubtitleEn: 'Technical competency validations from reputable platforms and institutions.',
+  techStackTitleId: 'Teknologi yang Saya Gunakan',
+  techStackTitleEn: 'Technologies & Ecosystem',
+  techStackSubtitleId: 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
+  techStackSubtitleEn: 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
+  timelineTitleId: 'Perjalanan & Riwayat',
+  timelineTitleEn: 'Experience & Milestones',
+  timelineSubtitleId: 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
+  timelineSubtitleEn: 'Milestones of technology exploration, professional roles, and key delivered projects.',
+  testimonialsTitleId: 'Apa Kata Mereka',
+  testimonialsTitleEn: 'Testimonials & Reviews',
+  testimonialsSubtitleId: 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
+  testimonialsSubtitleEn: 'Direct appreciation and feedback from collaborators, mentors, and clients.',
+  contactTitleId: 'Mari Terhubung',
+  contactTitleEn: 'Get In Touch',
+  contactSubtitleId: 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
+  contactSubtitleEn: 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
 };
 

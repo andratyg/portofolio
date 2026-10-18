@@ -16,7 +16,7 @@ import { ProjectDetailClient } from '@/components/features/ProjectDetailClient';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const DEFAULT_OG = `${BASE_URL}/og-image.png`;
+const DEFAULT_OG = `${BASE_URL}/api/og?type=project`;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -40,7 +40,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     project.shortDescriptionEn ||
     `Studi kasus dan detail arsitektur teknis proyek ${title} oleh ${FULL_NAME}.`;
 
-  const ogImage = project.imageUrl || DEFAULT_OG;
+  const dynamicOg = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&type=project&desc=${encodeURIComponent(description.slice(0, 140))}${project.technologies?.length ? `&tags=${encodeURIComponent(project.technologies.slice(0, 4).join(','))}` : ''}`;
+  const ogImage = project.imageUrl || dynamicOg;
   const url = `${BASE_URL}/projects/${slug}`;
 
   return {

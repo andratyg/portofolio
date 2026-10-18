@@ -1,11 +1,27 @@
-"use client"
+"use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
+import { useTheme } from '../providers/ThemeContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { cn } from '@/lib/utils';
 import { TechSkill } from '@/lib/types';
 import { m as motion } from 'framer-motion';
+import { Snowflake } from 'lucide-react';
+import { useAudioFX } from '../providers/AudioFXContext';
+import { useThemeLayout } from '@/hooks/use-theme-layout';
+import { LayoutFamily, ThemeTechStackVariantProps } from '@/types/theme-layout';
+
+// Archetype Visualizers
+import { HexMemoryVisualizer } from '../theme-archetypes/tech-stack/HexMemoryVisualizer';
+import { SwissInvertVisualizer } from '../theme-archetypes/tech-stack/SwissInvertVisualizer';
+import { SpatialSquircleVisualizer } from '../theme-archetypes/tech-stack/SpatialSquircleVisualizer';
+import { JournalCoasterVisualizer } from '../theme-archetypes/tech-stack/JournalCoasterVisualizer';
+import { CoastalPebbleVisualizer } from '../theme-archetypes/tech-stack/CoastalPebbleVisualizer';
+import { PalaceZellijVisualizer } from '../theme-archetypes/tech-stack/PalaceZellijVisualizer';
+import { ScrollCoinVisualizer } from '../theme-archetypes/tech-stack/ScrollCoinVisualizer';
+import { CabinBaubleVisualizer } from '../theme-archetypes/tech-stack/CabinBaubleVisualizer';
+import { DossierEvidenceVisualizer } from '../theme-archetypes/tech-stack/DossierEvidenceVisualizer';
 
 export const defaultTechStack: TechSkill[] = [
   { id: 'nextjs', name: 'Next.js', icon: '▲', level: 90, color: 'from-white to-gray-400', category: 'Daily Driver' },
@@ -37,6 +53,7 @@ const preferredCategoryOrder = [
 
 function categoryLabel(category: string, language: string) {
   const dict: Record<string, { id: string; en: string }> = {
+    'all': { id: 'Semua', en: 'All' },
     'Daily Driver': { id: 'Teknologi Utama', en: 'Core Stack' },
     'Working Knowledge': { id: 'Pengalaman Praktis', en: 'Working Knowledge' },
     'Frontend': { id: 'Frontend & Antarmuka', en: 'Frontend & UI' },
@@ -55,104 +72,271 @@ function categoryLabel(category: string, language: string) {
   return category;
 }
 
-function SkillBadge({ tech, index }: { tech: TechSkill; index: number }) {
-  const gradient = tech.color && (tech.color.includes('from-') || tech.color.includes('bg-'));
-  const isImageIcon = tech.icon && (tech.icon.startsWith('http') || tech.icon.startsWith('/'));
+const VISUALIZERS: Record<string, React.FC<ThemeTechStackVariantProps>> = {
+  dark: HexMemoryVisualizer,
+  light: SwissInvertVisualizer,
+  editorial: SwissInvertVisualizer,
+  liquid: SpatialSquircleVisualizer,
+  catppuccin: JournalCoasterVisualizer,
+  sunset: CoastalPebbleVisualizer,
+  ramadan: PalaceZellijVisualizer,
+  imlek: ScrollCoinVisualizer,
+  natal: CabinBaubleVisualizer,
+  dossier: DossierEvidenceVisualizer,
+};
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, margin: '-40px' }}
-      transition={{ duration: 0.35, delay: index * 0.04 }}
-      whileHover={{ y: -3, scale: 1.02 }}
-      className="glass-card flex items-center gap-3 rounded-2xl border border-border/60 px-4 py-3.5 transition-colors hover:border-primary/40"
-    >
-      <div
-        className={cn(
-          'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-black shadow-sm',
-          gradient ? `bg-gradient-to-br ${tech.color}` : ''
-        )}
-        style={gradient ? undefined : { background: tech.color || 'var(--primary)' }}
-      >
-        {isImageIcon ? (
-          <img src={tech.icon} alt="" width="24" height="24" loading="lazy" className="h-6 w-6 object-contain" />
-        ) : (
-          <span className="text-foreground">{tech.icon}</span>
-        )}
-      </div>
-      <span className="min-w-0 truncate text-sm font-bold">{tech.name}</span>
-    </motion.div>
-  );
-}
+const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeTechStackVariantProps>> = {
+  terminal: HexMemoryVisualizer,
+  editorial: SwissInvertVisualizer,
+  spatial: SpatialSquircleVisualizer,
+  journal: JournalCoasterVisualizer,
+  coastal: CoastalPebbleVisualizer,
+  palace: PalaceZellijVisualizer,
+  scroll: ScrollCoinVisualizer,
+  cabin: CabinBaubleVisualizer,
+  dossier: DossierEvidenceVisualizer,
+};
 
-export const TechStack = () => {
+export const TechStack: React.FC = () => {
   const { language } = useLanguage();
-  const { techSkills } = useProjectStore();
-  const skills = techSkills.length > 0 ? techSkills : defaultTechStack;
+  const { theme } = useTheme();
+  const { layoutFamily } = useThemeLayout();
+  const { techSkills, profile } = useProjectStore();
+  const { play } = useAudioFX();
 
-  const groupedSkills = useMemo(() => {
-    // Gather all categories present in the skills array
-    const categoriesSet = new Set<string>();
-    skills.forEach((skill) => {
-      categoriesSet.add(skill.category || 'Other');
-    });
+  const [mounted, setMounted] = useState(false);
+  const [activeCategory, setActiveCategory] = useState<string>('all');
 
-    const presentCategories = Array.from(categoriesSet);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-    // Sort: preferred order first, then alphabetically for custom ones
-    presentCategories.sort((a, b) => {
+  const currentTheme = mounted ? theme : 'light';
+
+  const skills: TechSkill[] = useMemo(() => {
+    if (techSkills && techSkills.length > 0) {
+      return techSkills;
+    }
+    return defaultTechStack;
+  }, [techSkills]);
+
+  const categories = useMemo(() => {
+    const rawCategories = Array.from(
+      new Set(skills.map((item) => item.category?.trim()).filter(Boolean))
+    ) as string[];
+
+    const sorted = rawCategories.sort((a, b) => {
       const idxA = preferredCategoryOrder.indexOf(a);
       const idxB = preferredCategoryOrder.indexOf(b);
-      if (idxA !== -1 && idxB !== -1) return idxA - idxB;
-      if (idxA !== -1) return -1;
-      if (idxB !== -1) return 1;
-      return a.localeCompare(b);
+      if (idxA === -1 && idxB === -1) return a.localeCompare(b);
+      if (idxA === -1) return 1;
+      if (idxB === -1) return -1;
+      return idxA - idxB;
     });
 
-    return presentCategories
-      .map((category) => ({
-        category,
-        skills: skills.filter((skill) => (skill.category || 'Other') === category),
-      }))
-      .filter((group) => group.skills.length > 0);
+    return ['all', ...sorted];
   }, [skills]);
 
+  const filteredSkills = useMemo(() => {
+    if (activeCategory === 'all') return skills;
+    return skills.filter((item) => item.category === activeCategory);
+  }, [skills, activeCategory]);
+
+  const VisualizerComponent = 
+    VISUALIZERS[currentTheme] ||
+    LAYOUT_FAMILY_FALLBACKS[layoutFamily] ||
+    HexMemoryVisualizer;
+
   return (
-    <section className="relative overflow-hidden py-16 md:py-24">
-      <div className="section-divider absolute inset-x-0 top-0" />
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="mb-10 space-y-4 text-center md:mb-16">
-          <div className="glass-card inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-xs font-bold uppercase tracking-wider text-primary">
-            <span>⚡</span> Tech Arsenal
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            {language === 'id' ? 'Teknologi yang Saya Gunakan' : 'Technologies I Use'}
-          </h2>
-          <p className="mx-auto max-w-xl text-sm text-muted-foreground sm:text-base">
+    <section 
+      id="skills" 
+      className={cn(
+        "relative py-24 sm:py-32 overflow-hidden transition-colors duration-500",
+        currentTheme === 'dark' ? "bg-slate-950" : "bg-background"
+      )}
+    >
+      {/* Decorative Atmosphere & Lighting per Theme */}
+      {currentTheme === 'dark' && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
+          {/* Top Primary Ambient Bloom */}
+          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[850px] sm:w-[1200px] h-[550px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(14,165,233,0.18),rgba(15,23,42,0))] blur-2xl" />
+          
+          {/* Subtle Emerald & Indigo Side Ambient Orbs */}
+          <div className="absolute top-1/4 -left-36 w-[480px] h-[480px] bg-emerald-500/10 rounded-full blur-3xl" />
+          <div className="absolute bottom-12 -right-36 w-[550px] h-[550px] bg-indigo-500/10 rounded-full blur-3xl" />
+
+          {/* High-Tech Dot Matrix / Blueprint Grid with Soft Radial Vignette Mask */}
+          <div 
+            className="absolute inset-0 opacity-30"
+            style={{
+              backgroundImage: 'radial-gradient(rgba(56, 189, 248, 0.28) 1.2px, transparent 1.2px)',
+              backgroundSize: '28px 28px',
+              maskImage: 'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
+              WebkitMaskImage: 'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
+            }}
+          />
+
+          {/* High-Tech Accent Laser Lines */}
+          <div className="absolute top-16 left-0 right-0 h-px bg-gradient-to-r from-transparent via-sky-500/25 to-transparent" />
+          <div className="absolute bottom-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-500/15 to-transparent" />
+        </div>
+      )}
+
+      {currentTheme === 'liquid' && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
+          <div className="absolute -top-24 left-1/3 w-[650px] h-[450px] bg-gradient-to-br from-blue-400/15 via-purple-300/10 to-transparent rounded-full blur-3xl" />
+          <div className="absolute bottom-10 right-1/4 w-[500px] h-[400px] bg-gradient-to-tr from-cyan-400/12 via-indigo-300/8 to-transparent rounded-full blur-3xl" />
+        </div>
+      )}
+
+      {currentTheme === 'sunset' && (
+        <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[350px] bg-gradient-to-b from-orange-500/10 via-amber-500/5 to-transparent blur-2xl" />
+        </div>
+      )}
+
+      {currentTheme === 'catppuccin' && (
+        <div className="absolute inset-0 pointer-events-none opacity-20 select-none journal-grain-overlay" aria-hidden="true" />
+      )}
+
+      {currentTheme === 'light' && (
+        <div className="absolute inset-0 editorial-grid-bg opacity-15 pointer-events-none select-none" aria-hidden="true" />
+      )}
+
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+        
+        {/* Section Header */}
+        <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-4">
+          {currentTheme === 'dark' ? (
+            <div className="inline-flex items-center gap-2 text-xs text-sky-400 bg-slate-900 border border-primary/30 px-3.5 py-1 rounded-full font-semibold shadow-xs">
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+              <span>{language === 'id' ? 'Keahlian Teknologi & Ekosistem Web' : 'Technologies & Web Ecosystem'}</span>
+            </div>
+          ) : currentTheme === 'catppuccin' ? (
+            <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-900/15">
+              <span>✦</span> CRAFT & TOOLS <span>✦</span>
+            </div>
+          ) : currentTheme === 'ramadan' ? (
+            <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-400 bg-emerald-950/60 border border-amber-500/30 px-3 py-1 rounded-full">
+              <span>۞</span> DIWAN AL-MAHARAH <span>۞</span>
+            </div>
+          ) : currentTheme === 'imlek' ? (
+            <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-300 bg-red-950/60 border border-amber-500/30 px-3 py-1 rounded-full">
+              <span>🏮</span> 技艺精选 · ARSENAL <span>🏮</span>
+            </div>
+          ) : currentTheme === 'natal' ? (
+            <div className="inline-flex items-center gap-2 font-serif text-xs text-rose-300 bg-emerald-950/60 border border-rose-500/30 px-3.5 py-1 rounded-full">
+              <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
+              <span>WORKSHOP COMPASS</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
+              <span className="text-primary font-bold">[ 03 ]</span>
+              <span>Tech Arsenal</span>
+            </div>
+          )}
+
+          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground">
             {language === 'id'
-              ? 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, bukan persentase subjektif.'
-              : 'Grouped by practical experience and project usage, not subjective percentages.'}
+              ? (profile?.techStackTitleId || 'Teknologi yang Saya Gunakan')
+              : (profile?.techStackTitleEn || 'Technologies & Ecosystem')}
+          </h2>
+
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+            {language === 'id'
+              ? (profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.')
+              : (profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.')}
           </p>
         </div>
 
-        <div className="mx-auto max-w-5xl space-y-10">
-          {groupedSkills.map(({ category, skills: categorySkills }) => (
-            <section key={category} aria-label={categoryLabel(category, language)}>
-              <div className="mb-4 flex items-center gap-3">
-                <h3 className="text-sm font-black uppercase tracking-[0.18em] text-primary">
-                  {categoryLabel(category, language)}
-                </h3>
-                <div className="h-px flex-1 bg-border" />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {categorySkills.map((tech, index) => (
-                  <SkillBadge key={tech.id} tech={tech} index={index} />
-                ))}
-              </div>
-            </section>
-          ))}
+        {/* Category Filter Tabs */}
+        <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 mb-10 max-w-3xl mx-auto">
+          {categories.map((cat) => {
+            const isActive = activeCategory === cat;
+            const count = cat === 'all' 
+              ? skills.length 
+              : skills.filter(s => s.category === cat).length;
+
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => {
+                  setActiveCategory(cat);
+                  play('tab');
+                }}
+                onMouseEnter={() => play('hover')}
+                className={cn(
+                  "relative px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 select-none cursor-pointer flex items-center gap-2",
+                  isActive
+                    ? "text-primary-foreground shadow-sm"
+                    : currentTheme === 'dark'
+                      ? "text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border border-slate-800/80 backdrop-blur-md"
+                      : currentTheme === 'liquid'
+                        ? "text-slate-700 hover:text-slate-950 bg-white/75 hover:bg-white border border-white/80 shadow-xs backdrop-blur-md"
+                      : currentTheme === 'ramadan'
+                        ? "text-amber-200/90 hover:text-amber-100 bg-emerald-950/70 hover:bg-emerald-900/80 border border-amber-500/30 backdrop-blur-md"
+                      : currentTheme === 'imlek'
+                        ? "text-yellow-200/90 hover:text-yellow-100 bg-red-950/70 hover:bg-red-900/80 border border-amber-500/30 backdrop-blur-md"
+                      : currentTheme === 'catppuccin'
+                        ? "text-amber-900/80 hover:text-amber-950 bg-amber-100/60 hover:bg-amber-200/60 border border-amber-900/20"
+                      : currentTheme === 'sunset'
+                        ? "text-slate-700 hover:text-orange-600 bg-white/75 hover:bg-white border border-white/80 shadow-xs"
+                      : currentTheme === 'natal'
+                        ? "text-slate-200 hover:text-white bg-slate-900/70 hover:bg-slate-800/80 border border-sky-400/30"
+                      : currentTheme === 'dossier'
+                        ? "text-stone-700 hover:text-stone-900 bg-stone-200/70 hover:bg-stone-300/80 border border-stone-400/40"
+                      : "text-muted-foreground hover:text-foreground hover:bg-muted/50 border border-transparent"
+                )}
+              >
+                {isActive && (
+                  <motion.div
+                    layoutId="activeTechCategory"
+                    className={cn(
+                      "absolute inset-0 rounded-xl",
+                      currentTheme === 'dark' && "bg-primary text-slate-950 shadow-[0_0_15px_rgba(59,130,246,0.4)]",
+                      currentTheme === 'catppuccin' && "bg-amber-800 text-[#fffcf7] craft-stitched-border shadow-md",
+                      currentTheme === 'sunset' && "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/20",
+                      currentTheme === 'ramadan' && "bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-emerald-950 font-black shadow-[0_6px_20px_rgba(250,204,21,0.4)]",
+                      currentTheme === 'imlek' && "bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-red-950 font-black border border-yellow-300 shadow-[0_6px_20px_rgba(245,158,11,0.4)]",
+                      currentTheme === 'natal' && "bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-black shadow-md shadow-sky-500/30",
+                      currentTheme === 'liquid' && "bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 text-white shadow-[0_6px_20px_rgba(0,122,255,0.35)]",
+                      currentTheme === 'dossier' && "bg-stone-900 text-stone-100 shadow-xs",
+                      currentTheme === 'light' && "bg-primary text-primary-foreground shadow-sm"
+                    )}
+                    transition={{ type: "spring", stiffness: 400, damping: 30 }}
+                  />
+                )}
+                <span className="relative z-10 flex items-center gap-1.5">
+                  {categoryLabel(cat, language)}
+                  <span className={cn(
+                    "text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold transition-colors",
+                    isActive 
+                      ? (currentTheme === 'dark' || currentTheme === 'ramadan' || currentTheme === 'natal' ? "bg-black/20 text-current" : "bg-white/25 text-current") 
+                      : "bg-muted text-muted-foreground"
+                  )}>
+                    {count}
+                  </span>
+                </span>
+              </button>
+            );
+          })}
         </div>
+
+        {/* Archetype Visualizer Slot with Reserved Minimum Height (CLS = 0.000) */}
+        <div className="min-h-[480px] w-full flex items-center justify-center">
+          <VisualizerComponent
+            layoutFamily={layoutFamily}
+            currentTheme={currentTheme}
+            skills={filteredSkills}
+            activeCategory={activeCategory}
+            onSelectCategory={setActiveCategory}
+            categories={categories}
+            language={language}
+            onHoverSkill={() => play('hover')}
+          />
+        </div>
+
       </div>
     </section>
   );

@@ -8,34 +8,51 @@
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { ThemeSync } from './ThemeSync';
 
-const CustomCursor = dynamic(
-  () => import('@/components/features/CustomCursor').then(m => ({ default: m.CustomCursor })),
-  { ssr: false, loading: () => null }
+function safeDynamic<T extends React.ComponentType<any>>(
+  importFn: () => Promise<{ default: T } | T>
+) {
+  return dynamic(
+    async () => {
+      try {
+        return await importFn();
+      } catch (err) {
+        try {
+          await new Promise((resolve) => setTimeout(resolve, 350));
+          return await importFn();
+        } catch (retryErr) {
+          console.warn('Chunk load error caught safely in ClientShell, falling back:', retryErr);
+          return { default: (() => null) as unknown as T };
+        }
+      }
+    },
+    { ssr: false, loading: () => null }
+  );
+}
+
+const CustomCursor = safeDynamic(
+  () => import('@/components/features/CustomCursor').then(m => ({ default: m.CustomCursor }))
 );
-const WebVitalsReporter = dynamic(
-  () => import('@/components/utils/WebVitalsReporter').then(m => ({ default: m.WebVitalsReporter })),
-  { ssr: false, loading: () => null }
+const WebVitalsReporter = safeDynamic(
+  () => import('@/components/utils/WebVitalsReporter').then(m => ({ default: m.WebVitalsReporter }))
 );
-const ServiceWorkerRegistrar = dynamic(
-  () => import('@/components/utils/ServiceWorkerRegistrar').then(m => ({ default: m.ServiceWorkerRegistrar })),
-  { ssr: false, loading: () => null }
+const ServiceWorkerRegistrar = safeDynamic(
+  () => import('@/components/utils/ServiceWorkerRegistrar').then(m => ({ default: m.ServiceWorkerRegistrar }))
 );
-const ThemeDecorations = dynamic(
-  () => import('@/components/themes/ThemeDecorations'),
-  { ssr: false, loading: () => null }
+const ThemeDecorations = safeDynamic(
+  () => import('@/components/themes/ThemeDecorations')
 );
-const CommandPalette = dynamic(
-  () => import('@/components/features/CommandPalette').then(m => ({ default: m.CommandPalette })),
-  { ssr: false, loading: () => null }
+const CommandPalette = safeDynamic(
+  () => import('@/components/features/CommandPalette').then(m => ({ default: m.CommandPalette }))
 );
-const DynamicIslandNotification = dynamic(
-  () => import('@/components/features/DynamicIslandNotification').then(m => ({ default: m.DynamicIslandNotification })),
-  { ssr: false, loading: () => null }
+import { DynamicIslandNotification } from '@/components/features/DynamicIslandNotification';
+
+const ScrollProgressButton = safeDynamic(
+  () => import('@/components/layout/ScrollProgressButton').then(m => ({ default: m.ScrollProgressButton }))
 );
-const DeveloperTerminal = dynamic(
-  () => import('@/components/features/DeveloperTerminal').then(m => ({ default: m.DeveloperTerminal })),
-  { ssr: false, loading: () => null }
+const DeveloperTerminal = safeDynamic(
+  () => import('@/components/features/DeveloperTerminal').then(m => ({ default: m.DeveloperTerminal }))
 );
 
 export function ClientShell() {
@@ -96,11 +113,13 @@ export function ClientShell() {
 
   return (
     <>
+      <ThemeSync />
       <ThemeDecorations />
       <DynamicIslandNotification />
       <CustomCursor />
       <CommandPalette />
       <DeveloperTerminal />
+      <ScrollProgressButton />
       {isIdle && (
         <>
           <WebVitalsReporter />

@@ -17,7 +17,7 @@ import { DEFAULT_PROFILE } from '@/lib/types';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Tentang Nara Andra Tyaga')}&type=about&desc=${encodeURIComponent('Profil lengkap, pendidikan di SMK Wikrama Bogor PPLG, keahlian teknis Next.js & UI/UX, serta filosofi rekayasa perangkat lunak.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

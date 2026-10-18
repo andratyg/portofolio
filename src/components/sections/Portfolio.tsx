@@ -1,16 +1,13 @@
-
-"use client"
+"use client";
 
 import React, { useState, useEffect, useMemo } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
+import { useTheme } from '../providers/ThemeContext';
+import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { useEditableContent } from '@/stores/ContentStore';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { Card, CardContent, CardFooter } from '../ui/card';
-import { Badge } from '../ui/badge';
-import { Search, Globe, Eye, ArrowRight, AlertCircle, CheckCircle2, Terminal } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogTrigger } from '../ui/dialog';
-import Image from 'next/image';
+import { Search, Globe, Eye, ArrowRight, FolderGit2, Snowflake } from 'lucide-react';
 import Link from 'next/link';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { cn } from '@/lib/utils';
@@ -19,22 +16,55 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '.
 import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
 import { m as motion, AnimatePresence } from 'framer-motion';
 
+// Archetypes
+import { TerminalProjectCard } from '@/components/theme-archetypes/portfolio/TerminalProjectCard';
+import { SwissProjectCard } from '@/components/theme-archetypes/portfolio/SwissProjectCard';
+import { SpatialProjectCard } from '@/components/theme-archetypes/portfolio/SpatialProjectCard';
+import { JournalProjectCard } from '@/components/theme-archetypes/portfolio/JournalProjectCard';
+import { CoastalProjectCard } from '@/components/theme-archetypes/portfolio/CoastalProjectCard';
+import { PalaceProjectCard } from '@/components/theme-archetypes/portfolio/PalaceProjectCard';
+import { ScrollProjectCard } from '@/components/theme-archetypes/portfolio/ScrollProjectCard';
+import { CabinProjectCard } from '@/components/theme-archetypes/portfolio/CabinProjectCard';
+import { DossierProjectCard } from '@/components/theme-archetypes/portfolio/DossierProjectCard';
+import { ProjectDetailModal } from '@/components/common/ProjectDetailModal';
+
 const CATEGORIES = ['all', 'web', 'ui', 'backend'] as const;
 const SORT_OPTIONS = ['newest', 'oldest', 'asc', 'desc'] as const;
 
 interface PortfolioProps {
-  /** Injected by Server Component page for SSR / ISR — makes data visible to crawlers. */
   initialProjects?: Project[];
 }
 
 export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const { t, language } = useLanguage();
-  const { portfolioTitle, portfolioSubtitle } = useEditableContent(language);
-  const { projects: storeProjects, isLoading: storeLoading, error } = useProjectStore();
+  const { theme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const currentTheme = mounted ? theme : 'light';
 
-  // Prefer live store data (admin / dynamic updates); fall back to SSR-injected initial data.
-  // When initialProjects is provided, we never show skeleton on first paint.
-  const projects = storeProjects.length > 0 ? storeProjects : (initialProjects ?? []);
+  const { portfolioTitle: storeTitle, portfolioSubtitle: storeSubtitle } = useEditableContent(language);
+  const { projects: storeProjects, profile, isLoading: storeLoading, error } = useProjectStore();
+
+  const portfolioTitle = language === 'id'
+    ? (profile?.portfolioTitleId || storeTitle || t.navPortfolio)
+    : (profile?.portfolioTitleEn || storeTitle || t.navPortfolio);
+
+  const portfolioSubtitle = language === 'id'
+    ? (profile?.portfolioSubtitleId || storeSubtitle)
+    : (profile?.portfolioSubtitleEn || storeSubtitle);
+
+  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+
+  const handleSelectProject = (project: Project) => {
+    setSelectedProject(project);
+    setIsProjectModalOpen(true);
+  };
+
+  const projects = useMemo(
+    () => (storeProjects.length > 0 ? storeProjects : (initialProjects ?? [])),
+    [storeProjects, initialProjects]
+  );
   const isLoading = storeLoading && projects.length === 0;
   
   const [filter, setFilter] = useState<(typeof CATEGORIES)[number]>('all');
@@ -45,7 +75,6 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
 
   useEffect(() => { setIsVisible(true); }, []);
 
-  // Extract all unique tech tags from projects
   const uniqueTechs = useMemo(() => {
     const set = new Set<string>();
     projects.forEach(p => (p.technologies || []).forEach(t => set.add(t)));
@@ -85,7 +114,6 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
     return sorted;
   }, [projects, language, search, filter, selectedTech, sortBy]);
 
-  // ─── JSON-LD Structured Data for Projects (AI/SEO Optimization) ───────────
   const projectSchema = useMemo(() => {
     if (!projects || projects.length === 0) return null;
     return {
@@ -113,75 +141,161 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   }, [projects]);
 
   return (
-    <section id="portfolio" className="py-16 md:py-24 bg-background relative">
+    <section 
+      id="portfolio" 
+      className={cn(
+        "py-20 md:py-28 relative transition-colors duration-500 min-h-[850px]",
+        currentTheme === 'dark' ? "bg-background/95" : "bg-background"
+      )}
+    >
       {projectSchema && (
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(projectSchema) }}
         />
       )}
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="mb-10 md:mb-16 text-center">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl xl:text-7xl font-black tracking-normal leading-tight text-foreground mb-4">{portfolioTitle}</h2>
-          <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto leading-relaxed">
+
+      {/* Decorative patterns per theme */}
+      {currentTheme === 'dark' && (
+        <div className="absolute inset-0 cyber-grid-bg opacity-15 pointer-events-none" />
+      )}
+      {currentTheme === 'light' && (
+        <div className="absolute inset-0 editorial-grid-bg opacity-20 pointer-events-none" />
+      )}
+
+      <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-7xl">
+        
+        {/* Section Header */}
+        <div className="mb-12 md:mb-16 text-center max-w-3xl mx-auto space-y-4">
+          {currentTheme === 'dark' ? (
+            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
+              <FolderGit2 className="w-3.5 h-3.5 text-primary" />
+              <span>{language === 'id' ? 'Katalog Portofolio & Proyek Pilihan' : 'Portfolio & Featured Works'}</span>
+            </div>
+          ) : currentTheme === 'catppuccin' ? (
+            <div className="craft-stitched-border inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#fffcf7] text-xs font-mono text-amber-900">
+              ✦ CHAPTER 04 — SELECTED CASE STUDIES ✦
+            </div>
+          ) : currentTheme === 'sunset' ? (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 -rotate-1">
+              <span>🌴</span> CREATIVE WORKS SHOWCASE
+            </div>
+          ) : currentTheme === 'ramadan' ? (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-xs font-serif text-yellow-300">
+              <span>🌙</span> GALERI KARYA PILIHAN
+            </div>
+          ) : currentTheme === 'imlek' ? (
+            <div className="oriental-seal-stamp inline-flex items-center gap-1.5 px-3.5 py-1 rounded-md bg-red-950 text-xs font-bold text-yellow-300">
+              <span>🏮</span> 精选项目 · SELECTED WORKS
+            </div>
+          ) : currentTheme === 'natal' ? (
+            <div className="frost-window-card inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
+              <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
+              <span>WINTER WORKS SHOWCASE</span>
+            </div>
+          ) : (
+            <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
+              <span className="text-primary font-bold">[ 04 ]</span>
+              <span>{t.navPortfolio}</span>
+            </div>
+          )}
+
+          <h2 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-foreground">
+            {portfolioTitle}
+          </h2>
+
+          <p className="text-sm sm:text-base text-muted-foreground max-w-xl mx-auto leading-relaxed">
             {portfolioSubtitle}
           </p>
         </div>
 
-        {/* --- Filter & Search --- */}
-        <div className="flex flex-col gap-4 mb-8 md:mb-12">
-          <div className="flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 bg-card/50 p-1.5 sm:p-2 rounded-full border border-border/20 backdrop-blur-sm overflow-x-auto no-scrollbar relative">
+        {/* --- Controls: Theme-Aware Filter Tabs & Search --- */}
+        <div className="flex flex-col gap-5 mb-10 md:mb-14 max-w-4xl mx-auto">
+          {/* Category Tabs */}
+          <div className={cn(
+            "flex items-center justify-center flex-wrap gap-1.5 sm:gap-2 p-1.5 sm:p-2 rounded-full overflow-x-auto no-scrollbar relative",
+            currentTheme === 'dark' ? "bg-slate-900/80 border border-primary/25" :
+            currentTheme === 'catppuccin' ? "bg-[#fffcf7] craft-stitched-border" :
+            currentTheme === 'sunset' ? "bg-white/80 border border-orange-200" :
+            currentTheme === 'ramadan' ? "bg-emerald-950/50 border border-yellow-500/30" :
+            currentTheme === 'imlek' ? "bg-red-950/50 border border-yellow-500/30" :
+            currentTheme === 'natal' ? "frost-window-card bg-sky-950/60" :
+            "bg-card/70 border border-border/40 backdrop-blur-sm"
+          )}>
             {CATEGORIES.map(category => (
               <button
                 key={category}
                 onClick={() => setFilter(category)}
                 className={cn(
-                  "relative capitalize rounded-full px-4 sm:px-6 py-2 text-xs sm:text-sm font-bold transition-colors duration-300 shrink-0",
-                  filter === category ? "text-primary-foreground" : "text-muted-foreground hover:text-foreground"
+                  "relative capitalize rounded-full px-4 sm:px-6 py-2 text-xs sm:text-sm font-bold transition-all duration-300 shrink-0",
+                  filter === category
+                    ? currentTheme === 'dark'
+                      ? "text-primary-foreground font-mono"
+                      : "text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
                 )}
               >
                 {filter === category && (
                   <motion.div
                     layoutId="portfolioActiveTab"
-                    className="absolute inset-0 bg-primary rounded-full z-0 shadow-md"
+                    className={cn(
+                      "absolute inset-0 rounded-full z-0 shadow-md",
+                      currentTheme === 'dark' && "bg-primary shadow-[0_0_15px_rgba(59,130,246,0.4)]",
+                      currentTheme === 'catppuccin' && "bg-amber-800",
+                      currentTheme === 'sunset' && "bg-gradient-to-r from-orange-500 to-amber-500",
+                      currentTheme === 'ramadan' && "bg-yellow-400 text-emerald-950",
+                      currentTheme === 'imlek' && "bg-gradient-to-r from-yellow-500 to-amber-400",
+                      currentTheme === 'natal' && "bg-red-600",
+                      (currentTheme === 'light' || currentTheme === 'liquid') && "bg-primary"
+                    )}
                     initial={false}
-                    transition={{ type: "spring", bounce: 0.2, duration: 0.6 }}
+                    transition={{ type: "spring", bounce: 0.2, duration: 0.5 }}
                   />
                 )}
-                <span className="relative z-10">{t.projectCategories[category]}</span>
+                <span className={cn(
+                  "relative z-10",
+                  filter === category && (currentTheme === 'ramadan' || currentTheme === 'imlek') ? "text-slate-950 font-black" : ""
+                )}>
+                  {currentTheme === 'dark' ? `[${category.toUpperCase()}]` : t.projectCategories[category]}
+                </span>
               </button>
             ))}
           </div>
+
+          {/* Search & Sort Dropdowns */}
           <div className="flex flex-col sm:flex-row gap-3 sm:gap-4 w-full">
             <div className="relative group flex-1">
-              <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 sm:h-5 sm:w-5 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
+              <Search className="absolute left-4 sm:left-5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground group-focus-within:text-primary transition-colors z-10" />
               <Input 
                 placeholder={t.portfolioSearchPlaceholder}
-                className="pl-11 sm:pl-14 w-full rounded-full h-12 sm:h-14 bg-card/50 border-border/20 focus:ring-primary/50 backdrop-blur-sm" 
+                className={cn(
+                  "pl-11 sm:pl-14 w-full rounded-full h-12 bg-card/60 border-border/40 focus:ring-primary/40 backdrop-blur-sm",
+                  currentTheme === 'dark' && "font-mono text-xs border-primary/25 bg-slate-900/60"
+                )}
                 value={search} 
                 onChange={(e) => setSearch(e.target.value)} 
               />
             </div>
-            {/* Tech Filter Dropdown */}
+
             {uniqueTechs.length > 0 && (
               <Select value={selectedTech} onValueChange={(val) => setSelectedTech(val)}>
-                <SelectTrigger aria-label="Filter Teknologi" className="w-full sm:w-auto h-12 sm:h-14 rounded-full bg-card/50 border-border/20 backdrop-blur-sm px-4 sm:px-5 font-bold text-sm text-left">
+                <SelectTrigger aria-label="Filter Teknologi" className="w-full sm:w-auto h-12 rounded-full bg-card/60 border-border/40 backdrop-blur-sm px-4 sm:px-5 font-bold text-xs sm:text-sm">
                   <div className="flex items-center gap-2">
                     <span className="text-muted-foreground whitespace-nowrap">Tech:</span>
                     <SelectValue placeholder="Semua Tech" />
                   </div>
                 </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all" className="font-semibold text-sm">Semua Teknologi</SelectItem>
+                <SelectContent className="max-h-64">
+                  <SelectItem value="all" className="font-semibold text-xs sm:text-sm">Semua Teknologi</SelectItem>
                   {uniqueTechs.map(tech => (
-                    <SelectItem key={tech} value={tech} className="font-semibold text-sm">{tech}</SelectItem>
+                    <SelectItem key={tech} value={tech} className="font-semibold text-xs sm:text-sm">{tech}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             )}
 
             <Select value={sortBy} onValueChange={(value) => setSortBy(value as (typeof SORT_OPTIONS)[number])}>
-              <SelectTrigger aria-label={`${t.sortBy} proyek`} className="w-full sm:w-auto h-12 sm:h-14 rounded-full bg-card/50 border-border/20 backdrop-blur-sm px-4 sm:px-5 font-bold text-sm text-left">
+              <SelectTrigger aria-label={`${t.sortBy} proyek`} className="w-full sm:w-auto h-12 rounded-full bg-card/60 border-border/40 backdrop-blur-sm px-4 sm:px-5 font-bold text-xs sm:text-sm">
                 <div className="flex items-center gap-2">
                   <span className="text-muted-foreground whitespace-nowrap">{t.sortBy}:</span>
                   <SelectValue />
@@ -190,7 +304,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
               <SelectContent>
                 <div className="p-2 font-bold text-xs uppercase tracking-widest text-muted-foreground">{t.sortBy}</div>
                 {SORT_OPTIONS.map(option => (
-                  <SelectItem key={option} value={option} className="font-semibold text-sm">
+                  <SelectItem key={option} value={option} className="font-semibold text-xs sm:text-sm">
                     {t.sortOptions[option as keyof typeof t.sortOptions]}
                   </SelectItem>
                 ))}
@@ -201,181 +315,120 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
 
         {/* --- Projects Carousel --- */}
         {isLoading ? (
-          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">{
-            [...Array(6)].map((_, i) => <div key={i} className="h-96 bg-card/80 rounded-3xl animate-pulse"></div>)
-          }</div>
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            {[...Array(6)].map((_, i) => (
+              <div key={i} className="h-96 bg-card/80 rounded-3xl animate-pulse" />
+            ))}
+          </div>
         ) : error ? (
-           <div className="text-center py-16"><p className='text-destructive'>{error}</p></div>
+          <div className="text-center py-16"><p className='text-destructive'>{error}</p></div>
         ) : processedProjects.length > 0 ? (
-          <div className="relative">
+          <div className="relative max-w-7xl mx-auto">
             <Carousel opts={{ align: "start", loop: true }} className="w-full">
               <CarouselContent className="-ml-3 sm:-ml-4 py-4">
                 <AnimatePresence mode="popLayout">
                   {processedProjects.map((project, idx) => (
-                    <CarouselItem key={project.id} className="pl-3 sm:pl-4 basis-[85%] sm:basis-1/2 lg:basis-1/3">
+                    <CarouselItem key={project.id} className="pl-3 sm:pl-4 basis-[88%] sm:basis-1/2 lg:basis-1/3">
                       <motion.div 
                         layout
-                        initial={{ opacity: 0, scale: 0.8 }}
+                        initial={{ opacity: 0, scale: 0.9 }}
                         animate={{ opacity: 1, scale: 1 }}
-                        exit={{ opacity: 0, scale: 0.8 }}
-                        transition={{ duration: 0.4, type: "spring" }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.35 }}
                         className="h-full"
                       >
-                        <ProjectCard project={project} index={idx} isVisible={isVisible} />
+                        <ProjectCard 
+                          project={project} 
+                          index={idx} 
+                          isVisible={isVisible} 
+                          currentTheme={currentTheme}
+                          onSelectProject={handleSelectProject}
+                        />
                       </motion.div>
                     </CarouselItem>
                   ))}
                 </AnimatePresence>
               </CarouselContent>
-              <CarouselPrevious className="hidden sm:flex -left-4 md:-left-6 h-10 w-10 sm:h-12 sm:w-12 bg-card/80 backdrop-blur-sm border-border/20 hover:bg-primary hover:text-primary-foreground" />
-              <CarouselNext className="hidden sm:flex -right-4 md:-right-6 h-10 w-10 sm:h-12 sm:w-12 bg-card/80 backdrop-blur-sm border-border/20 hover:bg-primary hover:text-primary-foreground" />
+              <CarouselPrevious className="hidden sm:flex -left-4 md:-left-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 hover:bg-primary hover:text-primary-foreground shadow-md" />
+              <CarouselNext className="hidden sm:flex -right-4 md:-right-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 hover:bg-primary hover:text-primary-foreground shadow-md" />
             </Carousel>
           </div>
         ) : (
           <div className="text-center py-16">
-            <h3 className="text-2xl font-bold mb-2">{t.noProjectsFound}</h3>
-            <p className="text-muted-foreground">{t.noProjectsFoundHint}</p>
+            <h3 className="text-xl sm:text-2xl font-bold mb-2 text-foreground">{t.noProjectsFound}</h3>
+            <p className="text-muted-foreground text-sm">{t.noProjectsFoundHint}</p>
           </div>
         )}
       </div>
+
+      {/* Thematic Interactive Project Detail Modal */}
+      <ProjectDetailModal
+        project={selectedProject}
+        isOpen={isProjectModalOpen}
+        onClose={() => setIsProjectModalOpen(false)}
+        language={language}
+        currentTheme={currentTheme}
+      />
     </section>
   );
 };
 
-const ProjectCard = ({ project, index, isVisible }: { project: Project, index: number, isVisible: boolean }) => {
-  const { language, t } = useLanguage();
-  
-  const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
-  const description = language === 'id' ? (project.shortDescriptionId || project.shortDescriptionEn) : (project.shortDescriptionEn || project.shortDescriptionId);
-  const problem = language === 'id' ? (project.problemId || project.problemEn) : (project.problemEn || project.problemId);
-  const solution = language === 'id' ? (project.solutionId || project.solutionEn) : (project.solutionEn || project.solutionId);
+const ProjectCard = ({ 
+  project, 
+  index, 
+  isVisible,
+  currentTheme,
+  onSelectProject,
+}: { 
+  project: Project; 
+  index: number; 
+  isVisible: boolean;
+  currentTheme: string;
+  onSelectProject?: (project: Project) => void;
+}) => {
+  const { language } = useLanguage();
+  const { layoutFamily } = useThemeLayout();
 
-  const hasDemoUrl = typeof project.demoUrl === 'string' && project.demoUrl.trim().length > 5 && project.demoUrl.trim().startsWith('http');
-  const floatClass = index % 3 === 0 ? "liquid-float-1" : index % 3 === 1 ? "liquid-float-2" : "liquid-float-3";
+  const props = {
+    project,
+    language: language as 'id' | 'en',
+    currentTheme: currentTheme as any,
+    layoutFamily,
+    index,
+    onSelectProject,
+  };
+
+  const renderCard = () => {
+    switch (currentTheme) {
+      case 'dark':
+        return <TerminalProjectCard {...props} />;
+      case 'light':
+        return <SwissProjectCard {...props} />;
+      case 'liquid':
+        return <SpatialProjectCard {...props} />;
+      case 'catppuccin':
+        return <JournalProjectCard {...props} />;
+      case 'sunset':
+        return <CoastalProjectCard {...props} />;
+      case 'ramadan':
+        return <PalaceProjectCard {...props} />;
+      case 'imlek':
+        return <ScrollProjectCard {...props} />;
+      case 'natal':
+        return <CabinProjectCard {...props} />;
+      case 'dossier':
+        return <DossierProjectCard {...props} />;
+      default:
+        return <SwissProjectCard {...props} />;
+    }
+  };
 
   return (
-    <div className={cn("group transition-[opacity,transform] duration-700 ease-out h-full", isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-16")} style={{ transitionDelay: `${index * 100}ms` }}>
-      <Dialog>
-        <DialogTrigger asChild>
-          <button type="button" className="cursor-pointer group h-full w-full text-left">
-            {/* interactive-card handles: border-radius, overflow-hidden, hover lift, glow — NO clipPath */}
-            <Card className={cn("interactive-card h-full border-border/20 bg-card/70 backdrop-blur-sm flex flex-col justify-between", floatClass)}>
-              <div>
-                <div className="relative aspect-[16/10] bg-muted">
-                  <div className="relative h-56 sm:h-64 w-full overflow-hidden bg-muted">
-                    <div className="absolute inset-0 group-hover:scale-110 transition-transform duration-700 ease-out">
-                      <Image
-                        src={project.imageUrl || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80'}
-                        alt={title || 'Project image'}
-                        fill
-                        loading="lazy"
-                        className="object-cover"
-                        sizes="(max-width: 640px) 92vw, (max-width: 1024px) 48vw, 380px"
-                        quality={75}
-                      />
-                    </div>
-                  </div>
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent opacity-50 group-hover:opacity-100 transition-opacity duration-400" />
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                      <div className="p-4 bg-white/10 backdrop-blur-md rounded-full border border-white/20 scale-90 group-hover:scale-100 transition-transform duration-300">
-                         <Eye className="h-6 w-6 text-white" />
-                      </div>
-                  </div>
-                </div>
-                <CardContent className="pt-8 px-5 sm:px-7 pb-4">
-                  <h3 className="text-xl font-black mb-2.5 text-foreground group-hover:text-primary transition-colors duration-300 leading-snug">{title}</h3>
-                  <p className="text-muted-foreground line-clamp-2 text-sm font-medium leading-relaxed">{description}</p>
-                </CardContent>
-              </div>
-              <div className="flex-1" />
-              <CardFooter className="px-7 pb-7 flex justify-between items-center pt-4 border-t border-border/10">
-                <span className="text-xs font-black text-primary tracking-normal flex items-center gap-1.5 capitalize">{t.viewSpecs.toLowerCase()} <ArrowRight className="h-3 w-3 group-hover:translate-x-1.5 transition-transform duration-300" /></span>
-                <div className="flex items-center gap-2">
-                  {project.githubUrl && (
-                    <button
-                      type="button"
-                      onClick={(e) => { e.stopPropagation(); window.open(project.githubUrl, '_blank', 'noopener,noreferrer'); }}
-                      className="p-1.5 rounded-full bg-muted/50 border border-border/50 text-muted-foreground hover:text-primary hover:border-primary/40 transition-colors shrink-0"
-                      title="View source code on GitHub"
-                      aria-label={`Source code of ${title}`}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-                    </button>
-                  )}
-                  {project.impactStats && <div className="text-xs font-black px-3 py-1 bg-primary/10 text-primary rounded-full capitalize">{project.impactStats.toLowerCase()}</div>}
-                </div>
-              </CardFooter>
-            </Card>
-          </button>
-        </DialogTrigger>
-        <DialogContent className="w-[95vw] sm:max-w-[800px] max-h-[95dvh] sm:h-[85vh] p-0 border border-border/30 shadow-2xl bg-card text-card-foreground flex flex-col rounded-[2rem] overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto no-scrollbar">
-            <div className="relative h-64 sm:h-96 shrink-0 bg-muted overflow-hidden">
-              <Image src={project.imageUrl || `https://placehold.co/800x500?text=${title}`} alt={title || 'Project Image'} fill className="object-cover" sizes="(max-width: 768px) 95vw, 750px" quality={75} />
-              <div className="absolute inset-0 bg-gradient-to-t from-black via-black/40 to-transparent"></div>
-              <div className="absolute bottom-4 sm:bottom-8 left-5 sm:left-10 right-5 sm:right-10">
-                <div className="flex items-end justify-between gap-3 sm:gap-4">
-                <div className='space-y-1 sm:space-y-2'>
-                  <Badge className="bg-primary text-primary-foreground px-3 sm:px-4 py-1 sm:py-1.5 rounded-full text-xs font-bold">{t.projectCategories[project.type as keyof typeof t.projectCategories]}</Badge>
-                  <DialogTitle className="text-xl sm:text-3xl md:text-4xl font-black text-white tracking-normal leading-tight">{title}</DialogTitle>
-                </div>
-                <div className="flex gap-2 shrink-0">
-                  {project.githubUrl && (
-                    <Button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        window.open(project.githubUrl, '_blank', 'noopener,noreferrer');
-                      }}
-                      variant="secondary"
-                      className="rounded-full h-12 w-12 sm:h-16 sm:w-16 p-0 shrink-0 gap-2 text-xs font-bold uppercase tracking-wider shadow-xl hover:scale-110 hover:bg-primary hover:text-primary-foreground active:scale-95 transition-all bg-white/15 text-white border border-white/30 backdrop-blur-sm flex items-center justify-center"
-                      title="View source code on GitHub"
-                      aria-label={`Source code of ${title}`}
-                    >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"/><path d="M9 18c-4.51 2-5-2-7-2"/></svg>
-                    </Button>
-                  )}
-                  {hasDemoUrl && (
-                  <Button 
-                    onClick={(e) => { 
-                      e.stopPropagation(); 
-                      window.open(project.demoUrl, '_blank', 'noopener,noreferrer');
-                    }}
-                    variant="secondary"
-                    className="rounded-full h-12 w-12 sm:h-16 sm:w-16 p-0 shrink-0 gap-2 text-xs font-bold uppercase tracking-wider shadow-xl hover:scale-110 hover:bg-primary hover:text-primary-foreground active:scale-95 transition-all bg-white text-black flex items-center justify-center"
-                  >
-                    <Globe className="h-6 w-6 sm:h-7 sm:w-7" />
-                  </Button>
-                )}
-                </div>
-                </div>
-              </div>
-            </div>
-            <div className="p-5 sm:p-10 space-y-6 sm:space-y-12 bg-muted/40 min-h-[50vh]">
-              <div className="grid md:grid-cols-2 gap-8">
-                  <div className="p-6 sm:p-8 rounded-[2rem] bg-card border border-border/20 shadow-md">
-                    <h3 className="text-lg font-black uppercase flex items-center gap-3 mb-4 text-foreground"><AlertCircle className="h-5 w-5 text-destructive" /> {t.technicalChallenge}</h3>
-                    <DialogDescription className="text-muted-foreground text-base leading-relaxed font-medium">{problem}</DialogDescription>
-                  </div>
-                  <div className="p-6 sm:p-8 rounded-[2rem] bg-card border border-border/20 shadow-md">
-                    <h3 className="text-lg font-black uppercase flex items-center gap-3 mb-4 text-foreground"><CheckCircle2 className="h-5 w-5 text-primary" /> {t.strategicSolution}</h3>
-                    <p className="text-muted-foreground text-base leading-relaxed font-medium">{solution}</p>
-                  </div>
-              </div>
-              <div className="p-6 sm:p-8 rounded-[2rem] bg-card border border-border/20 shadow-md">
-                <h3 className="text-lg font-black uppercase flex items-center gap-3 mb-6 text-foreground"><Terminal className="h-5 w-5 text-primary" /> {t.systemStack}</h3>
-                <div className="flex flex-wrap gap-3">{(project.technologies || []).map(t => <Badge key={t} variant="outline" className="px-4 py-2 rounded-xl border-primary/20 text-sm font-semibold bg-primary/5 text-foreground">{t}</Badge>)}</div>
-              </div>
-              <div className="flex justify-end pt-4">
-                <Link href={`/projects/${project.id}`} className="w-full sm:w-auto">
-                  <Button className="w-full sm:w-auto rounded-2xl font-black uppercase text-xs tracking-wider gap-2 px-8 h-12 shadow-lg shadow-primary/20">
-                    {t.viewFullCaseStudy} <ArrowRight className="h-4 w-4" />
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+    <div className={cn(
+      "group transition-all duration-500 ease-out h-full",
+      isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-12"
+    )}>
+      {renderCard()}
     </div>
   );
 };

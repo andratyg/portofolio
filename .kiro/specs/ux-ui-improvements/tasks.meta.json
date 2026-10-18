@@ -1,0 +1,586 @@
+{
+  "pbtResults": {
+    "1.4 Install fast-check and write property tests for validators and content utils": {
+      "status": "passed",
+      "lastRunTimestamp": 1792051903185
+    },
+    "2.4 Write property tests for EmptyState variant matching": {
+      "status": "passed",
+      "lastRunTimestamp": 1792053255566
+    }
+  },
+  "executionHistory": {
+    "1.1 Create `src/types/ui.ts` with all shared TypeScript interfaces": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050786526
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050803114
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050999469
+      }
+    ],
+    "1.2 Create `src/lib/validators.ts` with form validation utilities": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050786785
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050807447
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051003220
+      }
+    ],
+    "1.3 Create `src/lib/content-utils.ts` with content analysis utilities": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050786954
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050811441
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051007628
+      }
+    ],
+    "1.4 Install fast-check and write property tests for validators and content utils": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050787104
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051016652
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051920261
+      }
+    ],
+    "2.1 Create `src/components/states/EmptyState.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050787296
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051020291
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051924494
+      }
+    ],
+    "2.2 Create `src/components/states/ErrorState.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050787755
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051024508
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051928974
+      }
+    ],
+    "2.3 Create `src/components/states/LoadingState.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050788163
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051028224
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051932690
+      }
+    ],
+    "2.4 Write property tests for EmptyState variant matching": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050788438
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052836622
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053420595
+      }
+    ],
+    "3.1 Create `src/components/feedback/MicroInteraction.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050788600
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052841060
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053424885
+      }
+    ],
+    "3.2 Enhance `src/hooks/use-toast.ts` with success/error/info/warning/loading variants": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050788755
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052845743
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053428793
+      }
+    ],
+    "3.3 Create `src/components/feedback/FormValidator.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050789018
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053442388
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055228101
+      }
+    ],
+    "3.4 Create `src/hooks/use-form-validation.ts`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050789310
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051032099
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051936315
+      }
+    ],
+    "3.5 Write property tests for MicroInteraction animation timing": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050789621
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055245017
+      }
+    ],
+    "4.1 Create `src/components/loading/ProgressiveImage.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050789797
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051940720
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052823714
+      }
+    ],
+    "4.2 Create `src/components/loading/ImageFallback.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050789947
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051946160
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052828230
+      }
+    ],
+    "4.3 Create `src/components/loading/ContentLoader.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790076
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052850632
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053432875
+      }
+    ],
+    "4.4 Write property tests for image fallback cascade and loading state transitions": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790181
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055249655
+      }
+    ],
+    "5. Checkpoint — ensure foundation, feedback, and loading components compile": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790347
+      }
+    ],
+    "6.1 Create `src/components/navigation/ScrollProgress.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790442
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055255187
+      }
+    ],
+    "6.2 Create `src/components/navigation/BackToTop.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790551
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055261045
+      }
+    ],
+    "6.3 Create `src/components/navigation/EnhancedBreadcrumb.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790662
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055265659
+      }
+    ],
+    "6.4 Create `src/hooks/use-scroll-progress.ts`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790802
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052854361
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053437407
+      }
+    ],
+    "6.5 Write property tests for scroll progress calculation": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050790942
+      }
+    ],
+    "7.1 Create `src/components/blog/ReadingTime.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791102
+      }
+    ],
+    "7.2 Create `src/hooks/use-reading-time.ts`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791224
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792054973097
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055233619
+      }
+    ],
+    "7.3 Create `src/components/blog/TableOfContents.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791347
+      }
+    ],
+    "7.4 Create `src/components/blog/RelatedArticles.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791470
+      }
+    ],
+    "7.5 Modify `src/components/blog/BlogDetailClient.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791614
+      }
+    ],
+    "7.6 Write property tests for reading time and TOC utilities": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791741
+      }
+    ],
+    "7.7 Write property tests for related articles relevance ordering": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050791868
+      }
+    ],
+    "8.1 Create `src/components/interactive/EnhancedTooltip.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050792059
+      }
+    ],
+    "8.2 Create `src/components/interactive/FilterBadges.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050792302
+      }
+    ],
+    "8.3 Write property tests for EnhancedTooltip viewport boundary and FilterBadges synchronization": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050792542
+      }
+    ],
+    "9.1 Create `src/lib/validators.ts` contact-specific validators (extend existing file)": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050792686
+      }
+    ],
+    "9.2 Integrate `use-form-validation` hook and `FormValidator` into the contact form component": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050792826
+      }
+    ],
+    "9.3 Write unit tests for contact form validation scenarios": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793025
+      }
+    ],
+    "10.1 Create `src/lib/accessibility.ts` with ARIA helper utilities": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793301
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792054978505
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792055239799
+      }
+    ],
+    "10.2 Add ARIA labels and focus indicators to all new interactive components": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793476
+      }
+    ],
+    "10.3 Add ARIA labels, `alt` text, and `aria-hidden` to icon-only elements in new components": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793612
+      }
+    ],
+    "10.4 Add new bilingual translation keys to `src/lib/translations.ts`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793735
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051949988
+      },
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792052832638
+      }
+    ],
+    "10.5 Write property tests for ARIA label presence and contrast utility": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793840
+      }
+    ],
+    "11.1 Integrate `use-scroll-progress` into `src/components/layout/Navbar.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050793932
+      }
+    ],
+    "11.2 Add `BackToTop` button to the homepage (`src/app/page.tsx`)": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794019
+      }
+    ],
+    "12.1 Integrate `ContentLoader` into `src/components/sections/Portfolio.tsx` (or equivalent)": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794105
+      }
+    ],
+    "12.2 Integrate `ContentLoader` into `src/components/sections/Certificates.tsx`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794215
+      }
+    ],
+    "12.3 Integrate `FilterBadges` into the project filter UI": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794330
+      }
+    ],
+    "13.1 Wrap technology stack badges with `EnhancedTooltip` in `src/components/sections/TechStack.tsx` and project detail pages": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794441
+      }
+    ],
+    "13.2 Wrap achievement icons in `src/components/features/AchievementModal.tsx` and `AchievementFloatingTrigger.tsx` with `EnhancedTooltip`": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794598
+      }
+    ],
+    "14. Final checkpoint — run TypeScript check and full test suite": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792050794709
+      }
+    ],
+    "1. Set up foundation: types, utilities, and testing library": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792051920403
+      }
+    ],
+    "2. Implement state components: EmptyState, ErrorState, LoadingState": [
+      {
+        "executionId": "a44de16e-870d-4136-bff1-729e5d426c93",
+        "chatSessionId": "sess_304a9bd5-983a-4eb5-a241-ecf78bd4a15a",
+        "timestamp": 1792053420978
+      }
+    ]
+  }
+}

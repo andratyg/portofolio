@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useRef } from 'react';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useProjectStore, ProjectStoreProvider } from '@/stores/ProjectStore';
 import { useContentStore } from '@/stores/ContentStore';
@@ -17,14 +18,15 @@ import {
   Download, Upload, WifiOff, Edit3, X, Mail, User, CheckCircle2, AlertCircle, 
   Terminal, Image as ImageIcon, Globe, Share2, BarChart3, Zap, FileText, ExternalLink, Star, Edit,
   BookOpen, Tag, Calendar, Clock, Sparkles, Link as LinkIcon, Check, Copy, MousePointerClick,
-  FileCheck, FileUp, ShieldCheck
+  FileCheck, FileUp, ShieldCheck, Radio, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote
 } from 'lucide-react';
+import { HIGHLIGHT_ICONS, HIGHLIGHT_PRESETS, getHighlightIcon } from '@/lib/highlight-icons';
 import { translateContent } from '@/ai/flows/translate-content';
 import { generatePortfolioDescriptionSuggestion } from '@/ai/flows/generate-portfolio-description-suggestion';
 import { generateCertificateDescription } from '@/ai/flows/generate-certificate-description';
 import { AIAdvisorPanel } from '@/components/admin/AIAdvisorPanel';
 import { useToast } from '@/hooks/use-toast';
-import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial } from '@/lib/types';
+import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, Theme, ADMIN_THEMES_CATALOG } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -41,7 +43,7 @@ function AdminContent() {
     blogs, addBlog, deleteBlog,
     shortLinks, addShortLink, deleteShortLink,
     messages, deleteMessage,
-    profile, updateProfileAndStats,
+    profile, updateProfileAndStats, broadcastTheme,
     stats,
     techSkills, addTechSkill, deleteTechSkill, seedDefaultTechSkills,
     backupData, restoreData,
@@ -55,7 +57,12 @@ function AdminContent() {
   const db = useFirestore();
   const firebaseApp = useFirebaseApp();
   
+  const [mounted, setMounted] = useState(false);
   const [activeTab, setActiveTab] = useState<string>('advisor');
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
   const [isGeneratingProjectDesc, setIsGeneratingProjectDesc] = useState(false);
   const [isGeneratingCertDesc, setIsGeneratingCertDesc] = useState(false);
   const [isTranslating, setIsTranslating] = useState<string | null>(null);
@@ -67,7 +74,7 @@ function AdminContent() {
   const [cvInputMode, setCvInputMode] = useState<'link' | 'upload'>('link');
   const [isOnline, setIsOnline] = useState(true);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cvFileInputRef = useRef<HTMLInputElement>(null);
 
@@ -83,17 +90,59 @@ function AdminContent() {
   const [isSavingTestimonial, setIsSavingTestimonial] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
 
+  const [selectedBroadcastTheme, setSelectedBroadcastTheme] = useState<Theme>(profile?.defaultTheme || 'light');
+  const [isBroadcastingTheme, setIsBroadcastingTheme] = useState(false);
+
   useEffect(() => {
+    if (profile?.defaultTheme) {
+      setSelectedBroadcastTheme(profile.defaultTheme);
+    }
+  }, [profile?.defaultTheme]);
+
+  const handleBroadcastTheme = async () => {
+    if (!selectedBroadcastTheme) return;
+    setIsBroadcastingTheme(true);
+    try {
+      await broadcastTheme(selectedBroadcastTheme);
+      const themeObj = ADMIN_THEMES_CATALOG.find(t => t.id === selectedBroadcastTheme);
+      toast({
+        title: "Tema Berhasil Disiarkan!",
+        description: `Tema "${themeObj?.name || selectedBroadcastTheme}" kini menjadi tema global portofolio untuk seluruh pengunjung.`,
+      });
+    } catch (error) {
+      console.error("Gagal menyiarkan tema:", error);
+      toast({
+        title: "Gagal Menyiarkan Tema",
+        description: "Terjadi kesalahan saat menyimpan pengaturan tema ke Firestore.",
+        variant: "destructive"
+      });
+    } finally {
+      setIsBroadcastingTheme(false);
+    }
+  };
+
+  useEffect(() => {
+    let ticking = false;
     const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      if (currentScrollY < 10) setIsHeaderVisible(true);
-      else if (currentScrollY > lastScrollY) setIsHeaderVisible(false);
-      else setIsHeaderVisible(true);
-      setLastScrollY(currentScrollY);
+      if (!ticking) {
+        window.requestAnimationFrame(() => {
+          const currentScrollY = window.scrollY;
+          if (currentScrollY < 10) {
+            setIsHeaderVisible((prev) => (prev ? prev : true));
+          } else if (currentScrollY > lastScrollYRef.current + 8) {
+            setIsHeaderVisible((prev) => (!prev ? prev : false));
+          } else if (currentScrollY < lastScrollYRef.current - 8) {
+            setIsHeaderVisible((prev) => (prev ? prev : true));
+          }
+          lastScrollYRef.current = currentScrollY;
+          ticking = false;
+        });
+        ticking = true;
+      }
     };
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY]);
+  }, []);
 
   useEffect(() => {
     setIsOnline(navigator.onLine);
@@ -182,16 +231,34 @@ function AdminContent() {
   const [copiedShortSlug, setCopiedShortSlug] = useState<string | null>(null);
   const [profileFormData, setProfileFormData] = useState<ProfileData>(profile);
   const [statsFormData, setStatsFormData] = useState<PortfolioStats>(stats);
+  const [typewriterIdInput, setTypewriterIdInput] = useState<string>('');
+  const [typewriterEnInput, setTypewriterEnInput] = useState<string>('');
   const contentStore = useContentStore();
   const [contentFormData, setContentFormData] = useState({
-    portfolioTitleId: contentStore.portfolioTitleId,
-    portfolioTitleEn: contentStore.portfolioTitleEn,
-    portfolioSubtitleId: contentStore.portfolioSubtitleId,
-    portfolioSubtitleEn: contentStore.portfolioSubtitleEn,
-    certificatesTitleId: contentStore.certificatesTitleId,
-    certificatesTitleEn: contentStore.certificatesTitleEn,
-    certificatesSubtitleId: contentStore.certificatesSubtitleId,
-    certificatesSubtitleEn: contentStore.certificatesSubtitleEn
+    portfolioTitleId: profile?.portfolioTitleId || contentStore.portfolioTitleId,
+    portfolioTitleEn: profile?.portfolioTitleEn || contentStore.portfolioTitleEn,
+    portfolioSubtitleId: profile?.portfolioSubtitleId || contentStore.portfolioSubtitleId,
+    portfolioSubtitleEn: profile?.portfolioSubtitleEn || contentStore.portfolioSubtitleEn,
+    certificatesTitleId: profile?.certificatesTitleId || contentStore.certificatesTitleId,
+    certificatesTitleEn: profile?.certificatesTitleEn || contentStore.certificatesTitleEn,
+    certificatesSubtitleId: profile?.certificatesSubtitleId || contentStore.certificatesSubtitleId,
+    certificatesSubtitleEn: profile?.certificatesSubtitleEn || contentStore.certificatesSubtitleEn,
+    techStackTitleId: profile?.techStackTitleId || 'Teknologi yang Saya Gunakan',
+    techStackTitleEn: profile?.techStackTitleEn || 'Technologies & Ecosystem',
+    techStackSubtitleId: profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
+    techStackSubtitleEn: profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
+    timelineTitleId: profile?.timelineTitleId || 'Perjalanan & Riwayat',
+    timelineTitleEn: profile?.timelineTitleEn || 'Experience & Milestones',
+    timelineSubtitleId: profile?.timelineSubtitleId || 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
+    timelineSubtitleEn: profile?.timelineSubtitleEn || 'Milestones of technology exploration, professional roles, and key delivered projects.',
+    testimonialsTitleId: profile?.testimonialsTitleId || 'Apa Kata Mereka',
+    testimonialsTitleEn: profile?.testimonialsTitleEn || 'Testimonials & Reviews',
+    testimonialsSubtitleId: profile?.testimonialsSubtitleId || 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
+    testimonialsSubtitleEn: profile?.testimonialsSubtitleEn || 'Direct appreciation and feedback from collaborators, mentors, and clients.',
+    contactTitleId: profile?.contactTitleId || 'Mari Terhubung',
+    contactTitleEn: profile?.contactTitleEn || 'Get In Touch',
+    contactSubtitleId: profile?.contactSubtitleId || 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
+    contactSubtitleEn: profile?.contactSubtitleEn || 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
   });
 
   useEffect(() => { 
@@ -201,21 +268,47 @@ function AdminContent() {
         setCvLinkInput(profile.cvUrl);
         setCvFileNameInput(profile.cvFileName || '');
       }
+      if (Array.isArray(profile.typewriterRolesId) && profile.typewriterRolesId.length > 0) {
+        setTypewriterIdInput(profile.typewriterRolesId.join(', '));
+      } else {
+        setTypewriterIdInput('Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG');
+      }
+      if (Array.isArray(profile.typewriterRolesEn) && profile.typewriterRolesEn.length > 0) {
+        setTypewriterEnInput(profile.typewriterRolesEn.join(', '));
+      } else {
+        setTypewriterEnInput('Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student');
+      }
     }
   }, [profile]);
   useEffect(() => { if (stats) setStatsFormData(stats); }, [stats]);
   useEffect(() => {
     setContentFormData({
-      portfolioTitleId: contentStore.portfolioTitleId,
-      portfolioTitleEn: contentStore.portfolioTitleEn,
-      portfolioSubtitleId: contentStore.portfolioSubtitleId,
-      portfolioSubtitleEn: contentStore.portfolioSubtitleEn,
-      certificatesTitleId: contentStore.certificatesTitleId,
-      certificatesTitleEn: contentStore.certificatesTitleEn,
-      certificatesSubtitleId: contentStore.certificatesSubtitleId,
-      certificatesSubtitleEn: contentStore.certificatesSubtitleEn
+      portfolioTitleId: profile?.portfolioTitleId || contentStore.portfolioTitleId,
+      portfolioTitleEn: profile?.portfolioTitleEn || contentStore.portfolioTitleEn,
+      portfolioSubtitleId: profile?.portfolioSubtitleId || contentStore.portfolioSubtitleId,
+      portfolioSubtitleEn: profile?.portfolioSubtitleEn || contentStore.portfolioSubtitleEn,
+      certificatesTitleId: profile?.certificatesTitleId || contentStore.certificatesTitleId,
+      certificatesTitleEn: profile?.certificatesTitleEn || contentStore.certificatesTitleEn,
+      certificatesSubtitleId: profile?.certificatesSubtitleId || contentStore.certificatesSubtitleId,
+      certificatesSubtitleEn: profile?.certificatesSubtitleEn || contentStore.certificatesSubtitleEn,
+      techStackTitleId: profile?.techStackTitleId || 'Teknologi yang Saya Gunakan',
+      techStackTitleEn: profile?.techStackTitleEn || 'Technologies & Ecosystem',
+      techStackSubtitleId: profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
+      techStackSubtitleEn: profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
+      timelineTitleId: profile?.timelineTitleId || 'Perjalanan & Riwayat',
+      timelineTitleEn: profile?.timelineTitleEn || 'Experience & Milestones',
+      timelineSubtitleId: profile?.timelineSubtitleId || 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
+      timelineSubtitleEn: profile?.timelineSubtitleEn || 'Milestones of technology exploration, professional roles, and key delivered projects.',
+      testimonialsTitleId: profile?.testimonialsTitleId || 'Apa Kata Mereka',
+      testimonialsTitleEn: profile?.testimonialsTitleEn || 'Testimonials & Reviews',
+      testimonialsSubtitleId: profile?.testimonialsSubtitleId || 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
+      testimonialsSubtitleEn: profile?.testimonialsSubtitleEn || 'Direct appreciation and feedback from collaborators, mentors, and clients.',
+      contactTitleId: profile?.contactTitleId || 'Mari Terhubung',
+      contactTitleEn: profile?.contactTitleEn || 'Get In Touch',
+      contactSubtitleId: profile?.contactSubtitleId || 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
+      contactSubtitleEn: profile?.contactSubtitleEn || 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
     });
-  }, [contentStore]);
+  }, [contentStore, profile]);
 
   const handleAITranslate = async (formType: string, data: any, setter: Function, direction: 'id-to-en' | 'en-to-id' = 'id-to-en') => {
     setIsTranslating(formType);
@@ -363,10 +456,17 @@ function AdminContent() {
     e.preventDefault();
     setIsSavingProfile(true);
     try {
-      await updateProfileAndStats(profileFormData, statsFormData);
+      const rolesIdArray = typewriterIdInput.split(',').map(s => s.trim()).filter(Boolean);
+      const rolesEnArray = typewriterEnInput.split(',').map(s => s.trim()).filter(Boolean);
+      const dataToSave = {
+        ...profileFormData,
+        typewriterRolesId: rolesIdArray.length > 0 ? rolesIdArray : profileFormData.typewriterRolesId,
+        typewriterRolesEn: rolesEnArray.length > 0 ? rolesEnArray : profileFormData.typewriterRolesEn,
+      };
+      await updateProfileAndStats(dataToSave, statsFormData);
       toast({ 
         title: "Profil Berhasil Diperbarui", 
-        description: "Perubahan profil dan statistik telah disimpan ke Firestore & disinkronkan." 
+        description: "Perubahan profil, kartu sorotan, narasi, dan statistik telah disimpan ke Firestore & disinkronkan." 
       });
     } catch (err: any) {
       console.error('[Admin] Profile update error:', err);
@@ -380,10 +480,34 @@ function AdminContent() {
     }
   };
   
-  const handleContentSubmit = (e: React.FormEvent) => {
+  const handleContentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    contentStore.setContent(contentFormData);
-    toast({ title: "Konten Berhasil Diperbarui" });
+    contentStore.setContent({
+      portfolioTitleId: contentFormData.portfolioTitleId,
+      portfolioTitleEn: contentFormData.portfolioTitleEn,
+      portfolioSubtitleId: contentFormData.portfolioSubtitleId,
+      portfolioSubtitleEn: contentFormData.portfolioSubtitleEn,
+      certificatesTitleId: contentFormData.certificatesTitleId,
+      certificatesTitleEn: contentFormData.certificatesTitleEn,
+      certificatesSubtitleId: contentFormData.certificatesSubtitleId,
+      certificatesSubtitleEn: contentFormData.certificatesSubtitleEn,
+    });
+    try {
+      await updateProfileAndStats({
+        ...profileFormData,
+        ...contentFormData,
+      }, statsFormData);
+      toast({ 
+        title: "Konten Berhasil Diperbarui",
+        description: "Judul dan subjudul seluruh seksi telah disimpan ke Firestore & diperbarui secara global."
+      });
+    } catch (err: any) {
+      toast({
+        variant: "destructive",
+        title: "Gagal Menyimpan Konten",
+        description: err.message || "Terjadi kesalahan saat menyimpan ke database."
+      });
+    }
   };
 
   const handleTechSkillSubmit = async (e: React.FormEvent) => {
@@ -1027,7 +1151,7 @@ function AdminContent() {
     router.push('/');
   };
 
-  if (isUserLoading || storeLoading || isAdminLoading) {
+  if (!mounted || isUserLoading || storeLoading || isAdminLoading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   }
 
@@ -1093,29 +1217,32 @@ function AdminContent() {
             </TabsList>
           </div>
 
-          <TabsContent value="advisor" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <AIAdvisorPanel
-              projects={projects}
-              certificates={certificates}
-              experiences={experiences}
-              techSkills={techSkills}
-              blogs={blogs}
-              profile={profile}
-              stats={stats}
-              onNavigateTab={(tab) => {
-                setActiveTab(tab);
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-            />
-          </TabsContent>
+          {activeTab === 'advisor' && (
+            <TabsContent value="advisor" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
+              <AIAdvisorPanel
+                projects={projects}
+                certificates={certificates}
+                experiences={experiences}
+                techSkills={techSkills}
+                blogs={blogs}
+                profile={profile}
+                stats={stats}
+                onNavigateTab={(tab) => {
+                  setActiveTab(tab);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              />
+            </TabsContent>
+          )}
 
-          <TabsContent value="profile" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
-             <form onSubmit={handleProfileSubmit} className="space-y-20">
+          {activeTab === 'profile' && (
+            <TabsContent value="profile" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
+              <form onSubmit={handleProfileSubmit} className="space-y-20">
                 <div className="grid lg:grid-cols-12 gap-10">
                    <div className="lg:col-span-4 space-y-6">
                       <div className="relative group aspect-[3/4] rounded-[2.5rem] overflow-hidden bg-muted border-4 border-background shadow-2xl">
                          {profileFormData.profilePictureUrl ? (
-                            <img src={profileFormData.profilePictureUrl} className="w-full h-full object-cover" alt="Pratinjau Profil" />
+                            <img src={profileFormData.profilePictureUrl} className="w-full h-full object-cover" alt="Pratinjau Profil" loading="lazy" decoding="async" />
                          ) : (
                             <div className="w-full h-full flex items-center justify-center text-muted-foreground/30"><UserCircle className="h-32 w-32" /></div>
                          )}
@@ -1202,6 +1329,48 @@ function AdminContent() {
                    </div>
 
                    <div className="lg:col-span-8 space-y-10">
+                      {profileFormData.name === 'Portfolio Owner' && (
+                        <div className="p-5 rounded-3xl bg-amber-500/10 border-2 border-amber-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-in fade-in">
+                          <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-2xl bg-amber-500/20 text-amber-500 flex items-center justify-center shrink-0">
+                              <AlertCircle className="h-5 w-5" />
+                            </div>
+                            <div>
+                              <h4 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Profil Masih Bernilai &quot;Portfolio Owner&quot;</h4>
+                              <p className="text-[11px] text-muted-foreground mt-0.5">Homepage Anda saat ini menampilkan &quot;Portfolio Owner&quot;. Terapkan identitas resmi Nara Andra Tyaga (Siswa PPLG SMK Wikrama Bogor) dengan sekali klik.</p>
+                            </div>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            onClick={() => {
+                              setProfileFormData(prev => ({
+                                ...prev,
+                                name: 'Nara Andra Tyaga',
+                                roleId: 'Siswa PPLG & Web Developer',
+                                roleEn: 'PPLG Student & Web Developer',
+                                highlight1Icon: 'GraduationCap',
+                                highlight1LabelId: 'Edukasi',
+                                highlight1LabelEn: 'Education',
+                                highlight1ValueId: 'SMK Wikrama Bogor (PPLG)',
+                                highlight1ValueEn: 'Wikrama Vocational HS (SE)',
+                                highlight2Icon: 'MapPin',
+                                highlight2LabelId: 'Domisili',
+                                highlight2LabelEn: 'Location',
+                                highlight2ValueId: 'Bogor, Jawa Barat',
+                                highlight2ValueEn: 'Bogor, West Java, Indonesia',
+                              }));
+                              setTypewriterIdInput('Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG');
+                              setTypewriterEnInput('Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student');
+                              toast({ title: "Profil Diselaraskan", description: "Nama dan identitas resmi Nara Andra Tyaga telah dimuat ke formulir. Klik tombol simpan di bawah untuk menerapkan." });
+                            }}
+                            className="rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black uppercase text-[10px] tracking-wider shrink-0 h-11 px-5 shadow-md"
+                          >
+                            Terapkan Profil Nara Andra Tyaga
+                          </Button>
+                        </div>
+                      )}
+
                       <div className="space-y-6">
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <h3 className="text-xl font-black  uppercase tracking-tight flex items-center gap-3">
@@ -1225,6 +1394,77 @@ function AdminContent() {
                         <div className="grid md:grid-cols-2 gap-6">
                            <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Spesialisasi (ID)</label><Input value={profileFormData.roleId} onChange={e => setProfileFormData({...profileFormData, roleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                            <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Spesialisasi (EN)</label><Input value={profileFormData.roleEn} onChange={e => setProfileFormData({...profileFormData, roleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                        </div>
+                      </div>
+
+                      {/* Penyapa & Headline Personal */}
+                      <div className="space-y-6">
+                        <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                          <Smile className="h-6 w-6 text-primary" /> Penyapa & Headline Personal (Hero & About)
+                        </h3>
+                        <div className="grid md:grid-cols-3 gap-6">
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Emoji Sapaan</label>
+                            <Input value={profileFormData.greetingEmoji || '👋'} onChange={e => setProfileFormData({...profileFormData, greetingEmoji: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6 text-xl" placeholder="👋" />
+                          </div>
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Awalan Sapaan (ID)</label>
+                            <Input value={profileFormData.greetingPrefixId || ''} onChange={e => setProfileFormData({...profileFormData, greetingPrefixId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Halo! Saya" />
+                          </div>
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Awalan Sapaan (EN)</label>
+                            <Input value={profileFormData.greetingPrefixEn || ''} onChange={e => setProfileFormData({...profileFormData, greetingPrefixEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Hello! I'm" />
+                          </div>
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Sapaan Lengkap (ID)</label>
+                            <Input value={profileFormData.greetingHeadlineId || ''} onChange={e => setProfileFormData({...profileFormData, greetingHeadlineId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Halo! Saya Nara Andra Tyaga" />
+                          </div>
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Sapaan Lengkap (EN)</label>
+                            <Input value={profileFormData.greetingHeadlineEn || ''} onChange={e => setProfileFormData({...profileFormData, greetingHeadlineEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Hello! I'm Nara Andra Tyaga" />
+                          </div>
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (ID)</label>
+                            <Input value={profileFormData.aboutHeadingId || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Mengenal Lebih Dekat" />
+                          </div>
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (EN)</label>
+                            <Input value={profileFormData.aboutHeadingEn || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Behind The Code" />
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Peran Dinamis Mesin Tik Hero */}
+                      <div className="space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                          <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                            <Zap className="h-6 w-6 text-primary" /> Peran Dinamis Mesin Tik Hero (Typewriter)
+                          </h3>
+                          <span className="text-[10px] text-muted-foreground font-mono">Pisahkan peran dengan tanda koma ( , )</span>
+                        </div>
+                        <div className="grid md:grid-cols-2 gap-6">
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Daftar Peran Bergulir (ID)</label>
+                            <Input
+                              value={typewriterIdInput}
+                              onChange={e => setTypewriterIdInput(e.target.value)}
+                              className="h-16 rounded-2xl bg-muted/30 border-none px-6 font-mono text-xs"
+                              placeholder="Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG"
+                            />
+                          </div>
+                          <div className="space-y-3">
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Daftar Peran Bergulir (EN)</label>
+                            <Input
+                              value={typewriterEnInput}
+                              onChange={e => setTypewriterEnInput(e.target.value)}
+                              className="h-16 rounded-2xl bg-muted/30 border-none px-6 font-mono text-xs"
+                              placeholder="Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student"
+                            />
+                          </div>
                         </div>
                       </div>
 
@@ -1252,6 +1492,187 @@ function AdminContent() {
                         </div>
                       </div>
 
+                      {/* 4 Kartu Sorotan Tentang Saya (Bento Highlights) */}
+                      <div className="space-y-6">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                          <div>
+                            <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                              <Sparkles className="h-6 w-6 text-primary" /> 4 Kartu Sorotan Tentang Saya (Bento Highlights)
+                            </h3>
+                            <p className="text-xs text-muted-foreground mt-1">
+                              Sesuaikan 4 kotak sorotan informasi profil (Edukasi, Domisili, Fokus Utama, Gaya Kerja) yang tampil di samping foto pada seluruh 9 tema portofolio.
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Preset Bar */}
+                        <div className="p-4 rounded-2xl bg-muted/20 border border-border/60 flex flex-wrap items-center gap-2">
+                          <span className="text-[11px] font-black uppercase tracking-wider text-muted-foreground mr-1">Preset Cepat:</span>
+                          {HIGHLIGHT_PRESETS.map(preset => (
+                            <Button
+                              key={preset.id}
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setProfileFormData(prev => ({
+                                  ...prev,
+                                  ...preset.items,
+                                }));
+                                toast({
+                                  title: "Preset Diterapkan",
+                                  description: `Preset "${preset.name}" telah dimuat ke formulir. Jangan lupa klik tombol simpan di bawah.`
+                                });
+                              }}
+                              className="h-8 px-3 rounded-xl text-xs font-bold border-border/80 hover:border-primary/50 hover:bg-primary/10 transition-all"
+                            >
+                              {preset.name}
+                            </Button>
+                          ))}
+                        </div>
+
+                        {/* 4 Cards Grid */}
+                        <div className="grid md:grid-cols-2 gap-6">
+                          {([
+                            {
+                              num: '01',
+                              defaultTitle: 'Edukasi / Gelar / Sekolah',
+                              iconKey: 'highlight1Icon',
+                              labelIdKey: 'highlight1LabelId',
+                              labelEnKey: 'highlight1LabelEn',
+                              valIdKey: 'highlight1ValueId',
+                              valEnKey: 'highlight1ValueEn',
+                              defaultFallbackIcon: GraduationCap,
+                            },
+                            {
+                              num: '02',
+                              defaultTitle: 'Domisili / Lokasi',
+                              iconKey: 'highlight2Icon',
+                              labelIdKey: 'highlight2LabelId',
+                              labelEnKey: 'highlight2LabelEn',
+                              valIdKey: 'highlight2ValueId',
+                              valEnKey: 'highlight2ValueEn',
+                              defaultFallbackIcon: MapPin,
+                            },
+                            {
+                              num: '03',
+                              defaultTitle: 'Fokus Utama / Spesialisasi',
+                              iconKey: 'highlight3Icon',
+                              labelIdKey: 'highlight3LabelId',
+                              labelEnKey: 'highlight3LabelEn',
+                              valIdKey: 'highlight3ValueId',
+                              valEnKey: 'highlight3ValueEn',
+                              defaultFallbackIcon: Compass,
+                            },
+                            {
+                              num: '04',
+                              defaultTitle: 'Gaya Kerja / Keunggulan',
+                              iconKey: 'highlight4Icon',
+                              labelIdKey: 'highlight4LabelId',
+                              labelEnKey: 'highlight4LabelEn',
+                              valIdKey: 'highlight4ValueId',
+                              valEnKey: 'highlight4ValueEn',
+                              defaultFallbackIcon: Sparkles,
+                            },
+                          ] as const).map(card => {
+                            const iconName = (profileFormData as any)[card.iconKey];
+                            const CurrentIcon = getHighlightIcon(iconName, card.defaultFallbackIcon);
+
+                            return (
+                              <div
+                                key={card.num}
+                                className="p-6 rounded-3xl bg-muted/20 border border-border/70 space-y-5 hover:border-primary/30 transition-all shadow-xs"
+                              >
+                                <div className="flex items-center justify-between gap-3">
+                                  <div className="flex items-center gap-3">
+                                    <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0 shadow-xs">
+                                      <CurrentIcon className="h-5 w-5" />
+                                    </div>
+                                    <div>
+                                      <span className="text-[10px] font-mono font-black uppercase tracking-widest text-primary">KARTU {card.num}</span>
+                                      <h4 className="text-xs font-black uppercase tracking-tight text-foreground">{card.defaultTitle}</h4>
+                                    </div>
+                                  </div>
+                                  <Badge variant="outline" className="text-[10px] font-mono px-2.5 py-0.5 rounded-lg border-border">
+                                    Bento #{card.num}
+                                  </Badge>
+                                </div>
+
+                                {/* Icon Picker Dropdown */}
+                                <div className="space-y-2">
+                                  <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Simbol / Ikon</label>
+                                  <Select
+                                    value={(profileFormData as any)[card.iconKey] || ''}
+                                    onValueChange={val => setProfileFormData(prev => ({ ...prev, [card.iconKey]: val }))}
+                                  >
+                                    <SelectTrigger className="h-12 rounded-2xl bg-background border border-border/80 px-4 text-xs font-semibold">
+                                      <SelectValue placeholder="Pilih Ikon Tampilan" />
+                                    </SelectTrigger>
+                                    <SelectContent className="max-h-72 rounded-2xl">
+                                      {HIGHLIGHT_ICONS.map(item => {
+                                        const ItemIcon = item.icon;
+                                        return (
+                                          <SelectItem key={item.id} value={item.id} className="cursor-pointer py-2.5">
+                                            <div className="flex items-center gap-3">
+                                              <ItemIcon className="h-4 w-4 text-primary shrink-0" />
+                                              <span className="text-xs">{item.label}</span>
+                                            </div>
+                                          </SelectItem>
+                                        );
+                                      })}
+                                    </SelectContent>
+                                  </Select>
+                                </div>
+
+                                {/* Label ID & EN */}
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">Label (ID)</label>
+                                    <Input
+                                      value={(profileFormData as any)[card.labelIdKey] || ''}
+                                      onChange={e => setProfileFormData(prev => ({ ...prev, [card.labelIdKey]: e.target.value }))}
+                                      className="h-12 rounded-xl bg-background border-border/80 px-4 text-xs font-semibold"
+                                      placeholder="Edukasi"
+                                    />
+                                  </div>
+                                  <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">Label (EN)</label>
+                                    <Input
+                                      value={(profileFormData as any)[card.labelEnKey] || ''}
+                                      onChange={e => setProfileFormData(prev => ({ ...prev, [card.labelEnKey]: e.target.value }))}
+                                      className="h-12 rounded-xl bg-background border-border/80 px-4 text-xs font-semibold"
+                                      placeholder="Education"
+                                    />
+                                  </div>
+                                </div>
+
+                                {/* Value ID & EN */}
+                                <div className="grid grid-cols-2 gap-3">
+                                  <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">Nilai / Isi (ID)</label>
+                                    <Input
+                                      value={(profileFormData as any)[card.valIdKey] || ''}
+                                      onChange={e => setProfileFormData(prev => ({ ...prev, [card.valIdKey]: e.target.value }))}
+                                      className="h-12 rounded-xl bg-background border-border/80 px-4 text-xs"
+                                      placeholder="SMK Wikrama Bogor"
+                                    />
+                                  </div>
+                                  <div className="space-y-1.5">
+                                    <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground px-1">Nilai / Isi (EN)</label>
+                                    <Input
+                                      value={(profileFormData as any)[card.valEnKey] || ''}
+                                      onChange={e => setProfileFormData(prev => ({ ...prev, [card.valEnKey]: e.target.value }))}
+                                      className="h-12 rounded-xl bg-background border-border/80 px-4 text-xs"
+                                      placeholder="Wikrama Vocational HS"
+                                    />
+                                  </div>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
                       <div className="space-y-6">
                         <h3 className="text-xl font-black  uppercase tracking-tight flex items-center gap-3">
                            <Share2 className="h-6 w-6 text-primary" /> Konektivitas Sosial
@@ -1269,8 +1690,10 @@ function AdminContent() {
                 <Button type="submit" className="w-full h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">MUTAKHIRKAN SELURUH IDENTITAS DIGITAL</Button>
              </form>
            </TabsContent>
+          )}
 
-          <TabsContent value="resume" className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'resume' && (
+            <TabsContent value="resume" className="max-w-4xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
             {/* Hidden native file input specifically for PDF CV */}
             <input
               ref={cvFileInputRef}
@@ -1557,18 +1980,32 @@ function AdminContent() {
               </CardContent>
             </Card>
           </TabsContent>
+          )}
           
-          <TabsContent value="content" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'content' && (
+            <TabsContent value="content" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
             <form onSubmit={handleContentSubmit} className="max-w-4xl mx-auto space-y-12">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
-                <CardHeader className="p-0 pb-10">
-                  <CardTitle className="font-black  text-3xl uppercase tracking-normal">Manajemen Konten Halaman</CardTitle>
-                  <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Sunting teks di berbagai bagian situs.</CardDescription>
+                <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
+                  <div>
+                    <CardTitle className="font-black text-3xl uppercase tracking-normal">Manajemen Konten Halaman</CardTitle>
+                    <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Sunting teks judul &amp; narasi seluruh bagian situs.</CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => handleAITranslate('content', contentFormData, setContentFormData)}
+                    className="rounded-xl bg-primary/10 text-primary h-11 px-5 font-black uppercase gap-2 hover:bg-primary hover:text-primary-foreground transition-all shrink-0"
+                    disabled={isTranslating === 'content'}
+                  >
+                    {isTranslating === 'content' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
+                    <span>SINKRONISASI AI (OTOMATIS)</span>
+                  </Button>
                 </CardHeader>
                 <CardContent className="p-0 space-y-10">
                   <div className="space-y-6">
-                    <h3 className="text-xl font-black  uppercase tracking-tight flex items-center gap-3">
-                      <Briefcase className="h-6 w-6 text-primary" /> Bagian Portofolio
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <Briefcase className="h-6 w-6 text-primary" /> Bagian Portofolio (Proyek)
                     </h3>
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-3">
@@ -1591,9 +2028,10 @@ function AdminContent() {
                       </div>
                     </div>
                   </div>
+
                   <div className="space-y-6">
-                    <h3 className="text-xl font-black  uppercase tracking-tight flex items-center gap-3">
-                      <Award className="h-6 w-6 text-primary" /> Bagian Sertifikat
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <Award className="h-6 w-6 text-primary" /> Bagian Sertifikat &amp; Kredensial
                     </h3>
                     <div className="grid md:grid-cols-2 gap-6">
                       <div className="space-y-3">
@@ -1616,13 +2054,123 @@ function AdminContent() {
                       </div>
                     </div>
                   </div>
+
+                  {/* Bagian Tech Stack */}
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <Laptop className="h-6 w-6 text-primary" /> Bagian Tech Stack (Teknologi)
+                    </h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Tech Stack (ID)</label>
+                        <Input value={contentFormData.techStackTitleId} onChange={e => setContentFormData({...contentFormData, techStackTitleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Tech Stack (EN)</label>
+                        <Input value={contentFormData.techStackTitleEn} onChange={e => setContentFormData({...contentFormData, techStackTitleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Tech Stack (ID)</label>
+                        <Textarea value={contentFormData.techStackSubtitleId} onChange={e => setContentFormData({...contentFormData, techStackSubtitleId: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Tech Stack (EN)</label>
+                        <Textarea value={contentFormData.techStackSubtitleEn} onChange={e => setContentFormData({...contentFormData, techStackSubtitleEn: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bagian Perjalanan / Riwayat */}
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <History className="h-6 w-6 text-primary" /> Bagian Perjalanan &amp; Riwayat (Timeline / Journey)
+                    </h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Riwayat (ID)</label>
+                        <Input value={contentFormData.timelineTitleId} onChange={e => setContentFormData({...contentFormData, timelineTitleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Riwayat (EN)</label>
+                        <Input value={contentFormData.timelineTitleEn} onChange={e => setContentFormData({...contentFormData, timelineTitleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Riwayat (ID)</label>
+                        <Textarea value={contentFormData.timelineSubtitleId} onChange={e => setContentFormData({...contentFormData, timelineSubtitleId: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Riwayat (EN)</label>
+                        <Textarea value={contentFormData.timelineSubtitleEn} onChange={e => setContentFormData({...contentFormData, timelineSubtitleEn: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bagian Testimoni */}
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <MessageSquareQuote className="h-6 w-6 text-primary" /> Bagian Ulasan &amp; Testimoni (Testimonials)
+                    </h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Testimoni (ID)</label>
+                        <Input value={contentFormData.testimonialsTitleId} onChange={e => setContentFormData({...contentFormData, testimonialsTitleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Testimoni (EN)</label>
+                        <Input value={contentFormData.testimonialsTitleEn} onChange={e => setContentFormData({...contentFormData, testimonialsTitleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Testimoni (ID)</label>
+                        <Textarea value={contentFormData.testimonialsSubtitleId} onChange={e => setContentFormData({...contentFormData, testimonialsSubtitleId: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Testimoni (EN)</label>
+                        <Textarea value={contentFormData.testimonialsSubtitleEn} onChange={e => setContentFormData({...contentFormData, testimonialsSubtitleEn: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Bagian Kontak */}
+                  <div className="space-y-6">
+                    <h3 className="text-xl font-black uppercase tracking-tight flex items-center gap-3">
+                      <Mail className="h-6 w-6 text-primary" /> Bagian Kontak &amp; Terhubung (Contact)
+                    </h3>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Kontak (ID)</label>
+                        <Input value={contentFormData.contactTitleId} onChange={e => setContentFormData({...contentFormData, contactTitleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Kontak (EN)</label>
+                        <Input value={contentFormData.contactTitleEn} onChange={e => setContentFormData({...contentFormData, contactTitleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" />
+                      </div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-6">
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Kontak (ID)</label>
+                        <Textarea value={contentFormData.contactSubtitleId} onChange={e => setContentFormData({...contentFormData, contactSubtitleId: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                      <div className="space-y-3">
+                        <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Subjudul Kontak (EN)</label>
+                        <Textarea value={contentFormData.contactSubtitleEn} onChange={e => setContentFormData({...contentFormData, contactSubtitleEn: e.target.value})} className="h-24 rounded-2xl bg-muted/30 border-none p-6" />
+                      </div>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
               <Button type="submit" className="w-full h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">SIMPAN PERUBAHAN KONTEN</Button>
             </form>
           </TabsContent>
+          )}
 
-          <TabsContent value="projects" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'projects' && (
+            <TabsContent value="projects" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
             <div className="xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1737,7 +2285,7 @@ function AdminContent() {
                       <Card key={p.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
                         <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                           {p.imageUrl ? (
-                            <img src={p.imageUrl} className="w-full h-full object-cover" alt={p.titleId} />
+                            <img src={p.imageUrl} className="w-full h-full object-cover" alt={p.titleId} loading="lazy" decoding="async" />
                           ) : (
                             <Laptop className="h-6 w-6 text-muted-foreground/30" />
                           )}
@@ -1764,8 +2312,10 @@ function AdminContent() {
                </div>
             </div>
           </TabsContent>
+          )}
 
-          <TabsContent value="certificates" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'certificates' && (
+            <TabsContent value="certificates" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
             <div className="xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1826,7 +2376,7 @@ function AdminContent() {
                     <Card key={c.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
                       <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                         {c.imageUrl && !c.imageUrl.includes('application/pdf') ? (
-                          <img src={c.imageUrl} className="w-full h-full object-cover" alt={c.titleId} />
+                          <img src={c.imageUrl} className="w-full h-full object-cover" alt={c.titleId} loading="lazy" decoding="async" />
                         ) : (
                           <FileText className="h-6 w-6 text-primary" />
                         )}
@@ -1841,8 +2391,10 @@ function AdminContent() {
                </div>
             </div>
           </TabsContent>
+          )}
 
-          <TabsContent value="journey" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'journey' && (
+            <TabsContent value="journey" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
             <div className="xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -1901,8 +2453,10 @@ function AdminContent() {
                </div>
             </div>
           </TabsContent>
+          )}
 
-          <TabsContent value="messages" className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'messages' && (
+            <TabsContent value="messages" className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
              <div className="flex items-center justify-between px-6">
                 <div>
                   <h3 className="text-3xl font-black  tracking-normal uppercase">Inbound Messages</h3>
@@ -1951,8 +2505,10 @@ function AdminContent() {
                </div>
              )}
           </TabsContent>
+          )}
 
-          <TabsContent value="techstack" className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500">
+          {activeTab === 'techstack' && (
+            <TabsContent value="techstack" className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500">
              <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-teal-400 to-cyan-500" />
                 <CardHeader className="px-0 pt-0">
@@ -2081,7 +2637,7 @@ function AdminContent() {
                                 style={!(techSkillForm.color.includes('from-') || techSkillForm.color.includes('bg-')) ? { background: techSkillForm.color || 'var(--primary)' } : {}}
                              >
                                {(techSkillForm.icon && (techSkillForm.icon.startsWith('http') || techSkillForm.icon.startsWith('/'))) ? (
-                                 <img src={techSkillForm.icon} alt="preview" className="w-6 h-6 object-contain" />
+                                 <img src={techSkillForm.icon} alt="preview" className="w-6 h-6 object-contain" loading="lazy" decoding="async" />
                                ) : (
                                  <span className="font-black text-xl text-white">{techSkillForm.icon}</span>
                                )}
@@ -2151,7 +2707,7 @@ function AdminContent() {
                                  >
                                     <span className="drop-shadow-sm flex items-center justify-center w-full h-full text-white">
                                        {(skill.icon && (skill.icon.startsWith('http') || skill.icon.startsWith('/'))) ? (
-                                         <img src={skill.icon} alt={skill.name} className="w-5 h-5 object-contain" />
+                                         <img src={skill.icon} alt={skill.name} className="w-5 h-5 object-contain" loading="lazy" decoding="async" />
                                        ) : (
                                          skill.icon
                                        )}
@@ -2179,9 +2735,11 @@ function AdminContent() {
                 </CardContent>
              </Card>
           </TabsContent>
+          )}
 
           {/* ── BLOGS TAB ── */}
-          <TabsContent value="blogs" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'blogs' && (
+            <TabsContent value="blogs" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
             <div className="xl:col-span-8">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -2374,7 +2932,7 @@ function AdminContent() {
                     <Card key={b.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
                       <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
                         {b.coverImage ? (
-                          <img src={b.coverImage} className="w-full h-full object-cover" alt={b.titleId} />
+                          <img src={b.coverImage} className="w-full h-full object-cover" alt={b.titleId} loading="lazy" decoding="async" />
                         ) : (
                           <BookOpen className="h-6 w-6 text-primary" />
                         )}
@@ -2427,9 +2985,11 @@ function AdminContent() {
               )}
             </div>
           </TabsContent>
+          )}
 
           {/* ── TESTIMONIALS TAB ── */}
-          <TabsContent value="testimonials" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+          {activeTab === 'testimonials' && (
+            <TabsContent value="testimonials" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
             <div className="xl:col-span-8">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -2555,7 +3115,7 @@ function AdminContent() {
                         <div className="flex items-center gap-3">
                           <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-black text-primary overflow-hidden">
                             {test.avatarUrl ? (
-                              <img src={test.avatarUrl} alt={test.name} className="w-full h-full object-cover" />
+                              <img src={test.avatarUrl} alt={test.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
                             ) : (
                               test.name ? test.name[0].toUpperCase() : 'U'
                             )}
@@ -2597,8 +3157,10 @@ function AdminContent() {
               )}
             </div>
           </TabsContent>
+          )}
 
-          <TabsContent value="links" className="max-w-6xl mx-auto space-y-12 animate-in fade-in duration-500">
+          {activeTab === 'links' && (
+            <TabsContent value="links" className="max-w-6xl mx-auto space-y-12 animate-in fade-in duration-500">
             <Card className="rounded-[2.5rem] p-8 sm:p-12 bg-card border-none shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-cyan-500" />
               <CardHeader className="p-0 mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
@@ -2784,9 +3346,199 @@ function AdminContent() {
               )}
             </div>
           </TabsContent>
+          )}
 
-          <TabsContent value="system" className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500">
-             <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden">
+          {activeTab === 'system' && (
+            <TabsContent value="system" className="max-w-5xl mx-auto space-y-10 sm:space-y-12 animate-in fade-in duration-500">
+              {/* Sistem Siaran Tema Global (Broadcast Theme) */}
+              <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden space-y-6 sm:space-y-8">
+                <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600" />
+                
+                <CardHeader className="px-0 pt-0 pb-2">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                      <div className="flex items-center gap-2.5">
+                        <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                          <Radio className="w-5 h-5 animate-pulse" />
+                        </span>
+                        <CardTitle className="text-xl sm:text-2xl md:text-3xl font-black tracking-normal uppercase">
+                          SISTEM SIARAN TEMA GLOBAL (BROADCAST THEME)
+                        </CardTitle>
+                      </div>
+                      <CardDescription className="mt-2 text-xs sm:text-sm">
+                        Kontrol tema bawaan portofolio dan paksa override preferensi pengunjung jika diperlukan.
+                      </CardDescription>
+                    </div>
+
+                    <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-muted/40 border border-border/50 self-start sm:self-auto">
+                      <div className="text-right">
+                        <span className="text-[10px] font-bold text-muted-foreground uppercase block">Tersiar Saat Ini</span>
+                        <span className="text-xs font-black uppercase text-foreground flex items-center gap-1.5 justify-end">
+                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.emoji}</span>
+                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.name || 'Swiss Minimalis'}</span>
+                        </span>
+                      </div>
+                      <Badge className="bg-emerald-500 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
+                        AKTIF
+                      </Badge>
+                    </div>
+                  </div>
+                </CardHeader>
+
+                <CardContent className="px-0 space-y-6 sm:space-y-8">
+                  {/* Grid 9 Katalog Tema */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
+                    {ADMIN_THEMES_CATALOG.map((themeItem) => {
+                      const isSelected = selectedBroadcastTheme === themeItem.id;
+                      const isCurrentlyActive = (profile?.defaultTheme || 'light') === themeItem.id;
+                      return (
+                        <div
+                          key={themeItem.id}
+                          onClick={() => setSelectedBroadcastTheme(themeItem.id)}
+                          className={cn(
+                            "group relative rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between cursor-pointer transition-all duration-200 border",
+                            isSelected 
+                              ? "bg-amber-500/[0.04] dark:bg-amber-500/[0.08] border-amber-500/80 ring-2 ring-amber-500/20 shadow-md" 
+                              : "bg-card/70 hover:bg-card border-border/70 hover:border-border/90 shadow-sm hover:shadow"
+                          )}
+                        >
+                          <div>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                <span className="text-2xl select-none leading-none">{themeItem.emoji}</span>
+                                <div>
+                                  <h4 className="font-black text-xs sm:text-sm tracking-wide uppercase text-foreground leading-tight">
+                                    {themeItem.name}
+                                  </h4>
+                                  <span className="text-[10px] text-muted-foreground font-mono block leading-tight mt-0.5">
+                                    {themeItem.nameEn}
+                                  </span>
+                                </div>
+                              </div>
+                              {isSelected ? (
+                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 shadow-none">
+                                  ✓TERPILIH
+                                </Badge>
+                              ) : isCurrentlyActive ? (
+                                <Badge variant="outline" className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5">
+                                  ● AKTIF
+                                </Badge>
+                              ) : (
+                                <span className="text-[9px] font-bold tracking-wider text-muted-foreground/70 uppercase group-hover:text-foreground transition-colors">
+                                  KLIK PILIH
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="mt-3">
+                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-semibold bg-muted text-muted-foreground border border-border/40">
+                                {themeItem.archetype}
+                              </span>
+                            </div>
+
+                            <p className="text-[11px] text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed">
+                              {themeItem.desc}
+                            </p>
+                          </div>
+
+                          <div className="flex items-center justify-between pt-4 mt-4 border-t border-border/40">
+                            <div className="flex items-center gap-1.5">
+                              <span 
+                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
+                                style={{ backgroundColor: themeItem.colors.bg }} 
+                                title={`Latar: ${themeItem.colors.bg}`}
+                              />
+                              <span 
+                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
+                                style={{ backgroundColor: themeItem.colors.primary }} 
+                                title={`Primer: ${themeItem.colors.primary}`}
+                              />
+                              <span 
+                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
+                                style={{ backgroundColor: themeItem.colors.accent }} 
+                                title={`Aksen: ${themeItem.colors.accent}`}
+                              />
+                            </div>
+                            <span className={cn(
+                              "text-[9px] font-bold tracking-wider uppercase transition-colors",
+                              isSelected ? "text-amber-600 dark:text-amber-400 font-black" : "text-muted-foreground/70 group-hover:text-foreground"
+                            )}>
+                              {isSelected ? "TERPILIH" : "KLIK PILIH"}
+                            </span>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Penjelasan Cara Kerja Presedensi Tema (Aturan Otomatis) */}
+                  <div className="rounded-2xl sm:rounded-3xl p-5 sm:p-6 bg-muted/30 border border-border/60 space-y-4">
+                    <div className="flex items-center gap-2 text-foreground font-black text-xs sm:text-sm tracking-wide uppercase">
+                      <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                      <span>PENJELASAN CARA KERJA PRESEDENSI TEMA (ATURAN OTOMATIS)</span>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
+                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">1. PENGUNJUNG BARU:</h5>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Mendapatkan tema default yang Anda tetapkan di sini tanpa pengaturan manual.
+                        </p>
+                      </div>
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
+                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">2. PENGUNJUNG MENGGANTI MANUAL:</h5>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Pilihan pengunjung tersimpan di browser mereka & diutamakan selama Anda tidak menyiarkan tema baru.
+                        </p>
+                      </div>
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
+                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">3. ANDA MENYIARKAN TEMA BARU (OVERRIDE):</h5>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Menekan tombol di bawah memperbarui stempel waktu siaran. Tema seluruh pengunjung akan di-override ke tema ini!
+                        </p>
+                      </div>
+                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
+                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">4. PENGUNJUNG MENGGANTI LAGI:</h5>
+                        <p className="text-[11px] text-muted-foreground leading-relaxed">
+                          Jika setelah siaran ini pengunjung memilih tema lain lagi, preferensi baru mereka kembali dihormati.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tombol Eksekusi Siaran Tema Global */}
+                  <div className="space-y-3 pt-2">
+                    <Button
+                      type="button"
+                      onClick={handleBroadcastTheme}
+                      disabled={isBroadcastingTheme}
+                      className="w-full h-14 sm:h-16 rounded-2xl bg-[#c25e1a] hover:bg-[#a84e12] text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-xl transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
+                    >
+                      {isBroadcastingTheme ? (
+                        <>
+                          <Loader2 className="w-5 h-5 animate-spin" />
+                          <span>MENYIARKAN TEMA KE SELURUH PENGUNJUNG...</span>
+                        </>
+                      ) : (
+                        <>
+                          <Radio className="w-5 h-5 animate-pulse text-amber-200" />
+                          <span>
+                            {selectedBroadcastTheme === (profile?.defaultTheme || 'light')
+                              ? `SIARKAN ULANG TEMA "${selectedBroadcastTheme.toUpperCase()}" (PAKSA OVERRIDE)`
+                              : `SIARKAN TEMA "${selectedBroadcastTheme.toUpperCase()}" (PAKSA OVERRIDE)`
+                            }
+                          </span>
+                        </>
+                      )}
+                    </Button>
+                    <p className="text-center text-[10px] text-muted-foreground font-medium">
+                      Perubahan langsung tersimpan ke Firestore dan disinkronkan secara instan ke seluruh pengunjung.
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Infrastruktur & Maintenance */}
+              <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-gray-400 to-gray-600" />
                 <CardHeader className="px-0 pt-0">
                   <CardTitle className="text-2xl sm:text-3xl font-black tracking-normal uppercase">Infrastruktur & Maintenance</CardTitle>
@@ -2809,14 +3561,28 @@ function AdminContent() {
                     <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if(f) { const r = new FileReader(); r.onload = (ev) => restoreData(ev.target?.result as string); r.readAsText(f); } }} />
                   </Button>
                 </CardContent>
-             </Card>
-          </TabsContent>
+              </Card>
+            </TabsContent>
+          )}
         </Tabs>
       </div>
     </div>
   );
 }
 
+const AdminContentDynamic = dynamic(() => Promise.resolve(AdminContent), {
+  ssr: false,
+  loading: () => (
+    <div className="min-h-screen flex items-center justify-center bg-background">
+      <Loader2 className="h-10 w-10 animate-spin text-primary" />
+    </div>
+  ),
+});
+
 export default function AdminPage() {
-  return <ProjectStoreProvider><AdminContent /></ProjectStoreProvider>;
+  return (
+    <ProjectStoreProvider>
+      <AdminContentDynamic />
+    </ProjectStoreProvider>
+  );
 }

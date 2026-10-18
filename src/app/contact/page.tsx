@@ -13,7 +13,7 @@ import { Footer } from '@/components/layout/Footer';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Hubungi Nara Andra Tyaga')}&type=contact&desc=${encodeURIComponent('Mulai kolaborasi proyek web modern, konsultasi teknis, atau peluang kerja sama baru.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

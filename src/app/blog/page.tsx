@@ -14,7 +14,7 @@ import { BlogListClient } from '@/components/blog/BlogListClient';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Blog & Catatan Teknis')}&type=blog&desc=${encodeURIComponent('Artikel, tutorial, dan insight seputar modern web development, Next.js, arsitektur frontend, dan tips pemrograman praktis.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

@@ -111,37 +111,43 @@ export default function LiquidGlassDecorations() {
   useEffect(() => {
     if (!mounted) return;
 
+    let scrollRaf: number | null = null;
     const updateActive = () => {
       // Auto-dim dock while scrolling
       setDockVisible(false);
       if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
       scrollTimerRef.current = setTimeout(() => setDockVisible(true), 400);
 
-      const scrollPos = window.scrollY + window.innerHeight * 0.4;
-      const sectionMap = [
-        { id: 'dock-home', elemId: 'hero' },
-        { id: 'dock-projects', elemId: 'portfolio' },
-        { id: 'dock-journey', elemId: 'journey' },
-        { id: 'dock-contact', elemId: 'contact' },
-      ];
+      if (scrollRaf) return;
+      scrollRaf = requestAnimationFrame(() => {
+        scrollRaf = null;
+        const scrollPos = window.scrollY + window.innerHeight * 0.4;
+        const sectionMap = [
+          { id: 'dock-home', elemId: 'hero' },
+          { id: 'dock-projects', elemId: 'portfolio' },
+          { id: 'dock-journey', elemId: 'journey' },
+          { id: 'dock-contact', elemId: 'contact' },
+        ];
 
-      for (let i = sectionMap.length - 1; i >= 0; i--) {
-        const el = document.getElementById(sectionMap[i].elemId);
-        if (el && el.offsetTop <= scrollPos) {
-          setActiveItem(sectionMap[i].id);
-          break;
+        for (let i = sectionMap.length - 1; i >= 0; i--) {
+          const el = document.getElementById(sectionMap[i].elemId);
+          if (el && el.offsetTop <= scrollPos) {
+            setActiveItem(sectionMap[i].id);
+            break;
+          }
         }
-      }
 
-      if (window.location.pathname.startsWith('/blog')) {
-        setActiveItem('dock-blog');
-      }
+        if (window.location.pathname.startsWith('/blog')) {
+          setActiveItem('dock-blog');
+        }
+      });
     };
 
     window.addEventListener('scroll', updateActive, { passive: true });
     updateActive();
     return () => {
       window.removeEventListener('scroll', updateActive);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       if (scrollTimerRef.current) clearTimeout(scrollTimerRef.current);
     };
   }, [mounted]);

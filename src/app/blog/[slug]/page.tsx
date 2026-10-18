@@ -15,7 +15,7 @@ import { BlogDetailClient } from '@/components/blog/BlogDetailClient';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const DEFAULT_OG = `${BASE_URL}/og-image.png`;
+const DEFAULT_OG = `${BASE_URL}/api/og?type=blog`;
 
 interface PageProps {
   params: Promise<{ slug: string }>;
@@ -35,7 +35,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = blog.titleId || blog.titleEn || 'Artikel Blog';
   const description = blog.summaryId || blog.summaryEn || `Artikel oleh ${FULL_NAME}`;
-  const ogImage = blog.coverImage || DEFAULT_OG;
+  const dynamicOg = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&type=blog&desc=${encodeURIComponent(description.slice(0, 140))}${blog.tags?.length ? `&tags=${encodeURIComponent(blog.tags.join(','))}` : ''}`;
+  const ogImage = blog.coverImage || dynamicOg;
   const url = `${BASE_URL}/blog/${slug}`;
 
   return {

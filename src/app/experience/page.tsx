@@ -16,7 +16,7 @@ import { Experience } from '@/lib/types';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Perjalanan Karir & Pendidikan')}&type=experience&desc=${encodeURIComponent('Jejak perjalanan karir, kepemimpinan, dan pencapaian teknologi Nara Andra Tyaga di bidang web development.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

@@ -16,7 +16,7 @@ import { Project } from '@/lib/types';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Portofolio Proyek Unggulan')}&type=project&desc=${encodeURIComponent('Kumpulan aplikasi web modern, studi kasus arsitektur teknis, dan sistem full-stack oleh Nara Andra Tyaga.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

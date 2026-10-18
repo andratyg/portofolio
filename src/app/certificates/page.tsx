@@ -16,7 +16,7 @@ import { Certificate } from '@/lib/types';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/og-image.png`;
+const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Sertifikasi & Kredensial')}&type=certificates&desc=${encodeURIComponent('Koleksi sertifikat resmi dan kredensial kompetensi teknologi Nara Andra Tyaga dari platform kredibel.')}`;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

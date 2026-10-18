@@ -14,7 +14,8 @@ import {
   BlogPost,
   ShortLink,
   DEFAULT_PROFILE,
-  DEFAULT_STATS
+  DEFAULT_STATS,
+  Theme
 } from '@/lib/types';
 import { useFirestore, useCollection, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -42,6 +43,7 @@ interface ProjectStoreType {
   deleteExperience: (id: string) => Promise<void>;
   deleteMessage: (id: string) => Promise<void>;
   updateProfileAndStats: (newProfile: ProfileData, newStats: PortfolioStats) => Promise<void>;
+  broadcastTheme: (theme: Theme) => Promise<void>;
   techSkills: TechSkill[];
   addTechSkill: (skill: TechSkill) => Promise<void>;
   deleteTechSkill: (id: string) => Promise<void>;
@@ -190,7 +192,62 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     cvUrl: adminProfile.cvUrl || '',
     cvFileName: adminProfile.cvFileName || '',
     cvUpdatedAt: adminProfile.cvUpdatedAt || '',
-    cvStoragePath: adminProfile.cvStoragePath || ''
+    cvStoragePath: adminProfile.cvStoragePath || '',
+    highlight1Icon: adminProfile.highlight1Icon || defaultProfile.highlight1Icon,
+    highlight1LabelId: adminProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
+    highlight1LabelEn: adminProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
+    highlight1ValueId: adminProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
+    highlight1ValueEn: adminProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
+    highlight2Icon: adminProfile.highlight2Icon || defaultProfile.highlight2Icon,
+    highlight2LabelId: adminProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
+    highlight2LabelEn: adminProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
+    highlight2ValueId: adminProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
+    highlight2ValueEn: adminProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
+    highlight3Icon: adminProfile.highlight3Icon || defaultProfile.highlight3Icon,
+    highlight3LabelId: adminProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
+    highlight3LabelEn: adminProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
+    highlight3ValueId: adminProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
+    highlight3ValueEn: adminProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
+    highlight4Icon: adminProfile.highlight4Icon || defaultProfile.highlight4Icon,
+    highlight4LabelId: adminProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
+    highlight4LabelEn: adminProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
+    highlight4ValueId: adminProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
+    highlight4ValueEn: adminProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+    greetingEmoji: adminProfile.greetingEmoji !== undefined ? adminProfile.greetingEmoji : defaultProfile.greetingEmoji,
+    greetingHeadlineId: adminProfile.greetingHeadlineId || defaultProfile.greetingHeadlineId,
+    greetingHeadlineEn: adminProfile.greetingHeadlineEn || defaultProfile.greetingHeadlineEn,
+    greetingPrefixId: adminProfile.greetingPrefixId || defaultProfile.greetingPrefixId,
+    greetingPrefixEn: adminProfile.greetingPrefixEn || defaultProfile.greetingPrefixEn,
+    aboutHeadingId: adminProfile.aboutHeadingId || defaultProfile.aboutHeadingId,
+    aboutHeadingEn: adminProfile.aboutHeadingEn || defaultProfile.aboutHeadingEn,
+    typewriterRolesId: Array.isArray(adminProfile.typewriterRolesId) && adminProfile.typewriterRolesId.length > 0 ? adminProfile.typewriterRolesId : defaultProfile.typewriterRolesId,
+    typewriterRolesEn: Array.isArray(adminProfile.typewriterRolesEn) && adminProfile.typewriterRolesEn.length > 0 ? adminProfile.typewriterRolesEn : defaultProfile.typewriterRolesEn,
+    defaultTheme: adminProfile.defaultTheme || defaultProfile.defaultTheme,
+    themeUpdatedAt: adminProfile.themeUpdatedAt || defaultProfile.themeUpdatedAt,
+    portfolioTitleId: adminProfile.portfolioTitleId || defaultProfile.portfolioTitleId,
+    portfolioTitleEn: adminProfile.portfolioTitleEn || defaultProfile.portfolioTitleEn,
+    portfolioSubtitleId: adminProfile.portfolioSubtitleId || defaultProfile.portfolioSubtitleId,
+    portfolioSubtitleEn: adminProfile.portfolioSubtitleEn || defaultProfile.portfolioSubtitleEn,
+    certificatesTitleId: adminProfile.certificatesTitleId || defaultProfile.certificatesTitleId,
+    certificatesTitleEn: adminProfile.certificatesTitleEn || defaultProfile.certificatesTitleEn,
+    certificatesSubtitleId: adminProfile.certificatesSubtitleId || defaultProfile.certificatesSubtitleId,
+    certificatesSubtitleEn: adminProfile.certificatesSubtitleEn || defaultProfile.certificatesSubtitleEn,
+    techStackTitleId: adminProfile.techStackTitleId || defaultProfile.techStackTitleId,
+    techStackTitleEn: adminProfile.techStackTitleEn || defaultProfile.techStackTitleEn,
+    techStackSubtitleId: adminProfile.techStackSubtitleId || defaultProfile.techStackSubtitleId,
+    techStackSubtitleEn: adminProfile.techStackSubtitleEn || defaultProfile.techStackSubtitleEn,
+    timelineTitleId: adminProfile.timelineTitleId || defaultProfile.timelineTitleId,
+    timelineTitleEn: adminProfile.timelineTitleEn || defaultProfile.timelineTitleEn,
+    timelineSubtitleId: adminProfile.timelineSubtitleId || defaultProfile.timelineSubtitleId,
+    timelineSubtitleEn: adminProfile.timelineSubtitleEn || defaultProfile.timelineSubtitleEn,
+    testimonialsTitleId: adminProfile.testimonialsTitleId || defaultProfile.testimonialsTitleId,
+    testimonialsTitleEn: adminProfile.testimonialsTitleEn || defaultProfile.testimonialsTitleEn,
+    testimonialsSubtitleId: adminProfile.testimonialsSubtitleId || defaultProfile.testimonialsSubtitleId,
+    testimonialsSubtitleEn: adminProfile.testimonialsSubtitleEn || defaultProfile.testimonialsSubtitleEn,
+    contactTitleId: adminProfile.contactTitleId || defaultProfile.contactTitleId,
+    contactTitleEn: adminProfile.contactTitleEn || defaultProfile.contactTitleEn,
+    contactSubtitleId: adminProfile.contactSubtitleId || defaultProfile.contactSubtitleId,
+    contactSubtitleEn: adminProfile.contactSubtitleEn || defaultProfile.contactSubtitleEn,
   } : defaultProfile) : (publicData?.profile || defaultProfile);
 
   const stats: PortfolioStats = isAdmin ? (adminProfile ? {
@@ -466,14 +523,82 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       cvFileName: newProfile.cvFileName || '',
       cvUpdatedAt: newProfile.cvUpdatedAt || '',
       cvStoragePath: newProfile.cvStoragePath || '',
+      highlight1Icon: newProfile.highlight1Icon || defaultProfile.highlight1Icon,
+      highlight1LabelId: newProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
+      highlight1LabelEn: newProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
+      highlight1ValueId: newProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
+      highlight1ValueEn: newProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
+      highlight2Icon: newProfile.highlight2Icon || defaultProfile.highlight2Icon,
+      highlight2LabelId: newProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
+      highlight2LabelEn: newProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
+      highlight2ValueId: newProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
+      highlight2ValueEn: newProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
+      highlight3Icon: newProfile.highlight3Icon || defaultProfile.highlight3Icon,
+      highlight3LabelId: newProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
+      highlight3LabelEn: newProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
+      highlight3ValueId: newProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
+      highlight3ValueEn: newProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
+      highlight4Icon: newProfile.highlight4Icon || defaultProfile.highlight4Icon,
+      highlight4LabelId: newProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
+      highlight4LabelEn: newProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
+      highlight4ValueId: newProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
+      highlight4ValueEn: newProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+      greetingEmoji: newProfile.greetingEmoji !== undefined ? newProfile.greetingEmoji : defaultProfile.greetingEmoji,
+      greetingHeadlineId: newProfile.greetingHeadlineId || defaultProfile.greetingHeadlineId,
+      greetingHeadlineEn: newProfile.greetingHeadlineEn || defaultProfile.greetingHeadlineEn,
+      greetingPrefixId: newProfile.greetingPrefixId || defaultProfile.greetingPrefixId,
+      greetingPrefixEn: newProfile.greetingPrefixEn || defaultProfile.greetingPrefixEn,
+      aboutHeadingId: newProfile.aboutHeadingId || defaultProfile.aboutHeadingId,
+      aboutHeadingEn: newProfile.aboutHeadingEn || defaultProfile.aboutHeadingEn,
+      typewriterRolesId: Array.isArray(newProfile.typewriterRolesId) && newProfile.typewriterRolesId.length > 0 ? newProfile.typewriterRolesId : defaultProfile.typewriterRolesId,
+      typewriterRolesEn: Array.isArray(newProfile.typewriterRolesEn) && newProfile.typewriterRolesEn.length > 0 ? newProfile.typewriterRolesEn : defaultProfile.typewriterRolesEn,
       totalProjectsCompleted: parseInt(newStats.completedProjects) || 0,
       codingExperienceYears: parseInt(newStats.yearsExperience) || 0,
       totalTechnologiesMastered: parseInt(newStats.techMastered) || 0,
       clientSatisfaction: newStats.clientSatisfaction || defaultStats.clientSatisfaction,
+      defaultTheme: newProfile.defaultTheme || defaultProfile.defaultTheme,
+      themeUpdatedAt: newProfile.themeUpdatedAt || defaultProfile.themeUpdatedAt,
+      portfolioTitleId: newProfile.portfolioTitleId !== undefined ? newProfile.portfolioTitleId : (defaultProfile.portfolioTitleId || ''),
+      portfolioTitleEn: newProfile.portfolioTitleEn !== undefined ? newProfile.portfolioTitleEn : (defaultProfile.portfolioTitleEn || ''),
+      portfolioSubtitleId: newProfile.portfolioSubtitleId !== undefined ? newProfile.portfolioSubtitleId : (defaultProfile.portfolioSubtitleId || ''),
+      portfolioSubtitleEn: newProfile.portfolioSubtitleEn !== undefined ? newProfile.portfolioSubtitleEn : (defaultProfile.portfolioSubtitleEn || ''),
+      certificatesTitleId: newProfile.certificatesTitleId !== undefined ? newProfile.certificatesTitleId : (defaultProfile.certificatesTitleId || ''),
+      certificatesTitleEn: newProfile.certificatesTitleEn !== undefined ? newProfile.certificatesTitleEn : (defaultProfile.certificatesTitleEn || ''),
+      certificatesSubtitleId: newProfile.certificatesSubtitleId !== undefined ? newProfile.certificatesSubtitleId : (defaultProfile.certificatesSubtitleId || ''),
+      certificatesSubtitleEn: newProfile.certificatesSubtitleEn !== undefined ? newProfile.certificatesSubtitleEn : (defaultProfile.certificatesSubtitleEn || ''),
+      techStackTitleId: newProfile.techStackTitleId !== undefined ? newProfile.techStackTitleId : (defaultProfile.techStackTitleId || ''),
+      techStackTitleEn: newProfile.techStackTitleEn !== undefined ? newProfile.techStackTitleEn : (defaultProfile.techStackTitleEn || ''),
+      techStackSubtitleId: newProfile.techStackSubtitleId !== undefined ? newProfile.techStackSubtitleId : (defaultProfile.techStackSubtitleId || ''),
+      techStackSubtitleEn: newProfile.techStackSubtitleEn !== undefined ? newProfile.techStackSubtitleEn : (defaultProfile.techStackSubtitleEn || ''),
+      timelineTitleId: newProfile.timelineTitleId !== undefined ? newProfile.timelineTitleId : (defaultProfile.timelineTitleId || ''),
+      timelineTitleEn: newProfile.timelineTitleEn !== undefined ? newProfile.timelineTitleEn : (defaultProfile.timelineTitleEn || ''),
+      timelineSubtitleId: newProfile.timelineSubtitleId !== undefined ? newProfile.timelineSubtitleId : (defaultProfile.timelineSubtitleId || ''),
+      timelineSubtitleEn: newProfile.timelineSubtitleEn !== undefined ? newProfile.timelineSubtitleEn : (defaultProfile.timelineSubtitleEn || ''),
+      testimonialsTitleId: newProfile.testimonialsTitleId !== undefined ? newProfile.testimonialsTitleId : (defaultProfile.testimonialsTitleId || ''),
+      testimonialsTitleEn: newProfile.testimonialsTitleEn !== undefined ? newProfile.testimonialsTitleEn : (defaultProfile.testimonialsTitleEn || ''),
+      testimonialsSubtitleId: newProfile.testimonialsSubtitleId !== undefined ? newProfile.testimonialsSubtitleId : (defaultProfile.testimonialsSubtitleId || ''),
+      testimonialsSubtitleEn: newProfile.testimonialsSubtitleEn !== undefined ? newProfile.testimonialsSubtitleEn : (defaultProfile.testimonialsSubtitleEn || ''),
+      contactTitleId: newProfile.contactTitleId !== undefined ? newProfile.contactTitleId : (defaultProfile.contactTitleId || ''),
+      contactTitleEn: newProfile.contactTitleEn !== undefined ? newProfile.contactTitleEn : (defaultProfile.contactTitleEn || ''),
+      contactSubtitleId: newProfile.contactSubtitleId !== undefined ? newProfile.contactSubtitleId : (defaultProfile.contactSubtitleId || ''),
+      contactSubtitleEn: newProfile.contactSubtitleEn !== undefined ? newProfile.contactSubtitleEn : (defaultProfile.contactSubtitleEn || ''),
       updatedAt: new Date().toISOString()
     });
     const pRef = doc(db, 'portfolioOwner', 'profile');
     await setDoc(pRef, dataToUpdate, { merge: true });
+    await triggerRevalidate();
+  };
+
+  const broadcastTheme = async (newTheme: Theme) => {
+    const db = await getSafeDb();
+    const { doc, setDoc } = await import('firebase/firestore');
+    const now = new Date().toISOString();
+    const pRef = doc(db, 'portfolioOwner', 'profile');
+    await setDoc(pRef, {
+      defaultTheme: newTheme,
+      themeUpdatedAt: now,
+      updatedAt: now,
+    }, { merge: true });
     await triggerRevalidate();
   };
 
@@ -482,7 +607,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
       projects, certificates, testimonials, experiences, messages, stats, profile, techSkills, blogs, shortLinks, isLoading, error,
       addProject, deleteProject, setFeaturedProject, addCertificate, deleteCertificate,
       addTestimonial, deleteTestimonial, addExperience, deleteExperience,
-      deleteMessage, updateProfileAndStats, addTechSkill, deleteTechSkill, seedDefaultTechSkills, addBlog, deleteBlog,
+      deleteMessage, updateProfileAndStats, broadcastTheme, addTechSkill, deleteTechSkill, seedDefaultTechSkills, addBlog, deleteBlog,
       addShortLink, deleteShortLink, backupData, restoreData
     }}>
       {children}
@@ -516,6 +641,7 @@ export const useProjectStore = () => {
       deleteExperience: async () => { },
       deleteMessage: async () => { },
       updateProfileAndStats: async () => { },
+      broadcastTheme: async () => { },
       techSkills: [],
       addTechSkill: async () => { },
       deleteTechSkill: async () => { },

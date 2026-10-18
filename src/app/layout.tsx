@@ -8,7 +8,6 @@ import { Toaster } from '@/components/ui/toaster';
 import { FirebaseClientProvider } from '@/firebase';
 import { SecurityProvider } from '@/components/providers/SecurityProvider';
 import { AchievementProvider } from '@/components/providers/AchievementContext';
-import { ScrollProgressButton } from '@/components/layout/ScrollProgressButton';
 import { SplashScreen } from '@/components/layout/SplashScreen';
 import { RouteProgressBar } from '@/components/layout/RouteProgressBar';
 import { PageTransition } from '@/components/layout/PageTransition';
@@ -59,7 +58,7 @@ const PROGRAM    = 'PPLG';
 
 const TITLE       = `${FULL_NAME} — Web Developer · ${SCHOOL}`;
 const DESCRIPTION = `Portofolio resmi Nara Andra Tyaga (Andra), siswa ${PROGRAM} di ${SCHOOL}. Spesialis pengembangan web modern menggunakan Next.js, React, TypeScript, dan Firebase. Lihat proyek, sertifikat, dan perjalanan karir saya.`;
-const OG_IMAGE    = `${BASE_URL}/og-image.png`;
+const OG_IMAGE    = `${BASE_URL}/api/og`;
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
@@ -254,6 +253,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
+            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){var m=new Date().getMonth();if(m===11)t='natal';else if(m===0||m===1)t='imlek';else if(m===2||m===3)t='ramadan';else if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);}catch(e){}}();`
+          }}
+        />
+        <script
+          dangerouslySetInnerHTML={{
             __html: `if(typeof window!=='undefined'&&window.trustedTypes&&window.trustedTypes.createPolicy){try{window.trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s},createScript:function(s){return s}})}catch(e){}}`
           }}
         />
@@ -278,7 +282,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         <PageTransition>{children}</PageTransition>
                       </div>
                       <Toaster />
-                      <ScrollProgressButton />
                       <Analytics />
                       <SpeedInsights />
                       </AchievementProvider>

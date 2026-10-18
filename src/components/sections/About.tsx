@@ -1,68 +1,157 @@
+"use client";
 
-"use client"
-
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
 import { useProjectStore } from '@/stores/ProjectStore';
-import Image from 'next/image';
-import { ScrollReveal } from '../ui/ScrollReveal';
+import { useTheme } from '../providers/ThemeContext';
+import { useThemeLayout } from '@/hooks/use-theme-layout';
+import { GraduationCap, MapPin, Compass, Sparkles } from 'lucide-react';
+import { getHighlightIcon } from '@/lib/highlight-icons';
+import { cn } from '@/lib/utils';
+
+// Archetypes
+import { TerminalBlueprintBento } from '@/components/theme-archetypes/about/TerminalBlueprintBento';
+import { SwissCatalogueBento } from '@/components/theme-archetypes/about/SwissCatalogueBento';
+import { SpatialVisionBento } from '@/components/theme-archetypes/about/SpatialVisionBento';
+import { JournalScrapbookBento } from '@/components/theme-archetypes/about/JournalScrapbookBento';
+import { CoastalWaveBento } from '@/components/theme-archetypes/about/CoastalWaveBento';
+import { PalaceDiwanBento } from '@/components/theme-archetypes/about/PalaceDiwanBento';
+import { ScrollPaperCutBento } from '@/components/theme-archetypes/about/ScrollPaperCutBento';
+import { CabinMantelpieceBento } from '@/components/theme-archetypes/about/CabinMantelpieceBento';
+import { DossierCaseBento } from '@/components/theme-archetypes/about/DossierCaseBento';
 
 export const About = () => {
   const { t, language } = useLanguage();
   const { profile } = useProjectStore();
+  const { theme } = useTheme();
+  const { layoutFamily } = useThemeLayout();
+  const [mounted, setMounted] = useState(false);
+  const [imgError, setImgError] = useState(false);
 
-  const role = language === 'id' ? profile.roleId : (profile.roleEn || profile.roleId);
-  const aboutText = language === 'id' ? profile.aboutMeId : (profile.aboutMeEn || profile.aboutMeId);
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
-  // Robust URL validation for next/image to prevent 'Invalid URL' errors
-  const isValidUrl = (url: any) => {
-    if (!url || typeof url !== 'string') return false;
-    const trimmed = url.trim();
-    return trimmed.startsWith('http') || trimmed.startsWith('/') || trimmed.startsWith('data:');
+  const currentTheme = mounted ? theme : 'light';
+
+  const defaultProfileImage = '/foto-profil.webp';
+  const profileImage = imgError || !profile.profilePictureUrl ? defaultProfileImage : profile.profilePictureUrl;
+  const role = language === 'id' ? (profile.roleId || 'Full-Stack Developer') : (profile.roleEn || 'Full-Stack Developer');
+  const aboutText = language === 'id' ? (profile.aboutMeId || '') : (profile.aboutMeEn || profile.aboutMeId || '');
+
+  const quickStats = [
+    {
+      id: 'highlight-1',
+      icon: getHighlightIcon(profile.highlight1Icon, GraduationCap),
+      label: language === 'id' 
+        ? (profile.highlight1LabelId || 'Edukasi') 
+        : (profile.highlight1LabelEn || 'Education'),
+      val: language === 'id' 
+        ? (profile.highlight1ValueId || 'Sarjana Komputer') 
+        : (profile.highlight1ValueEn || profile.highlight1ValueId || 'B.S. in Computer Science'),
+      badge: '01',
+    },
+    {
+      id: 'highlight-2',
+      icon: getHighlightIcon(profile.highlight2Icon, MapPin),
+      label: language === 'id' 
+        ? (profile.highlight2LabelId || 'Domisili') 
+        : (profile.highlight2LabelEn || 'Location'),
+      val: language === 'id' 
+        ? (profile.highlight2ValueId || 'Bogor, Jawa Barat') 
+        : (profile.highlight2ValueEn || profile.highlight2ValueId || 'Bogor, West Java'),
+      badge: '02',
+    },
+    {
+      id: 'highlight-3',
+      icon: getHighlightIcon(profile.highlight3Icon, Compass),
+      label: language === 'id' 
+        ? (profile.highlight3LabelId || 'Fokus Utama') 
+        : (profile.highlight3LabelEn || 'Core Focus'),
+      val: language === 'id' 
+        ? (profile.highlight3ValueId || 'Modern Web & Full-Stack Systems') 
+        : (profile.highlight3ValueEn || profile.highlight3ValueId || 'Modern Web & Full-Stack Systems'),
+      badge: '03',
+    },
+    {
+      id: 'highlight-4',
+      icon: getHighlightIcon(profile.highlight4Icon, Sparkles),
+      label: language === 'id' 
+        ? (profile.highlight4LabelId || 'Gaya Kerja') 
+        : (profile.highlight4LabelEn || 'Approach'),
+      val: language === 'id' 
+        ? (profile.highlight4ValueId || 'Human-Crafted & Performa') 
+        : (profile.highlight4ValueEn || profile.highlight4ValueId || 'Human-Crafted & High Performance'),
+      badge: '04',
+    },
+  ];
+
+  const renderAboutArchetype = () => {
+    const props = {
+      layoutFamily,
+      currentTheme,
+      profile,
+      language: language as 'id' | 'en',
+      role,
+      aboutText,
+      profileImage,
+      quickStats,
+    };
+
+    switch (currentTheme) {
+      case 'dark':
+        return <TerminalBlueprintBento {...props} />;
+      case 'light':
+        return <SwissCatalogueBento {...props} />;
+      case 'liquid':
+        return <SpatialVisionBento {...props} />;
+      case 'catppuccin':
+        return <JournalScrapbookBento {...props} />;
+      case 'sunset':
+        return <CoastalWaveBento {...props} />;
+      case 'ramadan':
+        return <PalaceDiwanBento {...props} />;
+      case 'imlek':
+        return <ScrollPaperCutBento {...props} />;
+      case 'natal':
+        return <CabinMantelpieceBento {...props} />;
+      case 'dossier':
+        return <DossierCaseBento {...props} />;
+      default:
+        return <SwissCatalogueBento {...props} />;
+    }
   };
 
-  const [imgError, setImgError] = React.useState(false);
-
-  const profileImage = (isValidUrl(profile.profilePictureUrl) && !imgError)
-    ? profile.profilePictureUrl 
-    : "/profile-fallback.jpg";
-
   return (
-    <section id="about" className="py-16 md:py-20 bg-card overflow-hidden">
-      <div className="container mx-auto px-4 sm:px-6">
-        <div className="grid lg:grid-cols-2 gap-8 lg:gap-12 items-center">
-          <ScrollReveal direction="right" className="relative group max-w-sm mx-auto lg:max-w-none w-full">
-            <div className="absolute -inset-4 bg-gradient-to-tr from-primary to-accent rounded-[2.5rem] blur-xl opacity-20 group-hover:opacity-40 transition-opacity duration-700"></div>
-            <div className="relative aspect-[3/4] border-4 border-background rounded-[2.5rem] overflow-hidden [transform:translateZ(0)]">
-              <div className="card-image-zoom rounded-none group-hover:[transform:scale(1.05)_translateZ(0)] transition-transform duration-1000 ease-out">
-                  <Image 
-                    src={profileImage} 
-                    alt={`${profile.name} – Web Developer Portfolio`} 
-                    fill 
-                    className="object-cover"
-                    sizes="(max-width: 640px) 85vw, (max-width: 1024px) 45vw, 360px"
-                    quality={75}
-                    loading="lazy"
-                    placeholder="blur"
-                    blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAKAAoDASIAAhEBAxEB/8QAFgABAQEAAAAAAAAAAAAAAAAABgUH/8QAIhAAAQQBBAMBAAAAAAAAAAAAAQIDBBEABRIhMQYTQWH/xAAVAQEBAAAAAAAAAAAAAAAAAAADBP/EABkRAQADAQEAAAAAAAAAAAAAAAEAAhEhMf/aAAwDAQACEQMRAD8Aw2PJkNaJFdadcQlLqkJKVEAGiePuTpGvargd8sYP/9k="
-                    onError={() => setImgError(true)}
-                  />
-              </div>
-            </div>
-          </ScrollReveal>
-          <ScrollReveal direction="left" delay={0.2} className="space-y-4 sm:space-y-6 overflow-hidden">
-            <div className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-xs font-bold tracking-wider uppercase">
-              {t.aboutMeTitle}
-            </div>
-            <h2 className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-bold leading-tight">
-              {profile.name} <br />
-              <span className="text-primary">{role}</span>
-            </h2>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl break-words">
-              {aboutText}
-            </p>
-          </ScrollReveal>
-        </div>
+    <section 
+      id="about" 
+      className={cn(
+        "py-20 md:py-28 overflow-hidden relative transition-colors duration-500 min-h-[580px]",
+        currentTheme === 'dark' ? "bg-slate-950/60 border-y border-primary/10" : "bg-card/40 border-y border-border/30"
+      )}
+    >
+      {/* Background ambient lighting per theme */}
+      {currentTheme === 'dark' && (
+        <div className="absolute inset-0 bg-radial-gradient from-primary/5 to-transparent pointer-events-none" />
+      )}
+      {currentTheme === 'liquid' && (
+        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-primary/8 rounded-full blur-[140px] pointer-events-none" />
+      )}
+      {currentTheme === 'sunset' && (
+        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-orange-500/5 rounded-full blur-[140px] pointer-events-none" />
+      )}
+      {currentTheme === 'ramadan' && (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.06)_0%,_transparent_70%)] pointer-events-none" />
+      )}
+      {currentTheme === 'imlek' && (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.06)_0%,_transparent_70%)] pointer-events-none" />
+      )}
+      {currentTheme === 'natal' && (
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(6,182,212,0.06)_0%,_transparent_70%)] pointer-events-none" />
+      )}
+
+      <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl">
+        {renderAboutArchetype()}
       </div>
     </section>
   );

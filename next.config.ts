@@ -1,6 +1,7 @@
 import type {NextConfig} from 'next';
 
 const nextConfig: NextConfig = {
+  poweredByHeader: false,
   serverExternalPackages: ['genkit', '@genkit-ai/google-genai'],
   // Remove console.log in production to reduce JS overhead
   compiler: {
@@ -16,6 +17,11 @@ const nextConfig: NextConfig = {
       '@radix-ui/react-dropdown-menu',
       '@radix-ui/react-toast',
       '@radix-ui/react-slot',
+      '@radix-ui/react-tooltip',
+      '@radix-ui/react-avatar',
+      '@radix-ui/react-checkbox',
+      '@radix-ui/react-collapsible',
+      '@radix-ui/react-accordion',
       'zustand',
     ],
   },
@@ -23,12 +29,16 @@ const nextConfig: NextConfig = {
     const isDev = process.env.NODE_ENV === 'development';
     const cspDirectives = [
       "default-src 'self'",
-      `script-src 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://apis.google.com https://*.firebaseio.com https://*.googleapis.com`,
+      // script-src: self + Firebase + Vercel Analytics/Speed Insights
+      `script-src 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://apis.google.com https://*.firebaseio.com https://*.googleapis.com https://va.vercel-scripts.com`,
+      // Explicit script-src-elem prevents Chrome from falling back to script-src and printing noisy CSP warnings
+      `script-src-elem 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://apis.google.com https://*.firebaseio.com https://*.googleapis.com https://va.vercel-scripts.com`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
       `frame-src 'self' https: ${isDev ? "http:" : ""} https://*.firebaseapp.com https://*.google.com https://apis.google.com`,
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com",
+      // connect-src: add Vercel Insights beacon endpoint
+      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
       ...(!isDev ? [
         "require-trusted-types-for 'script'",
         "trusted-types default nextjs#bundler next-image-loader gapi#gapi goog#html",

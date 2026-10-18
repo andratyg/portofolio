@@ -8,6 +8,7 @@ import {
   ArrowRight, Sparkles, Filter, X 
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { NewsletterForm } from '@/components/blog/NewsletterForm';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -103,7 +104,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
 
             {/* Header */}
             <div className="text-center mb-12 md:mb-16 space-y-4 max-w-2xl mx-auto">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-[10px] font-black tracking-widest uppercase border border-primary/20 shadow-lg shadow-primary/5">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-[11px] font-black tracking-widest uppercase border border-primary/20 shadow-lg shadow-primary/5">
                 <BookOpen className="h-3.5 w-3.5" />
                 BLOG & INSIGHTS
               </div>
@@ -138,7 +139,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
               {/* Tag Chips */}
               {allTags.length > 0 && (
                 <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground shrink-0 mr-1 flex items-center gap-1">
+                  <span className="text-[11px] font-black uppercase tracking-widest text-muted-foreground shrink-0 mr-1 flex items-center gap-1">
                     <Filter className="h-3 w-3" /> Topik:
                   </span>
                   <button
@@ -214,11 +215,12 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                     <div className="grid lg:grid-cols-12 gap-0">
                       <div className="lg:col-span-6 relative aspect-video lg:aspect-auto min-h-[280px] sm:min-h-[340px] bg-muted overflow-hidden">
                         {featuredBlog.coverImage ? (
-                          <img 
+                          <Image 
                             src={featuredBlog.coverImage} 
-                            alt={featuredBlog.titleId} 
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                            alt={featuredBlog.titleId || 'Featured article'} 
+                            fill
+                            sizes="(max-width: 1024px) 100vw, 50vw"
+                            className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out" 
                           />
                         ) : (
                           <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 via-primary/5 to-transparent">
@@ -226,7 +228,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                           </div>
                         )}
                         <div className="absolute top-4 left-4 z-10 flex gap-2">
-                          <Badge className="bg-primary text-primary-foreground font-black text-[10px] uppercase tracking-widest px-3 py-1 rounded-xl shadow-lg flex items-center gap-1">
+                          <Badge className="bg-primary text-primary-foreground font-black text-[11px] uppercase tracking-widest px-3 py-1 rounded-xl shadow-lg flex items-center gap-1">
                             <Sparkles className="h-3 w-3" /> FEATURED
                           </Badge>
                         </div>
@@ -260,7 +262,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-4 border-t border-border/60">
                           <div className="flex flex-wrap gap-1.5">
                             {featuredBlog.tags?.slice(0, 3).map(tag => (
-                              <span key={tag} className="text-[10px] font-black uppercase tracking-wider px-3 py-1 rounded-lg bg-muted text-muted-foreground">
+                              <span key={tag} className="text-[11px] font-black uppercase tracking-wider px-3 py-1 rounded-lg bg-muted text-muted-foreground">
                                 #{tag}
                               </span>
                             ))}
@@ -298,11 +300,13 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                           >
                             <div className="relative aspect-[16/10] bg-muted overflow-hidden">
                               {b.coverImage ? (
-                                <img 
+                                <Image 
                                   src={b.coverImage} 
-                                  alt={title} 
+                                  alt={title || 'Blog article'} 
+                                  fill
+                                  sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
                                   loading="lazy"
-                                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" 
+                                  className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out" 
                                 />
                               ) : (
                                 <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/15 to-muted">
@@ -310,7 +314,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                                 </div>
                               )}
                               <div className="absolute top-3 right-3">
-                                <span className="text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 text-foreground">
+                                <span className="text-[11px] font-black uppercase tracking-wider px-2.5 py-1 rounded-lg bg-background/80 backdrop-blur-md border border-border/50 text-foreground">
                                   {b.readingTime || '3 min'}
                                 </span>
                               </div>
@@ -318,7 +322,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
 
                             <CardContent className="p-6 sm:p-8 flex-1 flex flex-col justify-between space-y-6">
                               <div className="space-y-3">
-                                <div className="flex items-center gap-2 text-[10px] font-bold text-muted-foreground uppercase">
+                                <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground uppercase">
                                   <Calendar className="h-3 w-3" />
                                   <span>{new Date(b.publishedAt || Date.now()).toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
                                   {b.author && (
@@ -343,7 +347,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                               <div className="space-y-4 pt-4 border-t border-border/40">
                                 <div className="flex flex-wrap gap-1.5">
                                   {b.tags?.slice(0, 2).map(tag => (
-                                    <span key={tag} className="text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-muted text-muted-foreground">
+                                    <span key={tag} className="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-md bg-muted text-muted-foreground">
                                       #{tag}
                                     </span>
                                   ))}

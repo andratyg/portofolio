@@ -115,11 +115,11 @@ export function ProjectDetailClient({ project, otherProjects }: ProjectDetailCli
         {/* Header / Title */}
         <div className="space-y-4 mb-8">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-primary text-primary-foreground font-black text-[10px] uppercase tracking-widest px-3 py-1 rounded-xl">
+            <Badge className="bg-primary text-primary-foreground font-black text-[11px] uppercase tracking-widest px-3 py-1 rounded-xl">
               {project.type.toUpperCase()} APP
             </Badge>
             {project.featured && (
-              <Badge variant="outline" className="border-primary/40 text-primary font-black text-[10px] uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
+              <Badge variant="outline" className="border-primary/40 text-primary font-black text-[11px] uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
                 <Sparkles className="h-3 w-3" /> FEATURED
               </Badge>
             )}
@@ -177,7 +177,7 @@ export function ProjectDetailClient({ project, otherProjects }: ProjectDetailCli
                 alt={title}
                 fill
                 priority
-                className="object-cover group-hover:scale-105 transition-transform duration-700"
+                className="object-cover transition-opacity duration-300"
                 sizes="(max-width: 1024px) 95vw, 1000px"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
@@ -380,7 +380,7 @@ export function ProjectDetailClient({ project, otherProjects }: ProjectDetailCli
                 return (
                   <Card key={op.id} className="rounded-2xl bg-card border border-border hover:border-primary/40 transition-all group overflow-hidden">
                     <Link href={`/projects/${op.id}`} className="block p-6 space-y-3">
-                      <span className="text-[10px] font-black uppercase text-primary tracking-wider">
+                      <span className="text-[11px] font-black uppercase text-primary tracking-wider">
                         {op.type} App
                       </span>
                       <h4 className="font-black uppercase text-base group-hover:text-primary transition-colors line-clamp-1">

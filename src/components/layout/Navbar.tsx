@@ -24,6 +24,10 @@ const MotionLink = motion.create(Link);
 export const Navbar = () => {
   const { t, language, setLanguage } = useLanguage();
   const { theme, setTheme, isAutoTheme, setAutoTheme } = useTheme();
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => { setMounted(true); }, []);
+  const currentTheme = mounted ? theme : 'light';
+
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const { toast } = useToast();
   const router = useRouter();
@@ -48,44 +52,53 @@ export const Navbar = () => {
           }
           
           setLastScrollY(currentScrollY);
-
-          // ScrollSpy logic for home page sections
-          if (window.location.pathname === '/') {
-            const sections = ['portfolio', 'journey', 'contact'];
-            let current = '/';
-            for (const section of sections) {
-              const element = document.getElementById(section);
-              if (element) {
-                const rect = element.getBoundingClientRect();
-                if (rect.top <= 150 && rect.bottom >= 150) {
-                  // Map section id to nav href
-                  if (section === 'journey') current = '/experience';
-                  else if (section === 'contact') current = '/contact';
-                  else current = `#${section}`;
-                }
-              }
-            }
-            setActiveSection(current);
-          } else if (window.location.pathname.startsWith('/blog')) {
-            setActiveSection('/blog');
-          } else {
-            setActiveSection(window.location.pathname);
-          }
           ticking = false;
         });
         ticking = true;
       }
     };
 
-    if (typeof window !== 'undefined') {
-      if (window.location.pathname.startsWith('/blog')) {
-        setActiveSection('/blog');
-      }
-    }
-
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [lastScrollY]);
+
+  // Non-blocking IntersectionObserver for ScrollSpy on homepage sections (0ms layout reflow)
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    if (window.location.pathname.startsWith('/blog')) {
+      setActiveSection('/blog');
+      return;
+    }
+    if (window.location.pathname !== '/') {
+      setActiveSection(window.location.pathname);
+      return;
+    }
+
+    const sections = ['portfolio', 'journey', 'contact'];
+    const sectionElements = sections
+      .map(id => document.getElementById(id))
+      .filter(Boolean) as HTMLElement[];
+
+    if (sectionElements.length === 0) return;
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          if (id === 'journey') setActiveSection('/experience');
+          else if (id === 'contact') setActiveSection('/contact');
+          else setActiveSection(`#${id}`);
+        }
+      }
+    }, {
+      rootMargin: '-20% 0px -60% 0px',
+      threshold: 0.1
+    });
+
+    sectionElements.forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, []);
 
   const handleLogoClick = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -163,13 +176,18 @@ export const Navbar = () => {
   };
 
   const handleThemeSelect = (tName: Theme) => {
+    if (tName === currentTheme) return;
     play('toggle');
     setTheme(tName, true);
+    const cfg = THEME_CONFIGS[tName];
     notifyDynamicIsland({
-      title: `Tema: ${THEME_CONFIGS[tName]?.name[language] || tName}`,
-      subtitle: THEME_CONFIGS[tName]?.description[language] || "Tema tampilan diperbarui",
+      title: cfg?.name[language] || tName,
+      subtitle: cfg?.description[language] || (language === 'id' ? "Tema tampilan berhasil diaktifkan" : "Theme appearance successfully activated"),
       icon: "theme",
-      emoji: THEME_CONFIGS[tName]?.emoji,
+      emoji: cfg?.emoji,
+      themeId: tName,
+      colors: cfg?.colors,
+      duration: 3800,
     });
   };
 
@@ -184,34 +202,95 @@ export const Navbar = () => {
   return (
     <nav className={cn(
       "fixed top-0 left-0 right-0 z-50 transition-all duration-500 ease-out",
-      theme === 'liquid'
+      currentTheme === 'liquid'
         ? "pt-2 sm:pt-3.5 px-3 sm:px-6 pointer-events-none"
-        : "bg-background/90 backdrop-blur-md border-b",
+        : currentTheme === 'dark'
+        ? "bg-background/95 backdrop-blur-xl border-b border-primary/20 shadow-[0_4px_25px_rgba(59,130,246,0.06)]"
+        : currentTheme === 'catppuccin'
+        ? "bg-[#fdf8f0]/95 backdrop-blur-md border-b border-dashed border-amber-900/25 shadow-xs"
+        : currentTheme === 'sunset'
+        ? "bg-white/85 backdrop-blur-lg border-b-2 border-orange-400/40 shadow-[0_4px_20px_rgba(247,127,0,0.08)]"
+        : currentTheme === 'ramadan'
+        ? "bg-[#064e3b]/95 backdrop-blur-xl border-b border-yellow-500/30 shadow-[0_4px_25px_rgba(234,179,8,0.12)]"
+        : currentTheme === 'imlek'
+        ? "bg-[#7f1d1d]/95 backdrop-blur-xl border-b border-yellow-500/40 shadow-[0_4px_25px_rgba(220,38,38,0.2)]"
+        : currentTheme === 'natal'
+        ? "bg-[#0c2340]/95 backdrop-blur-xl border-b border-sky-300/30 shadow-[0_4px_20px_rgba(186,230,253,0.15)]"
+        : currentTheme === 'dossier'
+        ? "bg-[#dfd3ba]/95 backdrop-blur-md border-b-2 border-amber-950/25 shadow-[0_4px_16px_rgba(78,53,36,0.14)] text-stone-900"
+        : "bg-background/90 backdrop-blur-md border-b border-foreground/10",
       isVisible ? "translate-y-0" : "-translate-y-full"
     )}>
       <div className={cn(
         "container mx-auto flex items-center justify-between transition-all duration-500",
-        theme === 'liquid'
+        currentTheme === 'liquid'
           ? "max-w-6xl xl:max-w-7xl h-14 sm:h-16 px-4 sm:px-6 rounded-full bg-white/85 backdrop-blur-3xl border border-white/95 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.10),0_0_0_1px_rgba(0,122,255,0.12),inset_0_1.5px_1px_rgba(255,255,255,1),inset_0_-1px_2px_rgba(0,0,0,0.03)] pointer-events-auto"
-          : "px-4 sm:px-6 h-16 sm:h-20"
+          : "px-4 sm:px-6 h-14 sm:h-16"
       )}>
         <div className="flex items-center gap-3 sm:gap-6 lg:gap-8 min-w-0">
           <div className="flex items-center gap-3 shrink-0">
             <motion.a 
               href="/" 
               onClick={handleLogoClick}
-              className="text-2xl sm:text-3xl font-black text-primary cursor-pointer tracking-normal"
-              whileHover={{ scale: 1.1, rotate: -5 }}
-              whileTap={{ scale: 0.95, rotate: 10, y: -5 }}
+              className="text-xl sm:text-2xl font-black cursor-pointer tracking-normal select-none flex items-center"
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
             >
-              NAT
+              {currentTheme === 'dark' && (
+                <span className="font-mono tracking-tight text-primary flex items-center gap-1">
+                  <span className="text-sky-400">&gt;_</span>NAT<span className="w-1.5 h-3.5 bg-sky-400 inline-block animate-pulse ml-0.5" />
+                </span>
+              )}
+              {currentTheme === 'catppuccin' && (
+                <span className="font-bold tracking-tight text-amber-950 flex items-center gap-1.5">
+                  <span className="text-base">☕</span>NAT <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/10 text-amber-800 border border-amber-900/20">STUDIO</span>
+                </span>
+              )}
+              {currentTheme === 'sunset' && (
+                <span className="font-black tracking-normal text-orange-500 flex items-center gap-1">
+                  NAT <span className="text-base">🌅</span>
+                </span>
+              )}
+              {currentTheme === 'ramadan' && (
+                <span className="font-bold tracking-wider text-yellow-400 flex items-center gap-1.5">
+                  <span className="text-base">🌙</span>NAT
+                </span>
+              )}
+              {currentTheme === 'imlek' && (
+                <span className="font-black tracking-wider text-yellow-400 flex items-center gap-1.5">
+                  <span className="text-base">🏮</span>NAT <span className="text-xs font-serif text-yellow-300">祥</span>
+                </span>
+              )}
+              {currentTheme === 'natal' && (
+                <span className="font-black tracking-wider text-white flex items-center gap-1.5">
+                  <span className="text-base">❄️</span>NAT
+                </span>
+              )}
+              {currentTheme === 'dossier' && (
+                <span className="font-mono font-black tracking-wider text-stone-900 flex items-center gap-1.5 uppercase text-sm sm:text-base">
+                  <span className="px-1.5 py-0.5 rounded-xs bg-red-800 text-white text-[10px] font-black">CASE</span>
+                  <span>NAT-2026</span>
+                </span>
+              )}
+              {(currentTheme === 'light' || currentTheme === 'liquid') && (
+                <span className="font-black tracking-tight text-foreground flex items-center gap-1">
+                  NAT<span className="text-primary font-black">.</span>
+                  {currentTheme === 'light' && (
+                    <span className="hidden sm:inline text-[11px] font-mono tracking-widest text-muted-foreground/60 border-l border-border/80 pl-1.5 ml-1">ED.26</span>
+                  )}
+                </span>
+              )}
             </motion.a>
           </div>
           
           <div className="hidden md:flex gap-1.5 lg:gap-3 items-center relative">
             {navItems.map((item) => {
               const isActive = activeSection === item.href;
+              const displayLabel = currentTheme === 'dark'
+                ? (item.href === '/' ? '~/home' : `~/${item.href.replace(/^#|^\//, '')}`)
+                : item.label;
+
               return (
                 <Link 
                   key={item.label} 
@@ -222,19 +301,24 @@ export const Navbar = () => {
                   }}
                   onMouseEnter={() => play('hover')}
                   className={cn(
-                    "relative text-xs font-bold uppercase transition-all duration-200",
-                    theme === 'liquid'
+                    "relative text-xs font-bold transition-all duration-200",
+                    currentTheme === 'liquid'
                       ? isActive
-                        ? "px-3 py-1.5 rounded-full bg-white/95 text-primary shadow-[0_2px_8px_rgba(0,122,255,0.15),inset_0_1px_0.5px_white] tracking-[0.1em]"
-                        : "px-3 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/40 tracking-[0.1em]"
+                        ? "px-3 py-1.5 rounded-full bg-white/95 text-primary shadow-[0_2px_8px_rgba(0,122,255,0.15),inset_0_1px_0.5px_white] tracking-[0.1em] uppercase"
+                        : "px-3 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/40 tracking-[0.1em] uppercase"
+                      : currentTheme === 'dark'
+                      ? cn(
+                          "font-mono tracking-normal py-1.5 px-2.5 rounded-lg text-[11px]",
+                          isActive ? "bg-primary/15 text-primary border border-primary/30" : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                        )
                       : cn(
-                          "tracking-[0.16em] py-2",
+                          "tracking-[0.14em] py-2 uppercase",
                           isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
                         )
                   )}
                 >
-                  {item.label}
-                  {theme !== 'liquid' && (
+                  {displayLabel}
+                  {currentTheme !== 'liquid' && currentTheme !== 'dark' && (
                     <span
                       className={cn(
                         "absolute -bottom-1 left-0 right-0 h-0.5 bg-primary transition-all duration-300 pointer-events-none",
@@ -260,7 +344,7 @@ export const Navbar = () => {
             }}
             className={cn(
               "hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 text-xs transition-all shrink-0",
-              theme === 'liquid'
+              currentTheme === 'liquid'
                 ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
                 : "rounded-xl text-muted-foreground hover:text-emerald-400 border-border/60 glass-card hover:border-emerald-500/40"
             )}
@@ -270,8 +354,8 @@ export const Navbar = () => {
             <Terminal className="h-3.5 w-3.5 text-emerald-500 shrink-0" />
             <span className="hidden xl:inline text-[11px] font-mono font-bold">CLI</span>
             <kbd className={cn(
-              "hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono border",
-              theme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-muted text-muted-foreground border-border/60"
+              "hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono border",
+              currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-muted text-muted-foreground border-border/60"
             )}>
               `
             </kbd>
@@ -284,7 +368,7 @@ export const Navbar = () => {
             onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
             className={cn(
               "hidden sm:inline-flex items-center gap-2 h-9 px-2.5 sm:px-3 text-xs transition-all shrink-0",
-              theme === 'liquid'
+              currentTheme === 'liquid'
                 ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
                 : "rounded-xl text-muted-foreground hover:text-foreground border-border/60 glass-card hover:border-primary/40"
             )}
@@ -293,8 +377,8 @@ export const Navbar = () => {
             <Search className="h-3.5 w-3.5 text-primary" />
             <span className="hidden xl:inline text-[11px] font-medium">Cari...</span>
             <kbd className={cn(
-              "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] font-mono border",
-              theme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-muted text-muted-foreground border-border/60"
+              "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-mono border",
+              currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-muted text-muted-foreground border-border/60"
             )}>
               <span className="text-xs">⌘</span>K
             </kbd>
@@ -307,7 +391,7 @@ export const Navbar = () => {
             onClick={() => window.dispatchEvent(new CustomEvent('open-command-palette'))}
             className={cn(
               "rounded-xl sm:hidden h-9 w-9 text-muted-foreground hover:text-primary shrink-0",
-              theme === 'liquid' && "rounded-full bg-white/70 text-slate-700"
+              currentTheme === 'liquid' && "rounded-full bg-white/70 text-slate-700"
             )}
             aria-label="Buka Pencarian Cepat"
           >
@@ -324,7 +408,7 @@ export const Navbar = () => {
             }}
             className={cn(
               "rounded-xl sm:hidden h-9 w-9 text-muted-foreground hover:text-emerald-400 shrink-0",
-              theme === 'liquid' && "rounded-full bg-white/70 text-slate-700"
+              currentTheme === 'liquid' && "rounded-full bg-white/70 text-slate-700"
             )}
             aria-label="Buka Developer Terminal"
             title="Developer Terminal"
@@ -339,7 +423,7 @@ export const Navbar = () => {
               size="icon"
               className={cn(
                 "h-9 w-9 shrink-0 relative transition-all",
-                theme === 'liquid'
+                currentTheme === 'liquid'
                   ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
                   : "rounded-xl"
               )}
@@ -372,7 +456,7 @@ export const Navbar = () => {
                   size="icon" 
                   className={cn(
                     "h-9 w-9 shrink-0 transition-all",
-                    theme === 'liquid'
+                    currentTheme === 'liquid'
                       ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
                       : "rounded-xl"
                   )} 
@@ -385,22 +469,14 @@ export const Navbar = () => {
                 align="end" 
                 className={cn(
                   "rounded-2xl p-2 z-50",
-                  theme === 'liquid'
+                  currentTheme === 'liquid'
                     ? "bg-white/95 backdrop-blur-2xl border border-white/90 shadow-[0_16px_40px_-10px_rgba(15,23,42,0.15)] text-slate-900"
                     : "border-none shadow-2xl bg-card/95 backdrop-blur-sm"
                 )}
               >
                 <DropdownMenuItem 
                   onSelect={() => {
-                    play('click');
-                    setLanguage('en');
-                    notifyDynamicIsland({
-                      title: "English Selected",
-                      subtitle: "Interface language updated",
-                      icon: "globe",
-                    });
-                  }} 
-                  onClick={() => {
+                    if (language === 'en') return;
                     play('click');
                     setLanguage('en');
                     notifyDynamicIsland({
@@ -411,22 +487,14 @@ export const Navbar = () => {
                   }} 
                   className={cn(
                     "rounded-xl font-bold uppercase text-xs tracking-wider px-4 py-2.5 cursor-pointer",
-                    theme === 'liquid' ? "hover:bg-slate-100 text-slate-800" : ""
+                    currentTheme === 'liquid' ? "hover:bg-slate-100 text-slate-800" : ""
                   )}
                 >
                   English {language === 'en' && '✓'}
                 </DropdownMenuItem>
                 <DropdownMenuItem 
                   onSelect={() => {
-                    play('click');
-                    setLanguage('id');
-                    notifyDynamicIsland({
-                      title: "Bahasa Indonesia",
-                      subtitle: "Bahasa antarmuka diperbarui",
-                      icon: "globe",
-                    });
-                  }} 
-                  onClick={() => {
+                    if (language === 'id') return;
                     play('click');
                     setLanguage('id');
                     notifyDynamicIsland({
@@ -437,7 +505,7 @@ export const Navbar = () => {
                   }} 
                   className={cn(
                     "rounded-xl font-bold uppercase text-xs tracking-wider px-4 py-2.5 cursor-pointer",
-                    theme === 'liquid' ? "hover:bg-slate-100 text-slate-800" : ""
+                    currentTheme === 'liquid' ? "hover:bg-slate-100 text-slate-800" : ""
                   )}
                 >
                   Indonesia {language === 'id' && '✓'}
@@ -452,19 +520,20 @@ export const Navbar = () => {
                   variant="ghost" 
                   className={cn(
                     "shrink-0 gap-1.5 sm:gap-2 font-semibold text-xs tracking-tight transition-all",
-                    theme === 'liquid'
+                    currentTheme === 'liquid'
                       ? "h-9 rounded-full px-2.5 sm:px-3 bg-white/75 hover:bg-white text-slate-800 border border-white/90 shadow-[0_2px_8px_rgba(0,122,255,0.10),inset_0_1px_0.5px_white]"
                       : "h-9 rounded-xl px-2.5 sm:px-3 hover:bg-primary/10 text-foreground"
                   )} 
                   aria-label="Change theme"
+                  suppressHydrationWarning
                 >
                   <Palette className="h-3.5 w-3.5 text-primary shrink-0" />
-                  <span className="flex items-center gap-1 shrink-0">
-                    <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: THEME_CONFIGS[theme]?.colors.primary }} />
-                    <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: THEME_CONFIGS[theme]?.colors.accent }} />
+                  <span className="flex items-center gap-1 shrink-0" suppressHydrationWarning>
+                    <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: THEME_CONFIGS[currentTheme]?.colors.primary }} suppressHydrationWarning />
+                    <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: THEME_CONFIGS[currentTheme]?.colors.accent }} suppressHydrationWarning />
                   </span>
-                  <span className="hidden xl:inline max-w-[100px] truncate font-bold">
-                    {THEME_CONFIGS[theme]?.name[language] || theme}
+                  <span className="hidden xl:inline max-w-[170px] truncate font-bold" suppressHydrationWarning>
+                    {THEME_CONFIGS[currentTheme]?.name[language] || currentTheme}
                   </span>
                   <ChevronDown className="h-3 w-3 opacity-60 shrink-0" />
                 </Button>
@@ -472,8 +541,8 @@ export const Navbar = () => {
               <DropdownMenuContent 
                 align="end" 
                 className={cn(
-                  "w-80 max-h-[85vh] overflow-y-auto p-3.5 rounded-3xl border shadow-2xl space-y-3 no-scrollbar z-50",
-                  theme === 'liquid'
+                  "w-80 sm:w-[23rem] max-h-[85vh] overflow-y-auto p-3.5 rounded-3xl border shadow-2xl space-y-3 no-scrollbar z-50",
+                  currentTheme === 'liquid'
                     ? "bg-white/95 backdrop-blur-2xl border-white/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18),0_0_0_1px_rgba(0,122,255,0.08),inset_0_1.5px_1px_white] text-slate-900"
                     : "border-border/80 bg-card/95 backdrop-blur-xl text-card-foreground"
                 )}
@@ -481,19 +550,19 @@ export const Navbar = () => {
                 {/* Header */}
                 <div className={cn(
                   "flex items-center justify-between px-2 pt-1 pb-1.5 border-b",
-                  theme === 'liquid' ? "border-slate-200/60" : "border-border/40"
+                  currentTheme === 'liquid' ? "border-slate-200/60" : "border-border/40"
                 )}>
                   <span className={cn(
                     "text-[11px] font-black uppercase tracking-wider flex items-center gap-1.5",
-                    theme === 'liquid' ? "text-slate-600" : "text-muted-foreground"
+                    currentTheme === 'liquid' ? "text-slate-600" : "text-muted-foreground"
                   )}>
                     <Palette className="h-3.5 w-3.5 text-primary" />
                     {language === 'id' ? 'Tema Tampilan' : 'Appearance'}
                   </span>
                   {isAutoTheme && (
                     <span className={cn(
-                      "text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-full border",
-                      theme === 'liquid' 
+                      "text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-full border",
+                      currentTheme === 'liquid' 
                         ? "bg-blue-50 text-blue-600 border-blue-200" 
                         : "bg-primary/10 text-primary border-primary/20"
                     )}>
@@ -506,25 +575,25 @@ export const Navbar = () => {
                 <div>
                   <p className={cn(
                     "text-[11px] font-bold uppercase tracking-wider px-2 mb-1.5",
-                    theme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
+                    currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
                   )}>
                     {language === 'id' ? 'Koleksi Standar' : 'Standard Collection'}
                   </p>
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {(['light', 'dark'] as Theme[]).map((tName) => {
                       const cfg = THEME_CONFIGS[tName];
-                      const isCurrent = theme === tName;
+                      const isCurrent = currentTheme === tName;
                       return (
                         <DropdownMenuItem
                           key={tName}
-                          onClick={() => handleThemeSelect(tName)}
+                          onSelect={() => handleThemeSelect(tName)}
                           className={cn(
                             "rounded-2xl p-2.5 cursor-pointer transition-all outline-none border flex flex-col items-start gap-1.5",
                             isCurrent
-                              ? theme === 'liquid'
+                              ? currentTheme === 'liquid'
                                 ? "bg-blue-50/90 border-blue-200/90 text-blue-600 font-bold shadow-xs"
                                 : "bg-primary/15 border-primary/40 text-primary font-bold shadow-sm"
-                              : theme === 'liquid'
+                              : currentTheme === 'liquid'
                                 ? "hover:bg-slate-100/70 border-transparent text-slate-800"
                                 : "hover:bg-muted/60 border-transparent text-foreground"
                           )}
@@ -532,7 +601,7 @@ export const Navbar = () => {
                           <div className="flex items-center justify-between w-full">
                             <div className={cn(
                               "flex items-center gap-1 px-1.5 py-0.5 rounded-full border shrink-0",
-                              theme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
+                              currentTheme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
                             )}>
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.bg }} />
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.primary }} />
@@ -541,10 +610,13 @@ export const Navbar = () => {
                             {isCurrent && <Check className="h-3.5 w-3.5 text-primary" />}
                           </div>
                           <div className="text-left w-full">
-                            <p className="text-xs font-bold leading-none">{cfg.name[language]}</p>
+                            <p className="text-xs font-bold leading-snug flex items-center gap-1">
+                              <span>{cfg.name[language]}</span>
+                              {cfg.emoji && <span className="text-xs shrink-0">{cfg.emoji}</span>}
+                            </p>
                             <p className={cn(
-                              "text-[10px] line-clamp-1 mt-0.5",
-                              theme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
+                              "text-[10.5px] line-clamp-1 mt-0.5",
+                              currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
                             )}>{cfg.description[language]}</p>
                           </div>
                         </DropdownMenuItem>
@@ -557,25 +629,25 @@ export const Navbar = () => {
                 <div>
                   <p className={cn(
                     "text-[11px] font-bold uppercase tracking-wider px-2 mb-1.5",
-                    theme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
+                    currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
                   )}>
                     {language === 'id' ? 'Koleksi Estetika Modern' : 'Modern Aesthetics'}
                   </p>
                   <div className="space-y-1.5">
-                    {(['catppuccin', 'sunset', 'liquid'] as Theme[]).map((tName) => {
+                    {(['catppuccin', 'sunset', 'liquid', 'dossier'] as Theme[]).map((tName) => {
                       const cfg = THEME_CONFIGS[tName];
-                      const isCurrent = theme === tName;
+                      const isCurrent = currentTheme === tName;
                       return (
                         <DropdownMenuItem
                           key={tName}
-                          onClick={() => handleThemeSelect(tName)}
+                          onSelect={() => handleThemeSelect(tName)}
                           className={cn(
                             "rounded-2xl p-2.5 cursor-pointer transition-all outline-none border flex items-center justify-between gap-2.5",
                             isCurrent
-                              ? theme === 'liquid'
+                              ? currentTheme === 'liquid'
                                 ? "bg-blue-50/90 border-blue-200/90 text-blue-600 font-bold shadow-xs"
                                 : "bg-primary/15 border-primary/40 text-primary font-bold shadow-sm"
-                              : theme === 'liquid'
+                              : currentTheme === 'liquid'
                                 ? "hover:bg-slate-100/70 border-transparent text-slate-800"
                                 : "hover:bg-muted/60 border-transparent text-foreground"
                           )}
@@ -583,7 +655,7 @@ export const Navbar = () => {
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className={cn(
                               "flex items-center gap-1 px-1.5 py-0.5 rounded-full border shrink-0",
-                              theme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
+                              currentTheme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
                             )}>
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.bg }} />
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.primary }} />
@@ -595,8 +667,8 @@ export const Navbar = () => {
                                 {cfg.emoji && <span className="text-xs">{cfg.emoji}</span>}
                               </p>
                               <p className={cn(
-                                "text-[10px] truncate mt-0.5",
-                                theme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
+                                "text-[11px] truncate mt-0.5",
+                                currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
                               )}>{cfg.description[language]}</p>
                             </div>
                           </div>
@@ -611,25 +683,25 @@ export const Navbar = () => {
                 <div>
                   <p className={cn(
                     "text-[11px] font-bold uppercase tracking-wider px-2 mb-1.5",
-                    theme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
+                    currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground/80"
                   )}>
                     {language === 'id' ? 'Edisi Musiman & Hari Raya' : 'Seasonal & Holidays'}
                   </p>
                   <div className="space-y-1.5">
                     {(['ramadan', 'imlek', 'natal'] as Theme[]).map((tName) => {
                       const cfg = THEME_CONFIGS[tName];
-                      const isCurrent = theme === tName;
+                      const isCurrent = currentTheme === tName;
                       return (
                         <DropdownMenuItem
                           key={tName}
-                          onClick={() => handleThemeSelect(tName)}
+                          onSelect={() => handleThemeSelect(tName)}
                           className={cn(
                             "rounded-2xl p-2.5 cursor-pointer transition-all outline-none border flex items-center justify-between gap-2.5",
                             isCurrent
-                              ? theme === 'liquid'
+                              ? currentTheme === 'liquid'
                                 ? "bg-blue-50/90 border-blue-200/90 text-blue-600 font-bold shadow-xs"
                                 : "bg-primary/15 border-primary/40 text-primary font-bold shadow-sm"
-                              : theme === 'liquid'
+                              : currentTheme === 'liquid'
                                 ? "hover:bg-slate-100/70 border-transparent text-slate-800"
                                 : "hover:bg-muted/60 border-transparent text-foreground"
                           )}
@@ -637,7 +709,7 @@ export const Navbar = () => {
                           <div className="flex items-center gap-2.5 min-w-0">
                             <div className={cn(
                               "flex items-center gap-1 px-1.5 py-0.5 rounded-full border shrink-0",
-                              theme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
+                              currentTheme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
                             )}>
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.bg }} />
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.primary }} />
@@ -649,8 +721,8 @@ export const Navbar = () => {
                                 {cfg.emoji && <span className="text-xs">{cfg.emoji}</span>}
                               </p>
                               <p className={cn(
-                                "text-[10px] truncate mt-0.5",
-                                theme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
+                                "text-[11px] truncate mt-0.5",
+                                currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
                               )}>{cfg.description[language]}</p>
                             </div>
                           </div>
@@ -665,7 +737,7 @@ export const Navbar = () => {
                 <div 
                   className={cn(
                     "flex items-center justify-between p-2.5 rounded-2xl transition-colors cursor-pointer border",
-                    theme === 'liquid'
+                    currentTheme === 'liquid'
                       ? "bg-slate-100/60 hover:bg-slate-100/90 border-slate-200/70 text-slate-800"
                       : "bg-muted/40 hover:bg-muted/70 border-border/50 text-foreground"
                   )} 
@@ -680,8 +752,8 @@ export const Navbar = () => {
                       {language === 'id' ? 'Auto-Detect Cerdas' : 'Smart Auto-Detect'}
                     </span>
                     <span className={cn(
-                      "text-[10px]",
-                      theme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
+                      "text-[11px]",
+                      currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
                     )}>
                       {language === 'id' ? 'Sesuaikan musiman & mode gelap OS' : 'Match seasonal events & OS dark mode'}
                     </span>
@@ -716,7 +788,7 @@ export const Navbar = () => {
       {isMobileMenuOpen && (
         <div className={cn(
           "md:hidden animate-in slide-in-from-top duration-500 overflow-hidden shadow-2xl pointer-events-auto",
-          theme === 'liquid'
+          currentTheme === 'liquid'
             ? "mx-auto max-w-md mt-2 rounded-[2rem] bg-white/95 backdrop-blur-2xl border border-white/90 ring-1 ring-blue-400/30 shadow-2xl"
             : "bg-background/95 backdrop-blur-sm border-b rounded-b-[2rem] sm:rounded-b-[3rem]"
         )}>
@@ -800,35 +872,35 @@ export const Navbar = () => {
                   align="end" 
                   className={cn(
                     "w-72 sm:w-80 max-h-[75vh] overflow-y-auto p-3.5 rounded-3xl border shadow-2xl space-y-2.5 no-scrollbar z-50",
-                    theme === 'liquid'
+                    currentTheme === 'liquid'
                       ? "bg-white/95 backdrop-blur-2xl border-white/90 shadow-[0_24px_60px_-15px_rgba(15,23,42,0.18),0_0_0_1px_rgba(0,122,255,0.08),inset_0_1.5px_1px_white] text-slate-900"
                       : "border-border/80 bg-card/95 backdrop-blur-xl text-card-foreground"
                   )}
                 >
                   <p className={cn(
                     "text-xs font-bold uppercase tracking-wider px-2",
-                    theme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
+                    currentTheme === 'liquid' ? "text-slate-500" : "text-muted-foreground"
                   )}>
                     {language === 'id' ? 'Pilih Tema' : 'Select Theme'}
                   </p>
                   <div className="grid grid-cols-2 gap-1.5">
                     {themes.map((tName) => {
                       const cfg = THEME_CONFIGS[tName];
-                      const isCurrent = theme === tName;
+                      const isCurrent = currentTheme === tName;
                       return (
                         <DropdownMenuItem 
                           key={tName} 
-                          onClick={() => {
+                          onSelect={() => {
                             handleThemeSelect(tName);
                             setIsMobileMenuOpen(false);
                           }}
                           className={cn(
                             "rounded-2xl p-2.5 cursor-pointer transition-all border flex flex-col items-start gap-1.5",
                             isCurrent 
-                              ? theme === 'liquid'
+                              ? currentTheme === 'liquid'
                                 ? "bg-blue-50/90 border-blue-200/90 text-blue-600 font-bold shadow-xs"
                                 : "bg-primary/15 border-primary/40 text-primary font-bold shadow-sm"
-                              : theme === 'liquid'
+                              : currentTheme === 'liquid'
                                 ? "hover:bg-slate-100/70 border-transparent text-slate-800"
                                 : "hover:bg-muted/60 border-transparent text-foreground"
                           )}
@@ -836,7 +908,7 @@ export const Navbar = () => {
                           <div className="flex items-center justify-between w-full">
                             <div className={cn(
                               "flex items-center gap-1 px-1.5 py-0.5 rounded-full border shrink-0",
-                              theme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
+                              currentTheme === 'liquid' ? "bg-slate-100/80 border-slate-200/80" : "bg-background/80 border-border/60"
                             )}>
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.bg }} />
                               <span className="w-2 h-2 rounded-full ring-1 ring-black/15 shadow-xs" style={{ backgroundColor: cfg.colors.primary }} />

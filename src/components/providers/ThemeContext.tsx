@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
-export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal';
+export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier';
 export type ThemeCategory = 'standard' | 'modern' | 'seasonal';
 
 export interface ThemeConfig {
@@ -27,43 +27,45 @@ export interface ThemeConfig {
 export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
   light: {
     id: 'light',
-    name: { id: 'Terang', en: 'Light' },
+    name: { id: 'Swiss Minimalis', en: 'Swiss Minimalist' },
     category: 'standard',
-    description: { id: 'Bersih, kontras tinggi & cerah', en: 'Clean, high-contrast & bright' },
+    description: { id: 'Tipografi arsitektur Swiss, kontras jernih, bersih & fokus pada karya', en: 'Pure Swiss architectural typography, crisp contrast & editorial clarity' },
     colors: {
       bg: '#f8fafc',
       primary: '#0284c7',
       accent: '#38bdf8',
     },
+    emoji: '☀️',
   },
   dark: {
     id: 'dark',
-    name: { id: 'Gelap', en: 'Dark' },
+    name: { id: 'Obsidian Midnight', en: 'Obsidian Midnight' },
     category: 'standard',
-    description: { id: 'Slate elegan & ramah di mata', en: 'Elegant slate & easy on the eyes' },
+    description: { id: 'Palet obsidian pekat, pendar biru elektrik & sangat nyaman di mata', en: 'Deep obsidian slate, modern electric blue glow & gentle on the eyes' },
     colors: {
       bg: '#0b0f19',
       primary: '#3b82f6',
       accent: '#60a5fa',
     },
+    emoji: '🌙',
   },
   ramadan: {
     id: 'ramadan',
-    name: { id: 'Ramadan', en: 'Ramadan' },
+    name: { id: 'Kemuliaan Ramadan', en: 'Moorish Palace' },
     category: 'seasonal',
-    description: { id: 'Emerald tenang & emas berkilau', en: 'Serene emerald & gleaming gold' },
+    description: { id: 'Zamrud malam agung yang damai, kubah mihrab emas & geometri bintang syahdu', en: 'Serene nocturnal emerald, golden mihrab arches & celestial arabesque stars' },
     colors: {
       bg: '#064e3b',
       primary: '#eab308',
       accent: '#fde047',
     },
-    emoji: '🌙',
+    emoji: '🕌',
   },
   imlek: {
     id: 'imlek',
-    name: { id: 'Imlek', en: 'Lunar New Year' },
+    name: { id: 'Sutra Kekaisaran', en: 'Imperial Silk' },
     category: 'seasonal',
-    description: { id: 'Merah oriental & emas kemakmuran', en: 'Oriental crimson & golden prosperity' },
+    description: { id: 'Merah pernis cinnabar, gulungan sutra beraksen emas kemakmuran & koin kuno', en: 'Cinnabar lacquer red, imperial golden silk scroll & auspicious ancient coins' },
     colors: {
       bg: '#7f1d1d',
       primary: '#eab308',
@@ -73,9 +75,9 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
   },
   natal: {
     id: 'natal',
-    name: { id: 'Natal', en: 'Christmas & Winter' },
+    name: { id: 'Pondok Salju', en: 'Nordic Hearth' },
     category: 'seasonal',
-    description: { id: 'Midnight navy & merah bersalju', en: 'Midnight navy & festive crimson snow' },
+    description: { id: 'Pondok cemara hangat, nyala perapian musim dingin & kaca jendela bersalju', en: 'Cozy timber pine cabin, warm fireside glow & frosted winter window panes' },
     colors: {
       bg: '#0c2340',
       primary: '#dc2626',
@@ -85,9 +87,9 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
   },
   catppuccin: {
     id: 'catppuccin',
-    name: { id: 'Cappuccino Mocha', en: 'Cappuccino Mocha' },
+    name: { id: 'Artisan Mocha', en: 'Artisan Mocha' },
     category: 'modern',
-    description: { id: 'Ivory parchment hangat, susu krim lembut & espresso roasted', en: 'Warm ivory parchment, creamy steamed milk & roasted espresso' },
+    description: { id: 'Kertas perkamen hangat, aroma espresso roasted & sentuhan buku jurnal', en: 'Warm parchment paper, roasted espresso tones & handcrafted artisan journal' },
     colors: {
       bg: '#fdf8f0',
       primary: '#b34d0e',
@@ -97,9 +99,9 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
   },
   sunset: {
     id: 'sunset',
-    name: { id: 'Sunset Beach', en: 'Sunset Beach' },
+    name: { id: 'Senja Pasifik', en: 'Pacific Sunset' },
     category: 'modern',
-    description: { id: 'Langit biru muda, koral senja, matahari terbenam & deburan ombak pantai', en: 'Light sky blue, warm sunset coral, golden sun & sea breeze' },
+    description: { id: 'Langit biru samudra cerah, koral senja keemasan & deburan ombak pesisir', en: 'Oceanic sky blue, warm golden sunset coral & Pacific coastal sea breeze' },
     colors: {
       bg: '#4ca8e8',
       primary: '#F77F00',
@@ -109,19 +111,31 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
   },
   liquid: {
     id: 'liquid',
-    name: { id: 'Liquid Glass (iOS)', en: 'Liquid Glass (iOS)' },
+    name: { id: 'Liquid Glass', en: 'Liquid Glass' },
     category: 'modern',
-    description: { id: 'Frosted glass kristal, Dynamic Island & estetika iOS iPhone', en: 'Apple iPhone iOS frosted glass, Dynamic Island & fluid aesthetics' },
+    description: { id: 'Kaca kristal tembus pandang, bias cahaya dinamis & kedalaman spasial 3D', en: 'Translucent frosted crystal glass, dynamic specular glow & 3D spatial depth' },
     colors: {
       bg: '#f6f8fc',
       primary: '#007AFF',
       accent: '#5856D6',
     },
-    emoji: '📱',
+    emoji: '💎',
+  },
+  dossier: {
+    id: 'dossier',
+    name: { id: 'Berkas Rahasia', en: 'Tactical Dossier' },
+    category: 'modern',
+    description: { id: 'Map karton manila arsip, stempel rahasia merah menyala & bukti berkas fisik', en: 'Archival manila folder, classified red ink stamps & tactile case exhibits' },
+    colors: {
+      bg: '#e6dac1',
+      primary: '#78350f',
+      accent: '#b91c1c',
+    },
+    emoji: '📁',
   },
 };
 
-export const themes: Theme[] = ['light', 'dark', 'catppuccin', 'sunset', 'liquid', 'ramadan', 'imlek', 'natal'];
+export const themes: Theme[] = ['light', 'dark', 'catppuccin', 'sunset', 'liquid', 'dossier', 'ramadan', 'imlek', 'natal'];
 
 interface ThemeContextType {
   theme: Theme;
@@ -135,6 +149,7 @@ interface ThemeContextType {
 const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  // Default to 'light' for deterministic SSR and initial client hydration match
   const [theme, setThemeState] = useState<Theme>('light');
   const [isAutoTheme, setIsAutoTheme] = useState<boolean>(true);
 
@@ -158,15 +173,20 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setIsAutoTheme(!autoDisabled);
 
     let activeTheme: Theme;
-    if (!autoDisabled) {
+    const currentAttr = typeof document !== 'undefined' ? (document.documentElement.getAttribute('data-theme') as Theme) : null;
+    if (currentAttr && themes.includes(currentAttr)) {
+      activeTheme = currentAttr;
+    } else if (!autoDisabled) {
       activeTheme = getAutoTheme();
     } else {
       const savedTheme = localStorage.getItem('karyapro-theme') as Theme;
       activeTheme = savedTheme && themes.includes(savedTheme) ? savedTheme : 'light';
     }
 
-    setThemeState(activeTheme);
-    document.documentElement.setAttribute('data-theme', activeTheme);
+    setThemeState(prev => (prev !== activeTheme ? activeTheme : prev));
+    if (document.documentElement.getAttribute('data-theme') !== activeTheme) {
+      document.documentElement.setAttribute('data-theme', activeTheme);
+    }
   }, [getAutoTheme]);
 
   // System OS media query listener when auto-theme is enabled
@@ -205,6 +225,9 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   }, [theme]);
 
   const setTheme = (newTheme: Theme, manual = false) => {
+    // Prevent redundant theme re-application
+    if (newTheme === theme) return;
+
     const applyTheme = () => {
       setThemeState(newTheme);
       localStorage.setItem('karyapro-theme', newTheme);
@@ -213,6 +236,7 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (manual) {
         setIsAutoTheme(false);
         localStorage.setItem('karyapro-theme-autodisabled', 'true');
+        localStorage.setItem('karyapro-theme-changed-at', new Date().toISOString());
       }
 
       if (typeof window !== 'undefined' && newTheme === 'catppuccin') {
@@ -220,17 +244,14 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       }
     };
 
-    if (typeof document !== 'undefined' && document.startViewTransition) {
-      document.startViewTransition(() => applyTheme());
-    } else {
-      applyTheme();
-    }
+    applyTheme();
   };
 
   const setAutoTheme = (value: boolean) => {
     setIsAutoTheme(value);
     if (value) {
       localStorage.removeItem('karyapro-theme-autodisabled');
+      localStorage.setItem('karyapro-theme-changed-at', new Date().toISOString());
       setTheme(getAutoTheme(), false);
     } else {
       localStorage.setItem('karyapro-theme-autodisabled', 'true');

@@ -271,6 +271,34 @@
     --glass-blur: 14px;
   }
 
+  /* --- Interactive Dossier Case File Theme (Warm Manila Folder & Classified Ink) --- */
+  [data-theme='dossier'] {
+    --background: 42 35% 85%;       /* Warm manila desk cardstock #e6dac1 */
+    --foreground: 30 25% 12%;       /* Deep archival dark ink #261f18 */
+    --card: 44 45% 97%;             /* Crisp vintage paper #fbf8f0 */
+    --card-foreground: 30 25% 12%;
+    --popover: 44 45% 97%;
+    --popover-foreground: 30 25% 12%;
+    --primary: 28 85% 26%;          /* Deep rich leather/manila seal #78350f */
+    --primary-foreground: 44 45% 97%;
+    --secondary: 40 30% 88%;        /* Manila fold shadow #e2d5bd */
+    --secondary-foreground: 30 25% 12%;
+    --muted: 40 25% 88%;
+    --muted-foreground: 30 20% 36%;
+    --accent: 0 75% 42%;            /* Crimson classified stamp #b91c1c */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 75% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 35 25% 72%;           /* Creased kraft cardboard rim #c2b196 */
+    --input: 35 25% 72%;
+    --ring: 28 85% 26%;
+
+    /* Glassmorphism / Paper layering */
+    --glass-bg: rgba(251, 248, 240, 0.92);
+    --glass-border: rgba(120, 53, 15, 0.22);
+    --glass-blur: 8px;
+  }
+
 
   * {
     border-color: hsl(var(--border));
@@ -354,6 +382,17 @@
       radial-gradient(ellipse 80% 60% at 90% 95%, rgba(255, 45, 85, 0.14), transparent 70%);
     background-attachment: fixed;
     background-size: cover;
+  }
+
+  /* Dossier Case File Desk: warm cardstock desk with tactical dot grid */
+  [data-theme='dossier'] body {
+    background-color: #d6c8ab;
+    background-image: 
+      radial-gradient(#b09f7e 1px, transparent 1px),
+      radial-gradient(ellipse 80% 60% at 50% -10%, rgba(120, 53, 15, 0.08), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 90% 90%, rgba(185, 28, 28, 0.05), transparent 70%);
+    background-size: 20px 20px, 100% 100%, 100% 100%;
+    background-attachment: fixed;
   }
 
   /* Liquid Glass section transparency — let the flowing iOS wallpaper mesh bleed through */
@@ -1768,6 +1807,156 @@ body {
 .animate-glass-sheen {
   animation: glassSheenSweep 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
+
+/* =============================================
+ * == MULTI-THEME BESPOKE LAYOUT UTILITIES
+ * ============================================= */
+
+/* 1. Swiss Editorial (Light Theme) */
+.editorial-grid-bg {
+  background-image: 
+    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* 2. Cybernetic Terminal (Dark Theme) */
+.cyber-grid-bg {
+  background-image: 
+    linear-gradient(to right, rgba(59, 130, 246, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(59, 130, 246, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.cyber-scanline {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(59, 130, 246, 0.04) 0px,
+    rgba(59, 130, 246, 0.04) 1px,
+    transparent 1px,
+    transparent 4px
+  );
+}
+
+/* 3. Artisan Coffee / Catppuccin */
+.craft-stitched-border {
+  border: 1.5px dashed rgba(179, 77, 14, 0.35);
+}
+.washi-tape-strip {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-1deg);
+  width: 90px;
+  height: 22px;
+  background: rgba(254, 243, 199, 0.88);
+  border: 1px solid rgba(217, 119, 6, 0.25);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  z-index: 20;
+}
+
+/* 4. Ramadan Sacred Mihrab Arched Top */
+.mihrab-arch-card {
+  border-top-left-radius: 4.5rem;
+  border-top-right-radius: 4.5rem;
+  border-bottom-left-radius: 1.5rem;
+  border-bottom-right-radius: 1.5rem;
+}
+
+/* 5. Imlek Oriental Seal & Imperial Silk Scroll */
+.oriental-seal-stamp {
+  border: 2px solid #eab308;
+  box-shadow: 0 0 12px rgba(234, 179, 8, 0.35), inset 0 0 8px rgba(127, 29, 29, 0.4);
+}
+.imperial-scroll-roller {
+  background: linear-gradient(90deg, #451a03 0%, #78350f 15%, #b45309 50%, #78350f 85%, #451a03 100%);
+  border: 1px solid rgba(251, 191, 36, 0.5);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4), inset 0 1px 1px rgba(255, 255, 255, 0.3);
+}
+.hongbao-flap {
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.chinese-coin-hole {
+  width: 9px;
+  height: 9px;
+  background-color: #7f1d1d;
+  border: 1.5px solid rgba(251, 191, 36, 0.9);
+}
+
+/* 6. Natal Frosted Ice Window & Micro-Animations */
+.frost-window-card {
+  border: 1.5px solid rgba(186, 230, 253, 0.45);
+  box-shadow: 0 15px 35px -5px rgba(12, 35, 64, 0.35), inset 0 1px 2px rgba(255, 255, 255, 0.6);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@keyframes hearthBreathe {
+  0%, 100% {
+    opacity: 0.16;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.32;
+    transform: scale(1.08);
+  }
+}
+.animate-hearth-breathe {
+  animation: hearthBreathe 6s ease-in-out infinite;
+}
+
+@keyframes ornamentSway {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+.animate-ornament-sway {
+  transform-origin: top center;
+  animation: ornamentSway 4.2s ease-in-out infinite;
+}
+
+@keyframes spinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.animate-spin-slow {
+  animation: spinSlow 24s linear infinite;
+}
+
+@keyframes frostShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+.animate-frost-shimmer {
+  background: linear-gradient(90deg, transparent 0%, rgba(186, 230, 253, 0.25) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: frostShimmer 7s linear infinite;
+}
+
+/* 7. Lantern Sway Keyframe */
+@keyframes lanternSway {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+.lantern-sway {
+  transform-origin: top center;
+  animation: lanternSway 3.8s ease-in-out infinite;
+}
+
 
 /* =============================================
  * == MOBILE PERFORMANCE & BATTERY HARDENING

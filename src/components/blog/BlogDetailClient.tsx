@@ -9,6 +9,7 @@ import {
   Linkedin, MessageCircle, Twitter
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
@@ -166,7 +167,7 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
                 variant="outline" 
                 size="sm" 
                 onClick={() => copyToClipboard(currentUrl)}
-                className="rounded-xl font-black uppercase text-[10px] tracking-wider gap-2 glass-card hover:border-primary/40"
+                className="rounded-xl font-black uppercase text-[11px] tracking-wider gap-2 glass-card hover:border-primary/40"
               >
                 {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
                 <span>{copied ? (language === 'id' ? 'Disalin' : 'Copied') : (language === 'id' ? 'Salin Tautan' : 'Copy Link')}</span>
@@ -179,13 +180,13 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
             {blog.tags?.map(tag => (
               <Badge 
                 key={tag} 
-                className="bg-primary/10 text-primary border border-primary/20 text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-xl"
+                className="bg-primary/10 text-primary border border-primary/20 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-xl"
               >
                 #{tag}
               </Badge>
             ))}
             {blog.featured && (
-              <Badge className="bg-primary text-primary-foreground text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
+              <Badge className="bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
                 <Sparkles className="h-3 w-3" /> FEATURED
               </Badge>
             )}
@@ -201,14 +202,14 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-primary/10 flex items-center justify-center text-primary font-black">
                 {profile.profilePictureUrl ? (
-                  <img src={profile.profilePictureUrl} alt={blog.author || profile.name} className="w-full h-full object-cover" />
+                  <Image src={profile.profilePictureUrl} alt={blog.author || profile.name} width={40} height={40} className="w-full h-full object-cover" />
                 ) : (
                   <User className="h-5 w-5" />
                 )}
               </div>
               <div>
                 <p className="font-black text-foreground uppercase tracking-wide">{blog.author || profile.name}</p>
-                <p className="text-[10px] uppercase font-bold text-muted-foreground">{profile.roleEn || 'Full-Stack Developer'}</p>
+                <p className="text-[11px] uppercase font-bold text-muted-foreground">{profile.roleEn || 'Full-Stack Developer'}</p>
               </div>
             </div>
 
@@ -227,8 +228,15 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
 
           {/* Cover Image */}
           {blog.coverImage && (
-            <div className="rounded-[2.5rem] overflow-hidden bg-muted aspect-video mb-12 border border-border/80 shadow-2xl">
-              <img src={blog.coverImage} alt={title || 'Cover image'} className="w-full h-full object-cover" />
+            <div className="rounded-[2.5rem] overflow-hidden bg-muted aspect-video mb-12 border border-border/80 shadow-2xl relative">
+              <Image 
+                src={blog.coverImage} 
+                alt={title || 'Cover image'} 
+                fill 
+                sizes="(max-width: 1024px) 100vw, 896px" 
+                priority 
+                className="object-cover" 
+              />
             </div>
           )}
 
@@ -271,13 +279,13 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
                         <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
                         <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block" />
                         <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block" />
-                        <span className="ml-2 font-bold uppercase tracking-wider text-[10px] text-cyan-400">
+                        <span className="ml-2 font-bold uppercase tracking-wider text-[11px] text-cyan-400">
                           {langMatch || 'CODE'}
                         </span>
                       </div>
                       <button
                         onClick={() => handleCopyCode(codeBody, index)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[10px] font-mono text-muted-foreground hover:text-white transition-colors"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-mono text-muted-foreground hover:text-white transition-colors"
                         title="Salin Kode"
                       >
                         {copiedCodeIdx === index ? (
@@ -365,7 +373,7 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
           <div className="mt-12 p-8 rounded-[2.5rem] bg-card border border-border shadow-xl flex flex-col sm:flex-row items-center gap-6">
             <div className="w-20 h-20 rounded-2xl overflow-hidden bg-primary/10 shrink-0 border-2 border-primary/20">
               {profile.profilePictureUrl ? (
-                <img src={profile.profilePictureUrl} alt={profile.name} className="w-full h-full object-cover" />
+                <Image src={profile.profilePictureUrl} alt={profile.name} width={80} height={80} className="w-full h-full object-cover" />
               ) : (
                 <User className="h-10 w-10 text-primary m-auto mt-5" />
               )}
@@ -377,7 +385,7 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
                   <p className="text-xs font-bold text-primary uppercase">{language === 'id' ? profile.roleId : profile.roleEn}</p>
                 </div>
                 <Link href="/contact">
-                  <Button size="sm" className="rounded-xl font-black uppercase text-[10px] tracking-wider">
+                  <Button size="sm" className="rounded-xl font-black uppercase text-[11px] tracking-wider">
                     {language === 'id' ? 'Hubungi Saya' : 'Get in Touch'}
                   </Button>
                 </Link>
@@ -409,13 +417,13 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
                   return (
                     <Card key={rb.id} className="rounded-2xl bg-card border border-border hover:border-primary/40 transition-all group overflow-hidden">
                       <Link href={`/blog/${rb.slug}`} className="block p-5 space-y-3">
-                        <span className="text-[9px] font-black uppercase text-primary tracking-wider">
+                        <span className="text-[11px] font-black uppercase text-primary tracking-wider">
                           {rb.tags?.[0] || 'Article'}
                         </span>
                         <h4 className="font-black uppercase text-sm group-hover:text-primary transition-colors line-clamp-2">
                           {rTitle}
                         </h4>
-                        <span className="text-[10px] font-bold text-muted-foreground block">
+                        <span className="text-[11px] font-bold text-muted-foreground block">
                           {rb.readingTime || '3 min'}
                         </span>
                       </Link>

@@ -9,9 +9,8 @@ export default function NatalDecorations() {
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    const isMobile = window.innerWidth < 768 || window.matchMedia('(pointer: coarse)').matches;
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!isMobile && !prefersReducedMotion) {
+    if (!prefersReducedMotion) {
       setIsEligible(true);
     }
   }, []);
@@ -25,23 +24,7 @@ export default function NatalDecorations() {
     if (!ctx) return;
 
     let rafId: number;
-    let lastTime = 0;
-    const fpsInterval = 1000 / 30; // 30 FPS cap
-
-
-    let isScrolling = false;
-    let scrollTimer: ReturnType<typeof setTimeout>;
-
-    const pauseCanvas = () => { if (rafId) { cancelAnimationFrame(rafId); rafId = 0; } };
-    const resumeCanvas = () => { if (!rafId) rafId = requestAnimationFrame(animate); };
-
-    const onScroll = () => {
-      if (!isScrolling) pauseCanvas();
-      isScrolling = true;
-      clearTimeout(scrollTimer);
-      scrollTimer = setTimeout(() => { isScrolling = false; resumeCanvas(); }, 150);
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
+    let lastTime = performance.now();
 
     const resize = () => {
       canvas.width = window.innerWidth;
@@ -50,17 +33,60 @@ export default function NatalDecorations() {
     window.addEventListener('resize', resize, { passive: true });
     resize();
 
-    const particles: {x: number, y: number, r: number, vx: number, vy: number, opacity: number}[] = [];
-    const count = Math.min(8, Math.floor(window.innerWidth * window.innerHeight / 80000));
-    
-    for(let i=0; i<count; i++) {
+    // Multi-depth Snowflakes (Foreground bokeh, crisp midground, soft background)
+    interface Snowflake {
+      x: number;
+      y: number;
+      radius: number;
+      speedY: number;
+      swaySpeed: number;
+      swayOffset: number;
+      swayAmplitude: number;
+      opacity: number;
+      blur: number;
+    }
+
+    const isMobile = window.innerWidth < 768;
+    const particleCount = isMobile ? 22 : 55;
+    const particles: Snowflake[] = [];
+
+    for (let i = 0; i < particleCount; i++) {
+      const depthTier = Math.random();
+      let radius: number;
+      let speedY: number;
+      let opacity: number;
+      let blur: number;
+
+      if (depthTier > 0.88) {
+        // Foreground flurry (cinematic bokeh)
+        radius = Math.random() * 2 + 3.2;
+        speedY = Math.random() * 0.9 + 1.2;
+        opacity = Math.random() * 0.25 + 0.35;
+        blur = 2;
+      } else if (depthTier > 0.4) {
+        // Midground crisp flakes
+        radius = Math.random() * 1.5 + 1.6;
+        speedY = Math.random() * 0.7 + 0.8;
+        opacity = Math.random() * 0.35 + 0.55;
+        blur = 0;
+      } else {
+        // Background soft snowfall
+        radius = Math.random() * 1 + 0.8;
+        speedY = Math.random() * 0.4 + 0.4;
+        opacity = Math.random() * 0.25 + 0.2;
+        blur = 0;
+      }
+
       particles.push({
         x: Math.random() * canvas.width,
         y: Math.random() * canvas.height,
-        r: Math.random() * 2 + 1,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: Math.random() * 0.8 + 0.4,
-        opacity: Math.random() * 0.4 + 0.3
+        radius,
+        speedY,
+        swaySpeed: Math.random() * 0.015 + 0.008,
+        swayOffset: Math.random() * Math.PI * 2,
+        swayAmplitude: Math.random() * 1.2 + 0.5,
+        opacity,
+        blur,
       });
     }
 
@@ -69,79 +95,110 @@ export default function NatalDecorations() {
 
       if (document.hidden) return;
 
-      const elapsed = timestamp - lastTime;
-      if (elapsed < fpsInterval) return;
-      lastTime = timestamp - (elapsed % fpsInterval);
+      const delta = Math.min((timestamp - lastTime) / 16.67, 2.5); // Normalized to 60fps
+      lastTime = timestamp;
 
       ctx.clearRect(0, 0, canvas.width, canvas.height);
-      
-      particles.forEach(p => {
-        p.x += p.vx;
-        p.y += p.vy;
-        
-        if (p.y > canvas.height) {
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.swayOffset += p.swaySpeed * delta;
+        p.x += Math.sin(p.swayOffset) * p.swayAmplitude * delta;
+        p.y += p.speedY * delta;
+
+        // Wrap around seamlessly
+        if (p.y > canvas.height + 10) {
           p.y = -10;
           p.x = Math.random() * canvas.width;
         }
-        if (p.x > canvas.width) p.x = 0;
-        if (p.x < 0) p.x = canvas.width;
+        if (p.x > canvas.width + 10) p.x = -5;
+        if (p.x < -10) p.x = canvas.width + 5;
 
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255,255,255,${p.opacity})`;
-        ctx.fill();
-      });
+        ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(224, 242, 254, ${p.opacity})`;
+        if (p.blur > 0 && ctx.filter !== undefined) {
+          ctx.filter = `blur(${p.blur}px)`;
+          ctx.fill();
+          ctx.filter = 'none';
+        } else {
+          ctx.fill();
+        }
+      }
     };
-    
+
     rafId = requestAnimationFrame(animate);
 
     return () => {
-      window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', resize);
       if (rafId) cancelAnimationFrame(rafId);
-      clearTimeout(scrollTimer);
     };
   }, [isEligible]);
 
-  // String Lights
-  const StringLight = ({ left, color, delay }: { left: string; color: string; delay: number }) => (
-    <motion.div
-      className="absolute top-0 flex flex-col items-center pointer-events-none"
-      style={{ left }}
-      animate={!isEligible ? {} : { opacity: [0.5, 1, 0.5] }}
-      transition={{ duration: 3, repeat: Infinity, ease: "easeInOut", delay, repeatType: 'reverse' as const }}  
-    >
-      <div className="w-0.5 h-6 bg-green-900/50" />
-      <div className="w-2 h-2 bg-green-800 rounded-sm" />
-      <div 
-        className="w-4 h-6 rounded-full blur-[1px]"
-        style={{ 
-          backgroundColor: color,
-          boxShadow: `0 0 10px ${color}, 0 0 20px ${color}`
-        }} 
-      />
-    </motion.div>
-  );
+  // Festive Garland Fairy Lights
+  const fairyLights = [
+    { left: '8%', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.65)', delay: 0 },
+    { left: '18%', color: '#e11d48', glow: 'rgba(225, 29, 72, 0.65)', delay: 0.8 },
+    { left: '28%', color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.65)', delay: 0.3 },
+    { left: '38%', color: '#10b981', glow: 'rgba(16, 185, 129, 0.65)', delay: 1.1 },
+    { left: '48%', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.65)', delay: 0.5 },
+    { left: '58%', color: '#e11d48', glow: 'rgba(225, 29, 72, 0.65)', delay: 1.4 },
+    { left: '68%', color: '#38bdf8', glow: 'rgba(56, 189, 248, 0.65)', delay: 0.2 },
+    { left: '78%', color: '#10b981', glow: 'rgba(16, 185, 129, 0.65)', delay: 0.9 },
+    { left: '88%', color: '#f59e0b', glow: 'rgba(245, 158, 11, 0.65)', delay: 0.6 },
+  ];
 
   return (
-    <div className="fixed inset-0 pointer-events-none z-[1] overflow-hidden">
-      {/* String Lights Wire */}
-      <svg className="absolute top-0 left-0 w-full h-16 opacity-30 text-green-900" preserveAspectRatio="none" viewBox="0 0 100 10">
-        <path fill="transparent" stroke="currentColor" strokeWidth="0.5" d="M0,0 Q10,10 20,0 T40,0 T60,0 T80,0 T100,0" />
+    <div className="fixed inset-0 pointer-events-none z-[1] overflow-hidden select-none">
+      {/* 1. Warm Fireside Hearth Breathing Glow at Bottom */}
+      <div 
+        className="absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-4xl h-72 rounded-t-full bg-[radial-gradient(ellipse_at_bottom,_rgba(245,158,11,0.2)_0%,_rgba(225,29,72,0.08)_40%,_transparent_75%)] animate-hearth-breathe pointer-events-none blur-2xl" 
+        aria-hidden="true"
+      />
+
+      {/* 2. Top Cabin Window Frost Edge Ambient Highlights */}
+      <div 
+        className="absolute top-0 left-0 right-0 h-24 bg-gradient-to-b from-sky-500/10 via-cyan-400/5 to-transparent pointer-events-none" 
+        aria-hidden="true"
+      />
+
+      {/* 3. Festive Garland String Wire */}
+      <svg className="absolute top-0 left-0 w-full h-12 opacity-40 text-emerald-950 pointer-events-none" preserveAspectRatio="none" viewBox="0 0 100 8">
+        <path fill="transparent" stroke="currentColor" strokeWidth="0.6" d="M0,0 Q12,7 24,0 T48,0 T72,0 T96,0 L100,0" />
       </svg>
-      
-      {/* Individual Lights */}
-      <StringLight delay={0} left="10%" color="#ef4444" />
-      <StringLight delay={0.5} left="20%" color="#eab308" />
-      <StringLight delay={0.2} left="30%" color="#3b82f6" />
-      <StringLight delay={0.8} left="40%" color="#22c55e" />
-      <StringLight delay={0.1} left="50%" color="#ef4444" />
-      <StringLight delay={0.6} left="60%" color="#eab308" />
-      <StringLight delay={0.3} left="70%" color="#3b82f6" />
-      <StringLight delay={0.9} left="80%" color="#22c55e" />
-      <StringLight delay={0.4} left="90%" color="#ef4444" />
-      
-      {/* Snowfall (Canvas) */}
+
+      {/* 4. Elegant Holiday Fairy Lights */}
+      {isEligible && fairyLights.map((light, idx) => (
+        <motion.div
+          key={idx}
+          className="absolute top-0 flex flex-col items-center pointer-events-none"
+          style={{ left: light.left }}
+          animate={{
+            opacity: [0.55, 1, 0.55],
+            scale: [0.96, 1.05, 0.96],
+          }}
+          transition={{
+            duration: 3.2,
+            repeat: Infinity,
+            ease: "easeInOut",
+            delay: light.delay,
+          }}
+        >
+          {/* Wire Socket */}
+          <div className="w-0.5 h-3 bg-emerald-950/80" />
+          <div className="w-1.5 h-1.5 bg-emerald-900 rounded-xs shadow-xs" />
+          {/* Glowing Bulb */}
+          <div
+            className="w-2.5 h-3.5 rounded-full mt-0.5"
+            style={{
+              backgroundColor: light.color,
+              boxShadow: `0 0 10px ${light.glow}, 0 0 20px ${light.glow}`,
+            }}
+          />
+        </motion.div>
+      ))}
+
+      {/* 5. Smooth Multi-Depth Snowfall Canvas */}
       {isEligible && (
         <canvas
           ref={canvasRef}
