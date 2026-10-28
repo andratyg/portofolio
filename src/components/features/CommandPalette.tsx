@@ -9,12 +9,13 @@ import {
   Search, Globe, Palette, ArrowRight,
   BookOpen, Briefcase, Award, History, Mail, User,
   X, Download, Copy, Check, Volume2, VolumeX,
-  Terminal, Trophy, Code2, Filter
+  Terminal, Trophy, Code2, Filter, MessageSquare, FileText
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { useAchievements } from '@/components/providers/AchievementContext';
 import { notifyDynamicIsland } from '@/components/features/DynamicIslandNotification';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,7 @@ const CLI_TRIGGERS = [
   'projects', 'experience', 'journey', 'certificates', 'certs', 'blog',
   'posts', 'contact', 'cv', 'resume', 'theme', 'sound', 'matrix',
   'scanlines', 'crt', 'weather', 'cuaca', 'date', 'time', 'repo',
+  'achievements', 'badges', 'lencana', 'guestbook', 'buku tamu',
   'github', 'cat', 'sudo hire', 'sudo', 'clear', 'cls', 'whoami', 'about'
 ];
 
@@ -39,6 +41,7 @@ export function CommandPalette() {
   const { language, setLanguage, t } = useLanguage();
   const { theme, setTheme } = useTheme();
   const { soundEnabled, toggleSound, play } = useAudioFX();
+  const { setModalOpen: setAchievementModalOpen, progress: achievementProgress } = useAchievements();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Toggle on Cmd+K / Ctrl+K
@@ -119,7 +122,7 @@ export function CommandPalette() {
       setCopiedLink(true);
       play('success');
       toast({
-        title: language === 'id' ? 'Tautan Disalin! 📋' : 'Link Copied! 📋',
+        title: language === 'id' ? 'Tautan Disalin!' : 'Link Copied!',
         description: 'https://naraandratyaga.my.id',
       });
       setTimeout(() => setCopiedLink(false), 2000);
@@ -176,6 +179,8 @@ export function CommandPalette() {
     { label: language === 'id' ? 'Semua Proyek' : 'Projects', href: '/projects', icon: Briefcase, section: 'Navigasi' },
     { label: language === 'id' ? 'Perjalanan Karir' : 'Career Timeline', href: '/experience', icon: History, section: 'Navigasi' },
     { label: language === 'id' ? 'Sertifikat & Kredensial' : 'Certificates', href: '/certificates', icon: Award, section: 'Navigasi' },
+    { label: language === 'id' ? 'Curriculum Vitae / Resume ATS' : 'Curriculum Vitae / ATS Resume', href: '/resume', icon: FileText, section: 'Navigasi' },
+    { label: language === 'id' ? 'Buku Tamu Digital' : 'Live Guestbook', href: '/guestbook', icon: MessageSquare, section: 'Navigasi' },
     { label: language === 'id' ? 'Blog & Insights' : 'Blog & Insights', href: '/blog', icon: BookOpen, section: 'Navigasi' },
     { label: language === 'id' ? 'Tentang Saya' : 'About Me', href: '/about', icon: User, section: 'Navigasi' },
     { label: language === 'id' ? 'Hubungi Saya' : 'Contact Me', href: '/contact', icon: Mail, section: 'Navigasi' },
@@ -389,6 +394,33 @@ export function CommandPalette() {
                   </div>
                   <p className="text-[10px] text-muted-foreground truncate">
                     {language === 'id' ? 'Mode hacker: zsh window, neofetch, matrix, & audio fx' : 'Hacker mode: zsh window, neofetch, matrix, & audio fx'}
+                  </p>
+                </div>
+              </button>
+
+              {/* Achievement Badges Gallery Entry */}
+              <button
+                onClick={() => {
+                  setOpen(false);
+                  play('modal');
+                  setAchievementModalOpen(true);
+                }}
+                className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-amber-500/10 hover:text-amber-500 transition-colors text-left group w-full sm:col-span-2 border border-amber-500/20 bg-amber-500/5"
+              >
+                <div className="w-8 h-8 rounded-lg bg-amber-500/15 flex items-center justify-center text-amber-500 shrink-0 group-hover:bg-amber-500 group-hover:text-amber-950 transition-colors">
+                  <Trophy className="h-4 w-4" />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between">
+                    <p className="text-xs font-bold leading-tight truncate text-foreground group-hover:text-amber-500 transition-colors">
+                      {language === 'id' ? 'Galeri Lencana & Pencapaian' : 'Achievement Badges'}
+                    </p>
+                    <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30">
+                      {achievementProgress.unlocked}/{achievementProgress.total} ({achievementProgress.percentage}%)
+                    </span>
+                  </div>
+                  <p className="text-[10px] text-muted-foreground truncate">
+                    {language === 'id' ? 'Buka galeri pencapaian rahasia & progres eksplorasi portofolio' : 'Open secret achievement gallery & portfolio exploration progress'}
                   </p>
                 </div>
               </button>

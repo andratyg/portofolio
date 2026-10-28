@@ -15,10 +15,10 @@ import {
   Gauge,
   TrendingUp,
   Snowflake,
+  Moon,
   type LucideIcon 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { ParticleCanvas } from '../features/ParticleCanvas';
 import { m as motion, useInView, useSpring, useTransform } from 'framer-motion';
 
 // Count-up animation using Framer Motion
@@ -93,14 +93,11 @@ export const Stats = () => {
 
   return (
     <section id="stats" className="py-20 md:py-28 relative overflow-hidden transition-colors duration-500">
-      {/* Background Ambience */}
-      <ParticleCanvas density={12000} className="opacity-40" />
-
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 cyber-grid-bg opacity-15 pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-primary/6 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,122,255,0.06)_0%,transparent_70%)] pointer-events-none" />
       )}
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl">
@@ -135,7 +132,7 @@ export const Stats = () => {
         ) : currentTheme === 'catppuccin' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100/90 border border-amber-900/20 text-amber-950 text-xs font-bold shadow-2xs">
-              <span>☕</span>
+              <TrendingUp className="h-3.5 w-3.5 text-amber-800" />
               <span>Catatan Rekor &amp; Pencapaian</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
@@ -155,7 +152,7 @@ export const Stats = () => {
         ) : currentTheme === 'ramadan' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-widest uppercase">
-              <span>🌙</span>
+              <Moon className="w-3.5 h-3.5 text-amber-400" />
               <span>Metrik &amp; Capaian Berkah</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-amber-200">
@@ -165,7 +162,7 @@ export const Stats = () => {
         ) : currentTheme === 'imlek' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/40 border border-red-700/40 text-amber-400 text-xs font-bold tracking-widest uppercase">
-              <span>🏮</span>
+              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
               <span>實績 — Capaian &amp; Rekor</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-amber-300">

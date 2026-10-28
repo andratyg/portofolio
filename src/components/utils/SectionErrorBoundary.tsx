@@ -1,6 +1,7 @@
 "use client"
 
 import React, { Component, ReactNode } from 'react';
+import { AlertTriangle } from 'lucide-react';
 
 interface Props {
   children: ReactNode;
@@ -33,7 +34,7 @@ export class SectionErrorBoundary extends Component<Props, State> {
         <div className="py-12 text-center">
           <div className="glass-card max-w-md mx-auto p-8 space-y-4">
             <div className="w-12 h-12 mx-auto rounded-2xl bg-destructive/10 flex items-center justify-center">
-              <span className="text-destructive text-xl">⚠️</span>
+              <AlertTriangle className="w-6 h-6 text-destructive" />
             </div>
             <p className="text-sm text-muted-foreground">
               {this.props.sectionName 

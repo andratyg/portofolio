@@ -7,6 +7,7 @@ import { ArrowRight, Download, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -25,7 +26,7 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
       {/* Imperial Court Top Header */}
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-red-500/30 text-xs font-bold text-amber-400">
         <div className="flex items-center gap-2">
-          <span className="text-base text-red-500">🏮</span>
+          <span className="w-4 h-5 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/60 shadow-[0_0_8px_rgba(234,179,8,0.5)] inline-block" />
           <span className="tracking-widest uppercase">大吉大利 // IMPERIAL SILK ARCHIVE</span>
         </div>
         <div className="flex items-center gap-3 text-amber-200/70">
@@ -56,17 +57,17 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
             福
           </div>
           <div className="w-0.5 h-6 bg-red-600" />
-          <div className="text-xl">🏮</div>
+          <div className="w-6 h-8 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 via-amber-500 to-amber-700 border border-amber-300/50 shadow-[0_0_12px_rgba(234,179,8,0.5)] relative">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 w-3 h-1 bg-amber-700 rounded-t-sm" />
+          </div>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center relative z-10 pt-2 pb-2">
           {/* Left: Bio & Auspicious Narrative (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
-                <span>吉祥如意</span>
-                <span>·</span>
-                <span>FULL-STACK CRAFTSMANSHIP</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="imlek" language={language} />
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">

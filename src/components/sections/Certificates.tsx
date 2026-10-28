@@ -5,7 +5,7 @@ import { useLanguage } from '../providers/LanguageContext';
 import { useTheme } from '../providers/ThemeContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../ui/dialog';
-import { Award, Eye, Landmark, Info, ExternalLink, Search, ChevronDown, Check, ShieldCheck, Scroll, Snowflake } from 'lucide-react';
+import { Award, Eye, Landmark, Info, ExternalLink, Search, ChevronDown, Check, ShieldCheck, Scroll, Snowflake, Moon, Trophy, ArrowLeft, ArrowRight } from 'lucide-react';
 import Image from 'next/image';
 import { Certificate } from '@/lib/types';
 import { Badge } from '../ui/badge';
@@ -23,6 +23,7 @@ import {
   CarouselItem,
   CarouselNext,
   CarouselPrevious,
+  type CarouselApi,
 } from "@/components/ui/carousel";
 import Autoplay from "embla-carousel-autoplay";
 
@@ -96,6 +97,31 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   const [sortBy, setSortBy] = useState('newest');
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  // Carousel Pagination & Next/Prev Controls State
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [totalSlides, setTotalSlides] = useState(0);
+
+  useEffect(() => {
+    if (!carouselApi) return;
+    setTotalSlides(carouselApi.scrollSnapList().length);
+    setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+
+    const onSelect = () => {
+      setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+    };
+
+    carouselApi.on("select", onSelect);
+    carouselApi.on("reInit", () => {
+      setTotalSlides(carouselApi.scrollSnapList().length);
+      setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+    });
+
+    return () => {
+      carouselApi.off("select", onSelect);
+    };
+  }, [carouselApi]);
 
   const issuers = useMemo(() => 
     Array.from(new Set(certificates.map(c => c.issuer))), 
@@ -241,15 +267,15 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
             </div>
           ) : currentTheme === 'sunset' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 -rotate-1">
-              <span>🏆</span> VERIFIED HONORS
+              <Award className="w-3.5 h-3.5 text-orange-500" /> <span>VERIFIED HONORS</span>
             </div>
           ) : currentTheme === 'ramadan' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-xs font-serif text-yellow-300">
-              <span>🌙</span> SERTIFIKAT & KREDENSIAL
+              <ShieldCheck className="w-3.5 h-3.5 text-yellow-400" /> <span>SERTIFIKAT & KREDENSIAL</span>
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="oriental-seal-stamp inline-flex items-center gap-1.5 px-3.5 py-1 rounded-md bg-red-950 text-xs font-bold text-yellow-300">
-              <span>🏮</span> 荣誉证书 · CERTIFICATES
+              <Award className="w-3.5 h-3.5 text-yellow-400" /> <span>荣誉证书 · CERTIFICATES</span>
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="frost-window-card inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
@@ -333,6 +359,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
           {filteredCertificates.length > 0 ? (
             <div className="relative max-w-6xl mx-auto px-0 sm:px-10">
               <Carousel
+                setApi={setCarouselApi}
                 plugins={[Autoplay({ delay: 6000, stopOnInteraction: true })]}
                 opts={{ loop: true }}
                 className="w-full"
@@ -354,6 +381,57 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
                 <CarouselPrevious className="hidden sm:flex -left-4 md:-left-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 shadow-md hover:bg-primary hover:text-primary-foreground" />
                 <CarouselNext className="hidden sm:flex -right-4 md:-right-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 shadow-md hover:bg-primary hover:text-primary-foreground" />
               </Carousel>
+
+              {/* Responsive Bottom Certificate Pagination Controls (Mobile & Desktop) */}
+              {totalSlides > 1 && (
+                <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 p-3.5 sm:p-4 rounded-2xl bg-card/70 border border-border/50 backdrop-blur-md max-w-2xl mx-auto shadow-sm">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => carouselApi?.scrollPrev()}
+                    className="h-10 px-4 rounded-xl font-bold text-xs uppercase gap-1.5 w-full sm:w-auto shadow-2xs"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    <span>{language === 'id' ? 'Sebelumnya' : 'Previous'}</span>
+                  </Button>
+
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                      {language === 'id'
+                        ? `Halaman ${currentSlide} dari ${totalSlides}`
+                        : `Page ${currentSlide} of ${totalSlides}`}
+                    </span>
+                    <div className="flex items-center gap-1.5 ml-2">
+                      {Array.from({ length: totalSlides }).map((_, i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => carouselApi?.scrollTo(i)}
+                          aria-label={`Ke halaman ${i + 1}`}
+                          className={cn(
+                            "h-2 rounded-full transition-all duration-300 cursor-pointer",
+                            currentSlide === i + 1
+                              ? "w-6 bg-primary"
+                              : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                          )}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => carouselApi?.scrollNext()}
+                    className="h-10 px-4 rounded-xl font-bold text-xs uppercase gap-1.5 w-full sm:w-auto shadow-2xs"
+                  >
+                    <span>{language === 'id' ? 'Selanjutnya' : 'Next'}</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-center py-20">

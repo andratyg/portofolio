@@ -29,7 +29,7 @@ export const PalaceMajlisContact: React.FC<ThemeContactVariantProps> = ({
             <span className="font-bold">BUKU TAMU MAJLIS // RISALAH TERTULIS</span>
           </div>
           <span className="text-[11px] text-emerald-400 font-sans font-bold bg-emerald-950 px-2.5 py-0.5 rounded-md border border-yellow-500/20">
-            TAFAḌḌAL 🌙
+            TAFAḌḌAL
           </span>
         </div>
 

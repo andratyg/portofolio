@@ -7,6 +7,7 @@ import { ArrowRight, Download, Coffee, Sparkles, Bookmark, Heart } from 'lucide-
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -44,9 +45,8 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
         {/* Page 1 (Left - 7 Cols): Handwritten Bio & Narrative */}
         <div className="lg:col-span-7 space-y-6 lg:pr-6">
           <div className="space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 text-xs tracking-wide">
-              <Bookmark className="w-3.5 h-3.5" />
-              <span>Chapter 2026 : Craft &amp; Software</span>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <ThemeAvailabilityBadge theme="catppuccin" language={language} />
             </div>
 
             <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-[#3b2b1b] dark:text-[#cdd6f4]">

@@ -33,7 +33,7 @@ export const PalaceDecreeCertificates: React.FC<ThemeCertificatesVariantProps> =
                 <span>KREDENSIAL SULTANATE // {cert.year}</span>
               </span>
               <span className="text-emerald-400 font-sans text-[10px] font-bold">
-                MU’TAMAD 📜
+                MU’TAMAD
               </span>
             </div>
 

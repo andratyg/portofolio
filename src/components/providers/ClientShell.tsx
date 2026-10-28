@@ -54,6 +54,9 @@ const ScrollProgressButton = safeDynamic(
 const DeveloperTerminal = safeDynamic(
   () => import('@/components/features/DeveloperTerminal').then(m => ({ default: m.DeveloperTerminal }))
 );
+const AchievementModal = safeDynamic(
+  () => import('@/components/features/AchievementModal').then(m => ({ default: m.AchievementModal }))
+);
 
 export function ClientShell() {
   const [isIdle, setIsIdle] = useState(false);
@@ -119,6 +122,7 @@ export function ClientShell() {
       <CustomCursor />
       <CommandPalette />
       <DeveloperTerminal />
+      <AchievementModal />
       <ScrollProgressButton />
       {isIdle && (
         <>

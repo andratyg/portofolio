@@ -33,7 +33,7 @@ export const CoastalChartCertificates: React.FC<ThemeCertificatesVariantProps> =
                 <span>COASTAL PASS // {cert.year}</span>
               </span>
               <span className="text-[11px] bg-orange-500/10 text-orange-600 dark:text-orange-400 px-2 py-0.5 rounded-full font-bold">
-                CERTIFIED 🌊
+                CERTIFIED
               </span>
             </div>
 

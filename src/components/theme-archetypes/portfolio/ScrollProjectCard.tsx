@@ -28,7 +28,7 @@ export const ScrollProjectCard: React.FC<ThemeProjectCardProps> = ({
         {/* Header */}
         <div className="flex justify-between items-center pb-2 mb-3 border-b border-amber-400/30 text-xs">
           <span className="font-bold text-amber-300 flex items-center gap-1.5">
-            <span>🏮</span>
+            <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
             <span>精选画卷 #{index + 1}</span>
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-red-900 border border-amber-400/40 text-amber-300 font-bold text-[10px]">

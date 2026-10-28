@@ -29,11 +29,11 @@ export const ScrollMandateCertificates: React.FC<ThemeCertificatesVariantProps> 
             {/* Top Imperial Seal Header */}
             <div className="bg-red-950/95 border-b border-yellow-500/30 px-4 py-2.5 flex items-center justify-between text-yellow-300 text-xs">
               <span className="flex items-center gap-1.5 font-bold">
-                <span>🏮</span>
+                <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
                 <span>圣旨敕令 // 荣誉资历 {cert.year}</span>
               </span>
               <span className="text-yellow-400 font-bold text-[10px] bg-red-900/60 px-2 py-0.5 rounded-sm border border-yellow-500/30">
-                御印 · SEALED 📜
+                御印 · VERIFIED
               </span>
             </div>
 

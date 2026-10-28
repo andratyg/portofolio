@@ -32,10 +32,13 @@ service cloud.firestore {
     // Strict SSDLC schema, data type, and character length bounds to prevent DoS/payload bloat.
     match /messages/{messageId} {
       allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message', 'createdAt']) 
-                    && request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt', 'subject', 'urgency', 'source', 'timestamp'])
                     && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 100
                     && request.resource.data.email is string && request.resource.data.email.size() <= 150 && request.resource.data.email.matches('^[^@]+@[^@]+\\.[a-zA-Z]{2,}$')
-                    && request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 5000;
+                    && request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 5000
+                    && (!('subject' in request.resource.data) || (request.resource.data.subject is string && request.resource.data.subject.size() <= 200))
+                    && (!('urgency' in request.resource.data) || (request.resource.data.urgency is string && request.resource.data.urgency.size() <= 30))
+                    && (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 50));
       allow read, list, update, delete: if isAdmin();
     }
 
@@ -52,10 +55,24 @@ service cloud.firestore {
       }
     }
 
+    // Guestbook entries: public can read, create with strict limits, update claps, admin manages
+    match /guestbook/{entryId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasAll(['name', 'message', 'createdAt'])
+                    && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 50
+                    && request.resource.data.message is string && request.resource.data.message.size() >= 2 && request.resource.data.message.size() <= 280
+                    && (!('senderTheme' in request.resource.data) || (request.resource.data.senderTheme is string && request.resource.data.senderTheme.size() <= 30))
+                    && (!('claps' in request.resource.data) || request.resource.data.claps is number)
+                    && (!('isApproved' in request.resource.data) || request.resource.data.isApproved is bool);
+      allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps']))
+                    || isAdmin();
+      allow delete: if isAdmin();
+    }
+
     // All other collections (projects, certificates, etc.) can be managed by admins
     match /{collection}/{docId} {
       allow read: if true;
-      allow get, list, create, update, delete: if isAdmin() && (collection != 'admins' && collection != 'portfolioOwner' && collection != 'messages' && collection != 'shortLinks');
+      allow get, list, create, update, delete: if isAdmin() && (collection != 'admins' && collection != 'portfolioOwner' && collection != 'messages' && collection != 'shortLinks' && collection != 'guestbook');
     }
   }
 }

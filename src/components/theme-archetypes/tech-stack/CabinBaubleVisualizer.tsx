@@ -24,7 +24,7 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         <span className="text-emerald-300 font-medium flex items-center gap-1.5 font-mono text-[11px]">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
           <span>Keahlian &amp; Presisi Kode</span>
-          <span className="text-sm select-none">❄️</span>
+          
         </span>
       </div>
 
@@ -38,7 +38,7 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             transition={{ duration: 0.35, delay: idx * 0.04 }}
             whileHover={{ y: -5, rotate: [-1, 1, -0.5, 0], scale: 1.02 }}
             onMouseEnter={onHoverSkill}
-            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#133522]/95 via-[#0c2518]/95 to-[#07190f]/95 backdrop-blur-2xl border-2 border-emerald-400/40 hover:border-rose-400 shadow-[0_16px_36px_rgba(7,25,15,0.7)] hover:shadow-[0_20px_45px_rgba(244,63,94,0.3)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
+            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#133522]/95 via-[#0c2518]/95 to-[#07190f]/95 border-2 border-emerald-400/40 hover:border-rose-400 shadow-[0_16px_36px_rgba(7,25,15,0.7)] hover:shadow-[0_20px_45px_rgba(244,63,94,0.3)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
           >
             {/* Hanging bauble cap ornament */}
             <div className="w-4 h-1.5 bg-amber-400/90 rounded-t-sm mb-1 shadow-xs" />
@@ -49,7 +49,7 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={32}
                 className="w-8 h-8 object-contain drop-shadow"
-                fallbackEmoji="❄"
+                fallbackEmoji=""
               />
             </div>
 

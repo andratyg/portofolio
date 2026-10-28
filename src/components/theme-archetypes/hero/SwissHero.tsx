@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { ProjectDetailModal } from '@/components/common/ProjectDetailModal';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -55,10 +56,14 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Main Editorial Headline (8 Cols) */}
         <div className="lg:col-span-8 space-y-6">
-          <div className="space-y-2">
-            <span className="text-xs font-mono font-bold tracking-widest text-primary uppercase block">
-              {"//"} DESIGNER &amp; SOFTWARE ARCHITECT
-            </span>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-mono text-[11px] font-bold tracking-wider uppercase select-none">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0" />
+                <span>DESIGNER &amp; SOFTWARE ARCHITECT</span>
+              </div>
+              <ThemeAvailabilityBadge theme="light" language={language} />
+            </div>
 
             <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.9] text-foreground">
               {name}

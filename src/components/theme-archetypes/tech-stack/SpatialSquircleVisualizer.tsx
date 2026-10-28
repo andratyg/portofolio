@@ -14,7 +14,7 @@ export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = (
       {/* VisionOS Spatial Sub-header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs font-mono shadow-xs">
         <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-2">
-          <span className="text-base select-none">💎</span>
+          <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
           <span className="tracking-wide">SPATIAL APP STORE // TOOLCHAIN</span>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-black">
             {skills.length} Apps
@@ -36,7 +36,7 @@ export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = (
             transition={{ duration: 0.35, delay: idx * 0.04 }}
             whileHover={{ y: -5, scale: 1.02 }}
             onMouseEnter={onHoverSkill}
-            className="p-6 sm:p-7 rounded-[2rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border-2 border-white/95 dark:border-white/20 shadow-[0_16px_40px_-10px_rgba(0,122,255,0.12),inset_0_1.5px_1px_rgba(255,255,255,1)] hover:shadow-[0_24px_50px_-8px_rgba(0,122,255,0.25)] hover:border-blue-400/80 transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative"
+            className="p-6 sm:p-7 rounded-[2rem] bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border-2 border-white/95 dark:border-white/20 shadow-[0_16px_40px_-10px_rgba(0,122,255,0.12),inset_0_1.5px_1px_rgba(255,255,255,1)] hover:shadow-[0_24px_50px_-8px_rgba(0,122,255,0.25)] hover:border-blue-400/80 transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative"
           >
             {/* VisionOS App Icon Squircle */}
             <div className="w-16 h-16 rounded-[1.25rem] bg-gradient-to-br from-blue-500/15 via-indigo-500/20 to-blue-600/25 dark:from-blue-500/25 dark:to-indigo-500/35 border-2 border-blue-400/40 p-3 text-blue-600 dark:text-blue-300 flex items-center justify-center mb-3.5 shadow-[inset_0_1px_2px_rgba(255,255,255,0.8),0_6px_16px_rgba(0,122,255,0.15)] ring-4 ring-blue-500/10 group-hover:scale-110 group-hover:rotate-2 group-hover:border-blue-500 transition-all">
@@ -45,7 +45,7 @@ export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = (
                 name={tech.name}
                 size={32}
                 className="w-8 h-8 object-contain drop-shadow"
-                fallbackEmoji="📱"
+                fallbackEmoji=""
               />
             </div>
 

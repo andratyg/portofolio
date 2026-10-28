@@ -21,7 +21,7 @@ export interface UnlockedBadge {
 export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   {
     id: 'theme-chameleon',
-    emoji: '🎨',
+    emoji: '',
     name: { id: 'Theme Chameleon', en: 'Theme Chameleon' },
     description: { id: 'Mengganti tema minimal 3 kali berbeda', en: 'Changed to at least 3 different themes' },
     hint: { id: 'Coba jelajahi berbagai tema tampilan!', en: 'Try exploring different visual themes!' },
@@ -29,7 +29,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'deep-inspector',
-    emoji: '🔍',
+    emoji: '',
     name: { id: 'Deep Inspector', en: 'Deep Inspector' },
     description: { id: 'Membuka dan membaca detail proyek', en: 'Opened and read a project detail page' },
     hint: { id: 'Buka halaman detail salah satu proyek.', en: 'Open the detail page of any project.' },
@@ -37,7 +37,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'midnight-coder',
-    emoji: '☕',
+    emoji: '',
     name: { id: 'Midnight Coder', en: 'Midnight Coder' },
     description: { id: 'Berkunjung di waktu malam (00:00-04:00) atau pilih tema Cappuccino Mocha', en: 'Visited at night (00:00-04:00) or used Cappuccino Mocha theme' },
     hint: { id: 'Kunjungi saat larut malam atau nikmati aroma tema Cappuccino Mocha.', en: 'Visit late at night or enjoy Cappuccino Mocha theme.' },
@@ -45,7 +45,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'audiophile',
-    emoji: '⚡',
+    emoji: '',
     name: { id: 'Audiophile', en: 'Audiophile' },
     description: { id: 'Mengaktifkan efek suara antarmuka', en: 'Enabled the UI sound effects' },
     hint: { id: 'Nyalakan efek suara UI di navbar!', en: 'Enable UI sound effects in the navbar!' },
@@ -53,7 +53,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'cli-hacker',
-    emoji: '💻',
+    emoji: '',
     name: { id: 'CLI Hacker', en: 'CLI Hacker' },
     description: { id: 'Menjalankan perintah CLI di Command Palette', en: 'Ran a CLI command in the Command Palette' },
     hint: { id: 'Buka Command Palette (⌘K) dan masuk ke mode Terminal.', en: 'Open Command Palette (⌘K) and switch to Terminal mode.' },
@@ -61,7 +61,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'talent-scout',
-    emoji: '📄',
+    emoji: '',
     name: { id: 'Talent Scout', en: 'Talent Scout' },
     description: { id: 'Mengunduh CV atau menyalin email kontak', en: 'Downloaded CV or copied contact email' },
     hint: { id: 'Unduh CV atau salin alamat email di halaman Kontak.', en: 'Download CV or copy email address on the Contact page.' },
@@ -69,7 +69,7 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'credential-verifier',
-    emoji: '📜',
+    emoji: '',
     name: { id: 'Credential Verifier', en: 'Credential Verifier' },
     description: { id: 'Membuka sertifikat dan melihat dokumen validasi', en: 'Opened certificates and viewed validation documents' },
     hint: { id: 'Buka halaman Sertifikat dan lihat salah satu kredensial.', en: 'Open Certificates page and view a credential.' },
@@ -77,15 +77,39 @@ export const BADGE_DEFINITIONS: BadgeDefinition[] = [
   },
   {
     id: 'polyglot',
-    emoji: '🌐',
+    emoji: '',
     name: { id: 'Polyglot', en: 'Polyglot' },
     description: { id: 'Mengganti bahasa website antara ID dan EN', en: 'Switched website language between ID and EN' },
     hint: { id: 'Ganti bahasa website ke English atau Indonesia.', en: 'Switch website language to Indonesian or English.' },
     category: 'interaction',
   },
   {
+    id: 'easter-egg-hunter',
+    emoji: '',
+    name: { id: 'Pemburu Easter Egg', en: 'Easter Egg Hunter' },
+    description: { id: 'Menemukan perintah rahasia terminal (sl, coffee, matrix, atau sudo hire)', en: 'Found a secret easter egg command in the Terminal (sl, coffee, matrix, or sudo hire)' },
+    hint: { id: 'Ketik perintah rahasia seperti "sl", "coffee", atau "matrix" di terminal!', en: 'Try secret commands like "sl", "coffee", or "matrix" in the terminal!' },
+    category: 'secret',
+  },
+  {
+    id: 'code-breaker',
+    emoji: '',
+    name: { id: 'Pemecah Kode', en: 'Code Breaker' },
+    description: { id: 'Berhasil menebak angka rahasia pada mini-game terminal "guess"', en: 'Successfully guessed the secret number in the "guess" terminal mini-game' },
+    hint: { id: 'Jalankan perintah "guess" di terminal dan tebak angka rahasianya!', en: 'Run the "guess" command in terminal and deduce the secret number!' },
+    category: 'mastery',
+  },
+  {
+    id: 'quiz-champion',
+    emoji: '',
+    name: { id: 'Jawara Kuis Dev', en: 'Quiz Champion' },
+    description: { id: 'Menyelesaikan kuis web developer di terminal dengan skor memuaskan', en: 'Completed the web developer quiz in terminal with a passing score' },
+    hint: { id: 'Jalankan perintah "quiz" di terminal dan jawab soal-soalnya dengan tepat!', en: 'Run the "quiz" command in terminal and answer correctly!' },
+    category: 'mastery',
+  },
+  {
     id: 'master-explorer',
-    emoji: '👑',
+    emoji: '',
     name: { id: 'Master Explorer', en: 'Master Explorer' },
     description: { id: 'Membuka 5 atau lebih lencana lainnya', en: 'Unlocked 5 or more other badges' },
     hint: { id: 'Kumpulkan 5 lencana lainnya untuk membuka ini!', en: 'Collect 5 other badges to unlock this one!' },
@@ -160,11 +184,11 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
       // Show celebration toast
       const definition = BADGE_DEFINITIONS.find(d => d.id === badgeId);
       if (definition) {
-        // Use setTimeout to avoid state update conflicts
+        const isId = typeof document !== 'undefined' ? document.documentElement.lang === 'id' : true;
         setTimeout(() => {
           toast({
-            title: `${definition.emoji} Badge Unlocked!`,
-            description: definition.name.en,
+            title: isId ? '★ Lencana Baru Terbuka!' : '★ Badge Unlocked!',
+            description: isId ? definition.name.id : definition.name.en,
           });
         }, 100);
       }
@@ -180,10 +204,13 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
         const withMaster = [...updated, masterBadge];
         persist(withMaster);
 
+        const isId = typeof document !== 'undefined' ? document.documentElement.lang === 'id' : true;
         setTimeout(() => {
           toast({
-            title: '👑 Badge Unlocked!',
-            description: 'Master Explorer — You\'ve unlocked 5+ badges!',
+            title: isId ? '★ Lencana Master Terbuka!' : '★ Master Badge Unlocked!',
+            description: isId 
+              ? 'Master Explorer — Anda telah membuka 5+ lencana!'
+              : 'Master Explorer — You\'ve unlocked 5+ badges!',
           });
         }, 2000);
 
@@ -204,7 +231,7 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setUnlockedBadges([]);
     localStorage.removeItem(STORAGE_KEY);
     toast({
-      title: '🔄 Progress Reset',
+      title: 'Progress Reset',
       description: 'All badges have been reset. Start collecting again!',
     });
   }, [toast]);

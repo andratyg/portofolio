@@ -9,6 +9,7 @@ interface SkillIconProps {
   className?: string;
   size?: number;
   fallbackEmoji?: string;
+  fallbackText?: string;
 }
 
 /**
@@ -450,7 +451,8 @@ export const SkillIcon: React.FC<SkillIconProps> = ({
   name = '',
   className = 'w-6 h-6 object-contain',
   size = 24,
-  fallbackEmoji = '⚡',
+  fallbackEmoji = '',
+  fallbackText = '',
 }) => {
   const [hasError, setHasError] = useState(false);
 
@@ -511,21 +513,22 @@ export const SkillIcon: React.FC<SkillIconProps> = ({
     );
   }
 
-  // 3. Fallback if image failed to load: Elegant 2-letter monogram badge
-  if (hasError || !icon) {
+  // 3. Fallback or Non-SVG / Non-URL Icon: Render refined 2-letter architectural monogram
+  const isEmoji = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}\u{1FA00}-\u{1FAFF}]/u.test(String(icon));
+  if (hasError || !icon || isEmoji) {
     const initials = name
       ? name.trim().slice(0, 2).toUpperCase()
-      : fallbackEmoji;
+      : (fallbackText || 'DEV');
     return (
-      <span className="w-full h-full rounded-md bg-sky-500/15 border border-sky-500/30 text-sky-300 font-mono text-[11px] font-black uppercase tracking-tight select-none flex items-center justify-center shadow-xs">
+      <span className="w-full h-full rounded-md bg-primary/10 border border-primary/25 text-primary font-mono text-[11px] font-black uppercase tracking-tight select-none flex items-center justify-center shadow-xs">
         {initials}
       </span>
     );
   }
 
-  // 4. Regular emoji or short string (like '▲', '⚡', '🔥')
+  // 4. Regular short textual string (e.g. '▲', 'TS', 'GO')
   return (
-    <span className="font-sans font-bold leading-none select-none inline-flex items-center justify-center">
+    <span className="font-mono text-xs font-bold leading-none select-none inline-flex items-center justify-center text-foreground">
       {icon}
     </span>
   );

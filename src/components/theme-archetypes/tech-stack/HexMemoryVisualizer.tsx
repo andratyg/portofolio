@@ -53,8 +53,8 @@ export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
               onMouseEnter={onHoverSkill}
               className="relative p-4 sm:p-5 rounded-2xl bg-gradient-to-b from-slate-900/90 via-slate-950/95 to-slate-950/98 border border-slate-800/90 hover:border-sky-500/60 shadow-[inset_0_1px_1px_rgba(255,255,255,0.08),0_10px_30px_-10px_rgba(0,0,0,0.8)] hover:shadow-[0_12px_35px_-5px_rgba(14,165,233,0.22),inset_0_1px_1px_rgba(255,255,255,0.18)] transition-all flex flex-col justify-between group min-h-[155px] overflow-hidden"
             >
-              {/* Ambient inner card glow on hover */}
-              <div className="absolute -top-12 -right-12 w-28 h-28 bg-sky-500/10 rounded-full blur-2xl group-hover:bg-sky-500/25 transition-all duration-500 pointer-events-none" />
+              {/* Ambient inner card gradient on hover */}
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,0.12)_0%,transparent_60%)] group-hover:bg-[radial-gradient(circle_at_top_right,rgba(14,165,233,0.22)_0%,transparent_60%)] transition-colors duration-300 pointer-events-none" />
 
               {/* Category & Percentage Header */}
               <div className="flex justify-between items-center text-xs mb-3 relative z-10">
@@ -74,7 +74,7 @@ export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                     name={tech.name}
                     size={26}
                     className="w-6 h-6 object-contain"
-                    fallbackEmoji="⚡"
+                    fallbackText="DEV"
                   />
                 </div>
                 <div className="min-w-0 flex-1">

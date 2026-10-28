@@ -7,13 +7,13 @@ import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { useEditableContent } from '@/stores/ContentStore';
 import { Input } from '../ui/input';
 import { Button } from '../ui/button';
-import { Search, Globe, Eye, ArrowRight, FolderGit2, Snowflake } from 'lucide-react';
+import { Search, Globe, Eye, ArrowRight, ArrowLeft, FolderGit2, Snowflake, Moon, ChevronLeft, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { cn } from '@/lib/utils';
 import { Project } from '@/lib/types';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui/select';
-import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious } from '../ui/carousel';
+import { Carousel, CarouselContent, CarouselItem, CarouselNext, CarouselPrevious, type CarouselApi } from '../ui/carousel';
 import { m as motion, AnimatePresence } from 'framer-motion';
 
 // Archetypes
@@ -72,6 +72,31 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const [sortBy, setSortBy] = useState<(typeof SORT_OPTIONS)[number]>('newest');
   const [search, setSearch] = useState('');
   const [isVisible, setIsVisible] = useState(false);
+
+  // Carousel Pagination & Next/Prev Controls State
+  const [carouselApi, setCarouselApi] = useState<CarouselApi>();
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [totalSlides, setTotalSlides] = useState(0);
+
+  useEffect(() => {
+    if (!carouselApi) return;
+    setTotalSlides(carouselApi.scrollSnapList().length);
+    setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+
+    const onSelect = () => {
+      setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+    };
+
+    carouselApi.on("select", onSelect);
+    carouselApi.on("reInit", () => {
+      setTotalSlides(carouselApi.scrollSnapList().length);
+      setCurrentSlide(carouselApi.selectedScrollSnap() + 1);
+    });
+
+    return () => {
+      carouselApi.off("select", onSelect);
+    };
+  }, [carouselApi]);
 
   useEffect(() => { setIsVisible(true); }, []);
 
@@ -178,15 +203,16 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
             </div>
           ) : currentTheme === 'sunset' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 -rotate-1">
-              <span>🌴</span> CREATIVE WORKS SHOWCASE
+              <FolderGit2 className="w-3.5 h-3.5 text-orange-500" /> <span>CREATIVE WORKS SHOWCASE</span>
             </div>
           ) : currentTheme === 'ramadan' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-xs font-serif text-yellow-300">
-              <span>🌙</span> GALERI KARYA PILIHAN
+              <Moon className="w-3 h-3 text-yellow-400" /> GALERI KARYA PILIHAN
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="oriental-seal-stamp inline-flex items-center gap-1.5 px-3.5 py-1 rounded-md bg-red-950 text-xs font-bold text-yellow-300">
-              <span>🏮</span> 精选项目 · SELECTED WORKS
+              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
+              <span>精选项目 · SELECTED WORKS</span>
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="frost-window-card inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
@@ -324,7 +350,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
           <div className="text-center py-16"><p className='text-destructive'>{error}</p></div>
         ) : processedProjects.length > 0 ? (
           <div className="relative max-w-7xl mx-auto">
-            <Carousel opts={{ align: "start", loop: true }} className="w-full">
+            <Carousel setApi={setCarouselApi} opts={{ align: "start", loop: true }} className="w-full">
               <CarouselContent className="-ml-3 sm:-ml-4 py-4">
                 <AnimatePresence mode="popLayout">
                   {processedProjects.map((project, idx) => (
@@ -352,6 +378,57 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
               <CarouselPrevious className="hidden sm:flex -left-4 md:-left-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 hover:bg-primary hover:text-primary-foreground shadow-md" />
               <CarouselNext className="hidden sm:flex -right-4 md:-right-6 h-11 w-11 bg-card/90 backdrop-blur-sm border-border/40 hover:bg-primary hover:text-primary-foreground shadow-md" />
             </Carousel>
+
+            {/* Responsive Bottom Carousel Pagination Controls (Mobile & Desktop) */}
+            {totalSlides > 1 && (
+              <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 p-3.5 sm:p-4 rounded-2xl bg-card/70 border border-border/50 backdrop-blur-md max-w-2xl mx-auto shadow-sm">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => carouselApi?.scrollPrev()}
+                  className="h-10 px-4 rounded-xl font-bold text-xs uppercase gap-1.5 w-full sm:w-auto shadow-2xs"
+                >
+                  <ArrowLeft className="w-3.5 h-3.5" />
+                  <span>{language === 'id' ? 'Sebelumnya' : 'Previous'}</span>
+                </Button>
+
+                <div className="flex items-center gap-2">
+                  <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
+                    {language === 'id'
+                      ? `Slide ${currentSlide} dari ${totalSlides}`
+                      : `Slide ${currentSlide} of ${totalSlides}`}
+                  </span>
+                  <div className="flex items-center gap-1.5 ml-2">
+                    {Array.from({ length: totalSlides }).map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => carouselApi?.scrollTo(i)}
+                        aria-label={`Ke slide ${i + 1}`}
+                        className={cn(
+                          "h-2 rounded-full transition-all duration-300 cursor-pointer",
+                          currentSlide === i + 1
+                            ? "w-6 bg-primary"
+                            : "w-2 bg-muted-foreground/30 hover:bg-muted-foreground/60"
+                        )}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => carouselApi?.scrollNext()}
+                  className="h-10 px-4 rounded-xl font-bold text-xs uppercase gap-1.5 w-full sm:w-auto shadow-2xs"
+                >
+                  <span>{language === 'id' ? 'Selanjutnya' : 'Next'}</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="text-center py-16">

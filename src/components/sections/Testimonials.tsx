@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useTheme } from '../providers/ThemeContext';
-import { Quote, Star, Terminal, Sparkles, MessageSquareQuote, CheckCircle2, Snowflake } from 'lucide-react';
+import { Quote, Star, Terminal, Sparkles, MessageSquareQuote, CheckCircle2, Snowflake, Moon } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { m as motion } from 'framer-motion';
@@ -77,7 +77,7 @@ export const Testimonials = () => {
         ) : currentTheme === 'catppuccin' ? (
           <div className="text-center mb-16 md:mb-24 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100/80 border border-amber-900/20 text-amber-950 text-xs font-bold shadow-xs">
-              <span>☕</span>
+              <Quote className="h-3.5 w-3.5 text-amber-800" />
               <span>Buku Tamu &amp; Catatan Hangat</span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
@@ -97,7 +97,7 @@ export const Testimonials = () => {
         ) : currentTheme === 'ramadan' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-widest uppercase">
-              <span>🌙</span>
+              <Moon className="w-3.5 h-3.5 text-amber-400" />
               <span>Kalimat Kebaikan (Testimoni)</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold font-serif tracking-tight text-amber-200">
@@ -107,7 +107,7 @@ export const Testimonials = () => {
         ) : currentTheme === 'imlek' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/40 border border-red-700/40 text-amber-400 text-xs font-bold tracking-widest uppercase">
-              <span>🏮</span>
+              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
               <span>讚譽 — Rekomendasi &amp; Pujian</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold font-serif tracking-tight text-amber-300">

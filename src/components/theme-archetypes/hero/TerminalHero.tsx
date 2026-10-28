@@ -26,6 +26,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { ProjectDetailModal } from '@/components/common/ProjectDetailModal';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const TerminalHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -70,7 +71,7 @@ const Profil = {
   peran: "${role}",
   domisili: "${location}",
   spesialisasi: ["Next.js 15", "React 19", "TypeScript", "Tailwind CSS"],
-  status: "Siap Menerima Proyek & Kolaborasi 🚀"
+  status: "Siap Menerima Proyek & Kolaborasi"
 };`;
 
   const handleCopySummary = async () => {
@@ -86,11 +87,11 @@ const Profil = {
 
   const stackPills = [
     { label: 'Next.js 15', icon: '▲' },
-    { label: 'React 19', icon: '⚛' },
+    { label: 'React 19', icon: 'REACT' },
     { label: 'TypeScript', icon: 'TS' },
-    { label: 'Tailwind CSS', icon: '🎨' },
-    { label: 'Firebase', icon: '🔥' },
-    { label: 'REST API', icon: '⚡' },
+    { label: 'Tailwind CSS', icon: 'CSS' },
+    { label: 'Firebase', icon: 'FB' },
+    { label: 'REST API', icon: 'API' },
   ];
 
   return (
@@ -100,20 +101,13 @@ const Profil = {
         {/* Left Column: Welcoming Intro & Developer Bio (7 Cols on desktop, 6 on tablet) */}
         <div className="md:col-span-6 lg:col-span-7 space-y-5">
           
-          {/* Friendly Status Pill */}
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-primary/30 text-xs text-slate-200 shadow-[0_0_20px_rgba(59,130,246,0.15)] backdrop-blur-md">
-            <span className="relative flex h-2.5 w-2.5">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-            </span>
-            <span className="text-emerald-400 font-semibold text-xs">
-              {language === 'id' ? 'Siap Kerja & Terima Proyek Web' : 'Available for Work & Web Projects'}
-            </span>
-            <span className="text-slate-600">·</span>
-            <span className="text-slate-400 flex items-center gap-1 text-[11px]">
+          {/* Friendly Telemetry & Availability Badge */}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <ThemeAvailabilityBadge theme="dark" language={language} />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/80 border border-slate-800 text-[11px] text-slate-400">
               <MapPin className="w-3 h-3 text-sky-400" />
-              {location}
-            </span>
+              <span>{location}</span>
+            </div>
           </div>
 
           {/* Welcoming Headline */}
@@ -472,8 +466,8 @@ const Profil = {
 
                   <div className="p-3 rounded-xl bg-slate-900/50 border border-slate-800 text-xs text-slate-300 text-center">
                     {language === 'id' 
-                      ? '💡 Terbuka untuk magang industri, posisi full-time, maupun proyek freelance.' 
-                      : '💡 Open for internships, full-time engineering roles, and freelance projects.'}
+                      ? '● Terbuka untuk magang industri, posisi full-time, maupun proyek freelance.' 
+                      : '● Open for internships, full-time engineering roles, and freelance projects.'}
                   </div>
                 </div>
               )}

@@ -5,8 +5,27 @@ import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/compone
 import { useAchievements, BADGE_DEFINITIONS } from '@/components/providers/AchievementContext';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
-import { Trophy, Lock, RotateCcw, Sparkles } from 'lucide-react';
+import { Trophy, Lock, RotateCcw, Sparkles, Palette, Search, Moon, Volume2, Terminal, FileText, Award, Globe, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
+
+
+function getBadgeIcon(id: string) {
+  switch (id) {
+    case 'theme-chameleon': return <Palette className="h-5 w-5 text-primary" />;
+    case 'deep-inspector': return <Search className="h-5 w-5 text-primary" />;
+    case 'midnight-coder': return <Moon className="h-5 w-5 text-primary" />;
+    case 'audiophile': return <Volume2 className="h-5 w-5 text-primary" />;
+    case 'cli-hacker': return <Terminal className="h-5 w-5 text-primary" />;
+    case 'talent-scout': return <FileText className="h-5 w-5 text-primary" />;
+    case 'credential-verifier': return <Award className="h-5 w-5 text-primary" />;
+    case 'polyglot': return <Globe className="h-5 w-5 text-primary" />;
+    case 'easter-egg-hunter': return <Sparkles className="h-5 w-5 text-amber-400" />;
+    case 'code-breaker': return <KeyRound className="h-5 w-5 text-emerald-400" />;
+    case 'quiz-champion': return <Trophy className="h-5 w-5 text-yellow-400" />;
+    case 'master-explorer': return <Sparkles className="h-5 w-5 text-primary" />;
+    default: return <Sparkles className="h-5 w-5 text-primary" />;
+  }
+}
 
 export function AchievementModal() {
   const { isModalOpen, setModalOpen, isBadgeUnlocked, getBadgeUnlockDate, progress, resetProgress } = useAchievements();
@@ -104,7 +123,7 @@ export function AchievementModal() {
                         : "bg-muted/40"
                     )}>
                       {unlocked ? (
-                        <span className="text-xl">{badge.emoji}</span>
+                        getBadgeIcon(badge.id)
                       ) : (
                         <Lock className="h-4 w-4 text-muted-foreground/50" />
                       )}

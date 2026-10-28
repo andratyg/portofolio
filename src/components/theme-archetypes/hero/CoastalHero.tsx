@@ -7,6 +7,7 @@ import { ArrowRight, Download, Waves, Sun, Sparkles, Compass } from 'lucide-reac
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -48,9 +49,8 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
           {/* Left: Bio & Headings (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/15 text-orange-600 dark:text-orange-300 text-xs font-bold border border-orange-500/30">
-                <Waves className="w-3.5 h-3.5" />
-                <span>FLUID HORIZON &amp; CREATIVE CODE</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="sunset" language={language} />
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.05]">

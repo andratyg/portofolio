@@ -196,6 +196,8 @@ export const Navbar = () => {
     { label: t.navPortfolio, href: '#portfolio' },
     { label: t.navJourney, href: '/experience' },
     { label: t.navBlog, href: '/blog' },
+    { label: language === 'id' ? 'Buku Tamu' : 'Guestbook', href: '/guestbook' },
+    { label: 'Resume', href: '/resume' },
     { label: t.navContact, href: '/contact' },
   ];
 
@@ -244,27 +246,27 @@ export const Navbar = () => {
               )}
               {currentTheme === 'catppuccin' && (
                 <span className="font-bold tracking-tight text-amber-950 flex items-center gap-1.5">
-                  <span className="text-base">☕</span>NAT <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/10 text-amber-800 border border-amber-900/20">STUDIO</span>
+                  NAT <span className="text-[11px] font-mono uppercase px-1.5 py-0.5 rounded-sm bg-amber-900/10 text-amber-800 border border-amber-900/20">STUDIO</span>
                 </span>
               )}
               {currentTheme === 'sunset' && (
                 <span className="font-black tracking-normal text-orange-500 flex items-center gap-1">
-                  NAT <span className="text-base">🌅</span>
+                  NAT<span className="w-1.5 h-1.5 rounded-full bg-orange-500 inline-block ml-0.5" />
                 </span>
               )}
               {currentTheme === 'ramadan' && (
                 <span className="font-bold tracking-wider text-yellow-400 flex items-center gap-1.5">
-                  <span className="text-base">🌙</span>NAT
+                  NAT<span className="w-1.5 h-1.5 rounded-full bg-yellow-400 inline-block ml-0.5" />
                 </span>
               )}
               {currentTheme === 'imlek' && (
                 <span className="font-black tracking-wider text-yellow-400 flex items-center gap-1.5">
-                  <span className="text-base">🏮</span>NAT <span className="text-xs font-serif text-yellow-300">祥</span>
+                  NAT <span className="text-xs font-serif text-yellow-300">祥</span>
                 </span>
               )}
               {currentTheme === 'natal' && (
                 <span className="font-black tracking-wider text-white flex items-center gap-1.5">
-                  <span className="text-base">❄️</span>NAT
+                  NAT<span className="w-1.5 h-1.5 rounded-full bg-cyan-300 inline-block ml-0.5" />
                 </span>
               )}
               {currentTheme === 'dossier' && (
@@ -612,7 +614,7 @@ export const Navbar = () => {
                           <div className="text-left w-full">
                             <p className="text-xs font-bold leading-snug flex items-center gap-1">
                               <span>{cfg.name[language]}</span>
-                              {cfg.emoji && <span className="text-xs shrink-0">{cfg.emoji}</span>}
+                              
                             </p>
                             <p className={cn(
                               "text-[10.5px] line-clamp-1 mt-0.5",
@@ -664,7 +666,7 @@ export const Navbar = () => {
                             <div className="min-w-0">
                               <p className="text-xs font-bold leading-none flex items-center gap-1.5 truncate">
                                 <span>{cfg.name[language]}</span>
-                                {cfg.emoji && <span className="text-xs">{cfg.emoji}</span>}
+                                
                               </p>
                               <p className={cn(
                                 "text-[11px] truncate mt-0.5",
@@ -718,7 +720,7 @@ export const Navbar = () => {
                             <div className="min-w-0">
                               <p className="text-xs font-bold leading-none flex items-center gap-1.5 truncate">
                                 <span>{cfg.name[language]}</span>
-                                {cfg.emoji && <span className="text-xs">{cfg.emoji}</span>}
+                                
                               </p>
                               <p className={cn(
                                 "text-[11px] truncate mt-0.5",

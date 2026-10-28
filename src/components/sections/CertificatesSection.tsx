@@ -11,7 +11,8 @@ import { StampBadge } from '@/components/common/StampBadge';
 import { PaperClip } from '@/components/common/PaperClip';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
-import { Award, ExternalLink, Calendar, CheckCircle, ShieldCheck, Eye, Info, ZoomIn } from 'lucide-react';
+import { Award, ExternalLink, Calendar, CheckCircle, ShieldCheck, Eye, Info, ZoomIn, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from '@/lib/utils';
 
 export const CertificatesSection: React.FC = () => {
   const { language } = useLanguage();
@@ -20,7 +21,31 @@ export const CertificatesSection: React.FC = () => {
   const [selectedCertificate, setSelectedCertificate] = useState<Certificate | null>(null);
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
+  // Pagination configuration (max 6 certificates per dossier sheet - 3 rows of 2)
+  const CERTS_PER_PAGE = 6;
+  const [currentPage, setCurrentPage] = useState(1);
+
   const hasStoreCerts = storeCerts && storeCerts.length > 0;
+  const allCerts = hasStoreCerts ? storeCerts : DOSSIER_DATA.certificates;
+  const totalCerts = allCerts.length;
+  const totalPages = Math.ceil(totalCerts / CERTS_PER_PAGE);
+
+  const validCurrentPage = Math.max(1, Math.min(currentPage, totalPages || 1));
+  const startIndex = (validCurrentPage - 1) * CERTS_PER_PAGE;
+  const endIndex = Math.min(startIndex + CERTS_PER_PAGE, totalCerts);
+
+  const paginatedCerts = hasStoreCerts
+    ? storeCerts.slice(startIndex, endIndex)
+    : DOSSIER_DATA.certificates.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    play('tab');
+    setCurrentPage(page);
+    const topEl = document.getElementById('dossier-certs-top');
+    if (topEl) {
+      topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleSelectCert = (cert: Certificate) => {
     play('modal');
@@ -59,14 +84,18 @@ export const CertificatesSection: React.FC = () => {
         </div>
       </div>
 
+      {/* Top anchor for smooth pagination scroll */}
+      <div id="dossier-certs-top" className="scroll-mt-8" />
+
       {/* Certificates Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {hasStoreCerts ? (
-          // Live Firestore Certificates
-          storeCerts.map((cert, index) => {
+          // Live Firestore Certificates (Paginated)
+          (paginatedCerts as Certificate[]).map((cert, index) => {
+            const actualIndex = startIndex + index;
             const title = language === 'id' ? (cert.titleId || cert.titleEn) : (cert.titleEn || cert.titleId);
             const shortDesc = language === 'id' ? (cert.shortDescriptionId || cert.shortDescriptionEn) : (cert.shortDescriptionEn || cert.shortDescriptionId);
-            const docRef = `DOC-CRT-${index + 1 < 10 ? `0${index + 1}` : index + 1}`;
+            const docRef = `DOC-CRT-${actualIndex + 1 < 10 ? `0${actualIndex + 1}` : actualIndex + 1}`;
 
             return (
               <div
@@ -152,8 +181,9 @@ export const CertificatesSection: React.FC = () => {
             );
           })
         ) : (
-          // Fallback to static rich dossier certificates
-          DOSSIER_DATA.certificates.map((cert, index) => {
+          // Fallback to static rich dossier certificates (Paginated)
+          (paginatedCerts as typeof DOSSIER_DATA.certificates).map((cert, index) => {
+            const actualIndex = startIndex + index;
             const certObj: Certificate = {
               id: cert.id,
               imageUrl: cert.imageUrl,
@@ -238,6 +268,72 @@ export const CertificatesSection: React.FC = () => {
           })
         )}
       </div>
+
+      {/* Tactical Dossier Pagination Controller */}
+      {totalPages > 1 && (
+        <div className="p-4 sm:p-5 rounded-xs bg-[#f4ece0] border-2 border-stone-800/25 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs">
+          {/* Index summary */}
+          <div className="flex items-center gap-2 text-stone-700">
+            <span className="w-2.5 h-2.5 rounded-xs bg-emerald-800 shrink-0" />
+            <span className="font-bold uppercase tracking-wider">
+              {language === 'id'
+                ? `ARSIP SERTIFIKAT ${startIndex + 1} - ${endIndex} DARI TOTAL ${totalCerts} KREDENSIAL`
+                : `CERTIFICATE ARCHIVES ${startIndex + 1} - ${endIndex} OF ${totalCerts} CREDENTIALS`}
+            </span>
+          </div>
+
+          {/* Navigation Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
+            <button
+              type="button"
+              onClick={() => handlePageChange(validCurrentPage - 1)}
+              disabled={validCurrentPage === 1}
+              className={cn(
+                "px-3 py-1.5 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                validCurrentPage === 1
+                  ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                  : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+              )}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>{language === 'id' ? 'SEBELUMNYA' : 'PREV'}</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => handlePageChange(page)}
+                  className={cn(
+                    "w-8 h-8 rounded-xs border font-bold transition-all cursor-pointer flex items-center justify-center",
+                    validCurrentPage === page
+                      ? "bg-stone-900 text-stone-100 border-stone-950 shadow-xs font-black"
+                      : "bg-white text-stone-700 border-stone-300 hover:bg-stone-200"
+                  )}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handlePageChange(validCurrentPage + 1)}
+              disabled={validCurrentPage === totalPages}
+              className={cn(
+                "px-3 py-1.5 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                validCurrentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                  : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+              )}
+            >
+              <span>{language === 'id' ? 'BERIKUTNYA' : 'NEXT'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Official Certificate Verification Modal (Identical to other themes) */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

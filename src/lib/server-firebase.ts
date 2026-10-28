@@ -21,6 +21,7 @@ import {
   TechSkill, 
   BlogPost, 
   PortfolioStats,
+  GuestbookEntry,
   DEFAULT_PROFILE, 
   DEFAULT_STATS 
 } from '@/lib/types';
@@ -182,6 +183,14 @@ export async function fetchProfile(): Promise<ProfileData | null> {
       contactTitleEn: d.contactTitleEn || DEFAULT_PROFILE.contactTitleEn,
       contactSubtitleId: d.contactSubtitleId || DEFAULT_PROFILE.contactSubtitleId,
       contactSubtitleEn: d.contactSubtitleEn || DEFAULT_PROFILE.contactSubtitleEn,
+      resumeSummaryId: d.resumeSummaryId || '',
+      resumeSummaryEn: d.resumeSummaryEn || '',
+      resumeLocationId: d.resumeLocationId || '',
+      resumeLocationEn: d.resumeLocationEn || '',
+      resumePhone: d.resumePhone || '',
+      resumeEmail: d.resumeEmail || '',
+      resumeTitleId: d.resumeTitleId || '',
+      resumeTitleEn: d.resumeTitleEn || '',
     };
   } catch (error) {
     console.warn('[server-firebase] fetchProfile failed:', error);
@@ -468,6 +477,27 @@ export async function fetchTestimonials(): Promise<Testimonial[]> {
     return [];
   }
 }
+
+/**
+ * Mengambil semua entri buku tamu publik dari Firestore.
+ */
+export async function fetchGuestbookEntries(): Promise<GuestbookEntry[]> {
+  try {
+    const db = getServerDb();
+    const snap = await getDocs(collection(db, 'guestbook'));
+    return snap.docs
+      .map((d) => ({
+        ...(d.data() as GuestbookEntry),
+        id: d.id,
+      }))
+      .filter((e) => e.isApproved !== false)
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  } catch (error) {
+    console.warn('[server-firebase] fetchGuestbookEntries failed:', error);
+    return [];
+  }
+}
+
 
 
 

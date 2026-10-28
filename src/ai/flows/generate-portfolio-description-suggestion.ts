@@ -145,9 +145,9 @@ Generate a comprehensive, professional breakdown in the structured JSON output:
 
 5. "solutionId":
    An in-depth, structured engineering solution in Bahasa Indonesia organized with clear markdown headers and bullet points:
-   - 🏛️ **Arsitektur Sistem & Rekayasa**: Architectural design choices, stack rationale, and modular data flow.
-   - ⚡ **Fitur & Kapabilitas Utama**: Key innovative features, seamless UX, and operational workflow.
-   - 🛡️ **Performa, Keandalan & Skalabilitas**: Specific optimizations (caching, responsive layout, type safety, security).
+   - ️ **Arsitektur Sistem & Rekayasa**: Architectural design choices, stack rationale, and modular data flow.
+   -  **Fitur & Kapabilitas Utama**: Key innovative features, seamless UX, and operational workflow.
+   - ️ **Performa, Keandalan & Skalabilitas**: Specific optimizations (caching, responsive layout, type safety, security).
 
 6. "solutionEn":
    Professional, authoritative English version of the comprehensive solution with matching markdown structure.

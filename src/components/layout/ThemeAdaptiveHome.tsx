@@ -8,6 +8,7 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Hero } from '@/components/sections/Hero';
 import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import { AnimateOnScroll } from '@/components/AnimateOnScroll';
+import { GuestbookTeaser } from '@/components/sections/GuestbookTeaser';
 import { Footer } from '@/components/layout/Footer';
 
 // Skeleton loaders
@@ -130,6 +131,8 @@ export const ThemeAdaptiveHome: React.FC<ThemeAdaptiveHomeProps> = ({
         </AnimateOnScroll>
       </SectionErrorBoundary>
       
+      <GuestbookTeaser />
+
       <Footer />
     </main>
   );

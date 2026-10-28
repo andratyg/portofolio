@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useProjectStore, ProjectStoreProvider } from '@/stores/ProjectStore';
@@ -26,7 +26,7 @@ import { generatePortfolioDescriptionSuggestion } from '@/ai/flows/generate-port
 import { generateCertificateDescription } from '@/ai/flows/generate-certificate-description';
 import { AIAdvisorPanel } from '@/components/admin/AIAdvisorPanel';
 import { useToast } from '@/hooks/use-toast';
-import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, Theme, ADMIN_THEMES_CATALOG } from '@/lib/types';
+import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, Theme, ADMIN_THEMES_CATALOG, GuestbookEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -227,6 +227,45 @@ function AdminContent() {
   const [editingTechSkillId, setEditingTechSkillId] = useState<string | null>(null);
   const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
+  const [adminGuestbookEntries, setAdminGuestbookEntries] = useState<GuestbookEntry[]>([]);
+  const [isLoadingGuestbook, setIsLoadingGuestbook] = useState(false);
+
+  const fetchAdminGuestbook = useCallback(async () => {
+    setIsLoadingGuestbook(true);
+    try {
+      const res = await fetch('/api/guestbook');
+      if (res.ok) {
+        const data = await res.json();
+        setAdminGuestbookEntries(Array.isArray(data) ? data : []);
+      }
+    } catch (e) {
+      console.warn('Failed to fetch guestbook for admin', e);
+    } finally {
+      setIsLoadingGuestbook(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'guestbook') {
+      fetchAdminGuestbook();
+    }
+  }, [activeTab, fetchAdminGuestbook]);
+
+  const handleDeleteGuestbook = async (id: string) => {
+    if (!confirm('Hapus pesan buku tamu ini dari database?')) return;
+    try {
+      const res = await fetch(`/api/guestbook?id=${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
+        toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
+      } else {
+        toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Tidak dapat menghapus pesan.' });
+      }
+    } catch {
+      toast({ variant: 'destructive', title: 'Error', description: 'Terjadi kesalahan sistem.' });
+    }
+  };
+
   const [editingShortLinkId, setEditingShortLinkId] = useState<string | null>(null);
   const [copiedShortSlug, setCopiedShortSlug] = useState<string | null>(null);
   const [profileFormData, setProfileFormData] = useState<ProfileData>(profile);
@@ -1209,6 +1248,9 @@ function AdminContent() {
               <TabsTrigger value="blogs" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><BookOpen className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">BLOG</span><span className="sm:hidden text-[7px]">BLOG</span></TabsTrigger>
               <TabsTrigger value="testimonials" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Star className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">TESTIMONI</span><span className="sm:hidden text-[7px]">TESTI</span></TabsTrigger>
               <TabsTrigger value="links" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><LinkIcon className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">SHORT LINK</span><span className="sm:hidden text-[7px]">LINK</span></TabsTrigger>
+              <TabsTrigger value="guestbook" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row">
+                <BookOpen className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">BUKU TAMU</span><span className="sm:hidden text-[7px]">TAMU</span>
+              </TabsTrigger>
               <TabsTrigger value="messages" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row relative">
                 <Mail className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">PESAN</span><span className="sm:hidden text-[7px]">PESAN</span>
                 {messages.length > 0 && <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-2 h-2 bg-destructive rounded-full animate-pulse" />}
@@ -1404,8 +1446,8 @@ function AdminContent() {
                         </h3>
                         <div className="grid md:grid-cols-3 gap-6">
                           <div className="space-y-3">
-                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Emoji Sapaan</label>
-                            <Input value={profileFormData.greetingEmoji || '👋'} onChange={e => setProfileFormData({...profileFormData, greetingEmoji: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6 text-xl" placeholder="👋" />
+                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Simbol / Awalan Sapaan</label>
+                            <Input value={profileFormData.greetingEmoji || ''} onChange={e => setProfileFormData({...profileFormData, greetingEmoji: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6 text-xl" placeholder="Simbol (opsional)" />
                           </div>
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Awalan Sapaan (ID)</label>
@@ -1977,6 +2019,139 @@ function AdminContent() {
                     </p>
                   </div>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Kartu Pengaturan Resume Web Interaktif & Format ATS */}
+            <Card className="rounded-[2.5rem] border border-border bg-card shadow-2xl overflow-hidden relative">
+              <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500" />
+              <CardHeader className="p-6 sm:p-10 pb-4">
+                <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest mb-2">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      Halaman Publik /resume
+                    </div>
+                    <CardTitle className="text-2xl sm:text-3xl font-black uppercase tracking-tight">
+                      Pengaturan Web Resume & Standar ATS
+                    </CardTitle>
+                    <CardDescription className="text-xs sm:text-sm">
+                      Kustomisasi informasi formal khusus cetak ATS (Applicant Tracking System) tanpa mengubah tampilan santai homepage.
+                    </CardDescription>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => window.open('/resume', '_blank')}
+                    className="rounded-xl font-black text-xs uppercase gap-2 h-11 px-5 border-border/80 hover:bg-primary/10 hover:text-primary transition-all"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span>Pratinjau /resume ↗</span>
+                  </Button>
+                </div>
+              </CardHeader>
+
+              <CardContent className="p-6 sm:p-10 pt-4 space-y-6">
+                <form onSubmit={handleProfileSubmit} className="space-y-6">
+                  {/* Judul Formal Resume */}
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Judul Profesi Resume (ID)
+                      </label>
+                      <Input
+                        value={profileFormData.resumeTitleId || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeTitleId: e.target.value })}
+                        placeholder="Cth: Frontend Developer & Fullstack Engineer"
+                        className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs font-semibold"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Judul Profesi Resume (EN)
+                      </label>
+                      <Input
+                        value={profileFormData.resumeTitleEn || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeTitleEn: e.target.value })}
+                        placeholder="E.g.: Frontend Developer & Fullstack Engineer"
+                        className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs font-semibold"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Ringkasan Profesional Formal */}
+                  <div className="grid md:grid-cols-2 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Ringkasan Profesional Formal (ID)
+                      </label>
+                      <Textarea
+                        rows={3}
+                        value={profileFormData.resumeSummaryId || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeSummaryId: e.target.value })}
+                        placeholder="Software engineer berorientasi performa tinggi dengan keahlian Next.js, TypeScript, dan Firebase..."
+                        className="rounded-2xl bg-muted/30 border-none p-4 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Ringkasan Profesional Formal (EN)
+                      </label>
+                      <Textarea
+                        rows={3}
+                        value={profileFormData.resumeSummaryEn || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeSummaryEn: e.target.value })}
+                        placeholder="High-performance software engineer with expertise in Next.js, TypeScript, and modern web architectures..."
+                        className="rounded-2xl bg-muted/30 border-none p-4 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Kontak Resmi Lamaran Kerja */}
+                  <div className="grid md:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Email Khusus Lamaran
+                      </label>
+                      <Input
+                        value={profileFormData.resumeEmail || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeEmail: e.target.value })}
+                        placeholder="naraandratyaga@gmail.com"
+                        className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Nomor WhatsApp / HP Resmi
+                      </label>
+                      <Input
+                        value={profileFormData.resumePhone || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumePhone: e.target.value })}
+                        placeholder="+62 856-9299-4469"
+                        className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs font-mono"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                        Lokasi Domisili (ID / EN)
+                      </label>
+                      <Input
+                        value={profileFormData.resumeLocationId || ''}
+                        onChange={(e) => setProfileFormData({ ...profileFormData, resumeLocationId: e.target.value, resumeLocationEn: e.target.value })}
+                        placeholder="Bogor, Jawa Barat, Indonesia"
+                        className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <Button
+                    type="submit"
+                    disabled={isSavingProfile}
+                    className="w-full h-12 rounded-xl font-black uppercase text-xs tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg transition-all"
+                  >
+                    {isSavingProfile ? 'Menyimpan...' : 'Simpan Kustomisasi Resume ATS'}
+                  </Button>
+                </form>
               </CardContent>
             </Card>
           </TabsContent>
@@ -2555,8 +2730,8 @@ function AdminContent() {
                            <Input required value={techSkillForm.name} onChange={e => setTechSkillForm({...techSkillForm, name: e.target.value})} placeholder="Contoh: Next.js" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-background border-none px-4 sm:px-6" />
                          </div>
                          <div className="space-y-2">
-                           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Ikon (URL Gambar atau Emoji) *</label>
-                           <Input required value={techSkillForm.icon} onChange={e => setTechSkillForm({...techSkillForm, icon: e.target.value})} placeholder="URL (https://...) atau Emoji (🔥)" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-background border-none px-4 sm:px-6" />
+                           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Ikon (Kunci SVG Resmi atau URL Gambar) *</label>
+                           <Input required value={techSkillForm.icon} onChange={e => setTechSkillForm({...techSkillForm, icon: e.target.value})} placeholder="Kunci SVG (react, nextjs, tailwind...) atau URL gambar" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-background border-none px-4 sm:px-6" />
                          </div>
                          <div className="space-y-2">
                             <div className="flex items-center justify-between px-1">
@@ -3375,7 +3550,7 @@ function AdminContent() {
                         <span className="text-[10px] font-bold text-muted-foreground uppercase block">Tersiar Saat Ini</span>
                         <span className="text-xs font-black uppercase text-foreground flex items-center gap-1.5 justify-end">
                           <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.emoji}</span>
-                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.name || 'Swiss Minimalis'}</span>
+                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.name || 'Terang (Light)'}</span>
                         </span>
                       </div>
                       <Badge className="bg-emerald-500 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">

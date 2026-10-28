@@ -13,7 +13,7 @@ export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
     <div className="w-full text-slate-800 dark:text-slate-100 space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-white/60 dark:border-slate-800 text-xs font-mono shadow-xs">
         <span className="font-bold text-orange-600 dark:text-orange-400 flex items-center gap-2">
-          <span className="text-sm">🏄</span>
+          <span className="w-2 h-2 rounded-full bg-orange-500 inline-block" />
           <span className="tracking-wide">PACIFIC SURF CO. // QUIVER & TOOLS</span>
           <span className="text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 font-black">
             {skills.length} gears
@@ -21,7 +21,7 @@ export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         </span>
         <span className="text-slate-700 dark:text-orange-200 font-bold flex items-center gap-1.5">
           <span>● Swell Certified</span>
-          <span className="text-sm">🌊</span>
+          
         </span>
       </div>
 
@@ -43,7 +43,7 @@ export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={30}
                 className="w-8 h-8 object-contain drop-shadow"
-                fallbackEmoji="🏄"
+                fallbackEmoji=""
               />
             </div>
 

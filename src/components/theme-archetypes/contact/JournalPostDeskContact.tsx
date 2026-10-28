@@ -27,7 +27,7 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
             <span className="font-bold">Artisan Post Desk // Sealed Letter</span>
           </div>
           <span className="font-mono text-[11px] bg-amber-100 dark:bg-amber-950 px-2.5 py-0.5 rounded-sm">
-            POSTAGE PAID 📜
+            POSTAGE PAID
           </span>
         </div>
 
@@ -93,7 +93,7 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Letter Dispatched ✉️</span>
+                  <span>Letter Dispatched</span>
                 </>
               ) : (
                 <>

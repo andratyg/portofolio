@@ -37,8 +37,8 @@ const nextConfig: NextConfig = {
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
       `frame-src 'self' https: ${isDev ? "http:" : ""} https://*.firebaseapp.com https://*.google.com https://apis.google.com`,
-      // connect-src: add Vercel Insights beacon endpoint
-      "connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://va.vercel-scripts.com https://vitals.vercel-insights.com",
+      // connect-src: add Vercel Insights beacon endpoint + Dev HMR WebSocket & RSC fetch
+      `connect-src 'self' ${isDev ? "ws: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*" : ""} https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://va.vercel-scripts.com https://vitals.vercel-insights.com`,
       ...(!isDev ? [
         "require-trusted-types-for 'script'",
         "trusted-types default nextjs#bundler next-image-loader gapi#gapi goog#html",

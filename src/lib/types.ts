@@ -19,6 +19,7 @@ export interface Project {
   demoUrl?: string;
   githubUrl?: string;
   featured?: boolean;
+  showInResume?: boolean;
   updatedAt?: string;
 }
 
@@ -56,6 +57,7 @@ export interface Certificate {
   validUntil: string;
   imageUrl: string;
   credentialUrl?: string;
+  showInResume?: boolean;
 }
 
 export interface ContactMessage {
@@ -64,6 +66,16 @@ export interface ContactMessage {
   email: string;
   message: string;
   createdAt: string;
+}
+
+export interface GuestbookEntry {
+  id: string;
+  name: string;
+  message: string;
+  createdAt: string;
+  claps?: number;
+  senderTheme?: string;
+  isApproved?: boolean;
 }
 
 export interface PortfolioStats {
@@ -149,6 +161,14 @@ export interface ProfileData {
   contactTitleEn?: string;
   contactSubtitleId?: string;
   contactSubtitleEn?: string;
+  resumeSummaryId?: string;
+  resumeSummaryEn?: string;
+  resumeLocationId?: string;
+  resumeLocationEn?: string;
+  resumePhone?: string;
+  resumeEmail?: string;
+  resumeTitleId?: string;
+  resumeTitleEn?: string;
 }
 
 export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier';
@@ -164,84 +184,84 @@ export const ADMIN_THEMES_CATALOG: {
 }[] = [
   {
     id: 'light',
-    name: 'Swiss Minimalis',
-    nameEn: 'Swiss Minimalist',
-    archetype: 'Arsitektur Swiss & Tipografi Bersih',
-    emoji: '☀️',
-    desc: 'Bersih, kontras jernih, tipografi arsitektur & showcase karya berbingkai',
+    name: 'Terang (Light)',
+    nameEn: 'Light Mode',
+    archetype: 'Arsitektur Minimalis & Kontras Jernih',
+    emoji: '',
+    desc: 'Bersih, kontras jernih, tipografi rapi & showcase karya berbingkai',
     colors: { bg: '#f8fafc', primary: '#0284c7', accent: '#38bdf8' }
   },
   {
     id: 'dark',
-    name: 'Obsidian Midnight',
-    nameEn: 'Obsidian Midnight',
+    name: 'Gelap (Dark)',
+    nameEn: 'Dark Mode',
     archetype: 'Slate Gelap Modern & Elegan',
-    emoji: '🌙',
-    desc: 'Palet obsidian pekat, pendar aksen biru elektrik & sangat nyaman di mata',
+    emoji: '',
+    desc: 'Palet gelap pekat, aksen biru lembut & sangat nyaman di mata',
     colors: { bg: '#0b0f19', primary: '#3b82f6', accent: '#60a5fa' }
   },
   {
-    id: 'liquid',
-    name: 'Liquid Glass',
-    nameEn: 'Liquid Glass',
-    archetype: 'Kaca Spasial 3D & VisionOS',
-    emoji: '💎',
-    desc: 'Kaca kristal tembus pandang, specular edge & squircle bento dinamis',
-    colors: { bg: '#f6f8fc', primary: '#007AFF', accent: '#5856D6' }
-  },
-  {
     id: 'catppuccin',
-    name: 'Artisan Mocha',
-    nameEn: 'Artisan Mocha',
-    archetype: 'Buku Jurnal & Kedai Kopi Vintage',
-    emoji: '☕',
-    desc: 'Ivory parchment hangat, susu krim lembut, aroma espresso & resep jilid tepi',
+    name: 'Tema Kopi (Mocha)',
+    nameEn: 'Coffee Theme (Mocha)',
+    archetype: 'Kedai Kopi & Jurnal Analog',
+    emoji: '',
+    desc: 'Nuansa hangat kopi espresso, kertas perkamen & estetika jurnal tangan',
     colors: { bg: '#fdf8f0', primary: '#b34d0e', accent: '#cd611e' }
   },
   {
     id: 'sunset',
-    name: 'Senja Pasifik',
-    nameEn: 'Pacific Sunset',
-    archetype: 'Pesisir Pasifik & Deburan Ombak',
-    emoji: '🌅',
-    desc: 'Biru samudra cerah, koral hangat matahari terbenam & kartu kerikil pantai',
+    name: 'Tema Senja (Sunset)',
+    nameEn: 'Sunset Theme',
+    archetype: 'Senja Pantai & Ombak Pasifik',
+    emoji: '',
+    desc: 'Langit biru cerah, koral senja keemasan & deburan ombak pesisir',
     colors: { bg: '#4ca8e8', primary: '#F77F00', accent: '#FDC830' }
   },
   {
+    id: 'liquid',
+    name: 'Kaca Transparan (Glass)',
+    nameEn: 'Liquid Glass',
+    archetype: 'Apple VisionOS Frosted Glass',
+    emoji: '',
+    desc: 'Kaca kristal frosted transparan, efek blur halus & kedalaman 3D',
+    colors: { bg: '#f6f8fc', primary: '#007AFF', accent: '#5856D6' }
+  },
+  {
+    id: 'dossier',
+    name: 'Berkas Kasus (Dossier)',
+    nameEn: 'Case File (Dossier)',
+    archetype: 'Map Berkas Arsip Rahasia',
+    emoji: '',
+    desc: 'Map karton manila arsip, stempel taktis rahasia & lampiran berkas',
+    colors: { bg: '#e6dac1', primary: '#78350f', accent: '#b91c1c' }
+  },
+  {
     id: 'ramadan',
-    name: 'Kemuliaan Ramadan',
-    nameEn: 'Moorish Palace',
+    name: 'Nuansa Ramadan',
+    nameEn: 'Ramadan Nights',
     archetype: 'Istana Moor & Kubah Mihrab',
-    emoji: '🕌',
-    desc: 'Zamrud agung, bintang segi delapan berputar & lengkung kubah mihrab emas',
+    emoji: '',
+    desc: 'Zamrud agung, bintang berputar & lengkung kubah mihrab emas',
     colors: { bg: '#064e3b', primary: '#eab308', accent: '#fde047' }
   },
   {
     id: 'imlek',
-    name: 'Sutra Kekaisaran',
-    nameEn: 'Imperial Silk',
+    name: 'Nuansa Imlek',
+    nameEn: 'Lunar New Year',
     archetype: 'Gulungan Sutra Kekaisaran',
-    emoji: '🏮',
-    desc: 'Merah oriental crimson, amplop hongbao timbul, rumbai sutra & koin kuno',
+    emoji: '',
+    desc: 'Merah oriental oriental, amplop timbul, aksen emas keberuntungan & sutra',
     colors: { bg: '#7f1d1d', primary: '#eab308', accent: '#facc15' }
   },
   {
     id: 'natal',
-    name: 'Pondok Salju',
-    nameEn: 'Nordic Hearth',
+    name: 'Musim Dingin (Winter)',
+    nameEn: 'Winter & Holiday',
     archetype: 'Pondok Cemara & Perapian Salju',
-    emoji: '🎄',
-    desc: 'Midnight navy bersalju, kaca beku jendela perapian kayu & pita kado liburan',
+    emoji: '',
+    desc: 'Pondok kayu hangat, perapian musim dingin & kaca jendela bersalju',
     colors: { bg: '#0c2340', primary: '#dc2626', accent: '#e2e8f0' }
-  },
-  {
-    id: 'dossier',
-    name: 'Berkas Rahasia',
-    nameEn: 'Tactical Dossier',
-    archetype: 'Map Berkas Arsip Rahasia',
-    emoji: '📁',
-    desc: 'Map karton manila arsip, stempel rahasia merah, paperclip & bukti polaroid',
-    colors: { bg: '#e6dac1', primary: '#78350f', accent: '#b91c1c' }
   },
 ];
 
@@ -330,7 +350,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   tiktok: 'https://www.tiktok.com/@naradev',
   cvUrl: '',
   cvFileName: '',
-  greetingEmoji: '👋',
+  greetingEmoji: '',
   greetingHeadlineId: 'Halo! Saya Nara Andra Tyaga',
   greetingHeadlineEn: "Hello! I'm Nara Andra Tyaga",
   greetingPrefixId: 'Halo! Saya',

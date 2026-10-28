@@ -77,7 +77,7 @@ export const ParticleCanvas = ({ className, density = 20000 }: ParticleCanvasPro
     resize();
     window.addEventListener('resize', resize, { passive: true });
     const particles: { x: number; y: number; vx: number; vy: number; size: number; opacity: number }[] = [];
-    const maxParticles = isMobile ? 6 : 12; // Silky lightweight particle count
+    const maxParticles = isMobile ? 0 : 8; // Ultra lightweight: 0 on mobile, max 8 on desktop
     const count = Math.min(maxParticles, Math.floor((canvas.width * canvas.height) / density));
     
     for (let i = 0; i < count; i++) {

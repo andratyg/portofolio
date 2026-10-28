@@ -25,7 +25,7 @@ export const CoastalBottleContact: React.FC<ThemeContactVariantProps> = ({
           </div>
           <div className="flex items-center gap-1.5 font-mono text-[11px] bg-orange-100 dark:bg-orange-950 px-2.5 py-0.5 rounded-full">
             <Compass className="w-3.5 h-3.5" />
-            <span>TIDE: INCOMING 🏄</span>
+            <span>TIDE: INCOMING</span>
           </div>
         </div>
 
@@ -91,7 +91,7 @@ export const CoastalBottleContact: React.FC<ThemeContactVariantProps> = ({
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Reached The Shore 🌊</span>
+                  <span>Reached The Shore</span>
                 </>
               ) : (
                 <>

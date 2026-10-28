@@ -24,6 +24,8 @@ export const Footer = () => {
     { label: language === 'id' ? 'Portofolio' : 'Portfolio', href: '/projects' },
     { label: language === 'id' ? 'Sertifikat' : 'Certificates', href: '/certificates' },
     { label: language === 'id' ? 'Perjalanan' : 'Experience', href: '/experience' },
+    { label: language === 'id' ? 'Buku Tamu' : 'Guestbook', href: '/guestbook' },
+    { label: 'CV / Resume', href: '/resume' },
     { label: language === 'id' ? 'Blog' : 'Blog', href: '/blog' },
     { label: language === 'id' ? 'Kontak' : 'Contact', href: '/contact' },
     { label: language === 'id' ? 'Privasi' : 'Privacy', href: '/privacy' },
@@ -73,7 +75,7 @@ export const Footer = () => {
                 </div>
               ) : currentTheme === 'catppuccin' ? (
                 <div className="w-8 h-8 rounded-xl bg-amber-100/90 border border-amber-900/20 text-amber-950 flex items-center justify-center text-xs font-bold shadow-2xs">
-                  ☕
+                  N
                 </div>
               ) : currentTheme === 'sunset' ? (
                 <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-500 to-rose-500 text-white flex items-center justify-center text-xs font-black shadow-md">
@@ -81,7 +83,7 @@ export const Footer = () => {
                 </div>
               ) : currentTheme === 'ramadan' ? (
                 <div className="w-8 h-8 rounded-lg bg-amber-950/80 border border-amber-500/50 text-amber-300 flex items-center justify-center text-xs font-bold">
-                  🌙
+                  N
                 </div>
               ) : currentTheme === 'imlek' ? (
                 <div className="w-8 h-8 rounded-full bg-red-900 border border-amber-500 text-amber-300 flex items-center justify-center text-xs font-bold">
@@ -89,7 +91,7 @@ export const Footer = () => {
                 </div>
               ) : currentTheme === 'natal' ? (
                 <div className="w-8 h-8 rounded-full bg-cyan-950/80 border border-cyan-400 text-cyan-200 flex items-center justify-center text-xs font-bold">
-                  ❄️
+                  N
                 </div>
               ) : (
                 <div className="w-8 h-8 rounded-xl bg-primary text-primary-foreground flex items-center justify-center text-xs font-black shadow-md">

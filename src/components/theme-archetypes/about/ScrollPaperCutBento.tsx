@@ -19,7 +19,7 @@ export const ScrollPaperCutBento: React.FC<ThemeBentoVariantProps> = ({
       {/* Imperial Header */}
       <div className="flex items-center justify-between pb-3 border-b border-red-500/30">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-950 border border-amber-400/40 text-xs font-bold text-amber-300">
-          <span>🏮</span>
+          <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
           <span className="tracking-widest">个人画卷 // IMPERIAL BIOGRAPHY</span>
         </div>
         <div className="text-xs text-amber-200/70">

@@ -59,7 +59,7 @@ export const DossierEvidenceVisualizer: React.FC<ThemeTechStackVariantProps> = (
                     name={tech.name}
                     size={28}
                     className="w-7 h-7 object-contain"
-                    fallbackEmoji="⚡"
+                    fallbackText="DEV"
                   />
                 </div>
                 <div className="min-w-0 flex-1">

@@ -20,6 +20,7 @@ import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { StampBadge } from '@/components/common/StampBadge';
 import { PaperClip } from '@/components/common/PaperClip';
 import { TapeStrip } from '@/components/common/TapeStrip';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -79,10 +80,9 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
           
           {/* Left Column: Dossier Brief & Identity (lg:col-span-7) */}
           <div className="lg:col-span-7 space-y-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-xs bg-amber-100/70 border border-amber-900/20 font-mono text-xs font-bold text-amber-950">
-                <span className="w-2 h-2 rounded-full bg-red-700 animate-pulse" />
-                <span>DOSSIER RECORD: SUBJEK AKTIF</span>
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="dossier" language={language} />
               </div>
               
               <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black font-mono tracking-tight text-stone-900 uppercase leading-[1.05]">

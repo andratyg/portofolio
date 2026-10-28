@@ -24,6 +24,8 @@ export async function GET(req: NextRequest) {
     const type = (searchParams.get('type') || 'portfolio').toLowerCase();
     const tagsParam = searchParams.get('tags');
     const badgeText = searchParams.get('badge') || BADGE_MAP[type] || '✦ PORTOFOLIO RESMI';
+    const dateParam = searchParams.get('date');
+    const readingTimeParam = searchParams.get('readingTime') || searchParams.get('readTime');
 
     const tags = tagsParam
       ? tagsParam.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4)
@@ -138,23 +140,61 @@ export async function GET(req: NextRequest) {
               </div>
             </div>
 
-            {/* Category / Type Badge */}
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                backgroundColor: 'rgba(255, 255, 255, 0.07)',
-                border: '1px solid rgba(255, 255, 255, 0.16)',
-                borderRadius: 999,
-                padding: '8px 22px',
-                color: '#38bdf8',
-                fontSize: 12,
-                fontWeight: 800,
-                letterSpacing: '0.12em',
-                boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)',
-              }}
-            >
-              {badgeText}
+            {/* Top Right: Date, Reading Time & Category Badge */}
+            <div style={{ display: 'flex', alignItems: 'center' }}>
+              {dateParam && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+                    border: '1px solid rgba(255, 255, 255, 0.1)',
+                    borderRadius: 999,
+                    padding: '8px 16px',
+                    marginRight: 10,
+                    color: '#94a3b8',
+                    fontSize: 12,
+                    fontWeight: 600,
+                  }}
+                >
+                  {dateParam}
+                </div>
+              )}
+              {readingTimeParam && (
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    backgroundColor: 'rgba(56, 189, 248, 0.1)',
+                    border: '1px solid rgba(56, 189, 248, 0.25)',
+                    borderRadius: 999,
+                    padding: '8px 16px',
+                    marginRight: 10,
+                    color: '#38bdf8',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  {readingTimeParam}
+                </div>
+              )}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  backgroundColor: 'rgba(255, 255, 255, 0.07)',
+                  border: '1px solid rgba(255, 255, 255, 0.16)',
+                  borderRadius: 999,
+                  padding: '8px 22px',
+                  color: '#38bdf8',
+                  fontSize: 12,
+                  fontWeight: 800,
+                  letterSpacing: '0.12em',
+                  boxShadow: '0 2px 10px rgba(0, 0, 0, 0.3)',
+                }}
+              >
+                {badgeText}
+              </div>
             </div>
           </div>
 

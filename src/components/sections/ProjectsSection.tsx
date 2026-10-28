@@ -11,7 +11,7 @@ import { DOSSIER_DATA } from '@/data/dossierData';
 import { TapeStrip } from '@/components/common/TapeStrip';
 import { PaperClip } from '@/components/common/PaperClip';
 import { StampBadge } from '@/components/common/StampBadge';
-import { ExternalLink, Github, FolderGit2, AlertCircle, CheckCircle2, FileSearch, Eye, ArrowRight } from 'lucide-react';
+import { ExternalLink, Github, FolderGit2, AlertCircle, CheckCircle2, FileSearch, Eye, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const ProjectsSection: React.FC = () => {
@@ -21,8 +21,32 @@ export const ProjectsSection: React.FC = () => {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
+  // Pagination configuration (max 4 comprehensive dossier cases per sheet)
+  const PROJECTS_PER_PAGE = 4;
+  const [currentPage, setCurrentPage] = useState(1);
+
   // Use live Firestore projects if available, otherwise fallback to rich dossier seed data
   const hasStoreProjects = storeProjects && storeProjects.length > 0;
+  const allProjects = hasStoreProjects ? storeProjects : DOSSIER_DATA.projects;
+  const totalProjects = allProjects.length;
+  const totalPages = Math.ceil(totalProjects / PROJECTS_PER_PAGE);
+
+  const validCurrentPage = Math.max(1, Math.min(currentPage, totalPages || 1));
+  const startIndex = (validCurrentPage - 1) * PROJECTS_PER_PAGE;
+  const endIndex = Math.min(startIndex + PROJECTS_PER_PAGE, totalProjects);
+
+  const paginatedProjects = hasStoreProjects 
+    ? storeProjects.slice(startIndex, endIndex)
+    : DOSSIER_DATA.projects.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    play('tab');
+    setCurrentPage(page);
+    const topEl = document.getElementById('dossier-projects-top');
+    if (topEl) {
+      topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   const handleSelectProject = (project: Project) => {
     play('modal');
@@ -57,15 +81,19 @@ export const ProjectsSection: React.FC = () => {
         </div>
       </div>
 
+      {/* Top anchor for smooth pagination scroll */}
+      <div id="dossier-projects-top" className="scroll-mt-8" />
+
       {/* Projects Case Evidence Cards Stack */}
       <div className="space-y-8">
         {hasStoreProjects ? (
-          // Render Live Projects from Firestore
-          storeProjects.map((project, index) => {
+          // Render Live Projects from Firestore (Paginated)
+          (paginatedProjects as Project[]).map((project, index) => {
+            const actualIndex = startIndex + index;
             const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
             const shortDesc = language === 'id' ? (project.shortDescriptionId || project.shortDescriptionEn) : (project.shortDescriptionEn || project.shortDescriptionId);
             const fullDesc = language === 'id' ? (project.fullDescriptionId || project.fullDescriptionEn) : (project.fullDescriptionEn || project.fullDescriptionId);
-            const caseNumber = `CASE-00${index + 1}`;
+            const caseNumber = `CASE-00${actualIndex + 1}`;
             const classification = project.type ? `CLASSIFIED // ${project.type.toUpperCase()}` : 'FULL-STACK SYSTEMS';
             const impactStats = project.impactStats || 'PRODUCTION DEPLOYED';
 
@@ -147,7 +175,7 @@ export const ProjectsSection: React.FC = () => {
                         </span>
                       </div>
                       <div className="mt-2 text-center font-mono text-[10px] text-stone-600 font-bold uppercase tracking-wider">
-                        EXHIBIT REF: {caseNumber} // CLICK TO INSPECT
+                        EXHIBIT REF: {caseNumber} {"//"} CLICK TO INSPECT
                       </div>
                     </div>
                   </div>
@@ -239,8 +267,9 @@ export const ProjectsSection: React.FC = () => {
             );
           })
         ) : (
-          // Fallback to static rich dossier projects
-          DOSSIER_DATA.projects.map((project, index) => {
+          // Fallback to static rich dossier projects (Paginated)
+          (paginatedProjects as typeof DOSSIER_DATA.projects).map((project, index) => {
+            const actualIndex = startIndex + index;
             const projectObj: Project = {
               id: project.id,
               imageUrl: project.imageUrl,
@@ -324,7 +353,7 @@ export const ProjectsSection: React.FC = () => {
                         </span>
                       </div>
                       <div className="mt-2 text-center font-mono text-[10px] text-stone-600 font-bold uppercase tracking-wider">
-                        EXHIBIT REF: {project.caseNumber} // CLICK TO INSPECT
+                        EXHIBIT REF: {project.caseNumber} {"//"} CLICK TO INSPECT
                       </div>
                     </div>
                   </div>
@@ -412,6 +441,72 @@ export const ProjectsSection: React.FC = () => {
           })
         )}
       </div>
+
+      {/* Tactical Dossier Pagination Controller */}
+      {totalPages > 1 && (
+        <div className="p-4 sm:p-5 rounded-xs bg-[#f4ece0] border-2 border-stone-800/25 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs">
+          {/* Index summary */}
+          <div className="flex items-center gap-2 text-stone-700">
+            <span className="w-2.5 h-2.5 rounded-xs bg-amber-800 shrink-0" />
+            <span className="font-bold uppercase tracking-wider">
+              {language === 'id'
+                ? `BERKAS KASUS ${startIndex + 1} - ${endIndex} DARI TOTAL ${totalProjects} PROYEK`
+                : `CASE EXHIBITS ${startIndex + 1} - ${endIndex} OF ${totalProjects} PROJECTS`}
+            </span>
+          </div>
+
+          {/* Navigation Controls */}
+          <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap justify-center">
+            <button
+              type="button"
+              onClick={() => handlePageChange(validCurrentPage - 1)}
+              disabled={validCurrentPage === 1}
+              className={cn(
+                "px-3 py-1.5 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                validCurrentPage === 1
+                  ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                  : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+              )}
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+              <span>{language === 'id' ? 'SEBELUMNYA' : 'PREV'}</span>
+            </button>
+
+            <div className="flex items-center gap-1">
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                <button
+                  key={page}
+                  type="button"
+                  onClick={() => handlePageChange(page)}
+                  className={cn(
+                    "w-8 h-8 rounded-xs border font-bold transition-all cursor-pointer flex items-center justify-center",
+                    validCurrentPage === page
+                      ? "bg-stone-900 text-stone-100 border-stone-950 shadow-xs font-black"
+                      : "bg-white text-stone-700 border-stone-300 hover:bg-stone-200"
+                  )}
+                >
+                  {page}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handlePageChange(validCurrentPage + 1)}
+              disabled={validCurrentPage === totalPages}
+              className={cn(
+                "px-3 py-1.5 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                validCurrentPage === totalPages
+                  ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                  : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+              )}
+            >
+              <span>{language === 'id' ? 'BERIKUTNYA' : 'NEXT'}</span>
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Full Modal Inspection for Project Case File (Identical to other themes) */}
       <ProjectDetailModal

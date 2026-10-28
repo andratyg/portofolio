@@ -20,7 +20,7 @@ export const JournalCoasterVisualizer: React.FC<ThemeTechStackVariantProps> = ({
           </span>
         </div>
         <span className="text-amber-800/80 dark:text-amber-300/80 font-bold not-italic font-mono text-[11px]">
-          ● Handcrafted Materials ☕
+          ● Handcrafted Materials
         </span>
       </div>
 
@@ -42,7 +42,7 @@ export const JournalCoasterVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={30}
                 className="w-8 h-8 object-contain"
-                fallbackEmoji="✒️"
+                fallbackEmoji=""
               />
             </div>
 

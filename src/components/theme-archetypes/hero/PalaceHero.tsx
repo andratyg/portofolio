@@ -7,6 +7,7 @@ import { ArrowRight, Download, Sparkles, Moon, Star } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -45,13 +46,19 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
         <div className="absolute top-2 left-6 z-20 pointer-events-none hidden sm:block">
           <div className="lantern-sway flex flex-col items-center">
             <div className="w-0.5 h-10 bg-yellow-500/60" />
-            <div className="text-xl filter drop-shadow-[0_0_8px_rgba(234,179,8,0.7)]">🏮</div>
+            <div className="w-6 h-8 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 shadow-[0_0_14px_rgba(234,179,8,0.7)] border border-amber-300/60 relative">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 w-3 h-1.5 bg-amber-700 rounded-t-sm" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1 w-3 h-1 bg-amber-700 rounded-b-sm" />
+            </div>
           </div>
         </div>
         <div className="absolute top-2 right-6 z-20 pointer-events-none hidden sm:block">
           <div className="lantern-sway flex flex-col items-center [animation-delay:1.2s]">
             <div className="w-0.5 h-10 bg-yellow-500/60" />
-            <div className="text-xl filter drop-shadow-[0_0_8px_rgba(234,179,8,0.7)]">🏮</div>
+            <div className="w-6 h-8 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 via-amber-500 to-yellow-600 shadow-[0_0_14px_rgba(234,179,8,0.7)] border border-amber-300/60 relative">
+              <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1 w-3 h-1.5 bg-amber-700 rounded-t-sm" />
+              <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1 w-3 h-1 bg-amber-700 rounded-b-sm" />
+            </div>
           </div>
         </div>
 
@@ -59,10 +66,8 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
           {/* Left: Bio & Islamic Geometry Details (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-yellow-500/15 border border-yellow-400/40 text-yellow-300 text-xs font-semibold">
-                <span className="text-yellow-400">۞</span>
-                <span>MAJLIS INOVASI &amp; PERFORMA DIGITAL</span>
-                <span className="text-yellow-400">۞</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="ramadan" language={language} />
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-tight font-serif">

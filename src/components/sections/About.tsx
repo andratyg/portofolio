@@ -135,10 +135,10 @@ export const About = () => {
         <div className="absolute inset-0 bg-radial-gradient from-primary/5 to-transparent pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
-        <div className="absolute top-1/2 left-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-primary/8 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_50%,rgba(0,122,255,0.06)_0%,transparent_60%)] pointer-events-none" />
       )}
       {currentTheme === 'sunset' && (
-        <div className="absolute top-1/2 right-1/4 -translate-y-1/2 w-[500px] h-[500px] bg-orange-500/5 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_50%,rgba(249,115,22,0.05)_0%,transparent_60%)] pointer-events-none" />
       )}
       {currentTheme === 'ramadan' && (
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.06)_0%,_transparent_70%)] pointer-events-none" />

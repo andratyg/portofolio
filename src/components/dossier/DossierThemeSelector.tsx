@@ -5,7 +5,7 @@ import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/T
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Palette, ChevronDown, Check, Sparkles } from 'lucide-react';
+import { Palette, ChevronDown, Check, Sparkles, Layers, Calendar } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface DossierThemeSelectorProps {
@@ -52,7 +52,6 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
 
           <div className="text-left w-full">
             <p className="text-xs font-bold leading-snug flex items-center gap-1.5 text-white">
-              <span>{cfg.emoji}</span>
               <span>{cfg.name[language]}</span>
             </p>
             <p className="text-[10px] text-neutral-400 line-clamp-1 mt-0.5 font-sans leading-normal">
@@ -84,7 +83,6 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
 
           <div className="min-w-0">
             <p className="text-xs font-bold leading-none flex items-center gap-1.5 text-white truncate">
-              <span>{cfg.emoji}</span>
               <span>{cfg.name[language]}</span>
             </p>
             <p className="text-[10.5px] text-neutral-400 truncate mt-1 font-sans">
@@ -130,7 +128,7 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
           <span className="font-mono text-xs font-bold tracking-wide text-white truncate max-w-[110px] sm:max-w-[130px]">
             {activeConfig.name[language] || 'Tema'}
           </span>
-          <span className="text-xs hidden sm:inline">{activeConfig.emoji}</span>
+          
 
           <ChevronDown className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white transition-transform group-data-[state=open]:rotate-180 shrink-0" />
         </button>
@@ -158,7 +156,7 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
         {/* Section 1: Standard Collection */}
         <div>
           <p className="font-mono text-[10px] font-bold text-neutral-400 uppercase tracking-widest px-2 mb-1.5 flex items-center gap-1.5">
-            <span className="text-amber-400">★</span>
+            <Sparkles className="w-3 h-3 text-amber-400" />
             <span>{language === 'id' ? 'Koleksi Standar' : 'Standard Collection'}</span>
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -169,7 +167,7 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
         {/* Section 2: Modern Aesthetics */}
         <div>
           <p className="font-mono text-[10px] font-bold text-neutral-400 uppercase tracking-widest px-2 mb-1.5 flex items-center gap-1.5">
-            <span className="text-blue-400">💎</span>
+            <Layers className="w-3 h-3 text-blue-400" />
             <span>{language === 'id' ? 'Estetika Modern' : 'Modern Aesthetics'}</span>
           </p>
           <div className="space-y-1.5">
@@ -180,7 +178,7 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
         {/* Section 3: Seasonal Editions */}
         <div>
           <p className="font-mono text-[10px] font-bold text-neutral-400 uppercase tracking-widest px-2 mb-1.5 flex items-center gap-1.5">
-            <span className="text-emerald-400">✨</span>
+            <Calendar className="w-3 h-3 text-emerald-400" />
             <span>{language === 'id' ? 'Edisi Musiman & Hari Raya' : 'Seasonal Editions'}</span>
           </p>
           <div className="space-y-1.5">

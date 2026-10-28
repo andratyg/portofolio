@@ -22,7 +22,7 @@ export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         </span>
         <span className="text-amber-300 font-medium flex items-center gap-1.5 font-mono text-[11px]">
           <span>● Mizan Al-Funun</span>
-          <span className="text-sm select-none">🌙</span>
+          
         </span>
       </div>
 
@@ -36,7 +36,7 @@ export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             transition={{ duration: 0.35, delay: idx * 0.04 }}
             whileHover={{ y: -5, scale: 1.02 }}
             onMouseEnter={onHoverSkill}
-            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0c4030]/95 via-[#072d22]/95 to-[#042018]/95 backdrop-blur-2xl border-2 border-amber-400/40 hover:border-amber-300 shadow-[0_16px_36px_rgba(2,30,22,0.8),0_0_25px_rgba(234,179,8,0.15)] hover:shadow-[0_20px_45px_rgba(234,179,8,0.3)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
+            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0c4030]/95 via-[#072d22]/95 to-[#042018]/95 border-2 border-amber-400/40 hover:border-amber-300 shadow-[0_16px_36px_rgba(2,30,22,0.8),0_0_25px_rgba(234,179,8,0.15)] hover:shadow-[0_20px_45px_rgba(234,179,8,0.3)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
           >
             {/* Rub el Hizb corner watermark */}
             <div className="absolute -top-3 -right-3 text-amber-400/10 text-4xl font-serif select-none pointer-events-none group-hover:text-amber-400/25 transition-colors">

@@ -24,18 +24,18 @@ import { CabinBaubleVisualizer } from '../theme-archetypes/tech-stack/CabinBaubl
 import { DossierEvidenceVisualizer } from '../theme-archetypes/tech-stack/DossierEvidenceVisualizer';
 
 export const defaultTechStack: TechSkill[] = [
-  { id: 'nextjs', name: 'Next.js', icon: '▲', level: 90, color: 'from-white to-gray-400', category: 'Daily Driver' },
-  { id: 'react', name: 'React', icon: '⚛', level: 90, color: 'from-cyan-400 to-blue-500', category: 'Daily Driver' },
-  { id: 'typescript', name: 'TypeScript', icon: 'TS', level: 85, color: 'from-blue-400 to-blue-600', category: 'Daily Driver' },
-  { id: 'tailwindcss', name: 'Tailwind CSS', icon: '🎨', level: 95, color: 'from-teal-400 to-cyan-500', category: 'Daily Driver' },
-  { id: 'firebase', name: 'Firebase', icon: '🔥', level: 85, color: 'from-amber-400 to-orange-500', category: 'Daily Driver' },
-  { id: 'javascript', name: 'JavaScript', icon: 'JS', level: 90, color: 'from-yellow-400 to-yellow-500', category: 'Working Knowledge' },
-  { id: 'nodejs', name: 'Node.js', icon: '🟢', level: 80, color: 'from-green-400 to-emerald-600', category: 'Working Knowledge' },
-  { id: 'htmlcss', name: 'HTML & CSS', icon: '🌐', level: 95, color: 'from-orange-400 to-red-500', category: 'Working Knowledge' },
-  { id: 'git', name: 'Git & GitHub', icon: '⌘', level: 85, color: 'from-red-400 to-orange-500', category: 'Tools & Ecosystem' },
-  { id: 'figma', name: 'Figma', icon: '✦', level: 75, color: 'from-purple-400 to-pink-500', category: 'Tools & Ecosystem' },
-  { id: 'vercel', name: 'Vercel', icon: '▲', level: 85, color: 'from-gray-300 to-gray-500', category: 'Tools & Ecosystem' },
-  { id: 'framermotion', name: 'Framer Motion', icon: '✨', level: 80, color: 'from-pink-400 to-purple-500', category: 'Tools & Ecosystem' },
+  { id: 'nextjs', name: 'Next.js', icon: 'nextjs', level: 90, color: 'from-white to-gray-400', category: 'Daily Driver' },
+  { id: 'react', name: 'React', icon: 'react', level: 90, color: 'from-cyan-400 to-blue-500', category: 'Daily Driver' },
+  { id: 'typescript', name: 'TypeScript', icon: 'typescript', level: 85, color: 'from-blue-400 to-blue-600', category: 'Daily Driver' },
+  { id: 'tailwindcss', name: 'Tailwind CSS', icon: 'tailwind', level: 95, color: 'from-teal-400 to-cyan-500', category: 'Daily Driver' },
+  { id: 'firebase', name: 'Firebase', icon: 'firebase', level: 85, color: 'from-amber-400 to-orange-500', category: 'Daily Driver' },
+  { id: 'javascript', name: 'JavaScript', icon: 'javascript', level: 90, color: 'from-yellow-400 to-yellow-500', category: 'Working Knowledge' },
+  { id: 'nodejs', name: 'Node.js', icon: 'nodejs', level: 80, color: 'from-green-400 to-emerald-600', category: 'Working Knowledge' },
+  { id: 'htmlcss', name: 'HTML & CSS', icon: 'html', level: 95, color: 'from-orange-400 to-red-500', category: 'Working Knowledge' },
+  { id: 'git', name: 'Git & GitHub', icon: 'git', level: 85, color: 'from-red-400 to-orange-500', category: 'Tools & Ecosystem' },
+  { id: 'figma', name: 'Figma', icon: 'figma', level: 75, color: 'from-purple-400 to-pink-500', category: 'Tools & Ecosystem' },
+  { id: 'vercel', name: 'Vercel', icon: 'vercel', level: 85, color: 'from-gray-300 to-gray-500', category: 'Tools & Ecosystem' },
+  { id: 'framermotion', name: 'Framer Motion', icon: 'framermotion', level: 80, color: 'from-pink-400 to-purple-500', category: 'Tools & Ecosystem' },
 ];
 
 const preferredCategoryOrder = [
@@ -158,16 +158,14 @@ export const TechStack: React.FC = () => {
       {/* Decorative Atmosphere & Lighting per Theme */}
       {currentTheme === 'dark' && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-          {/* Top Primary Ambient Bloom */}
-          <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[850px] sm:w-[1200px] h-[550px] bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(14,165,233,0.18),rgba(15,23,42,0))] blur-2xl" />
-          
-          {/* Subtle Emerald & Indigo Side Ambient Orbs */}
-          <div className="absolute top-1/4 -left-36 w-[480px] h-[480px] bg-emerald-500/10 rounded-full blur-3xl" />
-          <div className="absolute bottom-12 -right-36 w-[550px] h-[550px] bg-indigo-500/10 rounded-full blur-3xl" />
+          {/* Top Primary Ambient Gradient (pure CSS radial, zero GPU blur overhead) */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(14,165,233,0.10),transparent)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_15%_25%,rgba(16,185,129,0.05),transparent)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_85%_75%,rgba(99,102,241,0.05),transparent)]" />
 
           {/* High-Tech Dot Matrix / Blueprint Grid with Soft Radial Vignette Mask */}
           <div 
-            className="absolute inset-0 opacity-30"
+            className="absolute inset-0 opacity-25"
             style={{
               backgroundImage: 'radial-gradient(rgba(56, 189, 248, 0.28) 1.2px, transparent 1.2px)',
               backgroundSize: '28px 28px',
@@ -177,21 +175,21 @@ export const TechStack: React.FC = () => {
           />
 
           {/* High-Tech Accent Laser Lines */}
-          <div className="absolute top-16 left-0 right-0 h-px bg-gradient-to-r from-transparent via-sky-500/25 to-transparent" />
-          <div className="absolute bottom-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-500/15 to-transparent" />
+          <div className="absolute top-16 left-0 right-0 h-px bg-gradient-to-r from-transparent via-sky-500/20 to-transparent" />
+          <div className="absolute bottom-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-500/10 to-transparent" />
         </div>
       )}
 
       {currentTheme === 'liquid' && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-          <div className="absolute -top-24 left-1/3 w-[650px] h-[450px] bg-gradient-to-br from-blue-400/15 via-purple-300/10 to-transparent rounded-full blur-3xl" />
-          <div className="absolute bottom-10 right-1/4 w-[500px] h-[400px] bg-gradient-to-tr from-cyan-400/12 via-indigo-300/8 to-transparent rounded-full blur-3xl" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_20%,rgba(0,122,255,0.06)_0%,transparent_60%)]" />
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_80%,rgba(99,102,241,0.04)_0%,transparent_60%)]" />
         </div>
       )}
 
       {currentTheme === 'sunset' && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-[350px] bg-gradient-to-b from-orange-500/10 via-amber-500/5 to-transparent blur-2xl" />
+          <div className="absolute top-0 left-0 right-0 h-[300px] bg-gradient-to-b from-orange-500/8 via-amber-500/3 to-transparent" />
         </div>
       )}
 
@@ -222,7 +220,9 @@ export const TechStack: React.FC = () => {
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-300 bg-red-950/60 border border-amber-500/30 px-3 py-1 rounded-full">
-              <span>🏮</span> 技艺精选 · ARSENAL <span>🏮</span>
+              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
+              技艺精选 · ARSENAL
+              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-rose-300 bg-emerald-950/60 border border-rose-500/30 px-3.5 py-1 rounded-full">

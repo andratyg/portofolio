@@ -16,7 +16,8 @@ import {
   Radio, 
   Sparkles,
   Terminal,
-  Flame
+  Flame,
+  Waves
 } from 'lucide-react';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
 import { cn } from '@/lib/utils';
@@ -197,7 +198,7 @@ export const Contact = () => {
         ) : currentTheme === 'sunset' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600">
-              <span>🌊</span> PACIFIC SWELL // DISPATCH
+              <Waves className="w-3.5 h-3.5 text-orange-500" /> <span>PACIFIC SWELL // DISPATCH</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
               {t.contactMe}
@@ -215,7 +216,7 @@ export const Contact = () => {
         ) : currentTheme === 'imlek' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
             <div className="oriental-seal-stamp inline-flex items-center gap-2 px-4 py-1.5 rounded-md bg-red-950 text-xs text-yellow-300 font-bold">
-              <span>🏮</span> 传信结缘 · CONTACT <span>🏮</span>
+              <Mail className="w-3.5 h-3.5 text-yellow-400" /> <span>传信结缘 · CONTACT</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-yellow-200">
               {t.contactMe}

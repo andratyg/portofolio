@@ -25,11 +25,11 @@ export const ScrollPacketContact: React.FC<ThemeContactVariantProps> = ({
         {/* Hongbao transmission header */}
         <div className="pb-6 border-b border-yellow-500/20 flex items-center justify-between text-xs text-yellow-300">
           <div className="flex items-center gap-2">
-            <span>🏮</span>
+            <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
             <span className="font-bold">吉祥红函 // 传信拜帖 · RED PACKET TRANSMISSION</span>
           </div>
           <span className="text-[11px] text-yellow-400 font-bold bg-red-950 px-2.5 py-0.5 rounded-md border border-yellow-500/30">
-            恭喜发财 🧧
+            恭喜发财
           </span>
         </div>
 
@@ -95,7 +95,7 @@ export const ScrollPacketContact: React.FC<ThemeContactVariantProps> = ({
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>红函已送达 · Delivered 🧧</span>
+                  <span>红函已送达 · Delivered</span>
                 </>
               ) : (
                 <>

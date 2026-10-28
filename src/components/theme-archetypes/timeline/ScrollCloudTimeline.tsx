@@ -14,7 +14,7 @@ export const ScrollCloudTimeline: React.FC<ThemeTimelineVariantProps> = ({
       {/* Header */}
       <div className="text-center max-w-xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-950 border border-amber-400/40 text-xs font-bold text-amber-300">
-          <span>🏮</span>
+          <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
           <span className="tracking-widest">祥云卷轴 // AUSPICIOUS CLOUD MILESTONES</span>
         </div>
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">

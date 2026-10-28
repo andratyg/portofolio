@@ -30,11 +30,13 @@ import {
   Flame,
   Coffee as CoffeeIcon,
   HelpCircle,
+  Trophy,
 } from 'lucide-react';
 import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/ThemeContext';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useProjectStore } from '@/stores/ProjectStore';
+import { useAchievements, BADGE_DEFINITIONS } from '@/components/providers/AchievementContext';
 import { notifyDynamicIsland } from '@/components/features/DynamicIslandNotification';
 import { cn } from '@/lib/utils';
 
@@ -142,6 +144,8 @@ const COMMAND_LIST = [
   { cmd: 'blog', desc: 'Publikasi artikel & catatan teknis terbaru', cat: 'portfolio' },
   { cmd: 'stats', desc: 'Ringkasan metrik & statistik portofolio langsung', cat: 'portfolio' },
   { cmd: 'contact', desc: 'Saluran komunikasi (WhatsApp, GitHub, LinkedIn, Email)', cat: 'portfolio' },
+  { cmd: 'guestbook', desc: 'Buku tamu digital: baca pesan & tinggalkan jejak kunjungan', cat: 'portfolio' },
+  { cmd: 'resume', desc: 'Tampilkan format CV & Resume interaktif ramah ATS', cat: 'portfolio' },
   { cmd: 'cv', desc: 'Unduh / Buka dokumen CV & Resume resmi Nara', cat: 'portfolio' },
   { cmd: 'search', desc: 'Cari konten portofolio berdasarkan kata kunci (search <query>)', cat: 'portfolio' },
   { cmd: 'share', desc: 'Salin tautan resmi portofolio ke clipboard', cat: 'portfolio' },
@@ -169,8 +173,8 @@ const COMMAND_LIST = [
   { cmd: 'npm build', desc: 'Simulasi kompilasi Next.js 15 App Router production', cat: 'git' },
 
   // Game & Hiburan
-  { cmd: 'guess', desc: '🎮 Mini-game interaktif: Tebak angka rahasia 1 s/d 100!', cat: 'fun' },
-  { cmd: 'quiz', desc: '🧠 Kuis Web Dev: Jawab 3 pertanyaan seputar web development!', cat: 'fun' },
+  { cmd: 'guess', desc: 'Mini-game interaktif: Tebak angka rahasia 1 s/d 100!', cat: 'fun' },
+  { cmd: 'quiz', desc: 'Kuis Web Dev: Jawab 3 pertanyaan seputar web development!', cat: 'fun' },
   { cmd: 'cowsay', desc: 'Sapi ASCII yang mengucapkan pesan Anda (cowsay <teks>)', cat: 'fun' },
   { cmd: 'sl', desc: 'Kereta uap uap ASCII legendaris saat typo perintah ls', cat: 'fun' },
   { cmd: 'coffee', desc: 'Secangkir kopi espresso hangat beraroma untuk menemani ngoding', cat: 'fun' },
@@ -180,6 +184,8 @@ const COMMAND_LIST = [
   { cmd: 'matrix', desc: 'Efek hujan kode hijau The Matrix Digital Rain (7s)', cat: 'fun' },
   { cmd: 'calc', desc: 'Kalkulator ekspresi matematika cepat (calc 1024 * 768 / 60)', cat: 'fun' },
   { cmd: 'sudo hire', desc: 'Inisiasi tawaran kerja sama & direct access ke WhatsApp', cat: 'fun' },
+  { cmd: 'achievements', desc: 'Lihat status galeri lencana & easter egg yang terkumpul', cat: 'fun' },
+  { cmd: 'badges', desc: 'Alias untuk perintah achievements', cat: 'fun' },
 
   // Kustomisasi Terminal
   { cmd: 'theme', desc: 'Ganti tema portofolio utama [dark|light|liquid|sunset|...]', cat: 'config' },
@@ -193,13 +199,13 @@ const COMMAND_LIST = [
 ];
 
 const PROGRAMMER_JOKES = [
-  "Kenapa programmer selalu pakai mode gelap? Karena cahaya terang mengundang bugs! 🐛",
+  "Kenapa programmer selalu pakai mode gelap? Karena cahaya terang mengundang bugs!",
   "Ada 10 jenis orang di dunia: mereka yang paham biner, dan mereka yang tidak.",
   "Seorang programmer pergi ke toko kelontong. Istrinya berpesan: 'Beli 1 botol susu, dan jika ada telur, beli 10.' Dia pulang membawa 10 botol susu karena telurnya ada.",
-  "Kenapa Java programmer pakai kacamata? Karena mereka tidak bisa C# (C sharp). 👓",
-  "Status error favorit developer: 'It works on my machine!' 💻",
+  "Kenapa Java programmer pakai kacamata? Karena mereka tidak bisa C# (C sharp).",
+  "Status error favorit developer: 'It works on my machine!'",
   "Hardware adalah bagian komputer yang bisa kamu tendang; software adalah bagian yang cuma bisa kamu kutuk.",
-  "Bugs di production bukan kesalahan, itu adalah 'unplanned dynamic features'. ✨",
+  "Bugs di production bukan kesalahan, itu adalah 'unplanned dynamic features'.",
   "Algoritma: Kata yang digunakan programmer ketika mereka tidak ingin menjelaskan apa yang sebenarnya mereka buat.",
 ];
 
@@ -282,6 +288,7 @@ export function DeveloperTerminal() {
   const { language } = useLanguage();
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const store = useProjectStore();
+  const { unlockBadge, isBadgeUnlocked, setModalOpen, progress } = useAchievements();
 
   const terminalEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -347,19 +354,118 @@ export function DeveloperTerminal() {
     return calStr;
   };
 
-  // Safe Calculator Evaluator
+  // Pure, Zero-Eval Math Evaluator (100% Compliant with Strict CSP & Trusted Types)
   const safeEval = (expr: string): string => {
     try {
-      const cleaned = expr.replace(/[^0-9+\-*/().\s]/g, '');
-      if (!cleaned.trim()) return 'Masukkan ekspresi matematika. Contoh: calc 1024 * 768 / 60';
-      // eslint-disable-next-line no-new-func
-      const result = Function(`"use strict"; return (${cleaned})`)();
-      if (typeof result === 'number' && !isNaN(result)) {
-        return `= ${result.toLocaleString('id-ID')}`;
+      const sanitized = expr.replace(/[^0-9+\-*/().%\s^]/g, '');
+      if (!sanitized.trim()) return 'Masukkan ekspresi matematika. Contoh: calc 1024 * 768 / 60';
+
+      // Tokenize
+      const tokens: string[] = [];
+      let i = 0;
+      while (i < sanitized.length) {
+        const char = sanitized[i];
+        if (/\s/.test(char)) {
+          i++;
+          continue;
+        }
+        if (/[0-9.]/.test(char)) {
+          let numStr = '';
+          while (i < sanitized.length && /[0-9.]/.test(sanitized[i])) {
+            numStr += sanitized[i];
+            i++;
+          }
+          tokens.push(numStr);
+          continue;
+        }
+        if (['+', '-', '*', '/', '%', '^', '(', ')'].includes(char)) {
+          tokens.push(char);
+          i++;
+          continue;
+        }
+        i++;
       }
-      return 'Ekspresi tidak valid.';
+
+      if (tokens.length === 0) return 'Ekspresi kosong.';
+
+      // Recursive descent parser
+      let pos = 0;
+      const peek = () => tokens[pos];
+      const consume = (expected?: string) => {
+        const token = tokens[pos];
+        if (expected && token !== expected) throw new Error(`Expected ${expected}`);
+        pos++;
+        return token;
+      };
+
+      const parseFactor = (): number => {
+        const token = peek();
+        if (token === '+') {
+          consume('+');
+          return parseFactor();
+        }
+        if (token === '-') {
+          consume('-');
+          return -parseFactor();
+        }
+        if (token === '(') {
+          consume('(');
+          const val = parseExpr();
+          consume(')');
+          return val;
+        }
+        if (token && /^[0-9]+(\.[0-9]+)?$/.test(token)) {
+          consume();
+          return parseFloat(token);
+        }
+        throw new Error('Unexpected token');
+      };
+
+      const parsePower = (): number => {
+        let left = parseFactor();
+        while (peek() === '^') {
+          consume('^');
+          const right = parseFactor();
+          left = Math.pow(left, right);
+        }
+        return left;
+      };
+
+      const parseTerm = (): number => {
+        let left = parsePower();
+        while (peek() === '*' || peek() === '/' || peek() === '%') {
+          const op = consume();
+          const right = parsePower();
+          if (op === '*') left = left * right;
+          else if (op === '/') {
+            if (right === 0) throw new Error('Division by zero');
+            left = left / right;
+          } else if (op === '%') {
+            left = left % right;
+          }
+        }
+        return left;
+      };
+
+      const parseExpr = (): number => {
+        let left = parseTerm();
+        while (peek() === '+' || peek() === '-') {
+          const op = consume();
+          const right = parseTerm();
+          if (op === '+') left = left + right;
+          else if (op === '-') left = left - right;
+        }
+        return left;
+      };
+
+      const result = parseExpr();
+      if (pos !== tokens.length) throw new Error('Unexpected extra tokens');
+      if (typeof result === 'number' && !isNaN(result) && isFinite(result)) {
+        return `= ${result.toLocaleString('id-ID', { maximumFractionDigits: 6 })}`;
+      }
+      return 'Hasil kalkulasi tidak terhingga.';
     } catch {
-      return 'Format ekspresi tidak valid. Coba: calc 500 * 20';
+      return 'Format ekspresi tidak valid. Contoh: calc 1024 * 768 / 60';
     }
   };
 
@@ -377,9 +483,7 @@ export function DeveloperTerminal() {
     setCmdHistory((prev) => [...prev, trimmed]);
     setHistoryIndex(-1);
 
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('unlock-achievement', { detail: 'cli-hacker' }));
-    }
+    unlockBadge('cli-hacker');
 
     const newEntries: OutputLine[] = [
       {
@@ -399,15 +503,19 @@ export function DeveloperTerminal() {
         if (guessNum === guessGame.target) {
           play('success');
           setShowConfetti(true);
+          unlockBadge('code-breaker');
           setGuessGame({ active: false, target: 0, attempts: 0 });
           newEntries.push({
             id: `out-${Date.now()}`,
             type: 'success',
             component: (
               <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-400/40 text-xs space-y-1">
-                <p className="text-emerald-300 font-bold text-sm">🎉 BINGO! TEBAKAN ANDA TEPAT!</p>
+                <p className="text-emerald-300 font-bold text-sm">BINGO! TEBAKAN ANDA TEPAT!</p>
                 <p className="text-slate-200">
                   Angka rahasia memang <span className="font-bold text-yellow-300">{guessNum}</span>! Berhasil ditebak dalam <span className="font-bold text-cyan-300">{nextAttempts}</span> percobaan.
+                </p>
+                <p className="text-cyan-300 font-bold text-[11px]">
+                  ★ LENCANA TERBUKA: Pemecah Kode (Code Breaker)!
                 </p>
                 <p className="text-emerald-400 text-[11px]">Ketik &apos;guess&apos; lagi jika ingin bermain ronde baru!</p>
               </div>
@@ -418,14 +526,14 @@ export function DeveloperTerminal() {
           newEntries.push({
             id: `out-${Date.now()}`,
             type: 'info',
-            text: `❄️ Terlalu RENDAH! Coba angka yang lebih besar dari ${guessNum}. (Percobaan ke-${nextAttempts})`,
+            text: `[LOW] Terlalu RENDAH! Coba angka yang lebih besar dari ${guessNum}. (Percobaan ke-${nextAttempts})`,
           });
         } else {
           setGuessGame((prev) => ({ ...prev, attempts: nextAttempts }));
           newEntries.push({
             id: `out-${Date.now()}`,
             type: 'info',
-            text: `🔥 Terlalu TINGGI! Coba angka yang lebih kecil dari ${guessNum}. (Percobaan ke-${nextAttempts})`,
+            text: `[HIGH] Terlalu TINGGI! Coba angka yang lebih kecil dari ${guessNum}. (Percobaan ke-${nextAttempts})`,
           });
         }
       }
@@ -479,10 +587,28 @@ export function DeveloperTerminal() {
         } else {
           setQuizGame({ active: false, currentQ: 0, score: 0 });
           setShowConfetti(true);
+          if (nextScore >= 2) {
+            unlockBadge('quiz-champion');
+          }
           newEntries.push({
             id: `done-${Date.now()}`,
             type: 'success',
-            text: `🎉 Kuis Selesai! Skor Akhir Anda: ${nextScore} / ${QUIZ_QUESTIONS.length}. Ketik 'quiz' lagi untuk mengulang!`,
+            component: (
+              <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-400/40 text-xs space-y-1.5 my-1">
+                <p className="text-emerald-300 font-bold text-sm">
+                  {nextScore === QUIZ_QUESTIONS.length ? 'SEMPURNA! SEMUA JAWABAN TEPAT!' : 'KUIS SELESAI DENGAN BAIK!'}
+                </p>
+                <p className="text-slate-200">
+                  Skor Akhir Anda: <span className="font-bold text-yellow-300">{nextScore}</span> / {QUIZ_QUESTIONS.length}.
+                </p>
+                {nextScore >= 2 && (
+                  <p className="text-cyan-300 font-bold text-[11px]">
+                    ★ LENCANA TERBUKA: Jawara Kuis Dev (Quiz Champion)!
+                  </p>
+                )}
+                <p className="text-slate-400 text-[10px]">Ketik &apos;quiz&apos; lagi jika ingin mengulang ronde baru.</p>
+              </div>
+            ),
           });
         }
       }
@@ -516,7 +642,7 @@ export function DeveloperTerminal() {
                 ))}
               </div>
               <div className="flex flex-wrap gap-2 text-slate-400 text-[11px] mt-2 pt-1.5 border-t border-white/5">
-                <span>💡 <strong className="text-slate-200">Tips:</strong> Tekan <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">Tab</kbd> atau <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">→</kbd> untuk auto-complete.</span>
+                <span><strong className="text-slate-200">Tips:</strong> Tekan <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">Tab</kbd> atau <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">→</kbd> untuk auto-complete.</span>
                 <span>Gunakan <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">↑</kbd> <kbd className="px-1 py-0.5 rounded bg-white/10 text-white font-mono">↓</kbd> untuk riwayat perintah.</span>
               </div>
             </div>
@@ -691,8 +817,7 @@ export function DeveloperTerminal() {
         const uptimeMin = Math.floor((Date.now() - sessionStartRef.current) / 60000);
         const uptimeSec = Math.floor(((Date.now() - sessionStartRef.current) % 60000) / 1000);
         const res = typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '1920x1080';
-        const activeThemeName = THEME_CONFIGS[theme]?.name[language] || theme;
-        const activeThemeEmoji = THEME_CONFIGS[theme]?.emoji || '🎨';
+        const activeThemeName = THEME_CONFIGS[theme]?.name[language] || THEME_CONFIGS[theme]?.name?.id || theme;
 
         newEntries.push({
           id: `out-${Date.now()}`,
@@ -720,8 +845,8 @@ export function DeveloperTerminal() {
                   <p><span className="text-yellow-400 font-bold">Uptime:</span> {uptimeMin}m {uptimeSec}s</p>
                   <p><span className="text-yellow-400 font-bold">Shell:</span> zsh 5.9 (x86_64-portfolio-dev)</p>
                   <p><span className="text-yellow-400 font-bold">Resolution:</span> {res}</p>
-                  <p><span className="text-yellow-400 font-bold">Theme:</span> {activeThemeName} {activeThemeEmoji}</p>
-                  <p><span className="text-yellow-400 font-bold">Audio FX:</span> {soundEnabled ? 'Enabled 🔊' : 'Muted 🔇'}</p>
+                  <p><span className="text-yellow-400 font-bold">Theme:</span> {activeThemeName}</p>
+                  <p><span className="text-yellow-400 font-bold">Audio FX:</span> {soundEnabled ? 'Active [ON]' : 'Muted [OFF]'}</p>
                   <p><span className="text-yellow-400 font-bold">Education:</span> SMK Wikrama Bogor (PPLG)</p>
                   <p><span className="text-yellow-400 font-bold">Specialty:</span> Full-Stack Web Development</p>
                 </div>
@@ -955,8 +1080,8 @@ COFFEE_LEVEL=MAXIMUM`}
           type: 'output',
           component: (
             <div className="p-3 rounded-xl bg-cyan-950/20 border border-cyan-500/20 text-xs space-y-1 my-1">
-              <p className="text-cyan-300 font-bold">📍 Bogor, Jawa Barat (Kota Hujan)</p>
-              <p className="text-slate-200">Kondisi: 🌧️ Hujan Ringan / Sejuk Khas Pegunungan</p>
+              <p className="text-cyan-300 font-bold">Bogor, Jawa Barat (Kota Hujan)</p>
+              <p className="text-slate-200">Kondisi: Hujan Ringan / Sejuk Khas Pegunungan</p>
               <p className="text-slate-400 text-[11px]">Suhu: 24°C • Kelembapan: 88% • Angin: 12 km/jam Barat Daya</p>
               <p className="text-emerald-400 text-[11px] italic mt-1">&quot;Waktu terbaik untuk ngoding dan secangkir kopi hangat.&quot;</p>
             </div>
@@ -981,7 +1106,7 @@ COFFEE_LEVEL=MAXIMUM`}
         newEntries.push({
           id: `out-${Date.now()}`,
           type: 'output',
-          text: `🕒 ${dateStr} • ${timeStr} WIB`,
+          text: `${dateStr} • ${timeStr} WIB`,
         });
         break;
       }
@@ -1112,9 +1237,9 @@ index 4b82c19..e921d74 100644
               <p className="text-cyan-300 font-semibold">{role}</p>
               <p className="text-slate-300 leading-relaxed">{bio}</p>
               <div className="flex flex-wrap gap-4 pt-1.5 text-[11px] border-t border-emerald-500/20">
-                <span>📍 Bogor, Jawa Barat, Indonesia</span>
-                <span>🎓 SMK Wikrama Bogor</span>
-                <span>💼 Terbuka untuk Magang & Proyek</span>
+                <span>Bogor, Jawa Barat, Indonesia</span>
+                <span>SMK Wikrama Bogor</span>
+                <span>Terbuka untuk Magang & Proyek</span>
               </div>
             </div>
           ),
@@ -1321,7 +1446,7 @@ index 4b82c19..e921d74 100644
           type: 'output',
           component: (
             <div className="p-3 rounded-xl bg-black/50 border border-emerald-500/30 text-xs font-mono space-y-2 my-1">
-              <p className="text-emerald-300 font-bold">📊 RINGKASAN STATISTIK PORTOFOLIO</p>
+              <p className="text-emerald-300 font-bold">RINGKASAN STATISTIK PORTOFOLIO</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
                 <div className="p-2 rounded bg-white/5">
                   <span className="text-slate-400 block text-[10px]">TOTAL PROYEK</span>
@@ -1410,7 +1535,7 @@ index 4b82c19..e921d74 100644
           navigator.clipboard.writeText(window.location.origin);
           play('success');
           notifyDynamicIsland({
-            title: "Tautan Tersalin! 🔗",
+            title: "Tautan Tersalin!",
             subtitle: "URL portofolio siap dibagikan",
             icon: "clipboard",
           });
@@ -1452,7 +1577,7 @@ index 4b82c19..e921d74 100644
           type: 'info',
           component: (
             <div className="p-3 rounded-xl bg-yellow-950/30 border border-yellow-500/30 text-xs space-y-1.5 my-1">
-              <p className="text-yellow-300 font-bold text-sm">🎮 MINI-GAME: TEBAK ANGKA RAHASIA!</p>
+              <p className="text-yellow-300 font-bold text-sm">MINI-GAME: TEBAK ANGKA RAHASIA!</p>
               <p className="text-slate-200">
                 Saya telah memilih angka acak antara <span className="text-emerald-400 font-bold">1 s/d 100</span>.
               </p>
@@ -1474,7 +1599,7 @@ index 4b82c19..e921d74 100644
           type: 'info',
           component: (
             <div className="p-3 rounded-xl bg-slate-900/60 border border-cyan-500/30 text-xs space-y-1.5 my-1">
-              <p className="text-cyan-300 font-bold text-sm">🧠 KUIS WEB DEV & PORTOFOLIO NARA</p>
+              <p className="text-cyan-300 font-bold text-sm">KUIS WEB DEV & PORTOFOLIO NARA</p>
               <p className="text-yellow-300 font-bold">Pertanyaan 1 / {QUIZ_QUESTIONS.length}:</p>
               <p className="text-slate-100 font-semibold">{q0.q}</p>
               <div className="space-y-0.5 text-slate-300 text-[11px]">
@@ -1512,6 +1637,7 @@ index 4b82c19..e921d74 100644
       }
 
       case 'sl': {
+        unlockBadge('easter-egg-hunter');
         newEntries.push({
           id: `out-${Date.now()}`,
           type: 'output',
@@ -1531,6 +1657,7 @@ index 4b82c19..e921d74 100644
       }
 
       case 'coffee':
+        unlockBadge('easter-egg-hunter');
         newEntries.push({
           id: `out-${Date.now()}`,
           type: 'output',
@@ -1547,7 +1674,7 @@ index 4b82c19..e921d74 100644
    '---------'`}
               </pre>
               <div className="space-y-1">
-                <p className="text-amber-200 font-bold">☕ Fresh Espresso Brewed!</p>
+                <p className="text-amber-200 font-bold">Fresh Espresso Brewed!</p>
                 <p className="text-slate-300 text-[11px]">Kopi khas perbukitan Bogor yang hangat siap menemani sesi ngoding Anda.</p>
                 <p className="text-amber-400 text-[10px] italic">&quot;Turning caffeine into elegant code.&quot;</p>
               </div>
@@ -1564,7 +1691,7 @@ index 4b82c19..e921d74 100644
           type: 'output',
           component: (
             <div className="p-3 rounded-lg bg-white/5 border border-white/10 text-xs my-1 space-y-1">
-              <p className="text-yellow-300 font-bold">😄 Programmer Joke:</p>
+              <p className="text-yellow-300 font-bold">Programmer Joke:</p>
               <p className="text-slate-200 italic">{randomJoke}</p>
             </div>
           ),
@@ -1579,7 +1706,7 @@ index 4b82c19..e921d74 100644
           type: 'output',
           component: (
             <div className="p-3 rounded-lg bg-emerald-950/20 border border-emerald-500/20 text-xs my-1 space-y-1">
-              <p className="text-emerald-300 font-bold">📜 Fortune Quote:</p>
+              <p className="text-emerald-300 font-bold">Fortune Quote:</p>
               <p className="text-slate-200 italic">{randomFortune}</p>
             </div>
           ),
@@ -1590,12 +1717,13 @@ index 4b82c19..e921d74 100644
       case 'confetti':
         setShowConfetti(true);
         play('success');
-        newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: '🎉 Woohoo! Konfeti perayaan ditembakkan!' });
+        newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: 'Woohoo! Konfeti perayaan ditembakkan!' });
         break;
 
       case 'matrix':
         setShowMatrix(true);
-        newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: 'Wake up, Neo... The Matrix has you. 🐇 (Digital rain aktif 7 detik)' });
+        unlockBadge('easter-egg-hunter');
+        newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: 'Wake up, Neo... The Matrix has you. (Digital rain aktif 7 detik)' });
         break;
 
       case 'calc': {
@@ -1607,8 +1735,9 @@ index 4b82c19..e921d74 100644
       case 'sudo':
         if (args.join(' ').toLowerCase() === 'hire' || args.join(' ').toLowerCase() === 'hire-me') {
           play('success');
+          unlockBadge('easter-egg-hunter');
           notifyDynamicIsland({
-            title: "Hiring Offer Accepted! 🚀",
+            title: "Hiring Offer Accepted!",
             subtitle: "Menghubungkan ke WhatsApp Nara...",
             icon: "sparkles",
           });
@@ -1617,7 +1746,7 @@ index 4b82c19..e921d74 100644
             type: 'success',
             component: (
               <div className="space-y-1.5 p-3 rounded-xl bg-emerald-950/40 border border-emerald-400/40 text-xs">
-                <p className="text-emerald-300 font-bold text-sm">🎉 Sudo Access Granted: HIRE INITIATIVE!</p>
+                <p className="text-emerald-300 font-bold text-sm">Sudo Access Granted: HIRE INITIATIVE!</p>
                 <p className="text-slate-200">
                   Terima kasih atas ketertarikan Anda untuk bekerja sama dengan Nara Andra Tyaga!
                 </p>
@@ -1645,6 +1774,139 @@ index 4b82c19..e921d74 100644
           });
         }
         break;
+
+      case 'achievements':
+      case 'badges': {
+        play('tab');
+        const unlockedCount = progress.unlocked;
+        const totalCount = progress.total;
+        const percentage = progress.percentage;
+        const progressBarFilled = Math.round((percentage / 100) * 16);
+        const barStr = '█'.repeat(progressBarFilled) + '░'.repeat(16 - progressBarFilled);
+
+        newEntries.push({
+          id: `out-${Date.now()}`,
+          type: 'info',
+          component: (
+            <div className="space-y-2.5 my-2 text-xs font-mono">
+              <div className="p-3.5 rounded-xl bg-black/60 border border-primary/30 space-y-2.5">
+                <div className="flex items-center justify-between flex-wrap gap-2 border-b border-white/10 pb-2">
+                  <div className="flex items-center gap-2 text-primary font-bold">
+                    <Trophy className="w-4 h-4 text-amber-400" />
+                    <span>GALERI PENCAPAIAN PORTOFOLIO</span>
+                  </div>
+                  <span className="text-[11px] text-slate-400">
+                    {unlockedCount} / {totalCount} Lencana ({percentage}%)
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2 text-xs">
+                  <span className="text-slate-400">Status:</span>
+                  <span className="text-primary font-bold">[{barStr}]</span>
+                  <span className="text-yellow-400 font-bold">{percentage}%</span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                  {BADGE_DEFINITIONS.map((badge) => {
+                    const unlocked = isBadgeUnlocked(badge.id);
+                    return (
+                      <div
+                        key={badge.id}
+                        className={cn(
+                          "px-2.5 py-1.5 rounded-lg border flex items-center justify-between gap-2",
+                          unlocked
+                            ? "bg-primary/10 border-primary/40 text-emerald-300"
+                            : "bg-white/5 border-white/10 text-slate-500"
+                        )}
+                      >
+                        <div className="flex items-center gap-1.5 truncate">
+                          <span>{unlocked ? '✓' : '🔒'}</span>
+                          <span className={cn("font-semibold truncate", unlocked ? "text-slate-200" : "text-slate-500")}>
+                            {badge.name[language]}
+                          </span>
+                        </div>
+                        <span className="text-[9px] uppercase px-1 rounded-xs bg-black/40 text-slate-400 shrink-0">
+                          {badge.category}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-2 flex items-center justify-between flex-wrap gap-2 border-t border-white/10">
+                  <span className="text-[10px] text-slate-400 italic">
+                    Ketik perintah atau mainkan mini-game terminal untuk membuka lencana rahasia!
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      play('modal');
+                      setModalOpen(true);
+                    }}
+                    className="px-3 py-1 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-sans font-bold text-xs flex items-center gap-1.5 transition-all cursor-pointer shadow-xs"
+                  >
+                    <Trophy className="w-3.5 h-3.5" />
+                    <span>Buka Galeri Visual Lengkap →</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ),
+        });
+        break;
+      }
+
+      case 'guestbook': {
+        newEntries.push({
+          id: `out-${Date.now()}`,
+          type: 'info',
+          component: (
+            <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 space-y-2">
+              <p className="text-primary font-bold text-xs">BUKU TAMU DIGITAL // LIVE GUESTBOOK</p>
+              <p className="text-[11px] text-slate-300">
+                Tinggalkan jejak, pesan, dan kesan kunjungan Anda di buku tamu publik kami.
+              </p>
+              <div className="pt-1">
+                <a
+                  href="/guestbook"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold font-sans transition-all"
+                >
+                  <span>Buka Halaman Buku Tamu (/guestbook) ↗</span>
+                </a>
+              </div>
+            </div>
+          ),
+        });
+        break;
+      }
+
+      case 'resume': {
+        newEntries.push({
+          id: `out-${Date.now()}`,
+          type: 'info',
+          component: (
+            <div className="p-3 rounded-xl bg-primary/10 border border-primary/30 space-y-2">
+              <p className="text-primary font-bold text-xs">CURRICULUM VITAE & RESUME ATS</p>
+              <p className="text-[11px] text-slate-300">
+                Format resume web interaktif siap cetak standar Applicant Tracking System (ATS).
+              </p>
+              <div className="pt-1 flex items-center gap-2">
+                <a
+                  href="/resume"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-bold font-sans transition-all"
+                >
+                  <span>Buka Resume Interaktif (/resume) ↗</span>
+                </a>
+              </div>
+            </div>
+          ),
+        });
+        break;
+      }
 
       // ==================== KUSTOMISASI TERMINAL ====================
       case 'color': {
@@ -1772,7 +2034,7 @@ index 4b82c19..e921d74 100644
     }
 
     setHistory((prev) => [...prev, ...newEntries]);
-  }, [play, guessGame, quizGame, soundEnabled, store, theme, setTheme, toggleSound, language, cmdHistory, scanlines, currentDir, virtualFs, terminalColor]);
+  }, [play, guessGame, quizGame, soundEnabled, store, theme, setTheme, toggleSound, language, cmdHistory, scanlines, currentDir, virtualFs, terminalColor, unlockBadge, isBadgeUnlocked, progress, setModalOpen, themeStyle.promptSymbol]);
 
   // Global shortcut & custom event listener
   useEffect(() => {
@@ -2156,12 +2418,12 @@ index 4b82c19..e921d74 100644
                 <div className="flex items-center gap-2 px-4 pt-2 pb-1 overflow-x-auto no-scrollbar text-[10.5px] font-mono border-b border-white/5">
                   <span className="text-slate-500 font-bold shrink-0">KATEGORI:</span>
                   {[
-                    { id: 'all', label: '★ Sorotan' },
-                    { id: 'file', label: '📁 Berkas (ls/cd/cat)' },
-                    { id: 'portfolio', label: '💼 Portofolio' },
-                    { id: 'sys', label: '⚡ Sistem (top/ping)' },
-                    { id: 'git', label: '🌿 Git & Build' },
-                    { id: 'fun', label: '🎮 Game & Fun' },
+                    { id: 'all', label: 'Sorotan' },
+                    { id: 'file', label: 'Berkas (ls/cd/cat)' },
+                    { id: 'portfolio', label: 'Portofolio' },
+                    { id: 'sys', label: 'Sistem (top/ping)' },
+                    { id: 'git', label: 'Git & Build' },
+                    { id: 'fun', label: 'Game & Fun' },
                   ].map((tab) => (
                     <button
                       key={tab.id}

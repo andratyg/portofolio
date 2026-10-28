@@ -1,6 +1,6 @@
 "use client";
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
 import { Project } from '@/lib/types';
 import { 
@@ -15,7 +15,14 @@ import {
   TrendingUp, 
   AlertCircle, 
   Lightbulb, 
-  FolderGit2 
+  FolderGit2,
+  Smartphone,
+  Tablet,
+  Monitor,
+  RotateCw,
+  ImageIcon,
+  ShieldAlert,
+  Loader2
 } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
@@ -40,43 +47,67 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
   currentTheme = 'dark',
 }) => {
   const { play } = useAudioFX();
+  const [activeTab, setActiveTab] = useState<'overview' | 'preview'>('overview');
+  const [viewport, setViewport] = useState<'mobile' | 'tablet' | 'desktop'>('desktop');
+  const [iframeKey, setIframeKey] = useState(0);
+  const [iframeLoading, setIframeLoading] = useState(true);
+
+  // Reset states when project or open status changes
+  useEffect(() => {
+    if (isOpen) {
+      setActiveTab('overview');
+      setViewport('desktop');
+      setIframeKey(0);
+      setIframeLoading(true);
+    }
+  }, [isOpen, project?.id]);
 
   if (!project) return null;
 
-  const title = language === 'id' 
+  const isId = language === 'id';
+
+  const title = isId 
     ? (project.titleId || project.titleEn) 
     : (project.titleEn || project.titleId);
 
-  const shortDesc = language === 'id' 
+  const shortDesc = isId 
     ? (project.shortDescriptionId || project.shortDescriptionEn) 
     : (project.shortDescriptionEn || project.shortDescriptionId);
 
-  const fullDesc = language === 'id' 
+  const fullDesc = isId 
     ? (project.fullDescriptionId || project.fullDescriptionEn || shortDesc) 
     : (project.fullDescriptionEn || project.fullDescriptionId || shortDesc);
 
-  const problem = language === 'id' ? project.problemId : project.problemEn;
-  const solution = language === 'id' ? project.solutionId : project.solutionEn;
-  const result = language === 'id' ? project.resultId : project.resultEn;
+  const problem = isId ? project.problemId : project.problemEn;
+  const solution = isId ? project.solutionId : project.solutionEn;
 
   const categoryLabel = project.type === 'web' 
-    ? (language === 'id' ? 'Aplikasi Web' : 'Web Application')
+    ? (isId ? 'Aplikasi Web' : 'Web Application')
     : project.type === 'ui'
-      ? (language === 'id' ? 'Desain Antarmuka' : 'UI/UX Design')
+      ? (isId ? 'Desain Antarmuka' : 'UI/UX Design')
       : project.type === 'backend'
-        ? (language === 'id' ? 'Sistem Backend' : 'Backend System')
-        : (project.type || (language === 'id' ? 'Proyek Pilihan' : 'Featured Project'));
+        ? (isId ? 'Sistem Backend' : 'Backend System')
+        : (project.type || (isId ? 'Proyek Pilihan' : 'Featured Project'));
 
   const handleClose = () => {
     play('click');
     onClose();
   };
 
+  const handleReloadIframe = () => {
+    play('click');
+    setIframeLoading(true);
+    setIframeKey(prev => prev + 1);
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
       <DialogContent 
         className={cn(
-          "w-[95vw] sm:max-w-[760px] max-h-[92vh] p-0 flex flex-col overflow-hidden shadow-2xl transition-all border",
+          "w-[95vw] max-h-[92vh] p-0 flex flex-col overflow-hidden shadow-2xl transition-all duration-300 border",
+          activeTab === 'preview' 
+            ? "sm:max-w-[880px] lg:max-w-[1020px]" 
+            : "sm:max-w-[760px]",
           currentTheme === 'dark' 
             ? "bg-slate-950/95 border-primary/40 text-slate-100 shadow-[0_0_50px_rgba(59,130,246,0.35)] backdrop-blur-2xl rounded-2xl"
             : currentTheme === 'light'
@@ -100,7 +131,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
       >
         {/* Modal Header */}
         <div className={cn(
-          "p-5 sm:p-6 pb-4 border-b flex items-start justify-between gap-4 shrink-0 relative",
+          "p-5 sm:p-6 pb-3 border-b flex flex-col gap-3 shrink-0 relative",
           currentTheme === 'dark' ? "border-slate-800 bg-slate-900/80" : "border-border/40 bg-muted/20"
         )}>
           <div className="space-y-1.5 pr-8">
@@ -125,7 +156,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               {project.featured && (
                 <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1">
                   <Star className="w-3 h-3 fill-amber-400" />
-                  <span>{language === 'id' ? 'Karya Unggulan' : 'Featured'}</span>
+                  <span>{isId ? 'Karya Unggulan' : 'Featured'}</span>
                 </span>
               )}
             </div>
@@ -137,161 +168,329 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               {title}
             </DialogTitle>
           </div>
+
+          {/* Tab Switcher: Overview vs Live Sandbox */}
+          {project.demoUrl && (
+            <div className="flex items-center gap-2 pt-1 border-t border-border/30">
+              <button
+                type="button"
+                onClick={() => { play('tab'); setActiveTab('overview'); }}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer",
+                  activeTab === 'overview'
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                )}
+              >
+                <ImageIcon className="w-3.5 h-3.5" />
+                <span>{isId ? 'Galeri & Detail' : 'Overview & Details'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { play('tab'); setActiveTab('preview'); }}
+                className={cn(
+                  "px-3.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer",
+                  activeTab === 'preview'
+                    ? "bg-primary text-primary-foreground shadow-sm"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+                )}
+              >
+                <Globe className="w-3.5 h-3.5" />
+                <span>{isId ? 'Pratinjau Langsung (Live Sandbox)' : 'Live Interactive Sandbox'}</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Scrollable Body Content */}
         <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6 no-scrollbar">
           
-          {/* Main Visual Image Showcase */}
-          {project.imageUrl && (
-            <div className={cn(
-              "relative aspect-video w-full rounded-xl overflow-hidden border shadow-lg group bg-slate-900",
-              currentTheme === 'dark' ? "border-slate-800" : "border-border/40"
-            )}>
-              <Image
-                src={project.imageUrl}
-                alt={title}
-                fill
-                priority
-                className="object-cover transition-transform duration-500 group-hover:scale-105"
-                sizes="(max-width: 768px) 95vw, 760px"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-              
-              {/* Floating Quick Action over image */}
-              {project.demoUrl && (
-                <a
-                  href={project.demoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => play('click')}
-                  className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-black/80 hover:bg-primary text-white text-xs font-semibold backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 shadow-md hover:scale-105"
-                >
-                  <span>{language === 'id' ? 'Buka Website Langsung' : 'Open Live Demo'}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
-                </a>
-              )}
-            </div>
-          )}
-
-          {/* Quick Metrics Bar */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className={cn(
-              "p-3 rounded-xl border text-center space-y-0.5",
-              currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
-            )}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                {language === 'id' ? 'Kategori' : 'Category'}
-              </div>
-              <div className="text-xs sm:text-sm font-bold truncate">
-                {categoryLabel}
-              </div>
-            </div>
-
-            <div className={cn(
-              "p-3 rounded-xl border text-center space-y-0.5",
-              currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
-            )}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                {language === 'id' ? 'Status' : 'Status'}
-              </div>
-              <div className="text-xs sm:text-sm font-bold text-emerald-400 flex items-center justify-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                <span>{language === 'id' ? 'Siap Pakai' : 'Production'}</span>
-              </div>
-            </div>
-
-            <div className={cn(
-              "p-3 rounded-xl border text-center space-y-0.5 col-span-2 sm:col-span-2",
-              currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
-            )}>
-              <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                {language === 'id' ? 'Efisiensi / Dampak' : 'Impact / Efficiency'}
-              </div>
-              <div className="text-xs sm:text-sm font-bold text-primary truncate">
-                {project.impactStats || (language === 'id' ? 'Optimasi 100% Responsif' : '100% Fully Responsive')}
-              </div>
-            </div>
-          </div>
-
-          {/* Full Narrative Description */}
-          <div className={cn(
-            "p-4 sm:p-5 rounded-xl border space-y-2",
-            currentTheme === 'dark' ? "bg-slate-900/50 border-slate-800/80" : "bg-card border-border/40"
-          )}>
-            <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span>{language === 'id' ? 'Tentang Proyek Ini' : 'About This Project'}</span>
-            </h4>
-            <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line font-sans font-normal">
-              {fullDesc}
-            </p>
-          </div>
-
-          {/* Problem & Solution (if available) */}
-          {(problem || solution) && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              {problem && (
+          {/* TAB 1: OVERVIEW & SPECIFICATIONS */}
+          {activeTab === 'overview' && (
+            <>
+              {/* Main Visual Image Showcase */}
+              {project.imageUrl && (
                 <div className={cn(
-                  "p-4 rounded-xl border space-y-1.5",
-                  currentTheme === 'dark' ? "bg-slate-900/40 border-red-500/20" : "bg-red-500/5 border-red-200"
+                  "relative aspect-video w-full rounded-xl overflow-hidden border shadow-lg group bg-slate-900",
+                  currentTheme === 'dark' ? "border-slate-800" : "border-border/40"
                 )}>
-                  <div className="text-xs font-bold text-red-400 flex items-center gap-1.5">
-                    <AlertCircle className="w-3.5 h-3.5" />
-                    <span>{language === 'id' ? 'Tantangan / Masalah' : 'Challenge / Problem'}</span>
-                  </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {problem}
-                  </p>
+                  <Image
+                    src={project.imageUrl}
+                    alt={title}
+                    fill
+                    priority
+                    className="object-cover transition-transform duration-500 group-hover:scale-105"
+                    sizes="(max-width: 768px) 95vw, 760px"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
+                  
+                  {/* Floating Quick Action over image */}
+                  {project.demoUrl && (
+                    <button
+                      type="button"
+                      onClick={() => { play('click'); setActiveTab('preview'); }}
+                      className="absolute bottom-3 right-3 px-3 py-1.5 rounded-lg bg-black/80 hover:bg-primary text-white text-xs font-semibold backdrop-blur-md border border-white/20 transition-all flex items-center gap-1.5 shadow-md hover:scale-105 cursor-pointer"
+                    >
+                      <span>{isId ? 'Uji Coba Langsung di Sini' : 'Try Live Sandbox Here'}</span>
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
               )}
 
-              {solution && (
+              {/* Quick Metrics Bar */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 <div className={cn(
-                  "p-4 rounded-xl border space-y-1.5",
-                  currentTheme === 'dark' ? "bg-slate-900/40 border-emerald-500/20" : "bg-emerald-500/5 border-emerald-200"
+                  "p-3 rounded-xl border text-center space-y-0.5",
+                  currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
                 )}>
-                  <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
-                    <Lightbulb className="w-3.5 h-3.5" />
-                    <span>{language === 'id' ? 'Solusi yang Diterapkan' : 'Implemented Solution'}</span>
+                  <div className="text-[10px] text-muted-foreground uppercase font-semibold">
+                    {isId ? 'Kategori' : 'Category'}
                   </div>
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    {solution}
-                  </p>
+                  <div className="text-xs sm:text-sm font-bold truncate">
+                    {categoryLabel}
+                  </div>
+                </div>
+
+                <div className={cn(
+                  "p-3 rounded-xl border text-center space-y-0.5",
+                  currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
+                )}>
+                  <div className="text-[10px] text-muted-foreground uppercase font-semibold">
+                    {isId ? 'Status' : 'Status'}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-emerald-400 flex items-center justify-center gap-1">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                    <span>{isId ? 'Siap Pakai' : 'Production'}</span>
+                  </div>
+                </div>
+
+                <div className={cn(
+                  "p-3 rounded-xl border text-center space-y-0.5 col-span-2 sm:col-span-2",
+                  currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
+                )}>
+                  <div className="text-[10px] text-muted-foreground uppercase font-semibold">
+                    {isId ? 'Efisiensi / Dampak' : 'Impact / Efficiency'}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-primary truncate">
+                    {project.impactStats || (isId ? 'Optimasi 100% Responsif' : '100% Fully Responsive')}
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Narrative Description */}
+              <div className={cn(
+                "p-4 sm:p-5 rounded-xl border space-y-2",
+                currentTheme === 'dark' ? "bg-slate-900/50 border-slate-800/80" : "bg-card border-border/40"
+              )}>
+                <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2">
+                  <Sparkles className="w-4 h-4 text-primary" />
+                  <span>{isId ? 'Tentang Proyek Ini' : 'About This Project'}</span>
+                </h4>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed whitespace-pre-line font-sans font-normal">
+                  {fullDesc}
+                </p>
+              </div>
+
+              {/* Problem & Solution (if available) */}
+              {(problem || solution) && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {problem && (
+                    <div className={cn(
+                      "p-4 rounded-xl border space-y-1.5",
+                      currentTheme === 'dark' ? "bg-slate-900/40 border-red-500/20" : "bg-red-500/5 border-red-200"
+                    )}>
+                      <div className="text-xs font-bold text-red-400 flex items-center gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        <span>{isId ? 'Tantangan / Masalah' : 'Challenge / Problem'}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {problem}
+                      </p>
+                    </div>
+                  )}
+
+                  {solution && (
+                    <div className={cn(
+                      "p-4 rounded-xl border space-y-1.5",
+                      currentTheme === 'dark' ? "bg-slate-900/40 border-emerald-500/20" : "bg-emerald-500/5 border-emerald-200"
+                    )}>
+                      <div className="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                        <Lightbulb className="w-3.5 h-3.5" />
+                        <span>{isId ? 'Solusi yang Diterapkan' : 'Implemented Solution'}</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground leading-relaxed">
+                        {solution}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
-            </div>
+
+              {/* Technologies Stack Grid */}
+              <div className="space-y-2.5">
+                <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-primary" />
+                  <span>{isId ? 'Teknologi & Alat yang Digunakan' : 'Technologies & Tools Used'}</span>
+                </h4>
+                <div className="flex flex-wrap gap-2">
+                  {project.technologies.map((tech, idx) => (
+                    <div
+                      key={idx}
+                      className={cn(
+                        "px-3 py-1 rounded-lg border text-xs font-medium flex items-center gap-2",
+                        currentTheme === 'dark' 
+                          ? "bg-slate-900 border-slate-800 text-slate-200" 
+                          : "bg-muted/50 border-border/50 text-foreground"
+                      )}
+                    >
+                      <SkillIcon
+                        icon=""
+                        name={tech}
+                        size={16}
+                        className="w-3.5 h-3.5 object-contain"
+                        fallbackEmoji=""
+                      />
+                      <span>{tech}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
           )}
 
-          {/* Technologies Stack Grid */}
-          <div className="space-y-2.5">
-            <h4 className="text-xs sm:text-sm font-bold text-foreground flex items-center gap-2">
-              <Layers className="w-4 h-4 text-primary" />
-              <span>{language === 'id' ? 'Teknologi & Alat yang Digunakan' : 'Technologies & Tools Used'}</span>
-            </h4>
-            <div className="flex flex-wrap gap-2">
-              {project.technologies.map((tech, idx) => (
-                <div
-                  key={idx}
+          {/* TAB 2: LIVE INTERACTIVE SANDBOX */}
+          {activeTab === 'preview' && project.demoUrl && (
+            <div className="space-y-4">
+              {/* Simulator Toolbar */}
+              <div className={cn(
+                "p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3",
+                currentTheme === 'dark' ? "bg-slate-900/80 border-slate-800" : "bg-muted/40 border-border/40"
+              )}>
+                {/* Viewport Switcher */}
+                <div className="flex items-center gap-1 bg-background/80 p-1 rounded-lg border border-border/50">
+                  <button
+                    type="button"
+                    onClick={() => { play('click'); setViewport('mobile'); }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer",
+                      viewport === 'mobile' 
+                        ? "bg-primary text-primary-foreground shadow-xs" 
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title={isId ? 'Simulasi Layar Ponsel (375px)' : 'Simulate Mobile (375px)'}
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Mobile (375px)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { play('click'); setViewport('tablet'); }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer",
+                      viewport === 'tablet' 
+                        ? "bg-primary text-primary-foreground shadow-xs" 
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title={isId ? 'Simulasi Layar Tablet (768px)' : 'Simulate Tablet (768px)'}
+                  >
+                    <Tablet className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Tablet (768px)</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => { play('click'); setViewport('desktop'); }}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-all cursor-pointer",
+                      viewport === 'desktop' 
+                        ? "bg-primary text-primary-foreground shadow-xs" 
+                        : "text-muted-foreground hover:text-foreground"
+                    )}
+                    title={isId ? 'Tampilan Desktop Lebar Penuh' : 'Full Width Desktop'}
+                  >
+                    <Monitor className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Desktop</span>
+                  </button>
+                </div>
+
+                {/* Right Action Controls */}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleReloadIframe}
+                    className="p-2 rounded-lg border border-border/50 bg-background/80 hover:bg-muted text-muted-foreground hover:text-foreground transition-all cursor-pointer"
+                    title={isId ? 'Muat Ulang Halaman Sandbox' : 'Reload Sandbox'}
+                  >
+                    <RotateCw className={cn("w-3.5 h-3.5", iframeLoading && "animate-spin text-primary")} />
+                  </button>
+
+                  <a
+                    href={project.demoUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => play('click')}
+                    className="px-3 py-1.5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                  >
+                    <span>{isId ? 'Buka di Tab Baru' : 'Open in New Tab'}</span>
+                    <ExternalLink className="w-3.5 h-3.5" />
+                  </a>
+                </div>
+              </div>
+
+              {/* Sandbox Frame Container */}
+              <div className="flex justify-center w-full min-h-[500px] p-2 sm:p-4 bg-slate-950/40 rounded-2xl border border-border/40 relative overflow-hidden">
+                {/* Fallback & Loading Overlay */}
+                {iframeLoading && (
+                  <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-950/70 backdrop-blur-xs z-10 gap-3">
+                    <Loader2 className="w-7 h-7 text-primary animate-spin" />
+                    <p className="text-xs text-slate-300 font-medium">
+                      {isId ? 'Memuat pratinjau interaktif...' : 'Loading interactive sandbox...'}
+                    </p>
+                  </div>
+                )}
+
+                <div 
                   className={cn(
-                    "px-3 py-1 rounded-lg border text-xs font-medium flex items-center gap-2",
-                    currentTheme === 'dark' 
-                      ? "bg-slate-900 border-slate-800 text-slate-200" 
-                      : "bg-muted/50 border-border/50 text-foreground"
+                    "transition-all duration-300 relative bg-white overflow-hidden shadow-2xl flex flex-col",
+                    viewport === 'mobile' && "w-[375px] h-[540px] max-w-full rounded-[2.5rem] border-8 border-slate-800 shadow-2xl",
+                    viewport === 'tablet' && "w-[768px] h-[540px] max-w-full rounded-2xl border-4 border-slate-800 shadow-xl",
+                    viewport === 'desktop' && "w-full h-[540px] rounded-xl border border-slate-700/60 shadow-lg"
                   )}
                 >
-                  <SkillIcon
-                    icon=""
-                    name={tech}
-                    size={16}
-                    className="w-3.5 h-3.5 object-contain"
-                    fallbackEmoji="⚡"
+                  {/* Smartphone Top Notch simulation */}
+                  {viewport === 'mobile' && (
+                    <div className="w-full h-5 bg-slate-800 flex justify-center items-center shrink-0">
+                      <div className="w-16 h-3 bg-black rounded-full" />
+                    </div>
+                  )}
+
+                  <iframe
+                    key={iframeKey}
+                    src={project.demoUrl}
+                    title={title}
+                    onLoad={() => setIframeLoading(false)}
+                    className="w-full flex-1 border-0 bg-white"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                    loading="lazy"
                   />
-                  <span>{tech}</span>
                 </div>
-              ))}
+              </div>
+
+              {/* Informative Security Notice for X-Frame-Options */}
+              <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-start gap-2.5 text-xs text-amber-300">
+                <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                <p className="leading-relaxed">
+                  {isId
+                    ? 'Catatan Keamanan: Beberapa website membatasi akses penanaman iframe langsung (X-Frame-Options / CSP). Jika tampilan kosong atau terblokir, Anda dapat mengeklik tombol "Buka di Tab Baru" di atas.'
+                    : 'Security Notice: Some external domains restrict direct iframe embedding (X-Frame-Options / CSP). If the frame appears blank, click the "Open in New Tab" button above.'}
+                </p>
+              </div>
             </div>
-          </div>
+          )}
 
         </div>
 
@@ -309,7 +508,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               >
                 <a href={project.demoUrl} target="_blank" rel="noopener noreferrer">
                   <Globe className="w-4 h-4" />
-                  <span>{language === 'id' ? 'Buka Demo Website' : 'Open Live Demo'}</span>
+                  <span>{isId ? 'Buka Website Langsung' : 'Open Live Demo'}</span>
                   <ExternalLink className="w-3.5 h-3.5 ml-0.5" />
                 </a>
               </Button>
@@ -324,7 +523,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               >
                 <a href={project.githubUrl} target="_blank" rel="noopener noreferrer">
                   <Github className="w-4 h-4" />
-                  <span>{language === 'id' ? 'Kode Sumber' : 'Source Code'}</span>
+                  <span>{isId ? 'Kode Sumber' : 'Source Code'}</span>
                 </a>
               </Button>
             )}
@@ -335,7 +534,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             onClick={handleClose}
             className="text-xs sm:text-sm font-semibold text-muted-foreground hover:text-foreground h-10 px-4 rounded-xl cursor-pointer"
           >
-            {language === 'id' ? 'Tutup Jendela' : 'Close Window'}
+            {isId ? 'Tutup Jendela' : 'Close Window'}
           </Button>
         </div>
 

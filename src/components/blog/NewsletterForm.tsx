@@ -29,7 +29,7 @@ export function NewsletterForm() {
       setLoading(false);
       setSubmitted(true);
       toast({
-        title: language === 'id' ? "Berhasil Berlangganan! 🎉" : "Subscribed Successfully! 🎉",
+        title: language === 'id' ? "Berhasil Berlangganan!" : "Subscribed Successfully!",
         description: language === 'id' ? "Terima kasih telah mendaftar buletin blog kami." : "Thank you for subscribing to our blog newsletter.",
       });
     }, 600);

@@ -7,6 +7,7 @@ import { ArrowRight, Download, Snowflake, Flame, Gift, Sparkles } from 'lucide-r
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -41,7 +42,7 @@ export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="relative rounded-[2.5rem] bg-gradient-to-br from-slate-950/95 via-emerald-950/80 to-slate-900/90 p-8 sm:p-12 border-2 border-cyan-400/30 shadow-[0_20px_60px_rgba(6,78,59,0.3),0_0_40px_rgba(6,182,212,0.15)] overflow-hidden">
         
         {/* Warm Hearth Ambient Glow Behind the Window */}
-        <div className="absolute top-1/2 left-1/3 -translate-y-1/2 w-96 h-96 bg-amber-500/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_35%_50%,rgba(245,158,11,0.08)_0%,transparent_60%)] pointer-events-none" />
 
         {/* Frosted Mullion Crosshairs Accent (Desktop) */}
         <div className="hidden lg:block absolute inset-0 pointer-events-none">
@@ -53,9 +54,8 @@ export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
           {/* Left: Bio & Holiday Narrative (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-bold">
-                <Gift className="w-3.5 h-3.5 text-rose-400" />
-                <span>WARMTH, CRAFT &amp; RELIABLE ARCHITECTURE</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="natal" language={language} />
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">

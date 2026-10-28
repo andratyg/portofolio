@@ -6,7 +6,6 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useTheme } from '../providers/ThemeContext';
 import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { Experience } from '@/lib/types';
-import { ParticleCanvas } from '../features/ParticleCanvas';
 import { cn } from '@/lib/utils';
 
 // Archetypes
@@ -88,15 +87,12 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
         currentTheme === 'natal' && "bg-slate-950"
       )}
     >
-      {/* Background Ambience */}
-      <ParticleCanvas density={10000} className="opacity-40 pointer-events-none" />
-
       {/* Cyberpunk scanlines or Editorial Grids */}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
+        <div className="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
-        <div className="absolute top-1/3 left-1/2 -translate-x-1/2 w-[700px] h-[500px] bg-primary/8 rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,122,255,0.06)_0%,transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'sunset' && (
         <div className="absolute inset-0 bg-radial-[circle_at_top,_var(--tw-gradient-stops)] from-orange-500/5 via-rose-500/5 to-transparent pointer-events-none" />

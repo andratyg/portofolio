@@ -10,7 +10,7 @@ import { DOSSIER_DATA } from '@/data/dossierData';
 import { TapeStrip } from '@/components/common/TapeStrip';
 import { StampBadge } from '@/components/common/StampBadge';
 import { ImageLightbox } from '@/components/ui/ImageLightbox';
-import { Coffee, Camera, Gamepad2, Cpu, CheckCircle2, ZoomIn, Compass, Briefcase, Calendar, MapPin, Building } from 'lucide-react';
+import { Coffee, Camera, Gamepad2, Cpu, CheckCircle2, ZoomIn, Compass, Briefcase, Calendar, MapPin, Building, ChevronLeft, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const InterestsSection: React.FC = () => {
@@ -20,6 +20,15 @@ export const InterestsSection: React.FC = () => {
   const interests = DOSSIER_DATA.interests;
   const [selectedId, setSelectedId] = useState<string>(interests[0]?.id || '');
   
+  // Pagination for Career Experiences
+  const EXPERIENCES_PER_PAGE = 4;
+  const [careerPage, setCareerPage] = useState(1);
+  const totalCareerPages = Math.ceil((experiences?.length || 0) / EXPERIENCES_PER_PAGE);
+  const validCareerPage = Math.max(1, Math.min(careerPage, totalCareerPages || 1));
+  const careerStartIndex = (validCareerPage - 1) * EXPERIENCES_PER_PAGE;
+  const careerEndIndex = Math.min(careerStartIndex + EXPERIENCES_PER_PAGE, experiences?.length || 0);
+  const paginatedExperiences = (experiences || []).slice(careerStartIndex, careerEndIndex);
+
   // Lightbox Inspection State
   const [lightbox, setLightbox] = useState<{
     isOpen: boolean;
@@ -203,10 +212,14 @@ export const InterestsSection: React.FC = () => {
               <StampBadge text="CONFIDENTIAL" variant="red" size="sm" rotation={-3} />
             </div>
 
-            {/* List of Career Experiences */}
+            {/* Top anchor for career pagination */}
+            <div id="dossier-career-top" className="scroll-mt-8" />
+
+            {/* List of Career Experiences (Paginated) */}
             <div className="space-y-4 font-mono">
-              {experiences && experiences.length > 0 ? (
-                experiences.map((exp, index) => {
+              {paginatedExperiences && paginatedExperiences.length > 0 ? (
+                paginatedExperiences.map((exp, index) => {
+                  const actualIndex = careerStartIndex + index;
                   const role = language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId);
                   const company = exp.company;
                   const period = exp.year;
@@ -214,13 +227,13 @@ export const InterestsSection: React.FC = () => {
 
                   return (
                     <div
-                      key={exp.id || index}
+                      key={exp.id || actualIndex}
                       className="p-4 sm:p-5 rounded-xs bg-white border-2 border-stone-800/15 shadow-2xs space-y-3"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-stone-200 pb-2">
                         <div className="flex items-center gap-2 flex-wrap">
                           <span className="px-2 py-0.5 rounded-xs bg-stone-900 text-white font-bold text-[10px]">
-                            MISSION #{index + 1}
+                            MISSION #{actualIndex + 1}
                           </span>
                           <span className="font-sans text-base font-black text-stone-900 uppercase">
                             {role}
@@ -254,6 +267,77 @@ export const InterestsSection: React.FC = () => {
                   {language === 'id'
                     ? 'Tidak ada riwayat misi karir di database saat ini.'
                     : 'No active career mission entries in database at this moment.'}
+                </div>
+              )}
+
+              {/* Career Missions Pagination Controller */}
+              {totalCareerPages > 1 && (
+                <div className="p-4 rounded-xs bg-[#f4ece0] border-2 border-stone-800/25 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 font-mono text-xs mt-4">
+                  <div className="text-stone-700 font-bold uppercase tracking-wider text-[11px]">
+                    {language === 'id'
+                      ? `MISI ${careerStartIndex + 1} - ${careerEndIndex} DARI ${experiences?.length || 0} RIWAYAT`
+                      : `MISSIONS ${careerStartIndex + 1} - ${careerEndIndex} OF ${experiences?.length || 0} ENTRIES`}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        play('tab');
+                        setCareerPage(validCareerPage - 1);
+                        document.getElementById('dossier-career-top')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      disabled={validCareerPage === 1}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                        validCareerPage === 1
+                          ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                          : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+                      )}
+                    >
+                      <ChevronLeft className="w-3.5 h-3.5" />
+                      <span>{language === 'id' ? 'SEBELUMNYA' : 'PREV'}</span>
+                    </button>
+
+                    {Array.from({ length: totalCareerPages }, (_, i) => i + 1).map((page) => (
+                      <button
+                        key={page}
+                        type="button"
+                        onClick={() => {
+                          play('tab');
+                          setCareerPage(page);
+                          document.getElementById('dossier-career-top')?.scrollIntoView({ behavior: 'smooth' });
+                        }}
+                        className={cn(
+                          "w-7 h-7 rounded-xs border font-bold transition-all cursor-pointer flex items-center justify-center text-xs",
+                          validCareerPage === page
+                            ? "bg-stone-900 text-stone-100 border-stone-950 shadow-xs font-black"
+                            : "bg-white text-stone-700 border-stone-300 hover:bg-stone-200"
+                        )}
+                      >
+                        {page}
+                      </button>
+                    ))}
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        play('tab');
+                        setCareerPage(validCareerPage + 1);
+                        document.getElementById('dossier-career-top')?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      disabled={validCareerPage === totalCareerPages}
+                      className={cn(
+                        "px-2.5 py-1 rounded-xs border font-bold uppercase transition-all flex items-center gap-1 cursor-pointer",
+                        validCareerPage === totalCareerPages
+                          ? "opacity-40 cursor-not-allowed border-stone-300 text-stone-400 bg-stone-200"
+                          : "bg-white border-stone-800/30 text-stone-900 hover:bg-stone-900 hover:text-stone-100 shadow-2xs"
+                      )}
+                    >
+                      <span>{language === 'id' ? 'BERIKUTNYA' : 'NEXT'}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

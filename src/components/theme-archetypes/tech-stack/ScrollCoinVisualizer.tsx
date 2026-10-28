@@ -14,7 +14,7 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
       {/* Imperial Scroll Header Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-red-950/85 backdrop-blur-xl border border-amber-500/35 text-xs font-serif shadow-xs">
         <div className="flex items-center gap-2">
-          <span className="text-base select-none">🏮</span>
+          <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
           <span className="font-bold text-amber-300 tracking-wider">
             百宝箱 // 技艺八宝图鉴
           </span>
@@ -24,7 +24,7 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         </div>
         <div className="text-amber-300 font-medium tracking-wide flex items-center gap-1.5 font-mono text-[11px]">
           <span>● Auspicious Mastery · 招财进宝</span>
-          <span className="text-sm select-none">🪙</span>
+          
         </div>
       </div>
 
@@ -38,7 +38,7 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             transition={{ duration: 0.35, delay: idx * 0.04 }}
             whileHover={{ y: -5, scale: 1.02 }}
             onMouseEnter={onHoverSkill}
-            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#7f1717]/95 via-[#5c1010]/95 to-[#3f0a0a]/95 backdrop-blur-2xl border-2 border-amber-400/50 hover:border-yellow-300 shadow-[0_16px_36px_rgba(40,5,5,0.8),0_0_25px_rgba(245,158,11,0.2)] hover:shadow-[0_20px_45px_rgba(245,158,11,0.4)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
+            className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#7f1717]/95 via-[#5c1010]/95 to-[#3f0a0a]/95 border-2 border-amber-400/50 hover:border-yellow-300 shadow-[0_16px_36px_rgba(40,5,5,0.8),0_0_25px_rgba(245,158,11,0.2)] hover:shadow-[0_20px_45px_rgba(245,158,11,0.4)] transition-all flex flex-col items-center text-center justify-between group cursor-default min-h-[210px] relative overflow-hidden"
           >
             {/* Subtle Chinese Silk Corner Lattice Accent */}
             <div className="absolute top-2.5 left-2.5 text-xs text-amber-400/40 font-serif select-none pointer-events-none group-hover:text-amber-300 transition-colors">
@@ -59,7 +59,7 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                   name={tech.name}
                   size={32}
                   className="w-8 h-8 object-contain drop-shadow"
-                  fallbackEmoji="🏮"
+                  fallbackEmoji=""
                 />
               </div>
             </div>

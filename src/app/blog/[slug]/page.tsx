@@ -35,7 +35,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const title = blog.titleId || blog.titleEn || 'Artikel Blog';
   const description = blog.summaryId || blog.summaryEn || `Artikel oleh ${FULL_NAME}`;
-  const dynamicOg = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&type=blog&desc=${encodeURIComponent(description.slice(0, 140))}${blog.tags?.length ? `&tags=${encodeURIComponent(blog.tags.join(','))}` : ''}`;
+  
+  const readingTime = blog.readingTime || '3 min baca';
+  const formattedDate = blog.publishedAt 
+    ? new Date(blog.publishedAt).toLocaleDateString('id-ID', { month: 'short', year: 'numeric' })
+    : '';
+
+  const dynamicOg = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&type=blog&desc=${encodeURIComponent(description.slice(0, 140))}${blog.tags?.length ? `&tags=${encodeURIComponent(blog.tags.join(','))}` : ''}${formattedDate ? `&date=${encodeURIComponent(formattedDate)}` : ''}&readingTime=${encodeURIComponent(readingTime)}`;
   const ogImage = blog.coverImage || dynamicOg;
   const url = `${BASE_URL}/blog/${slug}`;
 

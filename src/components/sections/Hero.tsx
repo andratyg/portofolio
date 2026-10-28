@@ -159,7 +159,7 @@ export const Hero = ({
         <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
-        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-blue-400/10 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,rgba(0,122,255,0.08)_0%,transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'sunset' && (
         <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-orange-500/10 via-rose-500/5 to-transparent pointer-events-none" />

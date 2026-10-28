@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { notifyDynamicIsland } from '@/components/features/DynamicIslandNotification';
+import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
 export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
@@ -71,9 +72,8 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
           {/* Left: Bio & Dynamic Headings (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             <div className="space-y-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-xs font-bold text-blue-600">
-                <Sparkles className="w-3.5 h-3.5 text-blue-500" />
-                <span>HUMAN-CRAFTED DIGITAL EXPERIENCES</span>
+              <div className="flex flex-wrap items-center gap-2.5">
+                <ThemeAvailabilityBadge theme="liquid" language={language} />
               </div>
 
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-900 leading-[1.05]">

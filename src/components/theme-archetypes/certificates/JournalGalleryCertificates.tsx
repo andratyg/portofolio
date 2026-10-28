@@ -79,7 +79,7 @@ export const JournalGalleryCertificates: React.FC<ThemeCertificatesVariantProps>
                   <span>Handcrafted Review</span>
                 </span>
                 <span className="text-amber-800 dark:text-amber-300 font-bold italic">
-                  Read Record 📜
+                  Read Record
                 </span>
               </div>
             </div>

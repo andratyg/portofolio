@@ -1,11 +1,11 @@
 "use client";
 
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { 
   BookOpen, Clock, ArrowLeft, Search, Calendar, 
-  ArrowRight, Sparkles, Filter, X 
+  ArrowRight, Sparkles, Filter, X, ChevronLeft, ChevronRight 
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -80,6 +80,29 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
     if (!featuredBlog || searchQuery || selectedTag !== 'all') return filteredBlogs;
     return filteredBlogs.filter(b => b.id !== featuredBlog.id);
   }, [filteredBlogs, featuredBlog, searchQuery, selectedTag]);
+
+  // Pagination for regular blogs (max 6 per page - 2 rows of 3)
+  const BLOGS_PER_PAGE = 6;
+  const [currentPage, setCurrentPage] = useState(1);
+
+  // Reset page when search or tag changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedTag]);
+
+  const totalPages = Math.ceil(regularBlogs.length / BLOGS_PER_PAGE);
+  const validCurrentPage = Math.max(1, Math.min(currentPage, totalPages || 1));
+  const startIndex = (validCurrentPage - 1) * BLOGS_PER_PAGE;
+  const endIndex = Math.min(startIndex + BLOGS_PER_PAGE, regularBlogs.length);
+  const paginatedBlogs = regularBlogs.slice(startIndex, endIndex);
+
+  const handlePageChange = (page: number) => {
+    setCurrentPage(page);
+    const topEl = document.getElementById('blog-list-top');
+    if (topEl) {
+      topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
 
   return (
     <div className="min-h-screen selection:bg-primary selection:text-primary-foreground flex flex-col justify-between">
@@ -279,6 +302,9 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                   </div>
                 )}
 
+                {/* Top anchor for smooth pagination scroll */}
+                <div id="blog-list-top" className="scroll-mt-28" />
+
                 {/* Regular Articles Grid */}
                 {regularBlogs.length > 0 && (
                   <div className="space-y-6">
@@ -289,7 +315,7 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                     )}
 
                     <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-                      {regularBlogs.map(b => {
+                      {paginatedBlogs.map(b => {
                         const title = language === 'id' ? (b.titleId || b.titleEn) : (b.titleEn || b.titleId);
                         const summary = language === 'id' ? (b.summaryId || b.summaryEn) : (b.summaryEn || b.summaryId);
 
@@ -365,6 +391,59 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
                         );
                       })}
                     </div>
+
+                    {/* Blog Pagination Controls */}
+                    {totalPages > 1 && (
+                      <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 p-4 rounded-2xl bg-card/60 border border-border/50 backdrop-blur-md">
+                        <div className="text-xs font-black uppercase tracking-wider text-muted-foreground">
+                          {language === 'id'
+                            ? `Menampilkan ${startIndex + 1} - ${endIndex} dari ${regularBlogs.length} Artikel`
+                            : `Showing ${startIndex + 1} - ${endIndex} of ${regularBlogs.length} Articles`}
+                        </div>
+
+                        <div className="flex items-center gap-1.5 sm:gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handlePageChange(validCurrentPage - 1)}
+                            disabled={validCurrentPage === 1}
+                            className="rounded-xl h-10 px-3.5 font-black uppercase text-xs gap-1.5"
+                          >
+                            <ChevronLeft className="h-4 w-4" />
+                            <span>{language === 'id' ? 'Sebelumnya' : 'Prev'}</span>
+                          </Button>
+
+                          <div className="flex items-center gap-1">
+                            {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                              <button
+                                key={page}
+                                type="button"
+                                onClick={() => handlePageChange(page)}
+                                className={cn(
+                                  "w-9 h-9 rounded-xl font-black text-xs transition-all cursor-pointer flex items-center justify-center",
+                                  validCurrentPage === page
+                                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 scale-105"
+                                    : "bg-muted/40 hover:bg-muted text-foreground border border-border/50"
+                                )}
+                              >
+                                {page}
+                              </button>
+                            ))}
+                          </div>
+
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => handlePageChange(validCurrentPage + 1)}
+                            disabled={validCurrentPage === totalPages}
+                            className="rounded-xl h-10 px-3.5 font-black uppercase text-xs gap-1.5"
+                          >
+                            <span>{language === 'id' ? 'Selanjutnya' : 'Next'}</span>
+                            <ChevronRight className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 

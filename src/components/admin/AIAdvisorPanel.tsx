@@ -374,7 +374,7 @@ export function AIAdvisorPanel({
                 <div>
                   <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Skor Kesiapan</div>
                   <div className="font-bold text-sm text-foreground">
-                    {healthScore >= 85 ? "Sangat Prima 🌟" : healthScore >= 65 ? "Cukup Baik 👍" : "Perlu Peningkatan ⚠️"}
+                    {healthScore >= 85 ? "Sangat Prima" : healthScore >= 65 ? "Cukup Baik" : "Perlu Peningkatan"}
                   </div>
                   <div className="text-[9px] text-muted-foreground/80">Skala 0 - 100</div>
                 </div>
