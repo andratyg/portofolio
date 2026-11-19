@@ -14,6 +14,7 @@ const THEME_TO_LAYOUT_MAP: Record<Theme, LayoutFamily> = {
   imlek: 'scroll',
   natal: 'cabin',
   dossier: 'dossier',
+  bogor: 'bogor',
 };
 
 const THEME_CAPABILITIES_MAP: Record<LayoutFamily, ThemeLayoutCapabilities> = {
@@ -133,6 +134,19 @@ const THEME_CAPABILITIES_MAP: Record<LayoutFamily, ThemeLayoutCapabilities> = {
     fontMono: 'font-mono text-xs',
     accentGlow: 'shadow-[0_0_15px_rgba(185,28,28,0.25)]',
     decorativePattern: 'manila-cardboard-grid',
+  },
+  bogor: {
+    layoutFamily: 'bogor',
+    cardRadius: 'rounded-2xl border border-[#cfded4] bg-white',
+    badgeRadius: 'rounded-full px-3 py-1 font-semibold text-xs tracking-wider uppercase',
+    buttonRadius: 'rounded-xl px-5 py-2.5 font-bold',
+    borderStyle: 'border border-[#cfded4]',
+    glassClass: 'bg-[#f0f4f1]/95 backdrop-blur-md border border-[#cfded4] shadow-md',
+    elevationShadow: 'shadow-[0_16px_36px_rgba(20,39,30,0.06)]',
+    fontDisplay: 'font-fraunces tracking-tight',
+    fontMono: 'font-mono text-xs',
+    accentGlow: 'shadow-[0_0_20px_rgba(31,122,82,0.2)]',
+    decorativePattern: 'bogor-mist',
   },
 };
 

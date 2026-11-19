@@ -16,7 +16,7 @@ export const TerminalConsoleContact: React.FC<ThemeContactVariantProps> = ({
 }) => {
   return (
     <div className="w-full font-sans text-slate-200">
-      <div className="rounded-2xl border border-primary/30 bg-slate-950/95 shadow-[0_0_40px_rgba(34,197,94,0.12)] overflow-hidden">
+      <div className="rounded-2xl terminal-card overflow-hidden">
         {/* Contact Header Bar */}
         <div className="bg-slate-900/90 border-b border-slate-800 px-5 sm:px-6 py-3.5 flex items-center justify-between text-xs">
           <div className="flex items-center gap-2 text-sky-400 font-semibold">
@@ -26,7 +26,7 @@ export const TerminalConsoleContact: React.FC<ThemeContactVariantProps> = ({
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-emerald-400 font-medium">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
             <span>{language === 'id' ? 'Kotak Masuk Aktif' : 'Inbox Ready & Active'}</span>
           </div>
         </div>

@@ -4,23 +4,27 @@ import React from 'react';
 import { ThemeTechStackVariantProps } from '@/types/theme-layout';
 import { m as motion } from 'framer-motion';
 import { SkillIcon } from './SkillIcon';
+import { useLanguage } from '@/components/providers/LanguageContext';
 
 export const JournalCoasterVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
   onHoverSkill,
 }) => {
+  const { language } = useLanguage();
   return (
     <div className="w-full font-serif text-[#4c3b2b] dark:text-[#f2e9e1] space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-[#fcf6ed]/90 dark:bg-[#181825]/90 border border-amber-900/20 dark:border-amber-200/20 text-xs italic shadow-xs">
         <div className="flex items-center gap-2">
           <span className="text-amber-800 dark:text-amber-300">✦</span>
-          <span className="font-bold text-amber-950 dark:text-amber-100">Artisan Workshop Toolkit // Stamps</span>
+          <span className="font-bold text-amber-950 dark:text-amber-100">
+            {language === 'id' ? 'Kotak Perkakas Bengkel Kriya' : 'Artisan Workshop Toolkit'}
+          </span>
           <span className="text-[10.5px] not-italic px-2.5 py-0.5 rounded-full bg-amber-200/60 dark:bg-amber-900/60 text-amber-950 dark:text-amber-200 font-mono font-bold">
-            {skills.length} tools
+            {language === 'id' ? `${skills.length} perkakas` : `${skills.length} tools`}
           </span>
         </div>
         <span className="text-amber-800/80 dark:text-amber-300/80 font-bold not-italic font-mono text-[11px]">
-          ● Handcrafted Materials
+          ● {language === 'id' ? 'Bahan Buatan Tangan' : 'Handcrafted Materials'}
         </span>
       </div>
 
@@ -42,7 +46,7 @@ export const JournalCoasterVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={30}
                 className="w-8 h-8 object-contain"
-                fallbackEmoji=""
+                fallbackText="☕"
               />
             </div>
 
@@ -57,7 +61,9 @@ export const JournalCoasterVisualizer: React.FC<ThemeTechStackVariantProps> = ({
 
             <div className="w-full mt-3 space-y-1.5 pt-2 border-t border-amber-900/10 dark:border-amber-200/10">
               <div className="flex justify-between text-[11px] font-mono text-amber-900/80 dark:text-amber-200/80 px-0.5">
-                <span className="font-semibold uppercase tracking-wider text-[10px]">Mastery</span>
+                <span className="font-semibold uppercase tracking-wider text-[10px]">
+                  {language === 'id' ? 'Kemahiran' : 'Mastery'}
+                </span>
                 <span className="font-black">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-amber-200/50 dark:bg-amber-950/60 rounded-full overflow-hidden shadow-inner">

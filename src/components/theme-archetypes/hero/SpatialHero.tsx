@@ -48,7 +48,7 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
           }}
           className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/70 backdrop-blur-2xl border border-white/80 shadow-[0_8px_24px_rgba(0,122,255,0.12),inset_0_1px_1px_rgba(255,255,255,0.9)] text-xs font-semibold text-slate-700 hover:scale-105 active:scale-95 transition-all"
         >
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+          <span className="w-2 h-2 rounded-full bg-blue-500" />
           <span>Spatial Experience</span>
           <span className="text-slate-400">·</span>
           <span className="text-blue-600 font-bold">{localTime || 'WIB (GMT+7)'}</span>
@@ -76,13 +76,13 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="liquid" language={language} />
               </div>
 
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-900 leading-[1.05]">
+              <h1 className="font-display-hero font-black tracking-tight text-slate-900">
                 {name}
               </h1>
 
               <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-blue-600 min-h-[36px]">
-                <span className="text-slate-400 font-normal">—</span>
-                <span>{displayText}</span>
+                <span className="text-blue-500 font-mono font-bold text-lg select-none">/</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
               </div>
             </div>
 
@@ -100,7 +100,7 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
                 onClick={() => play('click')}
               >
                 <Link href="#portfolio" className="flex items-center gap-2">
-                  <span>Explore Spatial Projects</span>
+                  <span>{language === 'id' ? 'Jelajahi Karya Spasial' : 'Explore Spatial Projects'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
@@ -114,7 +114,7 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
                 >
                   <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                     <Download className="w-4 h-4 text-blue-500" />
-                    <span>Download CV</span>
+                    <span>{language === 'id' ? 'Unduh CV / Resume' : 'Download CV'}</span>
                   </a>
                 </Button>
               ) : (
@@ -124,7 +124,7 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
                   className="rounded-full bg-white/70 hover:bg-white text-slate-800 border-white/80 backdrop-blur-md px-6 py-3 font-semibold"
                 >
                   <Link href="#contact">
-                    <span>Connect</span>
+                    <span>{language === 'id' ? 'Hubungi Saya' : 'Connect'}</span>
                   </Link>
                 </Button>
               )}
@@ -169,7 +169,7 @@ export const SpatialHero: React.FC<ThemeHeroVariantProps> = ({
               </div>
 
               <div className="pt-2 border-t border-slate-200/60 text-[11px] text-slate-500 italic text-center">
-                &quot;Simplicity is the ultimate sophistication.&quot;
+                {language === 'id' ? '“Kesederhanaan adalah puncak kecanggihan.”' : '“Simplicity is the ultimate sophistication.”'}
               </div>
             </div>
           </div>

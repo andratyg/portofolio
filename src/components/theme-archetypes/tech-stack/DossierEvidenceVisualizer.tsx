@@ -8,6 +8,7 @@ import { StampBadge } from '@/components/common/StampBadge';
 
 export const DossierEvidenceVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
+  language = 'id',
   onHoverSkill,
 }) => {
   return (
@@ -17,14 +18,14 @@ export const DossierEvidenceVisualizer: React.FC<ThemeTechStackVariantProps> = (
         <div className="flex items-center gap-2">
           <span className="w-2.5 h-2.5 bg-red-700 rounded-xs inline-block" />
           <span className="font-black text-amber-950 uppercase tracking-wider">
-            [DOSSIER // TECHNICAL CAPABILITY EVALUATION]
+            {language === 'id' ? '[BERKAS // EVALUASI KAPABILITAS TEKNIS]' : '[DOSSIER // TECHNICAL CAPABILITY EVALUATION]'}
           </span>
           <span className="text-[10px] px-2 py-0.5 rounded-xs bg-stone-900 text-stone-100 font-bold">
-            {skills.length} EVIDENCE UNITS
+            {skills.length} {language === 'id' ? 'UNIT BUKTI' : 'EVIDENCE UNITS'}
           </span>
         </div>
         <div className="flex items-center gap-2">
-          <StampBadge text="VERIFIED" variant="red" size="sm" rotation={-3} />
+          <StampBadge text={language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'} variant="red" size="sm" rotation={-3} />
         </div>
       </div>
 
@@ -47,7 +48,7 @@ export const DossierEvidenceVisualizer: React.FC<ThemeTechStackVariantProps> = (
               <div className="flex justify-between items-center text-[11px] text-stone-600 mb-2 font-mono">
                 <span className="font-black text-amber-950 tracking-wider">{modCode}</span>
                 <span className="text-red-700 font-black px-1.5 py-0.5 bg-red-50 border border-red-200 rounded-xs text-[10px]">
-                  {tech.level}% PASS
+                  {tech.level}% {language === 'id' ? 'LULUS' : 'PASS'}
                 </span>
               </div>
 
@@ -75,7 +76,7 @@ export const DossierEvidenceVisualizer: React.FC<ThemeTechStackVariantProps> = (
               {/* Progress gauge */}
               <div className="mt-3 pt-2.5 border-t border-stone-200">
                 <div className="flex justify-between text-[10px] text-stone-500 uppercase tracking-widest font-bold mb-1">
-                  <span>Capability Level</span>
+                  <span>{language === 'id' ? 'Tingkat Kemampuan' : 'Capability Level'}</span>
                   <span>{tech.level}%</span>
                 </div>
                 <div className="w-full h-2 bg-stone-200 rounded-xs overflow-hidden shadow-inner">

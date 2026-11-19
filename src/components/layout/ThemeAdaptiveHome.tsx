@@ -10,6 +10,7 @@ import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import { AnimateOnScroll } from '@/components/AnimateOnScroll';
 import { GuestbookTeaser } from '@/components/sections/GuestbookTeaser';
 import { Footer } from '@/components/layout/Footer';
+import { BackToTop } from '@/components/navigation/BackToTop';
 
 // Skeleton loaders
 import { AboutSkeleton } from '@/components/skeletons/AboutSkeleton';
@@ -134,6 +135,7 @@ export const ThemeAdaptiveHome: React.FC<ThemeAdaptiveHomeProps> = ({
       <GuestbookTeaser />
 
       <Footer />
+      <BackToTop threshold={350} />
     </main>
   );
 };

@@ -2,7 +2,7 @@
  * /certificates - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
  * Data sertifikat diambil di SERVER saat render, sehingga HTML awal sudah berisi
- * daftar lengkap sertifikat — terlihat oleh crawler, Googlebot, dan AI indexers.
+ * daftar lengkap sertifikat (terlihat oleh crawler, Googlebot, dan AI indexers.
  */
 
 import type { Metadata } from 'next';
@@ -22,7 +22,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Sertifikasi & K
 export const metadata: Metadata = {
   title: 'Sertifikat & Pencapaian',
   description:
-    'Koleksi lengkap sertifikat dan pencapaian resmi Nara Andra Tyaga di bidang web development, cloud computing, UI/UX design, dan teknologi — dari Dicoding, Google, AWS, dan platform terpercaya lainnya.',
+    'Koleksi lengkap sertifikat dan pencapaian resmi Nara Andra Tyaga di bidang web development, cloud computing, UI/UX design, dan teknologi dari Dicoding, Google, AWS, dan platform terpercaya lainnya.',
   keywords: [
     'sertifikat Nara Andra Tyaga',
     'sertifikasi web developer',
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `Sertifikat & Pencapaian | ${FULL_NAME}`,
     description:
-      'Koleksi sertifikat resmi Nara Andra Tyaga — Dicoding, Google, AWS, dan lembaga teknologi terpercaya.',
+      'Koleksi sertifikat resmi Nara Andra Tyaga: Dicoding, Google, AWS, dan lembaga teknologi terpercaya.',
     images: [OG_IMAGE],
   },
   other: {

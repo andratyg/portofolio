@@ -109,7 +109,7 @@ export const Footer = () => {
                 </span>
                 {currentTheme === 'dark' && (
                   <span className="block text-[11px] text-muted-foreground font-mono">
-                    DAEMON_STATUS: RUNNING // PORT: 443
+                    Bogor, Indonesia · UTC+7
                   </span>
                 )}
               </div>
@@ -158,7 +158,7 @@ export const Footer = () => {
               currentTheme === 'dark' && "font-mono text-primary",
               currentTheme === 'light' && "font-mono tracking-[0.2em]"
             )}>
-              {currentTheme === 'dark' ? '// ROUTE_INDEX' : language === 'id' ? 'Navigasi Cepat' : 'Navigation'}
+              {language === 'id' ? 'Navigasi Cepat' : 'Navigation'}
             </h3>
             <div className="grid grid-cols-2 gap-x-4 gap-y-2">
               {footerLinks.map(link => (
@@ -170,7 +170,7 @@ export const Footer = () => {
                     currentTheme === 'dark' && "font-mono hover:text-primary"
                   )}
                 >
-                  {currentTheme === 'dark' ? `> ${link.label}` : link.label}
+                  {link.label}
                 </Link>
               ))}
             </div>
@@ -195,7 +195,7 @@ export const Footer = () => {
             
             <div className="text-right hidden sm:block">
               <span className="text-[11px] font-mono text-muted-foreground/60 block">
-                {currentTheme === 'dark' ? 'SYS_KERNEL // 2026' : currentTheme === 'light' ? 'COLOPHON // IMPRINT' : 'NAT STUDIO'}
+                {currentTheme === 'dark' ? 'EDITION 2026' : currentTheme === 'light' ? 'SWISS ED. 2026' : 'NAT STUDIO'}
               </span>
             </div>
           </div>
@@ -210,7 +210,7 @@ export const Footer = () => {
             currentTheme === 'dark' && "font-mono"
           )}>
             {currentTheme === 'dark' 
-              ? `© ${new Date().getFullYear()} NARA_ANDRA_TYAGA // ALL_RIGHTS_RESERVED [SHA-256]`
+              ? `© ${new Date().getFullYear()} Nara Andra Tyaga. All rights reserved.`
               : t.footerCopyright}
           </p>
 

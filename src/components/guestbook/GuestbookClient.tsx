@@ -13,7 +13,7 @@ interface GuestbookClientProps {
 }
 
 export function GuestbookClient({ initialEntries }: GuestbookClientProps) {
-  const [entries, setEntries] = useState<GuestbookEntry[]>(initialEntries);
+  const [entries, setEntries] = useState<GuestbookEntry[]>(Array.isArray(initialEntries) ? initialEntries : []);
   const { language } = useLanguage();
 
   const handleEntryAdded = (newEntry: GuestbookEntry) => {

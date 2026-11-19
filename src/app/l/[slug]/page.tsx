@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: ShortLinkPageProps): Promise<
     };
   }
 
-  const linkTitle = shortLink.title ? `${shortLink.title} — ` : '';
+  const linkTitle = shortLink.title ? `${shortLink.title} · ` : '';
   return {
     title: `${linkTitle}Pengalihan Tautan | Nara Andra Tyaga`,
     description: `Halaman pratinjau pengalihan resmi ke ${shortLink.originalUrl}`,

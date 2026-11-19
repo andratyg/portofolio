@@ -21,10 +21,10 @@ export const CoastalWaveBento: React.FC<ThemeBentoVariantProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-orange-500/20">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 dark:text-orange-400">
           <Waves className="w-3.5 h-3.5" />
-          <span>COASTAL WAVE BENTO // MAKER PROFILE</span>
+          <span>{language === 'id' ? 'BENTO OMBAK PESISIR // PROFIL PENGEMBANG' : 'COASTAL WAVE BENTO // MAKER PROFILE'}</span>
         </div>
         <div className="text-xs font-semibold text-slate-500 dark:text-slate-400">
-          Tide Station 2026
+          {language === 'id' ? 'Stasiun Pasang Surut 2026' : 'Tide Station 2026'}
         </div>
       </div>
 
@@ -48,7 +48,7 @@ export const CoastalWaveBento: React.FC<ThemeBentoVariantProps> = ({
                 <div className="text-orange-600 dark:text-orange-400 font-semibold">{role}</div>
               </div>
               <span className="px-2.5 py-0.5 rounded-full bg-orange-500/20 text-orange-700 dark:text-orange-300 font-bold text-[10px]">
-                CALIFORNIA SWELL
+                {language === 'id' ? 'GELOMBANG KREATIF' : 'CALIFORNIA SWELL'}
               </span>
             </div>
           </div>

@@ -37,6 +37,7 @@ import { PalaceDecreeCertificates } from '../theme-archetypes/certificates/Palac
 import { ScrollMandateCertificates } from '../theme-archetypes/certificates/ScrollMandateCertificates';
 import { CabinHollyCertificates } from '../theme-archetypes/certificates/CabinHollyCertificates';
 import { DossierArchiveCertificates } from '../theme-archetypes/certificates/DossierArchiveCertificates';
+import { BogorScrollCertificates } from '../theme-archetypes/certificates/BogorScrollCertificates';
 
 const CERTIFICATES_REGISTRY: Record<string, React.FC<ThemeCertificatesVariantProps>> = {
   dark: TerminalVaultCertificates,
@@ -49,6 +50,7 @@ const CERTIFICATES_REGISTRY: Record<string, React.FC<ThemeCertificatesVariantPro
   imlek: ScrollMandateCertificates,
   natal: CabinHollyCertificates,
   dossier: DossierArchiveCertificates,
+  bogor: BogorScrollCertificates,
 };
 
 const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeCertificatesVariantProps>> = {
@@ -61,6 +63,7 @@ const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeCertificatesVa
   scroll: ScrollMandateCertificates,
   cabin: CabinHollyCertificates,
   dossier: DossierArchiveCertificates,
+  bogor: BogorScrollCertificates,
 };
 
 interface CertificatesProps {
@@ -210,7 +213,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
     TerminalVaultCertificates;
 
   if (isLoading) return (
-    <section id="certificates" className="py-20 md:py-28 bg-muted/20 relative">
+    <section id="certificates" className="py-20 md:py-28 bg-muted/20 relative scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24">
       <div className="container mx-auto px-4 sm:px-6">
         <div className="text-center mb-8 md:mb-12 space-y-4">
           <div className="h-6 w-32 bg-card/80 animate-pulse rounded-full mx-auto" />
@@ -234,8 +237,9 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
 
   return (
     <section id="certificates" className={cn(
-      "py-20 md:py-28 relative transition-colors duration-500",
-      currentTheme === 'dark' ? "bg-background/90" : "bg-muted/20"
+      "py-20 md:py-28 relative transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
+      currentTheme === 'dark' ? "bg-background/90" : "bg-muted/20",
+      currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e]"
     )}>
       {certSchema && (
         <script
@@ -263,29 +267,36 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
             </div>
           ) : currentTheme === 'catppuccin' ? (
             <div className="craft-stitched-border inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#fffcf7] text-xs font-mono text-amber-900">
-              ✦ CHAPTER 05 — OFFICIAL CREDENTIALS ✦
+              <span>{language === 'id' ? 'Arsip Kredensial & Sertifikasi' : 'Credentials & Certification Archive'}</span>
             </div>
           ) : currentTheme === 'sunset' ? (
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 -rotate-1">
-              <Award className="w-3.5 h-3.5 text-orange-500" /> <span>VERIFIED HONORS</span>
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600">
+              <Award className="w-3.5 h-3.5 text-orange-500" />
+              <span>{language === 'id' ? 'Kredensial Terverifikasi' : 'Verified Credentials'}</span>
             </div>
           ) : currentTheme === 'ramadan' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-xs font-serif text-yellow-300">
-              <ShieldCheck className="w-3.5 h-3.5 text-yellow-400" /> <span>SERTIFIKAT & KREDENSIAL</span>
+              <ShieldCheck className="w-3.5 h-3.5 text-yellow-400" />
+              <span>{language === 'id' ? 'Piagam & Kredensial' : 'Official Decrees & Credentials'}</span>
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="oriental-seal-stamp inline-flex items-center gap-1.5 px-3.5 py-1 rounded-md bg-red-950 text-xs font-bold text-yellow-300">
-              <Award className="w-3.5 h-3.5 text-yellow-400" /> <span>荣誉证书 · CERTIFICATES</span>
+              <Award className="w-3.5 h-3.5 text-yellow-400" />
+              <span>荣誉证书 · {language === 'id' ? 'Sertifikat Resmi' : 'Certifications'}</span>
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="frost-window-card inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
               <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-              <span>OFFICIAL CERTIFICATIONS</span>
+              <span>{language === 'id' ? 'Sertifikasi Terverifikasi' : 'Verified Certifications'}</span>
+            </div>
+          ) : currentTheme === 'bogor' ? (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-[#cfded4] text-xs font-bold text-[#1f7a52] uppercase tracking-wider shadow-2xs">
+              <Award className="w-3.5 h-3.5 text-[#1f7a52]" />
+              <span>{language === 'id' ? 'ARSIP KREDENSIAL RESMI' : 'OFFICIAL VERIFIED CREDENTIALS'}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
-              <span className="text-primary font-bold">[ 05 ]</span>
-              <span>{certificatesTitle}</span>
+              <span>{language === 'id' ? 'KREDENSIAL RESMI' : 'OFFICIAL CREDENTIALS'}</span>
             </div>
           )}
 

@@ -27,10 +27,12 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-yellow-500/30 text-xs font-serif text-yellow-300">
         <div className="flex items-center gap-2">
           <Moon className="w-4 h-4 text-yellow-400 fill-yellow-400/40" />
-          <span className="tracking-widest uppercase">DIWAN AL-HIKMAH // MAJLIS KARYA</span>
+          <span className="tracking-widest uppercase">
+            {language === 'id' ? 'DIWAN AL-HIKMAH // MAJLIS KARYA' : 'DIWAN OF WISDOM // ROYAL SUITE'}
+          </span>
         </div>
         <div className="flex items-center gap-3 text-yellow-200/70">
-          <span>Bogor Sanctuary</span>
+          <span>{language === 'id' ? 'Suaka Bogor' : 'Bogor Sanctuary'}</span>
           <span>·</span>
           <span>{localTime || 'WIB (GMT+7)'}</span>
         </div>
@@ -70,13 +72,13 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="ramadan" language={language} />
               </div>
 
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-white leading-tight font-serif">
+              <h1 className="font-display-hero text-white leading-tight font-serif">
                 {name}
               </h1>
 
               <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-yellow-400 min-h-[36px]">
                 <span className="text-yellow-500/60">۞</span>
-                <span>{displayText}</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
               </div>
             </div>
 
@@ -94,7 +96,7 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
                 onClick={() => play('click')}
               >
                 <Link href="#portfolio" className="flex items-center gap-2">
-                  <span>Jelajahi Karya ۞</span>
+                  <span>{language === 'id' ? 'Jelajahi Karya ۞' : 'Explore Portfolio ۞'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
@@ -108,7 +110,7 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
                 >
                   <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                     <Download className="w-4 h-4 text-yellow-400" />
-                    <span>Piagam Resume</span>
+                    <span>{language === 'id' ? 'Piagam CV' : 'Download CV Charter'}</span>
                   </a>
                 </Button>
               ) : (
@@ -118,7 +120,7 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
                   className="rounded-xl border-yellow-400/50 hover:border-yellow-400 text-yellow-300 font-bold"
                 >
                   <Link href="#contact">
-                    <span>Silaturahmi</span>
+                    <span>{language === 'id' ? 'Silaturahmi' : 'Connect / Majlis'}</span>
                   </Link>
                 </Button>
               )}
@@ -147,7 +149,9 @@ export const PalaceHero: React.FC<ThemeHeroVariantProps> = ({
               </div>
 
               <div className="pt-3 border-t border-yellow-500/30 text-xs text-yellow-200/80 italic font-serif">
-                &quot;Sebaik-baik manusia adalah yang paling bermanfaat bagi sesamanya.&quot;
+                {language === 'id'
+                  ? '“Sebaik-baik manusia adalah yang paling bermanfaat bagi sesamanya.”'
+                  : '“The best of people are those that bring the most benefit to others.”'}
               </div>
             </div>
           </div>

@@ -30,11 +30,13 @@ export const CabinHollyCertificates: React.FC<ThemeCertificatesVariantProps> = (
             <div className="bg-emerald-950/95 border-b border-emerald-500/25 px-4 py-2.5 flex items-center justify-between text-emerald-200 text-xs">
               <span className="flex items-center gap-1.5 font-bold">
                 <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-                <span>HOLIDAY HONOR ROLL // {cert.year}</span>
+                <span>
+                  {language === 'id' ? `PIAGAM KEHORMATAN // ${cert.year}` : `HOLIDAY HONOR ROLL // ${cert.year}`}
+                </span>
               </span>
               <span className="text-rose-300 font-bold text-[10px] bg-rose-950/80 px-2.5 py-0.5 rounded-full border border-rose-500/30 flex items-center gap-1">
                 <Award className="w-3 h-3 text-amber-400" />
-                <span>TERVERIFIKASI</span>
+                <span>{language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}</span>
               </span>
             </div>
 
@@ -52,7 +54,9 @@ export const CabinHollyCertificates: React.FC<ThemeCertificatesVariantProps> = (
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-emerald-400/40">
                   <Award className="w-12 h-12 mb-1" />
-                  <span className="text-[10px] uppercase tracking-widest font-mono">FROSTED DIPLOMA</span>
+                  <span className="text-[10px] uppercase tracking-widest font-mono">
+                    {language === 'id' ? 'DIPLOMA PONDOK' : 'FROSTED DIPLOMA'}
+                  </span>
                 </div>
               )}
             </div>
@@ -80,7 +84,9 @@ export const CabinHollyCertificates: React.FC<ThemeCertificatesVariantProps> = (
                   <span>{language === 'id' ? 'Buka Kredensial' : 'Inspect Credential'}</span>
                 </span>
                 <span className="text-[10px] text-emerald-400/70 font-mono">
-                  {cert.validUntil ? `Exp: ${cert.validUntil}` : 'Lifetime'}
+                  {cert.validUntil
+                    ? (language === 'id' ? `Berlaku: ${cert.validUntil}` : `Exp: ${cert.validUntil}`)
+                    : (language === 'id' ? 'Seumur Hidup' : 'Lifetime')}
                 </span>
               </div>
             </div>

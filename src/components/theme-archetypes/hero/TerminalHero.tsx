@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { 
   ArrowRight, 
   Download, 
@@ -117,7 +118,7 @@ const Profil = {
               <span>{language === 'id' ? 'Halo! Selamat Datang di Portofolio Saya' : 'Hello! Welcome to My Portfolio'}</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black tracking-tight text-white leading-tight font-sans">
+            <h1 className="font-display-hero font-black tracking-tight text-white leading-tight font-sans">
               <span className="text-white drop-shadow-[0_0_25px_rgba(255,255,255,0.15)]">
                 {name}
               </span>
@@ -129,7 +130,7 @@ const Profil = {
                 {language === 'id' ? 'Fokus Keahlian:' : 'Specialization:'}
               </span>
               <span className="text-white font-bold drop-shadow-[0_0_12px_rgba(255,255,255,0.3)]">
-                {displayText}
+                {displayText?.replace(/—/g, '/') || role}
               </span>
               <span className="w-2 h-5 bg-primary animate-pulse inline-block rounded-xs shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
             </div>
@@ -253,7 +254,7 @@ const Profil = {
                   {/* Status Bar */}
                   <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
                     <span className="text-emerald-400 font-semibold flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping" />
+                      <span className="w-2 h-2 rounded-full bg-emerald-400" />
                       <span>{language === 'id' ? 'Website Siap Diakses' : 'Live & In Production'}</span>
                     </span>
                     <span className="text-amber-400 font-bold flex items-center gap-1 text-[11px] bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20">
@@ -269,10 +270,13 @@ const Profil = {
                       className="relative aspect-video w-full rounded-xl overflow-hidden border border-slate-800 bg-slate-900 group/screen cursor-pointer shadow-md hover:border-primary/60 transition-colors"
                       title={language === 'id' ? 'Klik untuk melihat detail proyek lengkap' : 'Click to view full project details'}
                     >
-                      <img
+                      <Image
                         src={featuredProject.imageUrl}
                         alt={projectTitle}
-                        className="w-full h-full object-cover transition-transform duration-500 group-hover/screen:scale-105"
+                        fill
+                        priority
+                        sizes="(max-width: 1024px) 100vw, 480px"
+                        className="object-cover transition-transform duration-500 group-hover/screen:scale-105"
                       />
                       <div className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-slate-950/85 border border-slate-700 text-[10px] text-slate-300 font-medium">
                         {featuredProject.type === 'web' 

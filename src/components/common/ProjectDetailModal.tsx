@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/badge';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { cn } from '@/lib/utils';
 import { SkillIcon } from '@/components/theme-archetypes/tech-stack/SkillIcon';
+import { EnhancedTooltip } from '@/components/interactive/EnhancedTooltip';
 
 interface ProjectDetailModalProps {
   project: Project | null;
@@ -337,24 +338,31 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                 </h4>
                 <div className="flex flex-wrap gap-2">
                   {project.technologies.map((tech, idx) => (
-                    <div
+                    <EnhancedTooltip
                       key={idx}
-                      className={cn(
-                        "px-3 py-1 rounded-lg border text-xs font-medium flex items-center gap-2",
-                        currentTheme === 'dark' 
-                          ? "bg-slate-900 border-slate-800 text-slate-200" 
-                          : "bg-muted/50 border-border/50 text-foreground"
-                      )}
+                      content={{
+                        en: `Tech stack: ${tech}`,
+                        id: `Stack teknologi: ${tech}`,
+                      }}
                     >
-                      <SkillIcon
-                        icon=""
-                        name={tech}
-                        size={16}
-                        className="w-3.5 h-3.5 object-contain"
-                        fallbackEmoji=""
-                      />
-                      <span>{tech}</span>
-                    </div>
+                      <div
+                        className={cn(
+                          "px-3 py-1 rounded-lg border text-xs font-medium flex items-center gap-2 cursor-help",
+                          currentTheme === 'dark' 
+                            ? "bg-slate-900 border-slate-800 text-slate-200" 
+                            : "bg-muted/50 border-border/50 text-foreground"
+                        )}
+                      >
+                        <SkillIcon
+                          icon=""
+                          name={tech}
+                          size={16}
+                          className="w-3.5 h-3.5 object-contain"
+                          fallbackEmoji=""
+                        />
+                        <span>{tech}</span>
+                      </div>
+                    </EnhancedTooltip>
                   ))}
                 </div>
               </div>

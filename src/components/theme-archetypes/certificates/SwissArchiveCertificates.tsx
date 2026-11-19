@@ -29,8 +29,8 @@ export const SwissArchiveCertificates: React.FC<ThemeCertificatesVariantProps> =
           >
             {/* Top Swiss Archival Index Bar */}
             <div className="px-4 py-2 border-b border-foreground/15 flex items-center justify-between font-mono text-[11px] text-muted-foreground uppercase bg-muted/30">
-              <span className="font-bold text-foreground">DOC // {num}</span>
-              <span>ACCREDITED / {cert.year}</span>
+              <span className="font-bold text-foreground">N° {num} · {language === 'id' ? 'ARSIP' : 'RECORD'}</span>
+              <span>{language === 'id' ? `TERAKREDITASI / ${cert.year}` : `ACCREDITED / ${cert.year}`}</span>
             </div>
 
             {/* Certificate Preview Image */}
@@ -47,7 +47,9 @@ export const SwissArchiveCertificates: React.FC<ThemeCertificatesVariantProps> =
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground/60 bg-muted/20">
                   <Award className="w-10 h-10 mb-1 opacity-40" />
-                  <span className="text-[10px] font-mono uppercase tracking-widest">OFFICIAL ARCHIVE</span>
+                  <span className="text-[10px] font-mono uppercase tracking-widest">
+                    {language === 'id' ? 'ARSIP RESMI' : 'OFFICIAL ARCHIVE'}
+                  </span>
                 </div>
               )}
             </div>
@@ -71,11 +73,11 @@ export const SwissArchiveCertificates: React.FC<ThemeCertificatesVariantProps> =
               {/* Footer Stamp */}
               <div className="pt-3 border-t border-foreground/15 flex items-center justify-between text-xs font-mono">
                 <span className="font-bold flex items-center gap-1 group-hover:underline">
-                  <span>EXAMINE DOSSIER</span>
+                  <span>{language === 'id' ? 'TINJAU ARSIP' : 'EXAMINE DOSSIER'}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </span>
                 <span className="text-[10px] text-muted-foreground">
-                  STATUS: VERIFIED
+                  {language === 'id' ? 'STATUS: TERVERIFIKASI' : 'STATUS: VERIFIED'}
                 </span>
               </div>
             </div>

@@ -26,7 +26,9 @@ export const PalaceMajlisContact: React.FC<ThemeContactVariantProps> = ({
         <div className="pb-6 border-b border-yellow-500/20 flex items-center justify-between text-xs text-yellow-300">
           <div className="flex items-center gap-2">
             <span className="text-yellow-400 font-bold">۞</span>
-            <span className="font-bold">BUKU TAMU MAJLIS // RISALAH TERTULIS</span>
+            <span className="font-bold">
+              {language === 'id' ? 'BUKU TAMU MAJLIS // RISALAH TERTULIS' : 'MAJLIS GUESTBOOK // WRITTEN DISPATCH'}
+            </span>
           </div>
           <span className="text-[11px] text-emerald-400 font-sans font-bold bg-emerald-950 px-2.5 py-0.5 rounded-md border border-yellow-500/20">
             TAFAḌḌAL
@@ -79,7 +81,7 @@ export const PalaceMajlisContact: React.FC<ThemeContactVariantProps> = ({
 
           <div className="pt-3 border-t border-yellow-500/20 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-amber-300/70">
-              Disampaikan langsung kepada {profile.name}
+              {language === 'id' ? `Disampaikan langsung kepada ${profile.name}` : `Presented directly to ${profile.name}`}
             </span>
 
             <Button
@@ -90,17 +92,17 @@ export const PalaceMajlisContact: React.FC<ThemeContactVariantProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Mengirimkan Risalah...</span>
+                  <span>{language === 'id' ? 'Mengirimkan Risalah...' : 'Transmitting Dispatch...'}</span>
                 </>
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Risalah Diterima ۞</span>
+                  <span>{language === 'id' ? 'Risalah Diterima ۞' : 'Dispatch Recorded ۞'}</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Kirim Risalah Majlis</span>
+                  <span>{language === 'id' ? 'Kirim Risalah Majlis' : 'Transmit Majlis Dispatch'}</span>
                 </>
               )}
             </Button>

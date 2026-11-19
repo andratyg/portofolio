@@ -20,8 +20,8 @@ export const SpatialVisionBento: React.FC<ThemeBentoVariantProps> = ({
       {/* VisionOS Section Pill */}
       <div className="flex items-center justify-between pb-2 border-b border-white/60">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/70 backdrop-blur-xl border border-white/80 shadow-xs text-xs font-bold text-blue-600">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>VISIONOS SPATIAL BENTO // BIOGRAPHY</span>
+          <Compass className="w-3.5 h-3.5" />
+          <span>{language === 'id' ? 'Biografi & Karakter Kerja' : 'Biography & Spatial Perspective'}</span>
         </div>
         <div className="text-xs font-semibold text-slate-500">
           Spatial OS 2.6
@@ -58,7 +58,9 @@ export const SpatialVisionBento: React.FC<ThemeBentoVariantProps> = ({
         <div className="lg:col-span-7 space-y-6">
           <div className="rounded-[2rem] bg-white/65 backdrop-blur-2xl border border-white/80 p-6 sm:p-8 shadow-[0_15px_35px_rgba(0,122,255,0.08)] space-y-3">
             <h3 className="text-2xl font-black text-slate-900 tracking-tight">
-              {profile.greetingHeadlineId || (language === 'id' ? `Halo, Saya ${name}` : `Hello, I'm ${name}`)}
+              {language === 'id' 
+                ? (profile.greetingHeadlineId || `Halo, Saya ${name}`)
+                : (profile.greetingHeadlineEn || profile.greetingHeadlineId || `Hello, I'm ${name}`)}
             </h3>
             <p className="text-base text-slate-600 leading-relaxed font-sans whitespace-pre-line">
               {aboutText}

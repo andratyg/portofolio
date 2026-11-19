@@ -32,6 +32,7 @@ import { PalaceMajlisContact } from '../theme-archetypes/contact/PalaceMajlisCon
 import { ScrollPacketContact } from '../theme-archetypes/contact/ScrollPacketContact';
 import { CabinFiresideContact } from '../theme-archetypes/contact/CabinFiresideContact';
 import { DossierDispatchContact } from '../theme-archetypes/contact/DossierDispatchContact';
+import { BogorPavilionContact } from '../theme-archetypes/contact/BogorPavilionContact';
 
 const CONTACT_REGISTRY: Record<string, React.FC<ThemeContactVariantProps>> = {
   dark: TerminalConsoleContact,
@@ -44,6 +45,7 @@ const CONTACT_REGISTRY: Record<string, React.FC<ThemeContactVariantProps>> = {
   imlek: ScrollPacketContact,
   natal: CabinFiresideContact,
   dossier: DossierDispatchContact,
+  bogor: BogorPavilionContact,
 };
 
 const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeContactVariantProps>> = {
@@ -56,6 +58,7 @@ const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeContactVariant
   scroll: ScrollPacketContact,
   cabin: CabinFiresideContact,
   dossier: DossierDispatchContact,
+  bogor: BogorPavilionContact,
 };
 
 // Inline WhatsApp SVG
@@ -148,7 +151,7 @@ export const Contact = () => {
     TerminalConsoleContact;
 
   return (
-    <section id="contact" className="py-20 md:py-32 relative overflow-hidden transition-colors duration-500">
+    <section id="contact" className="py-20 md:py-32 relative overflow-hidden transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24">
       {/* Background Ambience */}
       {currentTheme === 'dark' && (
         <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
@@ -168,7 +171,6 @@ export const Contact = () => {
         {currentTheme === 'dark' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span>{language === 'id' ? 'Mari Terhubung & Berkolaborasi' : "Let's Connect & Collaborate"}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-sans font-black tracking-tight text-white">
@@ -178,9 +180,7 @@ export const Contact = () => {
         ) : currentTheme === 'light' ? (
           <div className="text-center mb-16 md:mb-20 space-y-3">
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase border-b-2 border-foreground pb-1">
-              <span>FIG. 07</span>
-              <span>—</span>
-              <span>COMMUNICATION DISPATCH</span>
+              <span>{language === 'id' ? 'MEJA KORESPONDENSI RESMI' : 'OFFICIAL CORRESPONDENCE DESK'}</span>
             </div>
             <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-foreground font-sans">
               {t.contactMe}
@@ -189,7 +189,7 @@ export const Contact = () => {
         ) : currentTheme === 'catppuccin' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
             <div className="craft-stitched-border inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#fffcf7] text-xs text-amber-900">
-              <span>✦</span> POSTAL DESK // LETTERS <span>✦</span>
+              <span>{language === 'id' ? 'Meja Korespondensi Studio' : 'Studio Correspondence Desk'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#3b2b1b] dark:text-[#f2e9e1]">
               {t.contactMe}
@@ -198,7 +198,8 @@ export const Contact = () => {
         ) : currentTheme === 'sunset' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600">
-              <Waves className="w-3.5 h-3.5 text-orange-500" /> <span>PACIFIC SWELL // DISPATCH</span>
+              <Waves className="w-3.5 h-3.5 text-orange-500" />
+              <span>{language === 'id' ? 'Kanal Komunikasi Pesisir' : 'Coastal Direct Channels'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
               {t.contactMe}
@@ -207,7 +208,7 @@ export const Contact = () => {
         ) : currentTheme === 'ramadan' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/80 border border-yellow-500/30 text-xs text-yellow-300">
-              <span>۞</span> MAJLIS KORESPONDENSI <span>۞</span>
+              <span>{language === 'id' ? 'Majlis Silaturahmi & Korespondensi' : 'Majlis Correspondence Desk'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-yellow-100">
               {t.contactMe}
@@ -216,7 +217,8 @@ export const Contact = () => {
         ) : currentTheme === 'imlek' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
             <div className="oriental-seal-stamp inline-flex items-center gap-2 px-4 py-1.5 rounded-md bg-red-950 text-xs text-yellow-300 font-bold">
-              <Mail className="w-3.5 h-3.5 text-yellow-400" /> <span>传信结缘 · CONTACT</span>
+              <Mail className="w-3.5 h-3.5 text-yellow-400" />
+              <span>传信结缘 · {language === 'id' ? 'Jalin Hubungan Baik' : 'Contact & Connect'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-yellow-200">
               {t.contactMe}
@@ -226,7 +228,7 @@ export const Contact = () => {
           <div className="text-center mb-16 md:mb-20 space-y-4 font-serif">
             <div className="frost-window-card inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-emerald-950/80 border border-emerald-500/30 text-xs text-emerald-200">
               <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-              <span>Winter Hearth Dispatch</span>
+              <span>{language === 'id' ? 'Korespondensi Perapian Hangat' : 'Fireside Correspondence'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-slate-100">
               {t.contactMe}
@@ -236,7 +238,7 @@ export const Contact = () => {
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-xs font-bold tracking-wider uppercase backdrop-blur-xl">
               <MessageSquare className="h-3.5 w-3.5 text-primary" />
-              <span>Get In Touch</span>
+              <span>{language === 'id' ? 'Hubungi Saya' : 'Get In Touch'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
               {t.contactMe}

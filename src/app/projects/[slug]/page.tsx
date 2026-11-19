@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const url = `${BASE_URL}/projects/${slug}`;
 
   return {
-    title: `${title} — Studi Kasus Portofolio`,
+    title: `${title} | Studi Kasus Portofolio`,
     description,
     keywords: [
       title,
@@ -57,7 +57,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       canonical: url,
     },
     openGraph: {
-      title: `${title} — Studi Kasus | ${FULL_NAME}`,
+      title: `${title} | Studi Kasus · ${FULL_NAME}`,
       description,
       url,
       type: 'article',
@@ -74,7 +74,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     },
     twitter: {
       card: 'summary_large_image',
-      title: `${title} — Studi Kasus | ${FULL_NAME}`,
+      title: `${title} | Studi Kasus · ${FULL_NAME}`,
       description,
       images: [ogImage],
     },

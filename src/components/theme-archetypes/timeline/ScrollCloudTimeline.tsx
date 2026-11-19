@@ -15,11 +15,18 @@ export const ScrollCloudTimeline: React.FC<ThemeTimelineVariantProps> = ({
       <div className="text-center max-w-xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-red-950 border border-amber-400/40 text-xs font-bold text-amber-300">
           <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-          <span className="tracking-widest">祥云卷轴 // AUSPICIOUS CLOUD MILESTONES</span>
+          <span className="tracking-widest">
+            {language === 'id' ? '祥云卷轴 // JEJAK AWAN KEBERUNTUNGAN' : '祥云卷轴 // AUSPICIOUS CLOUD MILESTONES'}
+          </span>
         </div>
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white">
           {language === 'id' ? 'Alur Jejak Keberuntungan' : 'Auspicious Cloud Path'}
         </h2>
+        <p className="text-sm text-amber-200/80 leading-relaxed font-sans">
+          {language === 'id'
+            ? 'Gulungan perjalanan karir penuh dedikasi dan tonggak pencapaian arsitektur teknologi.'
+            : 'Auspicious chronicle of engineering milestones and career accomplishments.'}
+        </p>
       </div>
 
       {/* Central Red Cloud Spine */}

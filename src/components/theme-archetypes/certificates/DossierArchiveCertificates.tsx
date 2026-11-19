@@ -34,7 +34,7 @@ export const DossierArchiveCertificates: React.FC<ThemeCertificatesVariantProps>
               <span className="font-black text-amber-950 uppercase text-[11px]">
                 {docRef}
               </span>
-              <StampBadge text="VERIFIED" variant="red" size="sm" rotation={-3} />
+              <StampBadge text={language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'} variant="red" size="sm" rotation={-3} />
             </div>
 
             {/* Certificate Preview Image */}
@@ -51,7 +51,9 @@ export const DossierArchiveCertificates: React.FC<ThemeCertificatesVariantProps>
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 bg-stone-50">
                   <Award className="w-10 h-10 mb-1 opacity-50" />
-                  <span className="text-[10px] uppercase font-bold tracking-widest">OFFICIAL SEAL</span>
+                  <span className="text-[10px] uppercase font-bold tracking-widest">
+                    {language === 'id' ? 'SEGEL RESMI' : 'OFFICIAL SEAL'}
+                  </span>
                 </div>
               )}
             </div>
@@ -78,11 +80,11 @@ export const DossierArchiveCertificates: React.FC<ThemeCertificatesVariantProps>
               {/* Action inspect */}
               <div className="pt-2.5 border-t border-stone-100 flex items-center justify-between text-[11px] text-stone-600">
                 <span className="text-[10px] uppercase font-semibold text-stone-500">
-                  EXP: {cert.validUntil || 'LIFETIME'}
+                  {language === 'id' ? `MASA: ${cert.validUntil || 'SEUMUR HIDUP'}` : `EXP: ${cert.validUntil || 'LIFETIME'}`}
                 </span>
                 <span className="font-black text-stone-900 group-hover:text-red-800 transition-colors flex items-center gap-1">
                   <Eye className="w-3.5 h-3.5" />
-                  <span>INSPECT</span>
+                  <span>{language === 'id' ? 'INSPEKSI DOKUMEN' : 'INSPECT'}</span>
                 </span>
               </div>
             </div>

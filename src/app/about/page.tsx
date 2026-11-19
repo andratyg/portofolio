@@ -21,9 +21,9 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Tentang Nara An
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
-  title: 'Tentang Saya — Profil & Latar Belakang',
+  title: 'Tentang Saya · Profil & Latar Belakang',
   description:
-    'Kenali Nara Andra Tyaga (Andra) lebih dalam — perjalanan karir, latar belakang pendidikan di SMK Wikrama Bogor PPLG, keahlian teknis, dan filosofi rekayasa perangkat lunak modern.',
+    'Kenali Nara Andra Tyaga (Andra) lebih dalam: perjalanan karir, latar belakang pendidikan di SMK Wikrama Bogor PPLG, keahlian teknis, dan filosofi rekayasa perangkat lunak modern.',
   keywords: [
     'tentang Nara Andra Tyaga',
     'profil Andra Tyaga',
@@ -37,9 +37,9 @@ export const metadata: Metadata = {
     canonical: `${BASE_URL}/about`,
   },
   openGraph: {
-    title: `Tentang Saya — Profil & Latar Belakang | ${FULL_NAME}`,
+    title: `Tentang Saya · Profil & Latar Belakang | ${FULL_NAME}`,
     description:
-      'Kenali Nara Andra Tyaga (Andra) lebih dalam — perjalanan karir, pendidikan di SMK Wikrama Bogor PPLG, dan portofolio teknologi.',
+      'Kenali Nara Andra Tyaga (Andra) lebih dalam: perjalanan karir, pendidikan di SMK Wikrama Bogor PPLG, dan portofolio teknologi.',
     url: `${BASE_URL}/about`,
     type: 'profile',
     images: [
@@ -55,9 +55,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: `Tentang Saya — Profil & Latar Belakang | ${FULL_NAME}`,
+    title: `Tentang Saya · Profil & Latar Belakang | ${FULL_NAME}`,
     description:
-      'Profil lengkap Nara Andra Tyaga — Web Developer, UI/UX Designer, dan siswa SMK Wikrama Bogor.',
+      'Profil lengkap Nara Andra Tyaga: Web Developer, UI/UX Designer, dan siswa SMK Wikrama Bogor.',
     images: [OG_IMAGE],
   },
   other: {

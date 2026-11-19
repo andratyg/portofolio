@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, Outfit, Space_Grotesk } from 'next/font/google';
+import { Plus_Jakarta_Sans, Outfit, Space_Grotesk, Fraunces } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/providers/ThemeContext';
 import { LanguageProvider } from '@/components/providers/LanguageContext';
@@ -36,6 +36,12 @@ const spaceGrotesk = Space_Grotesk({
   display: 'swap',
 });
 
+const fraunces = Fraunces({
+  subsets: ['latin'],
+  variable: '--font-fraunces',
+  display: 'swap',
+});
+
 // ─── Viewport ────────────────────────────────────────────────────────────────
 export const viewport: Viewport = {
   themeColor: [
@@ -56,7 +62,7 @@ const ROLE       = 'Web Developer & Student';
 const SCHOOL     = 'SMK Wikrama Bogor';
 const PROGRAM    = 'PPLG';
 
-const TITLE       = `${FULL_NAME} — Web Developer · ${SCHOOL}`;
+const TITLE       = `${FULL_NAME} | Web Developer · ${SCHOOL}`;
 const DESCRIPTION = `Portofolio resmi Nara Andra Tyaga (Andra), siswa ${PROGRAM} di ${SCHOOL}. Spesialis pengembangan web modern menggunakan Next.js, React, TypeScript, dan Firebase. Lihat proyek, sertifikat, dan perjalanan karir saya.`;
 const OG_IMAGE    = `${BASE_URL}/api/og`;
 
@@ -123,7 +129,7 @@ export const metadata: Metadata = {
         url: OG_IMAGE,
         width: 1200,
         height: 630,
-        alt: `${FULL_NAME} — ${ROLE} · ${SCHOOL}`,
+        alt: `${FULL_NAME} | ${ROLE} · ${SCHOOL}`,
         type: 'image/png',
       },
     ],
@@ -185,7 +191,7 @@ const jsonLd = [
     },
     alumniOf: {
       '@type': 'EducationalOrganization',
-      name: `${SCHOOL} — ${PROGRAM}`,
+      name: `${SCHOOL} · ${PROGRAM}`,
     },
     knowsAbout: [
       'Next.js', 'React', 'TypeScript', 'Firebase', 'Tailwind CSS', 
@@ -266,7 +272,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${plusJakarta.variable} ${outfit.variable} ${spaceGrotesk.variable} font-body antialiased theme-transition`} suppressHydrationWarning>
+      <body className={`${plusJakarta.variable} ${outfit.variable} ${spaceGrotesk.variable} ${fraunces.variable} font-body antialiased theme-transition`} suppressHydrationWarning>
         <FirebaseClientProvider>
           <LanguageProvider>
             <ThemeProvider>

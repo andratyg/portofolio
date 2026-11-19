@@ -36,22 +36,26 @@
     --ring: 211 100% 50%;
     --radius: 0.75rem;
 
+    /* Swiss Editorial Clean Elevation */
+    --swiss-border-hairline: rgba(15, 23, 42, 0.12);
+    --swiss-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+
     /* Glassmorphism */
     --glass-bg: rgba(255, 255, 255, 0.6);
     --glass-border: rgba(0, 0, 0, 0.1);
     --glass-blur: 10px;
   }
 
-  /* --- Dark Theme (Premium & Elegant) --- */
+  /* --- Dark Theme (Terminal Telemetry HUD / Deep Space Slate) --- */
   [data-theme='dark'] {
-    --background: 220 15% 6%;
+    --background: 222 47% 5%;
     /* Deep professional slate/black */
-    --foreground: 210 10% 93%;
-    --card: 220 15% 9%;
-    --card-foreground: 210 10% 93%;
-    --popover: 220 15% 6%;
-    --popover-foreground: 210 10% 93%;
-    --primary: 211 100% 55%;
+    --foreground: 210 20% 95%;
+    --card: 222 40% 8%;
+    --card-foreground: 210 20% 95%;
+    --popover: 222 47% 5%;
+    --popover-foreground: 210 20% 95%;
+    --primary: 217 91% 60%;
     /* Blue - matching Light Theme branding */
     --primary-foreground: 0 0% 100%;
     --secondary: 220 15% 12%;
@@ -62,13 +66,13 @@
     --accent-foreground: 0 0% 100%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 220 15% 18%;
-    --input: 220 15% 18%;
-    --ring: 211 100% 55%;
+    --border: 222 30% 18%;
+    --input: 222 30% 18%;
+    --ring: 217 91% 60%;
 
     /* Glassmorphism */
-    --glass-bg: rgba(255, 255, 255, 0.03);
-    --glass-border: rgba(255, 255, 255, 0.08);
+    --glass-bg: rgba(11, 16, 29, 0.85);
+    --glass-border: rgba(59, 130, 246, 0.20);
     --glass-blur: 12px;
   }
 
@@ -299,6 +303,34 @@
     --glass-blur: 8px;
   }
 
+  /* --- Bogor Rain Sanctuary Theme (Highland Rainforest, Morning Mountain Mist, Dewy Celadon & Evergreen) --- */
+  [data-theme='bogor'] {
+    --background: 135 12% 95%;       /* Pale dewy celadon mist #f0f4f1 */
+    --foreground: 150 32% 12%;       /* Deep evergreen slate #14271e */
+    --card: 0 0% 100%;               /* Crisp pure white surface */
+    --card-foreground: 150 32% 12%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 150 32% 12%;
+    --primary: 153 59% 30%;          /* Rainforest emerald #1f7a52 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 144 20% 90%;        /* Soft sage mist #e1ece5 */
+    --secondary-foreground: 150 32% 12%;
+    --muted: 144 20% 90%;
+    --muted-foreground: 147 11% 40%; /* #5b7165 */
+    --accent: 199 89% 48%;           /* Rain dewdrop cyan #0ea5e9 */
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 140 16% 84%;           /* Hairline leaf border #cfded4 */
+    --input: 140 16% 84%;
+    --ring: 153 59% 30%;
+
+    /* Glassmorphism */
+    --glass-bg: rgba(240, 244, 241, 0.92);
+    --glass-border: rgba(207, 222, 212, 0.90);
+    --glass-blur: 12px;
+  }
+
 
   * {
     border-color: hsl(var(--border));
@@ -314,6 +346,38 @@
   h3,
   h4 {
     font-family: var(--font-space-grotesk);
+  }
+
+  /* Swiss Minimalist Light: Crisp gallery clarity with subtle hairline architectural grid */
+  [data-theme='light'] body {
+    background-color: #f8fafc;
+    background-image: 
+      linear-gradient(to right, rgba(15, 23, 42, 0.02) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 23, 42, 0.02) 1px, transparent 1px);
+    background-size: 48px 48px;
+    background-attachment: fixed;
+  }
+
+  /* Bogor Rain Sanctuary: Cool dewy mist celadon with fresh highland evergreen tones */
+  [data-theme='bogor'] body {
+    background-color: #f0f4f1;
+    background-image: 
+      radial-gradient(ellipse 70% 40% at 50% 0%, rgba(31, 122, 82, 0.05), transparent 70%),
+      radial-gradient(ellipse 60% 50% at 85% 60%, rgba(14, 165, 233, 0.03), transparent 60%);
+    background-attachment: fixed;
+    color: #14271e;
+  }
+
+  [data-theme='bogor'] h1,
+  [data-theme='bogor'] h2,
+  [data-theme='bogor'] h3,
+  [data-theme='bogor'] h4 {
+    font-family: var(--font-fraunces), Georgia, serif;
+    letter-spacing: -0.02em;
+  }
+
+  .font-fraunces {
+    font-family: var(--font-fraunces), Georgia, serif;
   }
 
   /* Premium atmospheric background gradients with matched [data-theme] root */
@@ -2002,6 +2066,52 @@ body {
 
 /* =============================================
  * == ACCESSIBILITY & PREFERS-REDUCED-MOTION
+ * ============================================= */
+
+/* =============================================
+ * == HUMAN-CRAFTED DESIGN TOKENS & UTILITIES
+ * ============================================= */
+.font-display-hero {
+  font-size: clamp(2.5rem, 6.5vw, 5.75rem);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+
+.font-display-sub {
+  font-size: clamp(1.125rem, 2.5vw, 1.75rem);
+  line-height: 1.25;
+}
+
+/* Swiss Minimalist Light High-Contrast Elevation */
+[data-theme='light'] .swiss-card {
+  background-color: #ffffff;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='light'] .swiss-card:hover {
+  border-color: rgba(15, 23, 42, 0.35);
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+  transform: translateY(-2px);
+}
+
+/* Terminal HUD Dark Telemetry Elevation */
+[data-theme='dark'] .terminal-card {
+  background-color: rgba(11, 16, 29, 0.92);
+  border: 1px solid rgba(51, 65, 85, 0.65);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+[data-theme='dark'] .terminal-card:hover {
+  border-color: rgba(59, 130, 246, 0.6);
+  box-shadow: 0 14px 40px -10px rgba(59, 130, 246, 0.20);
+  transform: translateY(-2px);
+}
+
+/* =============================================
+ * == PREFERS-REDUCED-MOTION
  * ============================================= */
 @media (prefers-reduced-motion: reduce) {
 

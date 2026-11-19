@@ -5,11 +5,13 @@ import { ThemeTechStackVariantProps } from '@/types/theme-layout';
 import { Layers, Activity, CheckCircle2 } from 'lucide-react';
 import { m as motion } from 'framer-motion';
 import { SkillIcon } from './SkillIcon';
+import { useLanguage } from '@/components/providers/LanguageContext';
 
 export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
   onHoverSkill,
 }) => {
+  const { language } = useLanguage();
   return (
     <div className="w-full font-sans text-slate-200 space-y-6">
       {/* Header Info Bar */}
@@ -20,22 +22,22 @@ export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
           </div>
           <div>
             <span className="text-xs sm:text-sm font-bold text-slate-100 tracking-wide block">
-              Katalog Keahlian & Teknologi yang Dikuasai
+              {language === 'id' ? 'Katalog Keahlian & Teknologi yang Dikuasai' : 'Technical Skills & Production Ecosystem'}
             </span>
             <span className="text-[10px] text-slate-400 font-mono tracking-wider flex items-center gap-1.5">
               <Activity className="w-2.5 h-2.5 text-sky-400" />
-              <span>STACK PRODUKSI & EKOSISTEM WEB</span>
+              <span>{language === 'id' ? 'STACK PRODUKSI & EKOSISTEM WEB' : 'PRODUCTION STACK & WEB ECOSYSTEM'}</span>
             </span>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
           <span className="text-xs px-3 py-1 rounded-full bg-sky-500/10 border border-sky-500/25 text-sky-300 font-semibold shadow-xs">
-            {skills.length} Teknologi Terdaftar
+            {skills.length} {language === 'id' ? 'Teknologi Terdaftar' : 'Registered Technologies'}
           </span>
           <span className="text-xs px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-emerald-400 font-semibold flex items-center gap-1.5 shadow-xs">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-            <span>Aktif Digunakan</span>
+            <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            <span>{language === 'id' ? 'Aktif Digunakan' : 'Actively Deployed'}</span>
           </span>
         </div>
       </div>
@@ -59,7 +61,7 @@ export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
               {/* Category & Percentage Header */}
               <div className="flex justify-between items-center text-xs mb-3 relative z-10">
                 <span className="text-sky-300 font-mono text-[10px] px-2.5 py-0.5 rounded-md bg-slate-800/80 border border-slate-700/60 font-semibold truncate max-w-[120px] shadow-xs">
-                  {tech.category || 'Teknologi'}
+                  {tech.category || (language === 'id' ? 'Teknologi' : 'Technology')}
                 </span>
                 <span className="text-emerald-400 font-mono font-bold text-xs flex items-center gap-1">
                   <span>{tech.level}%</span>
@@ -82,7 +84,7 @@ export const HexMemoryVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                     {tech.name}
                   </span>
                   <span className="text-[11px] text-slate-400 block truncate mt-0.5">
-                    Kemampuan Praktik
+                    {language === 'id' ? 'Kemampuan Praktik' : 'Practical Competency'}
                   </span>
                 </div>
               </div>

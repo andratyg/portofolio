@@ -18,9 +18,10 @@ import { PalaceCrescentTimeline } from '@/components/theme-archetypes/timeline/P
 import { ScrollCloudTimeline } from '@/components/theme-archetypes/timeline/ScrollCloudTimeline';
 import { CabinSnowyTimeline } from '@/components/theme-archetypes/timeline/CabinSnowyTimeline';
 import { DossierIncidentTimeline } from '@/components/theme-archetypes/timeline/DossierIncidentTimeline';
+import { BogorSpireTimeline } from '@/components/theme-archetypes/timeline/BogorSpireTimeline';
 
 interface TimelineProps {
-  /** Injected by Server Component page for SSR / ISR — makes data visible to crawlers. */
+  /** Injected by Server Component page for SSR / ISR: makes data visible to crawlers. */
   initialExperiences?: Experience[];
 }
 
@@ -67,6 +68,8 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
         return <CabinSnowyTimeline {...props} />;
       case 'dossier':
         return <DossierIncidentTimeline {...props} />;
+      case 'bogor':
+        return <BogorSpireTimeline {...props} />;
       default:
         return <SwissResumeTimeline {...props} />;
     }
@@ -76,7 +79,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
     <section 
       id="journey" 
       className={cn(
-        "py-20 md:py-32 relative overflow-hidden transition-colors duration-500 min-h-[700px]",
+        "py-20 md:py-32 relative overflow-hidden transition-colors duration-500 min-h-[700px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
         currentTheme === 'dark' && "bg-[#0b0f19]",
         currentTheme === 'light' && "bg-[#f8fafc]",
         currentTheme === 'liquid' && "bg-slate-50",
@@ -84,7 +87,8 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
         currentTheme === 'sunset' && "bg-gradient-to-b from-background via-orange-500/5 to-background",
         currentTheme === 'ramadan' && "bg-emerald-950/95",
         currentTheme === 'imlek' && "bg-red-950/95",
-        currentTheme === 'natal' && "bg-slate-950"
+        currentTheme === 'natal' && "bg-slate-950",
+        currentTheme === 'bogor' && "bg-[#f0f4f1]"
       )}
     >
       {/* Cyberpunk scanlines or Editorial Grids */}

@@ -7,6 +7,7 @@ import { SkillIcon } from './SkillIcon';
 
 export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
+  language = 'id',
   onHoverSkill,
 }) => {
   return (
@@ -14,14 +15,15 @@ export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-md border border-white/60 dark:border-slate-800 text-xs font-mono shadow-xs">
         <span className="font-bold text-orange-600 dark:text-orange-400 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-orange-500 inline-block" />
-          <span className="tracking-wide">PACIFIC SURF CO. // QUIVER & TOOLS</span>
+          <span className="tracking-wide">
+            {language === 'id' ? 'PERALATAN SELANCAR // KOTAK PERANGKAT' : 'PACIFIC SURF CO. // QUIVER & TOOLS'}
+          </span>
           <span className="text-[10.5px] font-mono px-2.5 py-0.5 rounded-full bg-orange-500/15 text-orange-700 dark:text-orange-300 font-black">
-            {skills.length} gears
+            {skills.length} {language === 'id' ? 'perangkat' : 'gears'}
           </span>
         </span>
         <span className="text-slate-700 dark:text-orange-200 font-bold flex items-center gap-1.5">
-          <span>● Swell Certified</span>
-          
+          <span>● {language === 'id' ? 'Teruji Ombak' : 'Swell Certified'}</span>
         </span>
       </div>
 
@@ -58,7 +60,9 @@ export const CoastalPebbleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
 
             <div className="w-full mt-3 space-y-1.5 pt-2 border-t border-slate-100 dark:border-slate-800">
               <div className="flex justify-between text-[11px] text-slate-700 dark:text-slate-300 font-mono px-0.5">
-                <span className="font-semibold text-slate-500 dark:text-slate-400">WAVE RIDE</span>
+                <span className="font-semibold text-slate-500 dark:text-slate-400">
+                  {language === 'id' ? 'KEMAHIRAN ALUR' : 'WAVE RIDE'}
+                </span>
                 <span className="font-black text-orange-600 dark:text-orange-400">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-orange-100 dark:bg-slate-800 rounded-full overflow-hidden shadow-inner">

@@ -2,7 +2,7 @@
  * /projects - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
  * Data proyek diambil di SERVER saat render, sehingga HTML awal sudah berisi
- * daftar lengkap proyek — terlihat oleh crawler, Googlebot, dan AI indexers.
+ * daftar lengkap proyek (terlihat oleh crawler, Googlebot, dan AI indexers.
  */
 
 import type { Metadata } from 'next';
@@ -22,7 +22,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Portofolio Proy
 export const metadata: Metadata = {
   title: 'Proyek & Portofolio',
   description:
-    'Portofolio proyek web development Nara Andra Tyaga — aplikasi web modern menggunakan Next.js, React, TypeScript, Firebase, dan Tailwind CSS. Lihat studi kasus lengkap dengan masalah, solusi, dan teknologi yang digunakan.',
+    'Portofolio proyek web development Nara Andra Tyaga: aplikasi web modern menggunakan Next.js, React, TypeScript, Firebase, dan Tailwind CSS. Lihat studi kasus lengkap dengan masalah, solusi, dan teknologi yang digunakan.',
   keywords: [
     'proyek Nara Andra Tyaga',
     'portofolio web developer',
@@ -39,7 +39,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `Proyek & Portofolio | ${FULL_NAME}`,
     description:
-      'Lihat proyek web development Nara Andra Tyaga — studi kasus lengkap dengan teknologi modern: Next.js, React, TypeScript, Firebase.',
+      'Lihat proyek web development Nara Andra Tyaga: studi kasus lengkap dengan teknologi modern: Next.js, React, TypeScript, Firebase.',
     url: `${BASE_URL}/projects`,
     type: 'profile',
     images: [
@@ -57,7 +57,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `Proyek & Portofolio | ${FULL_NAME}`,
     description:
-      'Portofolio proyek web development Nara Andra Tyaga — Next.js, React, TypeScript, Firebase.',
+      'Portofolio proyek web development Nara Andra Tyaga: Next.js, React, TypeScript, Firebase.',
     images: [OG_IMAGE],
   },
   other: {

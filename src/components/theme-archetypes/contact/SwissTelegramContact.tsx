@@ -18,12 +18,12 @@ export const SwissTelegramContact: React.FC<ThemeContactVariantProps> = ({
     <div className="w-full font-sans text-foreground">
       <div className="border-2 border-foreground bg-card shadow-xs overflow-hidden">
         {/* Archival Telegram Header */}
-        <div className="px-6 py-4 border-b-2 border-foreground flex items-center justify-between font-mono text-xs uppercase bg-muted/40">
+        <div className="px-6 py-4 border-b-2 border-foreground flex flex-wrap items-center justify-between font-mono text-xs uppercase bg-muted/40 gap-2">
           <span className="font-bold tracking-widest">
-            OFFICIAL CORRESPONDENCE // FORM 07
+            {language === 'id' ? 'SALURAN KORESPONDENSI RESMI' : 'OFFICIAL CORRESPONDENCE DESK'}
           </span>
-          <span className="text-muted-foreground">
-            DESTINATION: {profile.email || 'NARA ANDRA TYAGA'}
+          <span className="text-muted-foreground text-[11px]">
+            {language === 'id' ? `DITUJUKAN KEPADA: ${profile.name}` : `DIRECTED TO: ${profile.name}`}
           </span>
         </div>
 
@@ -35,19 +35,19 @@ export const SwissTelegramContact: React.FC<ThemeContactVariantProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
               <div className="space-y-2">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  01. SENDER IDENTITY
+                  {language === 'id' ? '01. IDENTITAS PENGIRIM' : '01. SENDER IDENTITY'}
                 </label>
                 <Input
                   required
                   name="name"
-                  placeholder="Full Name / Organization"
+                  placeholder={language === 'id' ? 'Nama Lengkap / Organisasi' : 'Full Name / Organization'}
                   className="rounded-none border border-foreground/30 focus:border-foreground bg-background text-sm font-sans h-12"
                 />
               </div>
 
               <div className="space-y-2">
                 <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                  02. SENDER CONTACT
+                  {language === 'id' ? '02. KONTAK EMAIL PENGIRIM' : '02. SENDER CONTACT'}
                 </label>
                 <Input
                   required
@@ -61,20 +61,20 @@ export const SwissTelegramContact: React.FC<ThemeContactVariantProps> = ({
 
             <div className="space-y-2">
               <label className="text-xs font-mono font-bold uppercase tracking-wider text-muted-foreground">
-                03. TELEGRAM STATEMENT
+                {language === 'id' ? '03. ISI PESAN / KORESPONDENSI' : '03. TELEGRAM STATEMENT'}
               </label>
               <Textarea
                 required
                 rows={5}
                 name="message"
-                placeholder="Compose direct correspondence..."
+                placeholder={language === 'id' ? 'Tuliskan pesan atau kebutuhan proyek Anda di sini...' : 'Compose direct correspondence...'}
                 className="rounded-none border border-foreground/30 focus:border-foreground bg-background text-sm font-sans resize-none"
               />
             </div>
 
             <div className="pt-4 border-t border-foreground/20 flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="font-mono text-xs text-muted-foreground">
-                REF // SWISS ARCHIVE SPEC. 2026
+                {language === 'id' ? 'Enkripsi TLS · Terkirim langsung ke kotak masuk pribadi' : 'TLS Encrypted · Direct delivery to primary inbox'}
               </span>
 
               <Button
@@ -85,16 +85,16 @@ export const SwissTelegramContact: React.FC<ThemeContactVariantProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>TRANSMITTING...</span>
+                    <span>{language === 'id' ? 'MENGIRIMKAN...' : 'TRANSMITTING...'}</span>
                   </>
                 ) : isSuccess ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>TELEGRAM DELIVERED</span>
+                    <span>{language === 'id' ? 'PESAN TERKIRIM' : 'DELIVERED'}</span>
                   </>
                 ) : (
                   <>
-                    <span>TRANSMIT DISPATCH</span>
+                    <span>{language === 'id' ? 'KIRIM PESAN KERJASAMA' : 'TRANSMIT INQUIRY'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}

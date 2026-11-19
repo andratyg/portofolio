@@ -38,21 +38,27 @@ export function GuestbookList({ entries }: GuestbookListProps) {
 
   const formatDate = (iso: string) => {
     try {
+      if (!iso) return '-';
       const d = new Date(iso);
+      if (isNaN(d.getTime())) return '-';
       return d.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
         day: 'numeric',
         month: 'short',
         year: 'numeric',
       });
     } catch {
-      return iso;
+      return '-';
     }
   };
 
-  const filteredEntries = entries.filter((e) => {
+  const safeEntries = Array.isArray(entries) ? entries : [];
+
+  const filteredEntries = safeEntries.filter((e) => {
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
-    return e.name.toLowerCase().includes(q) || e.message.toLowerCase().includes(q);
+    const nameMatch = (e?.name || '').toLowerCase().includes(q);
+    const messageMatch = (e?.message || '').toLowerCase().includes(q);
+    return nameMatch || messageMatch;
   });
 
   return (
@@ -64,13 +70,13 @@ export function GuestbookList({ entries }: GuestbookListProps) {
             <MessageCircle className="h-4 w-4 text-primary" />
             <span>
               {language === 'id'
-                ? `Pesan Terkumpul (${entries.length})`
-                : `Community Notes (${entries.length})`}
+                ? `Pesan Terkumpul (${safeEntries.length})`
+                : `Community Notes (${safeEntries.length})`}
             </span>
           </h4>
         </div>
 
-        {entries.length > 3 && (
+        {safeEntries.length > 3 && (
           <div className="relative w-full sm:w-64">
             <Search className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -104,7 +110,7 @@ export function GuestbookList({ entries }: GuestbookListProps) {
         {filteredEntries.map((entry) => {
           const currentClaps = clapsMap[entry.id] ?? (entry.claps || 0);
           const hasClapped = clappedIds.has(entry.id);
-          const initials = entry.name
+          const initials = (entry?.name || 'NAT')
             .split(' ')
             .slice(0, 2)
             .map((s) => s[0]?.toUpperCase() || '')

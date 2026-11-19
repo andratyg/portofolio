@@ -104,7 +104,7 @@ export function extractHeadings(html: string): TOCItem[] {
  * This type accepts both forms for flexibility; the algorithm handles the
  * conversion internally.
  */
-export interface ScoredBlogPost extends Omit<BlogPost, 'publishedAt'> {
+export interface ScoredBlogPost extends Partial<Omit<BlogPost, 'publishedAt'>> {
   /** Category used for the +3 same-category bonus. */
   category?: string;
   /**

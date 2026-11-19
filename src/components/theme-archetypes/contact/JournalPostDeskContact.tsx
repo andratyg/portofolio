@@ -24,10 +24,12 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
         <div className="pt-2 pb-6 border-b border-amber-900/15 dark:border-amber-200/15 flex items-center justify-between text-xs italic text-amber-900/80 dark:text-amber-200/80">
           <div className="flex items-center gap-2">
             <MailOpen className="w-4 h-4 text-amber-800 dark:text-amber-300" />
-            <span className="font-bold">Artisan Post Desk // Sealed Letter</span>
+            <span className="font-bold">
+              {language === 'id' ? 'Meja Korespondensi Pengrajin' : 'Artisan Correspondence Desk'}
+            </span>
           </div>
           <span className="font-mono text-[11px] bg-amber-100 dark:bg-amber-950 px-2.5 py-0.5 rounded-sm">
-            POSTAGE PAID
+            {language === 'id' ? 'BEBAS BEA POS' : 'POSTAGE PAID'}
           </span>
         </div>
 
@@ -56,7 +58,7 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
                 required
                 type="email"
                 name="email"
-                placeholder="your.email@post.mail"
+                placeholder={language === 'id' ? 'email.anda@surat.id' : 'your.email@post.mail'}
                 className="rounded-xl border border-amber-900/25 dark:border-amber-200/20 bg-[#fff9ee] dark:bg-[#181825] h-12 text-sm font-serif"
               />
             </div>
@@ -77,7 +79,7 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
 
           <div className="pt-3 border-t border-amber-900/15 dark:border-amber-200/15 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs italic text-amber-800/70 dark:text-amber-300/70">
-              Carefully stamped & delivered to {profile.name}
+              {language === 'id' ? `Disegel & dikirimkan dengan hormat kepada ${profile.name}` : `Carefully stamped & delivered to ${profile.name}`}
             </span>
 
             <Button
@@ -88,17 +90,17 @@ export const JournalPostDeskContact: React.FC<ThemeContactVariantProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Sealing Letter...</span>
+                  <span>{language === 'id' ? 'Menyegel Surat...' : 'Sealing Letter...'}</span>
                 </>
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Letter Dispatched</span>
+                  <span>{language === 'id' ? 'Surat Telah Terkirim' : 'Letter Dispatched'}</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Apply Wax Seal & Post</span>
+                  <span>{language === 'id' ? 'Bubuhkan Segel & Kirim' : 'Apply Wax Seal & Post'}</span>
                 </>
               )}
             </Button>

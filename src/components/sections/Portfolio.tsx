@@ -26,6 +26,7 @@ import { PalaceProjectCard } from '@/components/theme-archetypes/portfolio/Palac
 import { ScrollProjectCard } from '@/components/theme-archetypes/portfolio/ScrollProjectCard';
 import { CabinProjectCard } from '@/components/theme-archetypes/portfolio/CabinProjectCard';
 import { DossierProjectCard } from '@/components/theme-archetypes/portfolio/DossierProjectCard';
+import { BogorProjectCard } from '@/components/theme-archetypes/portfolio/BogorProjectCard';
 import { ProjectDetailModal } from '@/components/common/ProjectDetailModal';
 
 const CATEGORIES = ['all', 'web', 'ui', 'backend'] as const;
@@ -169,7 +170,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
     <section 
       id="portfolio" 
       className={cn(
-        "py-20 md:py-28 relative transition-colors duration-500 min-h-[850px]",
+        "py-20 md:py-28 relative transition-colors duration-500 min-h-[850px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
         currentTheme === 'dark' ? "bg-background/95" : "bg-background"
       )}
     >
@@ -195,34 +196,40 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
           {currentTheme === 'dark' ? (
             <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
               <FolderGit2 className="w-3.5 h-3.5 text-primary" />
-              <span>{language === 'id' ? 'Katalog Portofolio & Proyek Pilihan' : 'Portfolio & Featured Works'}</span>
+              <span>{language === 'id' ? 'Katalog Proyek & Studi Kasus' : 'Portfolio & Case Studies'}</span>
             </div>
           ) : currentTheme === 'catppuccin' ? (
             <div className="craft-stitched-border inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#fffcf7] text-xs font-mono text-amber-900">
-              ✦ CHAPTER 04 — SELECTED CASE STUDIES ✦
+              <span>{language === 'id' ? 'Studi Kasus & Lembar Karya' : 'Selected Case Studies & Works'}</span>
             </div>
           ) : currentTheme === 'sunset' ? (
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 -rotate-1">
-              <FolderGit2 className="w-3.5 h-3.5 text-orange-500" /> <span>CREATIVE WORKS SHOWCASE</span>
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600">
+              <FolderGit2 className="w-3.5 h-3.5 text-orange-500" />
+              <span>{language === 'id' ? 'Karya Rekayasa Pilihan' : 'Selected Creative Engineering'}</span>
             </div>
           ) : currentTheme === 'ramadan' ? (
             <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-yellow-500/10 border border-yellow-500/30 text-xs font-serif text-yellow-300">
-              <Moon className="w-3 h-3 text-yellow-400" /> GALERI KARYA PILIHAN
+              <Moon className="w-3 h-3 text-yellow-400" />
+              <span>{language === 'id' ? 'Galeri Karya Pilihan' : 'Selected Project Gallery'}</span>
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="oriental-seal-stamp inline-flex items-center gap-1.5 px-3.5 py-1 rounded-md bg-red-950 text-xs font-bold text-yellow-300">
               <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
-              <span>精选项目 · SELECTED WORKS</span>
+              <span>精选项目 · {language === 'id' ? 'Proyek Unggulan' : 'Featured Works'}</span>
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="frost-window-card inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-cyan-950/70 border border-cyan-400/30 text-xs font-semibold text-cyan-200">
               <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-              <span>WINTER WORKS SHOWCASE</span>
+              <span>{language === 'id' ? 'Etalase Karya' : 'Project Showcase'}</span>
+            </div>
+          ) : currentTheme === 'bogor' ? (
+            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-[#cfded4] text-xs font-bold text-[#1f7a52] uppercase tracking-wider shadow-2xs">
+              <FolderGit2 className="w-3.5 h-3.5 text-[#1f7a52]" />
+              <span>{language === 'id' ? 'KATALOG KARYA PILIHAN' : 'SELECTED PORTFOLIO WORKS'}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
-              <span className="text-primary font-bold">[ 04 ]</span>
-              <span>{t.navPortfolio}</span>
+              <span>{language === 'id' ? 'KATALOG KARYA' : 'FEATURED WORKS'}</span>
             </div>
           )}
 
@@ -246,6 +253,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
             currentTheme === 'ramadan' ? "bg-emerald-950/50 border border-yellow-500/30" :
             currentTheme === 'imlek' ? "bg-red-950/50 border border-yellow-500/30" :
             currentTheme === 'natal' ? "frost-window-card bg-sky-950/60" :
+            currentTheme === 'bogor' ? "bg-white border border-[#cfded4] shadow-xs" :
             "bg-card/70 border border-border/40 backdrop-blur-sm"
           )}>
             {CATEGORIES.map(category => (
@@ -272,6 +280,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
                       currentTheme === 'ramadan' && "bg-yellow-400 text-emerald-950",
                       currentTheme === 'imlek' && "bg-gradient-to-r from-yellow-500 to-amber-400",
                       currentTheme === 'natal' && "bg-red-600",
+                      currentTheme === 'bogor' && "bg-[#1f7a52] shadow-sm",
                       (currentTheme === 'light' || currentTheme === 'liquid') && "bg-primary"
                     )}
                     initial={false}
@@ -495,6 +504,8 @@ const ProjectCard = ({
         return <CabinProjectCard {...props} />;
       case 'dossier':
         return <DossierProjectCard {...props} />;
+      case 'bogor':
+        return <BogorProjectCard {...props} />;
       default:
         return <SwissProjectCard {...props} />;
     }

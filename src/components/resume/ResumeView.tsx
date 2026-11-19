@@ -338,7 +338,7 @@ export function ResumeView({
                   <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 mb-1">
                     <h3 className="text-xs sm:text-[13px] font-bold text-slate-950">
                       {language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId)}
-                      <span className="font-semibold text-slate-700"> — {exp.company}</span>
+                      <span className="font-semibold text-slate-700"> · {exp.company}</span>
                     </h3>
                     <span className="text-xs font-semibold text-slate-600 font-mono">
                       {exp.year}

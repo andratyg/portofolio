@@ -43,11 +43,13 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
       {/* Editorial Header Ribbon */}
       <div className="border-b border-foreground/20 pb-4 mb-8 flex flex-wrap items-center justify-between text-[11px] font-mono tracking-widest uppercase gap-3">
         <div className="flex items-center gap-3">
-          <span className="font-bold bg-foreground text-background px-2 py-0.5">ISSUE 26</span>
-          <span className="text-foreground/70">ARCHITECTURAL DESIGN &amp; CODE ARCHIVE</span>
+          <span className="font-bold bg-foreground text-background px-2.5 py-0.5">PORTFOLIO</span>
+          <span className="text-foreground/70">
+            {language === 'id' ? 'REKAYASA SISTEM & ARSITEKTUR PERANGKAT LUNAK' : 'SOFTWARE SYSTEMS & ARCHITECTURE'}
+          </span>
         </div>
         <div className="flex items-center gap-4 text-foreground/60">
-          <span>LOC: BOGOR, ID</span>
+          <span>{language === 'id' ? 'DOMISILI: BOGOR, ID' : 'LOC: BOGOR, ID'}</span>
           <span>·</span>
           <span>{localTime || 'WIB (GMT+7)'}</span>
         </div>
@@ -60,30 +62,31 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
             <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-mono text-[11px] font-bold tracking-wider uppercase select-none">
                 <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0" />
-                <span>DESIGNER &amp; SOFTWARE ARCHITECT</span>
+                <span>{language === 'id' ? 'ARSITEK PERANGKAT LUNAK & DESAINER' : 'SOFTWARE ARCHITECT & DESIGNER'}</span>
               </div>
               <ThemeAvailabilityBadge theme="light" language={language} />
             </div>
 
-            <h1 className="text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black tracking-tighter uppercase leading-[0.9] text-foreground">
+            <h1 className="font-display-hero font-black tracking-tighter uppercase text-foreground">
               {name}
             </h1>
 
             {/* Rotating Role with Editorial Hairline Underline */}
             <div className="pt-3 pb-2 border-b-2 border-foreground/30 inline-block min-w-[280px]">
-              <span className="text-lg sm:text-2xl font-bold tracking-tight text-foreground/80">
-                — {displayText}
+              <span className="text-lg sm:text-2xl font-bold tracking-tight text-foreground/85 flex items-center gap-2">
+                <span className="text-primary font-mono font-bold text-base select-none">/</span>
+                <span>{displayText?.replace(/—/g, '/') || (language === 'id' ? 'Pengembang Full-Stack' : 'Full-Stack Developer')}</span>
               </span>
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-4 items-start">
             <div className="md:col-span-3 text-[11px] font-mono text-foreground/50 uppercase leading-snug">
-              MANIFESTO // 01
+              {language === 'id' ? 'FILOSOFI' : 'MANIFESTO'}
               <br />
-              CLEAN CRAFT
+              {language === 'id' ? 'KARYA INTENSIONAL' : 'CLEAN CRAFT'}
               <br />
-              HIGH IMPACT
+              {language === 'id' ? 'DAMPAK TINGGI' : 'HIGH IMPACT'}
             </div>
             <div className="md:col-span-9">
               <p className="text-base sm:text-lg text-foreground/80 leading-relaxed font-normal">
@@ -102,7 +105,7 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
               onClick={() => play('click')}
             >
               <Link href="#portfolio" className="flex items-center gap-2">
-                <span>VIEW INDEX / WORKS</span>
+                <span>{language === 'id' ? 'LIHAT KATALOG KARYA' : 'VIEW WORKS INDEX'}</span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Link>
             </Button>
@@ -116,7 +119,7 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
               >
                 <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                   <Download className="w-4 h-4" />
-                  <span>CURRICULUM VITAE</span>
+                  <span>{language === 'id' ? 'UNDUH CV LENGKAP' : 'CURRICULUM VITAE'}</span>
                 </a>
               </Button>
             ) : (
@@ -126,7 +129,7 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
                 className="border-foreground/30 hover:border-foreground text-foreground font-bold uppercase tracking-widest text-xs rounded-none px-6 py-3"
               >
                 <Link href="#contact">
-                  <span>DISCUSS PROJECT</span>
+                  <span>{language === 'id' ? 'MULAI KOLABORASI' : 'DISCUSS PROJECT'}</span>
                 </Link>
               </Button>
             )}
@@ -134,7 +137,7 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
         </div>
 
         {/* Right Column: Architectural Featured Work Showcase (4 Cols) */}
-        <div className="lg:col-span-4 border border-foreground/20 p-5 sm:p-6 bg-card/70 relative shadow-xs flex flex-col justify-between">
+        <div className="lg:col-span-4 swiss-card border border-foreground/20 p-5 sm:p-6 relative flex flex-col justify-between">
           {/* Swiss Corner Crosshairs */}
           <span className="absolute -top-1.5 -left-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
           <span className="absolute -top-1.5 -right-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
@@ -150,7 +153,7 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
                   <span>{language === 'id' ? 'KARYA UNGGULAN' : 'FEATURED WORK'}</span>
                 </span>
                 <span className="text-[10px] text-foreground/50 uppercase tracking-widest">
-                  {featuredProject.type ? `FIG. ${featuredProject.type.toUpperCase()}` : 'FIG. 01'}
+                  {featuredProject.type ? `N° 01 · ${featuredProject.type.toUpperCase()}` : 'N° 01 · UTAMA'}
                 </span>
               </div>
 
@@ -170,8 +173,8 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
                     priority
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-40 pointer-events-none" />
-                  <span className="absolute bottom-2 left-2 text-[9px] font-mono uppercase bg-background/90 text-foreground px-1.5 py-0.5 border border-foreground/20 font-bold tracking-wider">
-                    CASE ARTIFACT // LIVE
+                  <span className="absolute bottom-2 left-2 text-[9px] font-mono uppercase bg-background/90 text-foreground px-2 py-0.5 border border-foreground/20 font-bold tracking-wider">
+                    {language === 'id' ? 'STUDI KASUS AKTIF' : 'ACTIVE CASE STUDY'}
                   </span>
                 </div>
               )}
@@ -206,8 +209,8 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
                 </div>
                 <div className="flex justify-between items-baseline gap-2">
                   <span className="text-foreground/50 shrink-0 text-[11px]">STATUS:</span>
-                  <span className="font-semibold text-foreground text-right text-[11px] flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="font-semibold text-foreground text-right text-[11px] flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                     <span>PRODUCTION READY</span>
                   </span>
                 </div>

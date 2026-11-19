@@ -13,6 +13,7 @@ export const DossierProjectCard: React.FC<ThemeProjectCardProps> = ({
   project,
   language,
   index,
+  onSelectProject,
 }) => {
   const { play } = useAudioFX();
   const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
@@ -32,16 +33,22 @@ export const DossierProjectCard: React.FC<ThemeProjectCardProps> = ({
             {caseNumber}
           </span>
           <span className="text-[11px] font-bold uppercase text-amber-950 truncate max-w-[160px]">
-            ATTACHMENT // {project.type || 'SYS'}
+            {language === 'id' ? `LAMPIRAN // ${project.type || 'SISTEM'}` : `ATTACHMENT // ${project.type || 'SYS'}`}
           </span>
         </div>
         <span className="text-[10px] text-emerald-800 font-bold uppercase">
-          [DEPLOYED]
+          {language === 'id' ? '[TERGELAR]' : '[DEPLOYED]'}
         </span>
       </div>
 
       {/* Screenshot Evidence Image */}
-      <div className="relative aspect-video w-full bg-stone-200 overflow-hidden border-b border-stone-200">
+      <div
+        onClick={() => {
+          play('tab');
+          onSelectProject?.(project);
+        }}
+        className="relative aspect-video w-full bg-stone-200 overflow-hidden border-b border-stone-200 cursor-pointer"
+      >
         <Image
           src={project.imageUrl || '/media/projects/case-001.png'}
           alt={title}
@@ -65,7 +72,13 @@ export const DossierProjectCard: React.FC<ThemeProjectCardProps> = ({
       {/* Card Content Body */}
       <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between space-y-4">
         <div>
-          <h3 className="font-mono text-base sm:text-lg font-black uppercase text-stone-900 leading-snug group-hover:text-red-800 transition-colors">
+          <h3
+            onClick={() => {
+              play('tab');
+              onSelectProject?.(project);
+            }}
+            className="font-mono text-base sm:text-lg font-black uppercase text-stone-900 leading-snug group-hover:text-red-800 transition-colors cursor-pointer"
+          >
             {title}
           </h3>
           <p className="font-sans text-xs text-stone-700 line-clamp-3 leading-relaxed mt-1.5">
@@ -75,14 +88,28 @@ export const DossierProjectCard: React.FC<ThemeProjectCardProps> = ({
 
         {/* Action Link Dispatch */}
         <div className="pt-3 border-t border-stone-200 flex items-center justify-between gap-2 text-xs">
-          <Link
-            href={`/projects/${slug}`}
-            onClick={() => play('tab')}
-            className="font-bold text-stone-900 hover:text-red-800 flex items-center gap-1 transition-colors uppercase text-[11px]"
-          >
-            <span>{language === 'id' ? 'Buka Bukti' : 'View File'}</span>
-            <ArrowRight className="w-3.5 h-3.5" />
-          </Link>
+          {onSelectProject ? (
+            <button
+              type="button"
+              onClick={() => {
+                play('tab');
+                onSelectProject(project);
+              }}
+              className="font-bold text-stone-900 hover:text-red-800 flex items-center gap-1 transition-colors uppercase text-[11px] bg-transparent border-none p-0 cursor-pointer"
+            >
+              <span>{language === 'id' ? 'Buka Bukti Kasus' : 'View File Evidence'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
+          ) : (
+            <Link
+              href={`/projects/${slug}`}
+              onClick={() => play('tab')}
+              className="font-bold text-stone-900 hover:text-red-800 flex items-center gap-1 transition-colors uppercase text-[11px]"
+            >
+              <span>{language === 'id' ? 'Buka Bukti Kasus' : 'View File Evidence'}</span>
+              <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          )}
 
           <div className="flex items-center gap-2">
             {project.demoUrl && (

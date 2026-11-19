@@ -9,6 +9,7 @@ import { SkillIcon } from './SkillIcon';
 export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
   onHoverSkill,
+  language,
 }) => {
   return (
     <div className="w-full text-slate-100 space-y-6">
@@ -16,15 +17,16 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-950/85 backdrop-blur-xl border border-rose-500/35 text-xs font-serif shadow-xs">
         <span className="font-bold text-rose-300 flex items-center gap-2">
           <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-          <span className="tracking-wide">CABIN WORKSHOP // CRAFT TOOLBOX</span>
+          <span className="tracking-wide">
+            {language === 'id' ? 'BENGKEL PONDOK // KOTAK PERKAKAS' : 'CABIN WORKSHOP // CRAFT TOOLBOX'}
+          </span>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full bg-emerald-900/90 border border-emerald-400/40 text-emerald-300 font-mono font-bold">
-            {skills.length} keahlian
+            {language === 'id' ? `${skills.length} keahlian` : `${skills.length} skills`}
           </span>
         </span>
         <span className="text-emerald-300 font-medium flex items-center gap-1.5 font-mono text-[11px]">
           <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-          <span>Keahlian &amp; Presisi Kode</span>
-          
+          <span>{language === 'id' ? 'Keahlian & Presisi Kode' : 'Craft & Code Precision'}</span>
         </span>
       </div>
 
@@ -49,7 +51,7 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={32}
                 className="w-8 h-8 object-contain drop-shadow"
-                fallbackEmoji=""
+                fallbackText="❄"
               />
             </div>
 
@@ -65,7 +67,9 @@ export const CabinBaubleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             {/* Frost Craft Progress Bar */}
             <div className="w-full mt-3.5 space-y-1.5 pt-2.5 border-t border-emerald-500/20">
               <div className="flex justify-between text-[11px] font-mono text-emerald-300/80 px-0.5">
-                <span className="font-semibold uppercase tracking-wider text-[10px] text-emerald-400/70">FROST CRAFT</span>
+                <span className="font-semibold uppercase tracking-wider text-[10px] text-emerald-400/70">
+                  {language === 'id' ? 'KEMAHIRAN ES' : 'FROST CRAFT'}
+                </span>
                 <span className="text-rose-400 font-black">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-emerald-950/90 rounded-full overflow-hidden border border-emerald-900/50 shadow-inner">

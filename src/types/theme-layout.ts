@@ -21,7 +21,8 @@ export type LayoutFamily =
   | 'palace'
   | 'scroll'
   | 'cabin'
-  | 'dossier';
+  | 'dossier'
+  | 'bogor';
 
 export interface ThemeLayoutCapabilities {
   layoutFamily: LayoutFamily;

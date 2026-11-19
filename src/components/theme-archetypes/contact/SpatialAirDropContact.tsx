@@ -24,12 +24,12 @@ export const SpatialAirDropContact: React.FC<ThemeContactVariantProps> = ({
               <MessageCircle className="w-4 h-4" />
             </div>
             <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
-              Spatial Dispatch // AirDrop
+              {language === 'id' ? 'Formulir Pesan Spasial' : 'Spatial Message Dispatch'}
             </span>
           </div>
           <div className="flex items-center gap-1.5 text-xs text-blue-600 font-semibold bg-blue-500/10 px-3 py-1 rounded-full">
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Ready to Transmit</span>
+            <span>{language === 'id' ? 'Saluran Siap' : 'Ready to Transmit'}</span>
           </div>
         </div>
 
@@ -46,7 +46,7 @@ export const SpatialAirDropContact: React.FC<ThemeContactVariantProps> = ({
                 <Input
                   required
                   name="name"
-                  placeholder="e.g. Jane Doe"
+                  placeholder={language === 'id' ? 'misal: Budi Santoso' : 'e.g. Jane Doe'}
                   className="rounded-2xl border border-white/80 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md h-12 text-sm focus:border-blue-500 shadow-inner"
                 />
               </div>
@@ -59,7 +59,7 @@ export const SpatialAirDropContact: React.FC<ThemeContactVariantProps> = ({
                   required
                   type="email"
                   name="email"
-                  placeholder="e.g. jane@domain.com"
+                  placeholder={language === 'id' ? 'misal: budi@domain.com' : 'e.g. jane@domain.com'}
                   className="rounded-2xl border border-white/80 dark:border-slate-700 bg-white/50 dark:bg-slate-800/50 backdrop-blur-md h-12 text-sm focus:border-blue-500 shadow-inner"
                 />
               </div>
@@ -80,7 +80,7 @@ export const SpatialAirDropContact: React.FC<ThemeContactVariantProps> = ({
 
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-4">
               <span className="text-xs text-slate-400 font-mono">
-                Recipient: {profile.name}
+                {language === 'id' ? `Penerima: ${profile.name}` : `Recipient: ${profile.name}`}
               </span>
 
               <Button
@@ -91,17 +91,17 @@ export const SpatialAirDropContact: React.FC<ThemeContactVariantProps> = ({
                 {isSubmitting ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Sending...</span>
+                    <span>{language === 'id' ? 'Mengirim Transmisi...' : 'Sending...'}</span>
                   </>
                 ) : isSuccess ? (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Sent Successfully</span>
+                    <span>{language === 'id' ? 'Berhasil Terkirim' : 'Sent Successfully'}</span>
                   </>
                 ) : (
                   <>
                     <Send className="w-4 h-4" />
-                    <span>Send Message</span>
+                    <span>{language === 'id' ? 'Kirim Pesan Spatial' : 'Send Message'}</span>
                   </>
                 )}
               </Button>

@@ -24,7 +24,7 @@ export const TerminalVaultCertificates: React.FC<ThemeCertificatesVariantProps> 
             key={cert.id || idx}
             whileHover={{ y: -4, scale: 1.01 }}
             onClick={() => onSelectCertificate(cert)}
-            className="cursor-pointer rounded-2xl border border-slate-800 bg-slate-950/90 shadow-2xl hover:border-primary/60 hover:shadow-[0_0_25px_rgba(59,130,246,0.18)] transition-all flex flex-col justify-between overflow-hidden group"
+            className="cursor-pointer rounded-2xl terminal-card transition-all flex flex-col justify-between overflow-hidden group"
           >
             {/* Header Status Bar */}
             <div className="bg-slate-900/90 border-b border-slate-800 px-4 py-2.5 flex items-center justify-between text-xs text-slate-300">

@@ -1,23 +1,27 @@
-"use client";
+﻿"use client";
 
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { 
-  ArrowLeft, Clock, Calendar, User, Share2, Tag, 
-  BookOpen, Check, ArrowRight, Sparkles, Copy, 
-  Linkedin, MessageCircle, Twitter
+  ArrowLeft, Calendar, User, Check, ArrowRight, Sparkles, Copy, 
+  Linkedin, MessageCircle, Twitter, BookOpen
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Card } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 import { BlogPost, ProfileData } from '@/lib/types';
-import { m as motion, useScroll, useSpring } from 'framer-motion';
-import { Breadcrumbs } from '@/components/ui/Breadcrumb';
 import { NewsletterForm } from '@/components/blog/NewsletterForm';
+
+// Newly created UX/UI components
+import { ScrollProgress } from '@/components/navigation/ScrollProgress';
+import { BackToTop } from '@/components/navigation/BackToTop';
+import { EnhancedBreadcrumb } from '@/components/navigation/EnhancedBreadcrumb';
+import { ReadingTime } from '@/components/blog/ReadingTime';
+import { TableOfContents } from '@/components/blog/TableOfContents';
+import { RelatedArticles } from '@/components/blog/RelatedArticles';
 
 interface BlogDetailClientProps {
   initialBlog: BlogPost | null;
@@ -32,14 +36,6 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
   const [copied, setCopied] = useState(false);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
 
-  // Scroll reading progress indicator
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001
-  });
-
   const profile = (storeProfile && storeProfile.name) ? storeProfile : (initialProfile || storeProfile);
 
   const blog = useMemo(() => {
@@ -49,13 +45,6 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
     }
     return initialBlog;
   }, [blogs, slug, initialBlog]);
-
-  const relatedBlogs = useMemo(() => {
-    if (!blog || !blogs || blogs.length === 0) return [];
-    return blogs
-      .filter(b => b.id !== blog.id && b.slug !== blog.slug)
-      .slice(0, 3);
-  }, [blogs, blog]);
 
   const title = language === 'id' ? (blog?.titleId || blog?.titleEn) : (blog?.titleEn || blog?.titleId);
   const summary = language === 'id' ? (blog?.summaryId || blog?.summaryEn) : (blog?.summaryEn || blog?.summaryId);
@@ -128,14 +117,16 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
   }
 
   const currentUrl = typeof window !== 'undefined' ? window.location.href : `https://www.naraandratyaga.my.id/blog/${slug}`;
+  const rawContent = content || '';
+  const wordCount = rawContent.split(/\s+/).filter(Boolean).length;
 
   return (
     <>
       {/* ── Reading Progress Bar ───────────────────────────────────────── */}
-      <motion.div
-        className="fixed top-0 left-0 right-0 h-1 bg-primary z-[60] origin-left shadow-md shadow-primary/50"
-        style={{ scaleX }}
-      />
+      <ScrollProgress position="top" height={3} />
+
+      {/* ── Back To Top ────────────────────────────────────────────────── */}
+      <BackToTop threshold={300} />
 
       {/* Ambient Glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -143,15 +134,17 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
       </div>
 
       <article className="pt-28 pb-16 md:pt-36 md:pb-24 relative z-10">
-        <div className="container mx-auto px-4 sm:px-6 max-w-4xl">
+        <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
           
-          {/* Navigation back & Quick Actions */}
-          <Breadcrumbs
-            items={[
-              { label: 'Blog', href: '/blog' },
-              { label: title || 'Artikel' },
-            ]}
-          />
+          {/* Enhanced Breadcrumb Navigation */}
+          <div className="mb-6">
+            <EnhancedBreadcrumb
+              items={[
+                { label: { en: 'Blog', id: 'Blog' }, href: '/blog' },
+                { label: { en: title || 'Article', id: title || 'Artikel' }, href: `/blog/${slug}` },
+              ]}
+            />
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
             <Link 
@@ -197,7 +190,7 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
             {title}
           </h1>
 
-          {/* Author & Meta bar */}
+          {/* Author & Meta bar with ReadingTime */}
           <div className="flex flex-wrap items-center justify-between gap-6 py-6 border-y border-border/60 mb-10 text-xs text-muted-foreground">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl overflow-hidden bg-primary/10 flex items-center justify-center text-primary font-black">
@@ -219,10 +212,7 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
                 {formattedDate}
               </span>
               <span>•</span>
-              <span className="flex items-center gap-1.5">
-                <Clock className="h-4 w-4 text-primary" />
-                {blog.readingTime || '3 min read'}
-              </span>
+              <ReadingTime content={rawContent} />
             </div>
           </div>
 
@@ -249,83 +239,97 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
             </div>
           )}
 
-          {/* Main Content with enhanced parser */}
-          <div className="prose prose-invert max-w-none space-y-6 text-foreground/90 leading-relaxed text-base sm:text-lg">
-            {(content || '').split('\n\n').map((paragraph, index) => {
-              const trimmed = paragraph.trim();
-              if (!trimmed) return null;
+          {/* Two-column layout with TableOfContents sidebar */}
+          <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-10 items-start">
+            {/* Main Content */}
+            <div className="prose prose-invert max-w-none space-y-6 text-foreground/90 leading-relaxed text-base sm:text-lg">
+              {rawContent.split('\n\n').map((paragraph, index) => {
+                const trimmed = paragraph.trim();
+                if (!trimmed) return null;
 
-              // Headings
-              if (trimmed.startsWith('### ')) {
-                return <h3 key={index} className="text-xl sm:text-2xl font-black uppercase text-foreground mt-8 mb-4 tracking-tight">{trimmed.replace('### ', '')}</h3>;
-              }
-              if (trimmed.startsWith('## ')) {
-                return <h2 key={index} className="text-2xl sm:text-3xl font-black uppercase text-foreground mt-10 mb-4 tracking-tight border-b border-border/40 pb-2">{trimmed.replace('## ', '')}</h2>;
-              }
-              if (trimmed.startsWith('# ')) {
-                return <h1 key={index} className="text-3xl sm:text-4xl font-black uppercase text-foreground mt-12 mb-6 tracking-tight">{trimmed.replace('# ', '')}</h1>;
-              }
+                // Headings with IDs for TOC linking
+                if (trimmed.startsWith('### ')) {
+                  const hText = trimmed.replace('### ', '');
+                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                  return <h3 key={index} id={hId} className="text-xl sm:text-2xl font-black uppercase text-foreground mt-8 mb-4 tracking-tight scroll-mt-24">{hText}</h3>;
+                }
+                if (trimmed.startsWith('## ')) {
+                  const hText = trimmed.replace('## ', '');
+                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                  return <h2 key={index} id={hId} className="text-2xl sm:text-3xl font-black uppercase text-foreground mt-10 mb-4 tracking-tight border-b border-border/40 pb-2 scroll-mt-24">{hText}</h2>;
+                }
+                if (trimmed.startsWith('# ')) {
+                  const hText = trimmed.replace('# ', '');
+                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+                  return <h1 key={index} id={hId} className="text-3xl sm:text-4xl font-black uppercase text-foreground mt-12 mb-6 tracking-tight scroll-mt-24">{hText}</h1>;
+                }
 
-              // Interactive Code Block with Copy Button
-              if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
-                const firstLineBreak = trimmed.indexOf('\n');
-                const langMatch = trimmed.slice(3, firstLineBreak > 0 ? firstLineBreak : undefined).trim();
-                const codeBody = trimmed.replace(/^```[a-zA-Z0-9_-]*\n?/, '').replace(/```$/, '').trim();
+                // Interactive Code Block with Copy Button
+                if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
+                  const firstLineBreak = trimmed.indexOf('\n');
+                  const langMatch = trimmed.slice(3, firstLineBreak > 0 ? firstLineBreak : undefined).trim();
+                  const codeBody = trimmed.replace(/^```[a-zA-Z0-9_-]*\n?/, '').replace(/```$/, '').trim();
 
-                return (
-                  <div key={index} className="my-6 rounded-2xl overflow-hidden border border-border/80 bg-[#0d1117] shadow-xl">
-                    <div className="flex items-center justify-between px-4 py-2.5 bg-black/40 border-b border-border/40 text-xs text-muted-foreground font-mono">
-                      <div className="flex items-center gap-2">
-                        <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block" />
-                        <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block" />
-                        <span className="ml-2 font-bold uppercase tracking-wider text-[11px] text-cyan-400">
-                          {langMatch || 'CODE'}
-                        </span>
+                  return (
+                    <div key={index} className="my-6 rounded-2xl overflow-hidden border border-border/80 bg-[#0d1117] shadow-xl">
+                      <div className="flex items-center justify-between px-4 py-2.5 bg-black/40 border-b border-border/40 text-xs text-muted-foreground font-mono">
+                        <div className="flex items-center gap-2">
+                          <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block" />
+                          <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block" />
+                          <span className="ml-2 font-bold uppercase tracking-wider text-[11px] text-cyan-400">
+                            {langMatch || 'CODE'}
+                          </span>
+                        </div>
+                        <button
+                          onClick={() => handleCopyCode(codeBody, index)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-mono text-muted-foreground hover:text-white transition-colors"
+                          title="Salin Kode"
+                        >
+                          {copiedCodeIdx === index ? (
+                            <>
+                              <Check className="h-3 w-3 text-green-400" />
+                              <span className="text-green-400 font-bold">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy className="h-3 w-3" />
+                              <span>Copy</span>
+                            </>
+                          )}
+                        </button>
                       </div>
-                      <button
-                        onClick={() => handleCopyCode(codeBody, index)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-mono text-muted-foreground hover:text-white transition-colors"
-                        title="Salin Kode"
-                      >
-                        {copiedCodeIdx === index ? (
-                          <>
-                            <Check className="h-3 w-3 text-green-400" />
-                            <span className="text-green-400 font-bold">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
+                      <pre className="p-5 overflow-x-auto text-xs sm:text-sm font-mono text-cyan-300 leading-relaxed">
+                        <code>{codeBody}</code>
+                      </pre>
                     </div>
-                    <pre className="p-5 overflow-x-auto text-xs sm:text-sm font-mono text-cyan-300 leading-relaxed">
-                      <code>{codeBody}</code>
-                    </pre>
-                  </div>
-                );
-              }
+                  );
+                }
 
-              // Bullet points
-              if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                const items = trimmed.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+                // Bullet points
+                if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+                  const items = trimmed.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+                  return (
+                    <ul key={index} className="list-disc list-inside space-y-2 pl-2 my-4">
+                      {items.map((item, i) => (
+                        <li key={i} className="text-foreground/90">{item}</li>
+                      ))}
+                    </ul>
+                  );
+                }
+
                 return (
-                  <ul key={index} className="list-disc list-inside space-y-2 pl-2 my-4">
-                    {items.map((item, i) => (
-                      <li key={i} className="text-foreground/90">{item}</li>
-                    ))}
-                  </ul>
+                  <p key={index} className="text-foreground/80 leading-relaxed font-normal">
+                    {trimmed}
+                  </p>
                 );
-              }
+              })}
+            </div>
 
-              return (
-                <p key={index} className="text-foreground/80 leading-relaxed font-normal">
-                  {trimmed}
-                </p>
-              );
-            })}
+            {/* Sticky Table of Contents */}
+            <aside className="hidden lg:block">
+              <TableOfContents html={rawContent} wordCount={wordCount} minWordCount={100} />
+            </aside>
           </div>
 
           {/* Social Media Share Section */}
@@ -399,43 +403,20 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
           {/* Newsletter Subscription */}
           <NewsletterForm />
 
-          {/* Related Articles */}
-          {relatedBlogs.length > 0 && (
-            <div className="mt-20 space-y-8">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-black uppercase tracking-tight">
-                  {language === 'id' ? 'Artikel Terkait' : 'Related Articles'}
-                </h3>
-                <Link href="/blog" className="text-xs font-black uppercase text-primary hover:underline flex items-center gap-1">
-                  {language === 'id' ? 'Lihat Semua' : 'View All'} <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-
-              <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-                {relatedBlogs.map(rb => {
-                  const rTitle = language === 'id' ? (rb.titleId || rb.titleEn) : (rb.titleEn || rb.titleId);
-                  return (
-                    <Card key={rb.id} className="rounded-2xl bg-card border border-border hover:border-primary/40 transition-all group overflow-hidden">
-                      <Link href={`/blog/${rb.slug}`} className="block p-5 space-y-3">
-                        <span className="text-[11px] font-black uppercase text-primary tracking-wider">
-                          {rb.tags?.[0] || 'Article'}
-                        </span>
-                        <h4 className="font-black uppercase text-sm group-hover:text-primary transition-colors line-clamp-2">
-                          {rTitle}
-                        </h4>
-                        <span className="text-[11px] font-bold text-muted-foreground block">
-                          {rb.readingTime || '3 min'}
-                        </span>
-                      </Link>
-                    </Card>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          {/* Related Articles with algorithm scoring */}
+          <RelatedArticles
+            currentArticleId={blog.id}
+            tags={blog.tags}
+            category={blog.category}
+            candidates={blogs}
+            maxItems={3}
+            layout="grid"
+          />
 
         </div>
       </article>
     </>
   );
 }
+
+export default BlogDetailClient;

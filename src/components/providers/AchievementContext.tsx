@@ -209,8 +209,8 @@ export const AchievementProvider: React.FC<{ children: React.ReactNode }> = ({ c
           toast({
             title: isId ? '★ Lencana Master Terbuka!' : '★ Master Badge Unlocked!',
             description: isId 
-              ? 'Master Explorer — Anda telah membuka 5+ lencana!'
-              : 'Master Explorer — You\'ve unlocked 5+ badges!',
+              ? 'Master Explorer: Anda telah membuka 5+ lencana!'
+              : 'Master Explorer: You\'ve unlocked 5+ badges!',
           });
         }, 2000);
 

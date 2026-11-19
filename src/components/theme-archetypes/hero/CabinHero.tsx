@@ -27,11 +27,13 @@ export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-emerald-500/20 text-xs font-semibold text-emerald-300">
         <div className="flex items-center gap-2">
           <Snowflake className="w-4 h-4 text-cyan-300 animate-spin-slow" />
-          <span>WINTER PINE CABIN // HEARTH ARCHIVE</span>
+          <span>
+            {language === 'id' ? 'PONDOK PINUS MUSIM DINGIN // ARSIP PERAPIAN' : 'WINTER PINE CABIN // HEARTH ARCHIVE'}
+          </span>
         </div>
         <div className="flex items-center gap-3 text-slate-400">
           <span className="flex items-center gap-1 text-amber-400">
-            <Flame className="w-3.5 h-3.5 fill-amber-400" /> Fireside Bogor
+            <Flame className="w-3.5 h-3.5 fill-amber-400" /> {language === 'id' ? 'Perapian Bogor' : 'Fireside Bogor'}
           </span>
           <span>·</span>
           <span>{localTime || 'WIB (GMT+7)'}</span>
@@ -58,13 +60,13 @@ export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="natal" language={language} />
               </div>
 
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">
+              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-display-hero font-black tracking-tight text-white leading-tight">
                 {name}
               </h1>
 
               <div className="flex items-center gap-2.5 text-xl sm:text-2xl font-bold text-rose-400 min-h-[36px]">
                 <Snowflake className="w-5 h-5 text-cyan-300 animate-spin-slow shrink-0" />
-                <span>{displayText}</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
               </div>
             </div>
 
@@ -139,7 +141,7 @@ export const CabinHero: React.FC<ThemeHeroVariantProps> = ({
               <div className="pt-3 border-t border-cyan-400/20 text-xs text-slate-300 flex items-center justify-between px-2">
                 <span className="flex items-center gap-1.5 text-amber-300 font-bold">
                   <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Karya Berdedikasi</span>
+                  <span>{language === 'id' ? 'Karya Berdedikasi' : 'Dedicated Craft'}</span>
                 </span>
                 <span className="text-[11px] text-cyan-300/80 font-mono">Bogor, ID</span>
               </div>

@@ -14,12 +14,19 @@ export const PalaceCrescentTimeline: React.FC<ThemeTimelineVariantProps> = ({
       <div className="text-center max-w-xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-yellow-500/15 border border-yellow-400/40 text-xs font-semibold text-yellow-300">
           <span>۞</span>
-          <span className="tracking-widest uppercase">MASIRAH AL-HAYAH // ALUR KARIR</span>
+          <span className="tracking-widest uppercase">
+            {language === 'id' ? 'MASIRAH AL-HAYAH // ALUR KARIR' : 'PATH OF LIFE // CAREER ORBIT'}
+          </span>
           <span>۞</span>
         </div>
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight text-white">
           {language === 'id' ? 'Alur Jejak Pengalaman' : 'Crescent Orbit Path'}
         </h2>
+        <p className="text-xs sm:text-sm text-emerald-100/80 font-serif max-w-md mx-auto">
+          {language === 'id'
+            ? 'Napak tilas pengabdian keilmuan dan evolusi karya arsitektur sistem.'
+            : 'Chronicle of honorable engineering deeds and architectural system trajectory.'}
+        </p>
       </div>
 
       {/* Central Golden Spine */}

@@ -11,10 +11,18 @@ export const JournalProjectCard: React.FC<ThemeProjectCardProps> = ({
   project,
   language,
   index,
+  onSelectProject,
 }) => {
   const { play } = useAudioFX();
   const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
   const desc = language === 'id' ? (project.shortDescriptionId || project.shortDescriptionEn) : (project.shortDescriptionEn || project.shortDescriptionId);
+
+  const handleOpenDetail = () => {
+    if (onSelectProject) {
+      play('modal');
+      onSelectProject(project);
+    }
+  };
 
   return (
     <div className="rounded-2xl bg-[#fffcf7] dark:bg-[#1e1e2e] border border-amber-900/20 dark:border-amber-200/15 p-5 shadow-xs hover:border-amber-800 transition-all flex flex-col justify-between group font-serif text-[#4c3b2b] dark:text-[#f2e9e1]">
@@ -23,25 +31,33 @@ export const JournalProjectCard: React.FC<ThemeProjectCardProps> = ({
         <div className="flex justify-between items-center pb-2 mb-3 border-b border-amber-900/10 dark:border-amber-200/10 text-xs">
           <span className="italic text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
             <Coffee className="w-3.5 h-3.5" />
-            <span>Recipe Card // #{index + 1}</span>
+            <span>{language === 'id' ? `Lembar Karya N° 0${index + 1}` : `Folio Entry N° 0${index + 1}`}</span>
           </span>
           <span className="px-2 py-0.5 rounded bg-amber-100 dark:bg-amber-900/40 text-amber-900 dark:text-amber-200 text-[10px] font-bold font-sans">
-            100% CRAFT
+            {project.type.toUpperCase()}
           </span>
         </div>
 
         {/* Polaroid Picture Frame */}
-        <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-amber-50 shadow-inner mb-4">
+        <div 
+          onClick={handleOpenDetail}
+          className="relative aspect-video w-full rounded-xl overflow-hidden bg-amber-50 shadow-inner mb-4 cursor-pointer"
+          title={language === 'id' ? 'Klik untuk melihat detail proyek' : 'Click to view project details'}
+        >
           <Image
             src={project.imageUrl}
             alt={title}
             fill
+            loading="lazy"
             className="object-cover group-hover:scale-105 transition-transform duration-500"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         </div>
 
-        <h3 className="text-lg font-bold text-[#3b2b1b] dark:text-[#cdd6f4] group-hover:text-amber-800 transition-colors">
+        <h3 
+          onClick={handleOpenDetail}
+          className="text-lg font-bold text-[#3b2b1b] dark:text-[#cdd6f4] group-hover:text-amber-800 transition-colors cursor-pointer"
+        >
           {title}
         </h3>
 
@@ -61,14 +77,25 @@ export const JournalProjectCard: React.FC<ThemeProjectCardProps> = ({
 
       {/* Footer Action */}
       <div className="pt-3 mt-4 border-t border-amber-900/10 dark:border-amber-200/10 flex justify-between items-center text-xs">
-        <Link
-          href={`/projects`}
-          className="font-medium text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1"
-          onClick={() => play('click')}
-        >
-          <span>Read Recipe Brief</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        {onSelectProject ? (
+          <button
+            type="button"
+            onClick={handleOpenDetail}
+            className="font-medium text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <span>{language === 'id' ? 'Buka Catatan Kriya' : 'Read Recipe Brief'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <Link
+            href={`/projects`}
+            className="font-medium text-amber-800 dark:text-amber-300 hover:underline flex items-center gap-1"
+            onClick={() => play('click')}
+          >
+            <span>{language === 'id' ? 'Buka Catatan Kriya' : 'Read Recipe Brief'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        )}
 
         {project.demoUrl && (
           <a
@@ -78,7 +105,7 @@ export const JournalProjectCard: React.FC<ThemeProjectCardProps> = ({
             className="px-3 py-1 rounded-lg bg-amber-800 hover:bg-amber-900 text-amber-50 text-xs font-sans font-bold shadow-xs"
             onClick={() => play('click')}
           >
-            Visit Studio
+            {language === 'id' ? 'Kunjungi Studio' : 'Visit Studio'}
           </a>
         )}
       </div>

@@ -11,37 +11,53 @@ export const SwissProjectCard: React.FC<ThemeProjectCardProps> = ({
   project,
   language,
   index,
+  onSelectProject,
 }) => {
   const { play } = useAudioFX();
   const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
   const desc = language === 'id' ? (project.shortDescriptionId || project.shortDescriptionEn) : (project.shortDescriptionEn || project.shortDescriptionId);
 
+  const handleOpenDetail = () => {
+    if (onSelectProject) {
+      play('modal');
+      onSelectProject(project);
+    }
+  };
+
   return (
-    <div className="border border-foreground/20 bg-card p-4 hover:border-foreground transition-all duration-300 flex flex-col justify-between group shadow-xs">
+    <div className="swiss-card border border-foreground/20 p-4 transition-all duration-300 flex flex-col justify-between group">
       <div>
         {/* Editorial Index Header */}
         <div className="flex justify-between items-baseline pb-2 mb-3 border-b border-foreground/15 text-xs font-mono">
-          <span className="font-bold uppercase tracking-widest text-foreground/50">
-            INDEX 0{index + 1} {"//"} ARCHIVE
+          <span className="font-bold uppercase tracking-widest text-foreground/60">
+            N° {String(index + 1).padStart(2, '0')} · {language === 'id' ? 'PROYEK' : 'WORK'}
           </span>
-          <span className="font-black text-foreground uppercase tracking-wider">
+          <span className="font-bold text-primary uppercase tracking-wider text-[11px]">
             {project.type}
           </span>
         </div>
 
         {/* 16:9 Visual Showcase */}
-        <div className="relative aspect-video w-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4">
+        <div 
+          onClick={handleOpenDetail}
+          className="relative aspect-video w-full bg-slate-100 dark:bg-slate-800 overflow-hidden mb-4 cursor-pointer border border-foreground/10 group-hover:border-foreground/30 transition-colors"
+          title={language === 'id' ? 'Klik untuk melihat detail & live sandbox' : 'Click to view details & live sandbox'}
+        >
           <Image
             src={project.imageUrl}
             alt={title}
             fill
-            className="object-cover grayscale group-hover:grayscale-0 transition-all duration-500"
+            loading="lazy"
+            className="object-cover grayscale group-hover:grayscale-0 transition-all duration-500 group-hover:scale-102"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         </div>
 
         {/* Project Meta */}
-        <h3 className="text-lg font-black uppercase tracking-tight text-foreground group-hover:underline">
+        <h3 
+          onClick={handleOpenDetail}
+          className="text-lg font-black uppercase tracking-tight text-foreground group-hover:underline cursor-pointer"
+        >
           {title}
         </h3>
 
@@ -61,14 +77,25 @@ export const SwissProjectCard: React.FC<ThemeProjectCardProps> = ({
 
       {/* Swiss Bottom Actions */}
       <div className="pt-4 mt-4 border-t border-foreground/15 flex justify-between items-center text-xs font-mono">
-        <Link
-          href={`/projects`}
-          className="font-bold uppercase tracking-wider hover:underline flex items-center gap-1"
-          onClick={() => play('click')}
-        >
-          <span>VIEW SPECIFICATION</span>
-          <ArrowRight className="w-3.5 h-3.5" />
-        </Link>
+        {onSelectProject ? (
+          <button
+            type="button"
+            onClick={handleOpenDetail}
+            className="font-bold uppercase tracking-wider hover:underline flex items-center gap-1 cursor-pointer"
+          >
+            <span>{language === 'id' ? 'TELUSURI KARYA' : 'VIEW CASE STUDY'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        ) : (
+          <Link
+            href={`/projects`}
+            className="font-bold uppercase tracking-wider hover:underline flex items-center gap-1"
+            onClick={() => play('click')}
+          >
+            <span>{language === 'id' ? 'TELUSURI KARYA' : 'VIEW CASE STUDY'}</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        )}
 
         {project.demoUrl && (
           <a

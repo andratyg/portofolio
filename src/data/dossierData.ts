@@ -79,7 +79,7 @@ export const DOSSIER_DATA: DossierDataStore = {
   profile: {
     name: 'Nara Andra Tyaga',
     codeName: 'SPEC-OPS // ANDRA',
-    clearanceLevel: 'LEVEL 4 — RESTRICTED ACCESS',
+    clearanceLevel: 'LEVEL 4 · RESTRICTED ACCESS',
     fileReference: 'FILE-NT-2026-X8',
     roleId: 'Siswa PPLG & Full-Stack Systems Engineer',
     roleEn: 'Software Engineering Cadet & Full-Stack Systems Engineer',
@@ -88,9 +88,9 @@ export const DOSSIER_DATA: DossierDataStore = {
     bioId: 'Berbasis di Bogor, Jawa Barat. Menempuh pendidikan spesialisasi Pengembangan Perangkat Lunak & Gim (PPLG) di SMK Wikrama Bogor. Memiliki dedikasi tinggi pada clean code, performa Core Web Vitals 100/100, micro-interactions taktil, serta integrasi serverless Firebase berskala produksi.',
     bioEn: 'Stationed in Bogor, West Java. Undergoing specialized Software & Game Development (PPLG) training at SMK Wikrama Bogor. Highly disciplined in clean code, 100/100 Core Web Vitals performance, tactile micro-interactions, and production-grade Firebase serverless integration.',
     location: 'Bogor, Jawa Barat (WIB // GMT+7)',
-    station: 'SMK Wikrama Bogor — Sektor PPLG',
+    station: 'SMK Wikrama Bogor · Sektor PPLG',
     status: 'ACTIVE',
-    education: 'SMK Wikrama Bogor — Pengembangan Perangkat Lunak & Gim',
+    education: 'SMK Wikrama Bogor · Pengembangan Perangkat Lunak & Gim',
     specialization: 'Full-Stack Modern Web, Serverless Cloud, & UI/UX Systems',
     avatarUrl: '/media/profile/avatar.png',
     contact: {
@@ -386,11 +386,11 @@ export const DOSSIER_DATA: DossierDataStore = {
         'Mental decompression: Stepping away from the IDE to recharge social batteries and stay grounded'
       ],
       fieldNotesId: [
-        'FIELD LOG: "Gagasan kreatif terbaik jarang muncul saat menatap layar berjam-jam — sering kali ia lahir di atas secangkir kopi hangat bersama teman."',
+        'FIELD LOG: "Gagasan kreatif terbaik jarang muncul saat menatap layar berjam-jam, sering kali ia lahir di atas secangkir kopi hangat bersama teman."',
         'FAVORITE VIBES: Pencahayaan hangat, semilir angin teras, seduhan V60 Ethiopia/Gayo, dan playlist akustik instrumental.'
       ],
       fieldNotesEn: [
-        'FIELD LOG: "The most creative breakthroughs rarely happen staring at a screen — they happen over a cup of specialty brew with good company."',
+        'FIELD LOG: "The most creative breakthroughs rarely happen staring at a screen; they happen over a cup of specialty brew with good company."',
         'FAVORITE VIBES: Warm ambient lighting, open terrace air, manual pour-overs, and acoustic instrumental playlists.'
       ],
       imageUrl: '/media/interests/interest-003.png',
@@ -457,11 +457,11 @@ export const DOSSIER_DATA: DossierDataStore = {
       ],
       fieldNotesId: [
         'FIELD LOG: "Strategi MOBA tak ubahnya arsitektur sistem terdistribusi: latensi rendah, sinkronisasi peran, dan pertahanan base mutlak."',
-        'PREFERRED ROLES: Midlane mage burst & Roam initiator — pendikte tempo pertempuran.'
+        'PREFERRED ROLES: Midlane mage burst & Roam initiator (pendikte tempo pertempuran).'
       ],
       fieldNotesEn: [
         'FIELD LOG: "MOBA macro is just distributed systems in disguise: low latency, role synchronization, and defending the base at all costs."',
-        'PREFERRED ROLES: Midlane burst & Roam initiator — setting up the tempo and dictating team engagements.'
+        'PREFERRED ROLES: Midlane burst & Roam initiator (setting up the tempo and dictating team engagements).'
       ],
       imageUrl: '/media/interests/interest-004.png',
       imageUrl2: '/media/interests/interest-003.png',

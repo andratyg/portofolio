@@ -30,7 +30,7 @@ export const SpatialPassbookCertificates: React.FC<ThemeCertificatesVariantProps
             <div className="px-4 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-700 dark:text-slate-200 border-b border-white/40">
               <span className="flex items-center gap-1.5 text-blue-600 font-bold">
                 <Sparkles className="w-3.5 h-3.5" />
-                <span>Verified Pass</span>
+                <span>{language === 'id' ? 'Tiket Terverifikasi' : 'Verified Pass'}</span>
               </span>
               <span className="font-mono text-[10px] text-slate-500 bg-white/50 dark:bg-slate-800/50 px-2 py-0.5 rounded-full">
                 {cert.year}
@@ -51,7 +51,7 @@ export const SpatialPassbookCertificates: React.FC<ThemeCertificatesVariantProps
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-blue-500/50 bg-gradient-to-br from-blue-50/50 to-indigo-50/50 dark:from-slate-900 dark:to-slate-800">
                   <Award className="w-12 h-12 mb-1" />
-                  <span className="text-[10px] font-semibold">Pass Document</span>
+                  <span className="text-[10px] font-semibold">{language === 'id' ? 'Dokumen Kredensial' : 'Pass Document'}</span>
                 </div>
               )}
               {/* VisionOS Specular glass shine */}
@@ -78,10 +78,10 @@ export const SpatialPassbookCertificates: React.FC<ThemeCertificatesVariantProps
               <div className="pt-3 border-t border-white/40 dark:border-slate-800 flex items-center justify-between text-xs text-slate-500">
                 <span className="flex items-center gap-1 text-emerald-600 font-semibold">
                   <CheckCircle2 className="w-3.5 h-3.5" />
-                  <span>Authenticated</span>
+                  <span>{language === 'id' ? 'Tersertifikasi' : 'Authenticated'}</span>
                 </span>
                 <span className="text-blue-600 font-semibold text-[11px] group-hover:translate-x-0.5 transition-transform">
-                  View Pass Details →
+                  {language === 'id' ? 'Buka Detail Tiket →' : 'View Pass Details →'}
                 </span>
               </div>
             </div>

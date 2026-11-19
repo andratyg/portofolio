@@ -171,7 +171,7 @@ export const DossierThemeSelector: React.FC<DossierThemeSelectorProps> = ({ comp
             <span>{language === 'id' ? 'Estetika Modern' : 'Modern Aesthetics'}</span>
           </p>
           <div className="space-y-1.5">
-            {(['liquid', 'catppuccin', 'sunset', 'dossier'] as Theme[]).map((tKey) => renderThemeItem(tKey, false))}
+            {(['liquid', 'catppuccin', 'sunset', 'dossier', 'bogor'] as Theme[]).map((tKey) => renderThemeItem(tKey, false))}
           </div>
         </div>
 

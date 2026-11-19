@@ -53,7 +53,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: `Hubungi Saya | ${FULL_NAME}`,
     description:
-      'Hubungi Nara Andra Tyaga untuk kolaborasi, proyek web, atau peluang kerja — WhatsApp, LinkedIn, Instagram, GitHub, email.',
+      'Hubungi Nara Andra Tyaga untuk kolaborasi, proyek web, atau peluang kerja via WhatsApp, LinkedIn, Instagram, GitHub, email.',
     images: [OG_IMAGE],
   },
   other: {
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
   },
 };
 
-// Konten statis — form write-only, tidak butuh ISR sering.
+// Konten statis: form write-only, tidak butuh ISR sering.
 export const revalidate = 3600;
 
 // ─── JSON-LD ContactPage ─────────────────────────────────────────────────────

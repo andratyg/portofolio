@@ -17,25 +17,23 @@ export const SwissCatalogueBento: React.FC<ThemeBentoVariantProps> = ({
   return (
     <div className="w-full text-foreground space-y-8">
       {/* Editorial Section Header */}
-      <div className="border-b-2 border-foreground pb-4 flex justify-between items-end">
+      <div className="border-b-2 border-foreground pb-4 flex flex-wrap justify-between items-baseline gap-4">
         <div>
           <span className="text-xs font-mono font-bold tracking-widest uppercase text-foreground/60 block">
-            DOSSIER // SECTION 02
+            {language === 'id' ? 'PROFIL & FILOSOFI' : 'PROFILE & PHILOSOPHY'}
           </span>
           <h2 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-foreground">
-            {language === 'id' ? 'Biografi & Identitas' : 'Biography & Identity'}
+            {language === 'id' ? 'Biografi & Rekayasa' : 'Biography & Engineering'}
           </h2>
         </div>
-        <div className="text-right text-xs font-mono text-foreground/50 hidden sm:block">
-          ARCHITECTURAL CATALOGUE
-          <br />
-          INDEX 2026.02
+        <div className="text-right text-xs font-mono text-foreground/60">
+          <span>{language === 'id' ? 'BOGOR, INDONESIA · KELAS GLOBAL' : 'BOGOR, ID · GLOBAL STANDARDS'}</span>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
         {/* Left: Crisp Architectural Framing (5 Cols) */}
-        <div className="lg:col-span-5 border border-foreground/20 p-3 bg-card shadow-sm relative">
+        <div className="lg:col-span-5 swiss-card border border-foreground/20 p-3 relative">
           <div className="relative aspect-[4/5] w-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
             <Image
               src={profileImage}
@@ -52,38 +50,42 @@ export const SwissCatalogueBento: React.FC<ThemeBentoVariantProps> = ({
               <div className="text-[11px] text-foreground/60">{role}</div>
             </div>
             <span className="font-bold bg-foreground text-background px-2 py-0.5 text-[10px]">
-              FIG. 01
+              {language === 'id' ? 'PROFIL' : 'PORTRAIT'}
             </span>
           </div>
+
+          <p className="mt-3 text-[11px] font-sans text-foreground/70 leading-relaxed italic border-t border-foreground/10 pt-2.5">
+            {language === 'id'
+              ? 'Sintesis antara ketelitian arsitektur sistem perangkat lunak dan keanggunan desain pengalaman manusiawi.'
+              : 'A rigorous synthesis of scalable software architecture and human-crafted interface elegance.'}
+          </p>
         </div>
 
-        {/* Right: Numbered Catalogue Specs (7 Cols) */}
+        {/* Right: Architectural Monograph Ledger (7 Cols) */}
         <div className="lg:col-span-7 space-y-8">
           <div className="border-l-2 border-foreground pl-6 py-2">
             <h3 className="text-xl sm:text-2xl font-bold uppercase tracking-tight mb-3">
-              {profile.greetingHeadlineId || (language === 'id' ? `Halo, Saya ${name}` : `Hello, I'm ${name}`)}
+              {language === 'id' 
+                ? (profile.greetingHeadlineId || `Halo, Saya ${name}`)
+                : (profile.greetingHeadlineEn || profile.greetingHeadlineId || `Hello, I'm ${name}`)}
             </h3>
             <p className="text-base text-foreground/80 leading-relaxed font-sans whitespace-pre-line">
               {aboutText}
             </p>
           </div>
 
-          {/* 4 Numbered Catalogue Sections */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-4 border-t border-foreground/20">
+          {/* Architectural Monograph Ledger (Clean Swiss 2x2 List) */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-foreground/20 border border-foreground/20 overflow-hidden">
             {quickStats.map((stat, idx) => {
               const Icon = stat.icon;
               return (
                 <div
                   key={stat.id || idx}
-                  className="p-4 border border-foreground/20 bg-card hover:border-foreground transition-colors relative group"
+                  className="p-5 bg-card hover:bg-muted/40 transition-colors relative group"
                 >
-                  <span className="absolute top-2 right-3 font-mono font-black text-2xl text-foreground/15 group-hover:text-foreground transition-colors">
-                    0{idx + 1}
-                  </span>
-
-                  <div className="flex items-center gap-2 mb-2">
-                    <Icon className="w-4 h-4 text-foreground/70" />
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-foreground/60">
+                  <div className="flex items-center gap-2 mb-1.5">
+                    <Icon className="w-4 h-4 text-primary" />
+                    <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-foreground/60">
                       {stat.label}
                     </span>
                   </div>

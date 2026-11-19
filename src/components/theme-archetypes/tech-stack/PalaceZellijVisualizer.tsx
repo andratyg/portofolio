@@ -7,6 +7,7 @@ import { SkillIcon } from './SkillIcon';
 
 export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
+  language = 'id',
   onHoverSkill,
 }) => {
   return (
@@ -17,12 +18,11 @@ export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
           <span className="text-base select-none">۞</span>
           <span className="tracking-wide">MAJLIS HIKMAH // DIWAN AL-MAHARAH</span>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full bg-emerald-900/90 border border-amber-500/40 text-amber-300 font-mono font-bold">
-            {skills.length} FUNUN
+            {skills.length} {language === 'id' ? 'Keahlian' : 'Skills'}
           </span>
         </span>
         <span className="text-amber-300 font-medium flex items-center gap-1.5 font-mono text-[11px]">
           <span>● Mizan Al-Funun</span>
-          
         </span>
       </div>
 
@@ -50,7 +50,7 @@ export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                 name={tech.name}
                 size={32}
                 className="w-8 h-8 object-contain drop-shadow"
-                fallbackEmoji="۞"
+                fallbackText="۞"
               />
             </div>
 
@@ -66,7 +66,9 @@ export const PalaceZellijVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             {/* Luminous Gold Progress Bar */}
             <div className="w-full mt-3.5 space-y-1.5 pt-2.5 border-t border-amber-500/20">
               <div className="flex justify-between text-[11px] font-mono text-amber-200/80 px-0.5">
-                <span className="font-semibold uppercase tracking-wider text-[10px] text-amber-300/70">HIKMAH</span>
+                <span className="font-semibold uppercase tracking-wider text-[10px] text-amber-300/70">
+                  {language === 'id' ? 'KEMAHIRAN' : 'PROFICIENCY'}
+                </span>
                 <span className="text-amber-400 font-black">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-emerald-950/90 rounded-full overflow-hidden border border-amber-500/40 shadow-inner">

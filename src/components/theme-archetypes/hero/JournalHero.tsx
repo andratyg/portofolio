@@ -27,7 +27,7 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-amber-900/15 dark:border-amber-200/15 text-xs italic">
         <div className="flex items-center gap-2">
           <Coffee className="w-4 h-4 text-amber-700 dark:text-amber-300" />
-          <span>Artisan Studio Journal — Vol. IV</span>
+          <span>{language === 'id' ? 'Jurnal Studio Kriya · Catatan Pengembang' : 'Artisan Studio Journal · Developer Notes'}</span>
         </div>
         <div className="flex items-center gap-3">
           <span>Bogor Atelier</span>
@@ -49,13 +49,13 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
               <ThemeAvailabilityBadge theme="catppuccin" language={language} />
             </div>
 
-            <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-[#3b2b1b] dark:text-[#cdd6f4]">
+            <h1 className="font-display-hero font-bold tracking-tight text-[#3b2b1b] dark:text-[#cdd6f4]">
               {name}
             </h1>
 
             <div className="flex items-center gap-2 text-lg sm:text-xl italic text-amber-800 dark:text-amber-300 min-h-[32px]">
-              <span>—</span>
-              <span>{displayText}</span>
+              <span className="font-mono text-amber-700/60 dark:text-amber-400/60 font-bold">~</span>
+              <span>{displayText?.replace(/—/g, '/') || role}</span>
             </div>
           </div>
 
@@ -73,7 +73,7 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
               onClick={() => play('click')}
             >
               <Link href="#portfolio" className="flex items-center gap-2">
-                <span>Browse Sketchbook</span>
+                <span>{language === 'id' ? 'Buka Buku Sketsa' : 'Browse Sketchbook'}</span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Link>
             </Button>
@@ -87,7 +87,7 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
               >
                 <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                   <Download className="w-4 h-4 text-amber-700 dark:text-amber-300" />
-                  <span>Resume Brief</span>
+                  <span>{language === 'id' ? 'Ringkasan Resume' : 'Resume Brief'}</span>
                 </a>
               </Button>
             ) : (
@@ -97,7 +97,7 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
                 className="rounded-xl border-amber-800/30 hover:border-amber-800 text-amber-900 dark:text-amber-200 font-medium"
               >
                 <Link href="#contact">
-                  <span>Send Letter</span>
+                  <span>{language === 'id' ? 'Kirim Surat' : 'Send Letter'}</span>
                 </Link>
               </Button>
             )}
@@ -133,7 +133,9 @@ export const JournalHero: React.FC<ThemeHeroVariantProps> = ({
             {/* Polaroid Handwritten Caption */}
             <div className="text-center space-y-1 font-serif italic text-xs text-[#5c4a38] dark:text-[#bac2de]">
               <div className="font-bold not-italic">{name}</div>
-              <div className="text-[11px] text-amber-800/70 dark:text-amber-300/70">&quot;Handcrafted with love &amp; code&quot;</div>
+              <div className="text-[11px] text-amber-800/70 dark:text-amber-300/70">
+                {language === 'id' ? '“Kriya digital dengan kehangatan & kode”' : '“Handcrafted with warmth & code”'}
+              </div>
             </div>
           </div>
         </div>

@@ -210,13 +210,13 @@ const PROGRAMMER_JOKES = [
 ];
 
 const FORTUNE_QUOTES = [
-  "\"Talk is cheap. Show me the code.\" — Linus Torvalds",
-  "\"Simplicity is prerequisite for reliability.\" — Edsger W. Dijkstra",
-  "\"Make it work, make it right, make it fast.\" — Kent Beck",
-  "\"The only way to do great work is to love what you do.\" — Steve Jobs",
-  "\"First, solve the problem. Then, write the code.\" — John Johnson",
-  "\"Any fool can write code that a computer can understand. Good programmers write code that humans can understand.\" — Martin Fowler",
-  "\"Experience is the name everyone gives to their mistakes.\" — Oscar Wilde",
+  "\"Talk is cheap. Show me the code.\" (Linus Torvalds)",
+  "\"Simplicity is prerequisite for reliability.\" (Edsger W. Dijkstra)",
+  "\"Make it work, make it right, make it fast.\" (Kent Beck)",
+  "\"The only way to do great work is to love what you do.\" (Steve Jobs)",
+  "\"First, solve the problem. Then, write the code.\" (John Johnson)",
+  "\"Any fool can write code that a computer can understand. Good programmers write code that humans can understand.\" (Martin Fowler)",
+  "\"Experience is the name everyone gives to their mistakes.\" (Oscar Wilde)",
 ];
 
 const QUIZ_QUESTIONS = [
@@ -309,7 +309,7 @@ export function DeveloperTerminal() {
               </pre>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className={cn("font-bold", themeStyle.promptUser)}>
-                  Nara Andra Tyaga — Interactive Developer Terminal
+                  Nara Andra Tyaga | Interactive Developer Terminal
                 </span>
                 <span className={cn("px-1.5 py-0.2 rounded text-[10px] font-mono border", themeStyle.accentBadge)}>
                   v3.5 Ultimate

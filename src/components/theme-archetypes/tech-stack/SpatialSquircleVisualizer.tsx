@@ -7,6 +7,7 @@ import { SkillIcon } from './SkillIcon';
 
 export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
+  language = 'id',
   onHoverSkill,
 }) => {
   return (
@@ -15,14 +16,14 @@ export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = (
       <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-2xl bg-white/70 dark:bg-slate-900/70 backdrop-blur-xl border border-white/80 dark:border-white/15 text-xs font-mono shadow-xs">
         <span className="font-bold text-blue-600 dark:text-blue-400 flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-blue-500 inline-block" />
-          <span className="tracking-wide">SPATIAL APP STORE // TOOLCHAIN</span>
+          <span className="tracking-wide">{language === 'id' ? 'EKOSISTEM APLIKASI SPASIAL' : 'SPATIAL APP ECOSYSTEM'}</span>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 font-black">
-            {skills.length} Apps
+            {skills.length} {language === 'id' ? 'Aplikasi' : 'Apps'}
           </span>
         </span>
         <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300 font-semibold text-[11px]">
-          <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
-          <span>visionOS 2.0 Spatial Engine</span>
+          <span className="w-2 h-2 rounded-full bg-blue-500" />
+          <span>VisionOS Spatial Engine</span>
         </div>
       </div>
 
@@ -61,7 +62,9 @@ export const SpatialSquircleVisualizer: React.FC<ThemeTechStackVariantProps> = (
             {/* VisionOS Proficiency Meter */}
             <div className="w-full mt-3.5 space-y-1.5 pt-2.5 border-t border-slate-100 dark:border-slate-800">
               <div className="flex justify-between text-[11px] font-mono text-slate-600 dark:text-slate-300 px-0.5">
-                <span className="font-semibold uppercase tracking-wider text-[10px] text-slate-500 dark:text-slate-400">Proficiency</span>
+                <span className="font-semibold uppercase tracking-wider text-[10px] text-slate-500 dark:text-slate-400">
+                  {language === 'id' ? 'Tingkat Kemahiran' : 'Proficiency'}
+                </span>
                 <span className="text-blue-600 dark:text-blue-400 font-black">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-blue-100 dark:bg-slate-800 rounded-full overflow-hidden p-0.5 border border-blue-200/60 dark:border-blue-900/40 shadow-inner">

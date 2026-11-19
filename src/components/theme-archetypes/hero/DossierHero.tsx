@@ -54,7 +54,7 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 mb-8 border-b-2 border-stone-800/20 font-mono xl:pl-8">
           <div className="flex items-center gap-2.5 flex-wrap">
             <span className="bg-red-800 text-white font-black text-xs px-2 py-0.5 rounded-xs tracking-wider">
-              TOP SECRET // RESTRICTED
+              {language === 'id' ? 'DOKUMEN RAHASIA // DIBATASI' : 'TOP SECRET // RESTRICTED'}
             </span>
             <span className="text-xs font-bold text-amber-950 uppercase">
               FILE NO: NT-2026-X8
@@ -69,9 +69,9 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
           <div className="flex items-center gap-2 self-start sm:self-auto">
             <span className="text-[11px] text-stone-500 font-semibold uppercase flex items-center gap-1">
               <Clock className="w-3 h-3 text-stone-600" />
-              TIME: {localTime || '17:00:00 WIB'}
+              {language === 'id' ? 'WAKTU:' : 'TIME:'} {localTime || '17:00:00 WIB'}
             </span>
-            <StampBadge text="VERIFIED" variant="red" size="sm" rotation={-4} />
+            <StampBadge text={language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'} variant="red" size="sm" rotation={-4} />
           </div>
         </div>
 
@@ -85,14 +85,14 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="dossier" language={language} />
               </div>
               
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black font-mono tracking-tight text-stone-900 uppercase leading-[1.05]">
+              <h1 className="font-display-hero font-mono tracking-tight text-stone-900 uppercase leading-[1.05]">
                 {name}
               </h1>
 
               {/* Typewriter text line */}
               <div className="flex items-center gap-2 font-mono text-sm sm:text-lg text-amber-950 font-bold bg-[#ede4d1]/70 px-3 py-1.5 rounded-xs border-l-4 border-red-800 w-fit">
                 <span>&gt;</span>
-                <span>{displayText || role}</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
                 <span className="inline-block w-2 h-4 bg-red-800 animate-pulse" />
               </div>
             </div>
@@ -189,7 +189,7 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
 
                   {/* Impact Stats */}
                   <div className="pt-2 border-t border-stone-100 flex items-center justify-between font-mono text-[11px] text-stone-600">
-                    <span>STATUS: OPERATIONAL</span>
+                    <span>{language === 'id' ? 'STATUS: BEROPERASI' : 'STATUS: OPERATIONAL'}</span>
                     <span className="font-bold text-emerald-800">100/100 CWV</span>
                   </div>
                 </div>

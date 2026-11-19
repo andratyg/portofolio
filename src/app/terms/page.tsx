@@ -9,7 +9,7 @@ const FULL_NAME = 'Nara Andra Tyaga';
 
 export const metadata: Metadata = {
   title: 'Syarat & Ketentuan (Terms of Service)',
-  description: `Syarat dan ketentuan penggunaan situs portofolio ${FULL_NAME} — aturan penggunaan konten, kekayaan intelektual, dan batasan tanggung jawab.`,
+  description: `Syarat dan ketentuan penggunaan situs portofolio ${FULL_NAME}: aturan penggunaan konten, kekayaan intelektual, dan batasan tanggung jawab.`,
   alternates: {
     canonical: `${BASE_URL}/terms`,
   },
@@ -69,7 +69,7 @@ export default function TermsPage() {
                 <Code2 className="h-5 w-5 text-primary" /> 2. Kekayaan Intelektual
               </h2>
               <p>
-                Seluruh konten dalam situs ini — termasuk namun tidak terbatas pada desain, kode, artikel blog, teks, logo, dan studi kasus proyek — adalah milik {FULL_NAME} kecuali dinyatakan lain. Anda diperbolehkan membagikan tautan ke halaman situs ini, namun dilarang menyalin, menduplikasi, atau mempublikasikan ulang konten tanpa izin tertulis.
+                Seluruh konten dalam situs ini (termasuk desain, kode, artikel blog, teks, logo, dan studi kasus proyek) adalah milik {FULL_NAME} kecuali dinyatakan lain. Anda diperbolehkan membagikan tautan ke halaman situs ini, namun dilarang menyalin, menduplikasi, atau mempublikasikan ulang konten tanpa izin tertulis.
               </p>
             </div>
 

@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useLanguage } from '../providers/LanguageContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useTheme } from '../providers/ThemeContext';
-import { Quote, Star, Terminal, Sparkles, MessageSquareQuote, CheckCircle2, Snowflake, Moon } from 'lucide-react';
+import { Quote, Star, Terminal, Sparkles, MessageSquareQuote, CheckCircle2, Snowflake, Moon, CloudRain } from 'lucide-react';
 import Image from 'next/image';
 import { cn } from '@/lib/utils';
 import { m as motion } from 'framer-motion';
@@ -28,7 +28,7 @@ export const Testimonials = () => {
   if (!testimonials || testimonials.length === 0) return null;
 
   return (
-    <section className="py-20 md:py-32 relative overflow-hidden transition-colors duration-500">
+    <section className={cn("py-20 md:py-32 relative overflow-hidden transition-colors duration-500", currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e]")}>
       {/* Background Ambience */}
       {currentTheme === 'dark' && (
         <div className="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none" />
@@ -48,24 +48,20 @@ export const Testimonials = () => {
           <div className="mb-14 md:mb-20 font-mono space-y-3 text-left">
             <div className="flex items-center gap-2 text-xs text-primary tracking-widest uppercase">
               <Terminal className="h-4 w-4" />
-              <span>{"PEER_ATTESTATION // CLIENT_SIGNALS [VERIFIED]"}</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ml-2" />
+              <span>{language === 'id' ? 'Catatan Rekomendasi & Umpan Balik' : 'Endorsements & Engineering Feedback'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground uppercase">
-              {sectionTitle} <span className="text-primary">[FEEDBACK]</span>
+              {sectionTitle}
             </h2>
-            <p className="text-xs sm:text-sm text-muted-foreground font-mono">
-              {"// Authenticated stakeholder endorsements, performance assessments, and reviews."}
-            </p>
           </div>
         ) : currentTheme === 'light' ? (
           <div className="mb-16 md:mb-24 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-foreground/10 pb-6 gap-6">
             <div className="space-y-2">
               <span className="text-xs font-mono uppercase tracking-[0.25em] text-muted-foreground block">
-                05 / Témoignages &amp; Critiques
+                {language === 'id' ? 'TESTIMONI & REKOMENDASI' : 'ENDORSEMENTS & FEEDBACK'}
               </span>
               <h2 className="text-3xl sm:text-5xl md:text-6xl font-light font-headline tracking-tighter text-foreground">
-                Words &amp; <span className="italic font-serif font-normal">Endorsements</span>
+                {language === 'id' ? 'Kesan Kolaborator' : 'Collaborator Endorsements'}
               </h2>
             </div>
             <div className="flex items-center gap-1">
@@ -78,7 +74,7 @@ export const Testimonials = () => {
           <div className="text-center mb-16 md:mb-24 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100/80 border border-amber-900/20 text-amber-950 text-xs font-bold shadow-xs">
               <Quote className="h-3.5 w-3.5 text-amber-800" />
-              <span>Buku Tamu &amp; Catatan Hangat</span>
+              <span>{language === 'id' ? 'Catatan Rekan & Kolaborator' : 'Notes & Warm Words'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
               {sectionTitle}
@@ -87,8 +83,8 @@ export const Testimonials = () => {
         ) : currentTheme === 'sunset' ? (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-bold uppercase tracking-wider">
-              <Sparkles className="h-3.5 w-3.5" />
-              Social Proof &amp; Collaborator Voices
+              <Quote className="h-3.5 w-3.5" />
+              <span>{language === 'id' ? 'Suara Rekan & Klien' : 'Collaborator Voices'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-black font-headline tracking-tight bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
               {sectionTitle}
@@ -98,7 +94,7 @@ export const Testimonials = () => {
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-widest uppercase">
               <Moon className="w-3.5 h-3.5 text-amber-400" />
-              <span>Kalimat Kebaikan (Testimoni)</span>
+              <span>{language === 'id' ? 'Untaian Apresiasi & Doa Baik' : 'Kind Words & Endorsements'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold font-serif tracking-tight text-amber-200">
               {sectionTitle}
@@ -108,7 +104,7 @@ export const Testimonials = () => {
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/40 border border-red-700/40 text-amber-400 text-xs font-bold tracking-widest uppercase">
               <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
-              <span>讚譽 — Rekomendasi &amp; Pujian</span>
+              <span>讚譽 · {language === 'id' ? 'Rekomendasi & Pujian' : 'Endorsements'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold font-serif tracking-tight text-amber-300">
               {sectionTitle}
@@ -118,18 +114,33 @@ export const Testimonials = () => {
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/30 border border-cyan-400/30 text-cyan-200 text-xs font-bold tracking-wider">
               <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-              <span>Winter Hearth Reviews</span>
+              <span>{language === 'id' ? 'Catatan Rekan Kerja' : 'Collaborator Notes'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-cyan-100">
               {sectionTitle}
             </h2>
+          </div>
+        ) : currentTheme === 'bogor' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-3">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#cfded4] text-[#1f7a52] text-xs font-bold uppercase tracking-widest shadow-2xs">
+              <CloudRain className="w-3.5 h-3.5 text-[#1f7a52]" />
+              <span>{language === 'id' ? 'APRESIASI REKAN & KOLABORATOR' : 'COLLABORATOR ATTESTATIONS'}</span>
+            </div>
+            <h2 className="font-fraunces text-3xl sm:text-5xl font-normal tracking-tight text-[#14271e]">
+              {sectionTitle}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5b7165] max-w-md mx-auto">
+              {language === 'id'
+                ? 'Refleksi kerjasama, integritas rekayasa, dan kemitraan profesional'
+                : 'Reflections on collaboration, engineering craftsmanship, and trusted partnerships'}
+            </p>
           </div>
         ) : (
           /* Liquid / Default */
           <div className="text-center mb-16 md:mb-24 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-xs font-bold tracking-wider uppercase backdrop-blur-xl">
               <MessageSquareQuote className="h-3.5 w-3.5" />
-              Verified Client Voices
+              <span>{language === 'id' ? 'Ulasan & Rekomendasi' : 'Client & Colleague Feedback'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight">
               {sectionTitle}
@@ -162,11 +173,11 @@ export const Testimonials = () => {
                     <div>
                       <div className="flex items-center justify-between text-xs text-primary/80 mb-4 pb-2 border-b border-primary/20">
                         <span className="text-[11px] font-bold">
-                          ATTESTATION_ID: #{String(idx + 1).padStart(3, '0')}
+                          {language === 'id' ? `KOLABORATOR 0${idx + 1}` : `COLLABORATOR 0${idx + 1}`}
                         </span>
                         <span className="flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 border border-emerald-500/30">
                           <CheckCircle2 className="w-3 h-3" />
-                          VERIFIED
+                          {language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}
                         </span>
                       </div>
                       <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed mb-6">
@@ -358,6 +369,39 @@ export const Testimonials = () => {
                       <div>
                         <h4 className="font-bold text-sm text-cyan-100">{test.name}</h4>
                         <p className="text-xs text-cyan-300/80">{role}</p>
+                      </div>
+                    </div>
+                  </div>
+                ) : currentTheme === 'bogor' ? (
+                  /* Bogor Rain Sanctuary Attestation Card */
+                  <div className="h-full rounded-2xl border border-[#cfded4] bg-white p-6 sm:p-8 flex flex-col justify-between shadow-xs hover:shadow-[0_16px_36px_rgba(31,122,82,0.10)] hover:border-[#1f7a52]/60 transition-all duration-300">
+                    <div>
+                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#cfded4] text-xs">
+                        <span className="font-bold text-[#5b7165] uppercase tracking-wider">
+                          N° 0{idx + 1} · {language === 'id' ? 'KOLABORATOR' : 'COLLABORATOR'}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1f7a52] bg-[#1f7a52]/10 border border-[#1f7a52]/20 px-2 py-0.5 rounded-full">
+                          <CheckCircle2 className="w-3 h-3 text-[#1f7a52]" />
+                          <span>{language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}</span>
+                        </span>
+                      </div>
+                      <p className="font-fraunces text-base sm:text-lg text-[#14271e] leading-relaxed mb-6 italic">
+                        &ldquo;{content}&rdquo;
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3.5 pt-4 border-t border-[#cfded4]">
+                      <div className="relative w-11 h-11 rounded-full overflow-hidden border border-[#cfded4] bg-[#f0f4f1] shrink-0">
+                        {isValidAvatarUrl ? (
+                          <Image src={test.avatarUrl} alt={test.name} fill className="object-cover" sizes="44px" />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center font-bold text-[#1f7a52]">
+                            {test.name ? test.name[0] : 'U'}
+                          </div>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-[#14271e] truncate">{test.name}</h4>
+                        <p className="text-xs text-[#5b7165] truncate">{role}</p>
                       </div>
                     </div>
                   </div>

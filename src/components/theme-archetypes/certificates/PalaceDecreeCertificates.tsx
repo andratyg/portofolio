@@ -30,10 +30,10 @@ export const PalaceDecreeCertificates: React.FC<ThemeCertificatesVariantProps> =
             <div className="bg-emerald-950/95 border-b border-yellow-500/30 px-4 py-2.5 flex items-center justify-between text-yellow-300 text-xs">
               <span className="flex items-center gap-1.5 font-bold">
                 <span className="text-yellow-400">۞</span>
-                <span>KREDENSIAL SULTANATE // {cert.year}</span>
+                <span>{language === 'id' ? `KREDENSIAL KESULTANAN // ${cert.year}` : `SULTANATE CREDENTIAL // ${cert.year}`}</span>
               </span>
               <span className="text-emerald-400 font-sans text-[10px] font-bold">
-                MU’TAMAD
+                {language === 'id' ? 'MU’TAMAD' : 'AUTHENTIC'}
               </span>
             </div>
 
@@ -75,11 +75,11 @@ export const PalaceDecreeCertificates: React.FC<ThemeCertificatesVariantProps> =
               {/* Decree Seal Footer */}
               <div className="pt-3 border-t border-yellow-500/20 flex items-center justify-between text-xs text-yellow-300">
                 <span className="font-semibold flex items-center gap-1 group-hover:underline">
-                  <span>Buka Piagam Resmi</span>
+                  <span>{language === 'id' ? 'Buka Piagam Resmi' : 'View Royal Charter'}</span>
                   <span>۞</span>
                 </span>
                 <span className="text-[10px] text-amber-400/70 font-mono">
-                  {cert.validUntil ? `Berlaku: ${cert.validUntil}` : 'Seumur Hidup'}
+                  {cert.validUntil ? (language === 'id' ? `Berlaku: ${cert.validUntil}` : `Valid: ${cert.validUntil}`) : (language === 'id' ? 'Seumur Hidup' : 'Lifetime')}
                 </span>
               </div>
             </div>

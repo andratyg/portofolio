@@ -11,6 +11,7 @@ export const CabinProjectCard: React.FC<ThemeProjectCardProps> = ({
   project,
   language,
   index,
+  onSelectProject,
 }) => {
   const { play } = useAudioFX();
   const title = language === 'id' ? (project.titleId || project.titleEn) : (project.titleEn || project.titleId);
@@ -23,7 +24,7 @@ export const CabinProjectCard: React.FC<ThemeProjectCardProps> = ({
         <div className="flex justify-between items-center pb-2 mb-3 border-b border-cyan-400/20 text-xs">
           <span className="font-bold text-cyan-300 flex items-center gap-1.5">
             <Gift className="w-3.5 h-3.5 text-rose-400" />
-            <span>Cabin Archive #{index + 1}</span>
+            <span>{language === 'id' ? `Arsip Pondok #${index + 1}` : `Cabin Archive #${index + 1}`}</span>
           </span>
           <span className="px-2.5 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-400/40 text-cyan-200 font-bold text-[10px]">
             {project.type.toUpperCase()}
@@ -31,17 +32,34 @@ export const CabinProjectCard: React.FC<ThemeProjectCardProps> = ({
         </div>
 
         {/* Frost Window Picture Frame */}
-        <div className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-cyan-300/20 mb-4 shadow-md">
+        <div
+          onClick={() => {
+            if (onSelectProject) {
+              play('click');
+              onSelectProject(project);
+            }
+          }}
+          className="relative aspect-video w-full rounded-xl overflow-hidden bg-slate-950 border border-cyan-300/20 mb-4 shadow-md cursor-pointer group/img"
+        >
           <Image
             src={project.imageUrl}
             alt={title}
             fill
+            loading="lazy"
             className="object-cover group-hover:scale-105 transition-transform duration-500"
             sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
           />
         </div>
 
-        <h3 className="text-lg font-black text-white group-hover:text-cyan-200 transition-colors">
+        <h3
+          onClick={() => {
+            if (onSelectProject) {
+              play('click');
+              onSelectProject(project);
+            }
+          }}
+          className="text-lg font-black text-white group-hover:text-cyan-200 transition-colors cursor-pointer"
+        >
           {title}
         </h3>
 
@@ -61,15 +79,30 @@ export const CabinProjectCard: React.FC<ThemeProjectCardProps> = ({
 
       {/* Footer Action */}
       <div className="pt-3 mt-4 border-t border-cyan-400/20 flex justify-between items-center text-xs">
-        <Link
-          href={`/projects`}
-          className="font-bold text-cyan-300 hover:text-cyan-100 flex items-center gap-1.5 transition-colors group/link"
-          onClick={() => play('click')}
-        >
-          <Snowflake className="w-3.5 h-3.5 text-cyan-400 group-hover/link:rotate-45 transition-transform duration-300" />
-          <span>{language === 'id' ? 'Detail Selengkapnya' : 'View Project Details'}</span>
-          <ArrowRight className="w-3.5 h-3.5 text-cyan-400 group-hover/link:translate-x-0.5 transition-transform" />
-        </Link>
+        {onSelectProject ? (
+          <button
+            type="button"
+            onClick={() => {
+              play('click');
+              onSelectProject(project);
+            }}
+            className="font-bold text-cyan-300 hover:text-cyan-100 flex items-center gap-1.5 transition-colors group/link cursor-pointer text-left"
+          >
+            <Snowflake className="w-3.5 h-3.5 text-cyan-400 group-hover/link:rotate-45 transition-transform duration-300" />
+            <span>{language === 'id' ? 'Kaji Spesifikasi' : 'Examine Specs'}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-cyan-400 group-hover/link:translate-x-0.5 transition-transform" />
+          </button>
+        ) : (
+          <Link
+            href={`/projects`}
+            className="font-bold text-cyan-300 hover:text-cyan-100 flex items-center gap-1.5 transition-colors group/link"
+            onClick={() => play('click')}
+          >
+            <Snowflake className="w-3.5 h-3.5 text-cyan-400 group-hover/link:rotate-45 transition-transform duration-300" />
+            <span>{language === 'id' ? 'Detail Selengkapnya' : 'View Project Details'}</span>
+            <ArrowRight className="w-3.5 h-3.5 text-cyan-400 group-hover/link:translate-x-0.5 transition-transform" />
+          </Link>
+        )}
 
         {project.demoUrl && (
           <a
@@ -79,7 +112,7 @@ export const CabinProjectCard: React.FC<ThemeProjectCardProps> = ({
             className="px-3.5 py-1 rounded-xl bg-gradient-to-r from-rose-600 to-rose-700 hover:from-rose-500 hover:to-rose-600 text-white text-xs font-bold shadow-xs transition-all"
             onClick={() => play('click')}
           >
-            Live Demo
+            {language === 'id' ? 'Demo Langsung' : 'Live Demo'}
           </a>
         )}
       </div>

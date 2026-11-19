@@ -14,11 +14,16 @@ export const CoastalTideTimeline: React.FC<ThemeTimelineVariantProps> = ({
       <div className="text-center max-w-xl mx-auto space-y-3">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-orange-500/10 border border-orange-400/30 text-xs font-bold text-orange-600 dark:text-orange-400">
           <Waves className="w-3.5 h-3.5" />
-          <span>TIDE-LINE TRACKER // PACIFIC SWELLS</span>
+          <span>{language === 'id' ? 'PELACAK GARIS PASANG // GELOMBANG PASIFIK' : 'TIDE-LINE TRACKER // PACIFIC SWELLS'}</span>
         </div>
         <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-slate-900 dark:text-white">
           {language === 'id' ? 'Arus Pengalaman' : 'Career Tide-Line'}
         </h2>
+        <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 font-sans max-w-md mx-auto">
+          {language === 'id'
+            ? 'Catatan kronologis pasang surut pengalaman dan tonggak pelayaran arsitektur perangkat lunak.'
+            : 'Chronological tidal record of engineering experiences and architectural milestones.'}
+        </p>
       </div>
 
       {/* Central Tide Spine */}

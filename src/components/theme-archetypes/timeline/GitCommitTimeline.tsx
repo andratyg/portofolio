@@ -17,7 +17,6 @@ export const GitCommitTimeline: React.FC<ThemeTimelineVariantProps> = ({
           <span className="font-semibold">
             {language === 'id' ? 'Perjalanan Karir & Pendidikan' : 'Career & Education Journey'}
           </span>
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
         </div>
         <h2 className="text-3xl sm:text-4xl font-black text-white tracking-tight font-sans">
           {language === 'id' ? 'Pengalaman & Jejak Langkah' : 'Experience & Milestones'}
@@ -29,62 +28,44 @@ export const GitCommitTimeline: React.FC<ThemeTimelineVariantProps> = ({
         </p>
       </div>
 
-      {/* Central Timeline Spine */}
-      <div className="relative max-w-4xl mx-auto">
-        {/* Central Vertical Trunk Line */}
-        <div className="absolute top-0 bottom-0 left-6 md:left-1/2 md:-translate-x-1/2 w-0.5 bg-gradient-to-b from-primary via-emerald-400 to-purple-500 shadow-[0_0_10px_rgba(59,130,246,0.4)]" />
+      {/* Linear Engineering Milestones Stream */}
+      <div className="max-w-3xl mx-auto space-y-8 relative before:absolute before:inset-0 before:left-3.5 md:before:left-5 before:w-0.5 before:bg-slate-800">
+        {experiences.map((exp, idx) => {
+          const title = language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId);
+          const desc = language === 'id' ? (exp.descriptionId || exp.descriptionEn) : (exp.descriptionEn || exp.descriptionId);
 
-        <div className="space-y-12 relative z-10">
-          {experiences.map((exp, idx) => {
-            const isEven = idx % 2 === 0;
-            const title = language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId);
-            const desc = language === 'id' ? (exp.descriptionId || exp.descriptionEn) : (exp.descriptionEn || exp.descriptionId);
+          return (
+            <div key={exp.id || idx} className="relative pl-9 md:pl-12 group">
+              {/* Git Release Node */}
+              <div className="absolute left-3.5 md:left-5 -translate-x-1/2 top-2.5 w-3.5 h-3.5 rounded-full bg-slate-950 border-2 border-primary group-hover:border-sky-400 group-hover:scale-125 transition-all shadow-[0_0_10px_rgba(59,130,246,0.6)]" />
 
-            return (
-              <div 
-                key={exp.id || idx}
-                className={`flex flex-col md:flex-row items-start ${isEven ? 'md:flex-row-reverse' : ''} gap-8`}
-              >
-                {/* Content Card (Half Width) */}
-                <div className="w-full md:w-[calc(50%-2rem)] pl-14 md:pl-0">
-                  <div className="p-5 sm:p-6 rounded-2xl bg-slate-950/90 border border-slate-800 hover:border-primary/70 shadow-[0_0_20px_rgba(0,0,0,0.8)] hover:shadow-[0_0_25px_rgba(59,130,246,0.15)] transition-all group">
-                    {/* Top Date & Status Bar */}
-                    <div className="flex items-center justify-between text-xs pb-2 mb-3 border-b border-slate-800 text-slate-400">
-                      <span className="flex items-center gap-1.5 text-sky-400 font-semibold">
-                        <Calendar className="w-3.5 h-3.5" />
-                        <span>{exp.year}</span>
-                      </span>
-                      <span className="px-2.5 py-0.5 rounded-full bg-slate-900 border border-slate-700 text-emerald-400 font-medium text-[11px]">
-                        {language === 'id' ? 'Terverifikasi' : 'Verified'}
-                      </span>
-                    </div>
-
-                    <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-primary transition-colors">
-                      {title}
-                    </h3>
-
-                    <div className="text-xs sm:text-sm text-sky-300 font-medium mt-1 mb-3 flex items-center gap-1.5">
-                      <Building2 className="w-3.5 h-3.5 text-slate-400" />
-                      <span>{exp.company}</span>
-                    </div>
-
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans whitespace-pre-line font-normal">
-                      {desc}
-                    </p>
+              <div className="terminal-card p-5 sm:p-6 rounded-2xl border border-slate-800 bg-slate-950/80 hover:border-slate-700 transition-all">
+                {/* Year Badge & Status */}
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-3 border-b border-slate-800/80 text-xs">
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono font-bold text-sky-400 px-2.5 py-0.5 rounded-md bg-sky-950/60 border border-sky-500/30 text-xs">
+                      {exp.year}
+                    </span>
+                    <span className="text-slate-400 font-medium">
+                      {exp.company}
+                    </span>
                   </div>
+                  <span className="text-[11px] font-mono text-emerald-400 font-medium bg-emerald-950/40 px-2 py-0.5 rounded-md border border-emerald-500/20">
+                    {language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}
+                  </span>
                 </div>
 
-                {/* Central Step Node Icon */}
-                <div className="absolute left-6 md:left-1/2 -translate-x-1/2 w-8 h-8 rounded-full bg-slate-950 border-2 border-primary flex items-center justify-center text-primary shadow-[0_0_15px_rgba(59,130,246,0.6)] z-20">
-                  <span className="text-xs font-bold text-white">{idx + 1}</span>
-                </div>
+                <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-primary transition-colors">
+                  {title}
+                </h3>
 
-                {/* Empty Spacer on other side for desktop zig-zag */}
-                <div className="hidden md:block md:w-[calc(50%-2rem)]" />
+                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed font-sans whitespace-pre-line font-normal mt-2">
+                  {desc}
+                </p>
               </div>
-            );
-          })}
-        </div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

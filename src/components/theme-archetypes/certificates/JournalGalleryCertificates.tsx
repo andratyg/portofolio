@@ -31,7 +31,7 @@ export const JournalGalleryCertificates: React.FC<ThemeCertificatesVariantProps>
 
             {/* Vintage Postmark Header */}
             <div className="pt-2 px-2 pb-2 flex items-center justify-between text-xs italic text-amber-900/70 dark:text-amber-200/70 border-b border-amber-900/15 dark:border-amber-200/15">
-              <span>Artisan Studio Diploma</span>
+              <span>{language === 'id' ? 'Ijazah Studio Pengrajin' : 'Artisan Studio Diploma'}</span>
               <span className="font-mono text-[10px] bg-amber-100 dark:bg-amber-950 px-2 py-0.5 rounded-sm">
                 № {cert.year}
               </span>
@@ -51,7 +51,7 @@ export const JournalGalleryCertificates: React.FC<ThemeCertificatesVariantProps>
               ) : (
                 <div className="w-full h-full flex flex-col items-center justify-center text-amber-800/40 dark:text-amber-300/40">
                   <Award className="w-10 h-10 mb-1" />
-                  <span className="text-[10px] italic">Artisan Archive</span>
+                  <span className="text-[10px] italic">{language === 'id' ? 'Arsip Kredensial' : 'Artisan Archive'}</span>
                 </div>
               )}
             </div>
@@ -76,10 +76,10 @@ export const JournalGalleryCertificates: React.FC<ThemeCertificatesVariantProps>
               <div className="pt-3 border-t border-amber-900/15 dark:border-amber-200/15 flex items-center justify-between text-xs text-amber-900/70 dark:text-amber-200/70 font-mono">
                 <span className="flex items-center gap-1">
                   <span className="text-amber-700">✦</span>
-                  <span>Handcrafted Review</span>
+                  <span>{language === 'id' ? 'Kurasi Kriya' : 'Handcrafted Review'}</span>
                 </span>
                 <span className="text-amber-800 dark:text-amber-300 font-bold italic">
-                  Read Record
+                  {language === 'id' ? 'Buka Rekam Jejak' : 'Read Record'}
                 </span>
               </div>
             </div>

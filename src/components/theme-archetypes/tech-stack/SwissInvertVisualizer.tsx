@@ -8,6 +8,7 @@ import { SkillIcon } from './SkillIcon';
 export const SwissInvertVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
   onHoverSkill,
+  language,
 }) => {
   return (
     <div className="w-full text-foreground space-y-6">
@@ -15,12 +16,16 @@ export const SwissInvertVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 bg-primary inline-block" />
           <span className="font-bold uppercase tracking-widest text-foreground">
-            INDEX // TECHNICAL CAPABILITIES
+            {language === 'id' ? 'MATRIKS KAPABILITAS REKAYASA' : 'ENGINEERING CAPABILITIES MATRIX'}
           </span>
         </div>
         <div className="flex items-center gap-3 font-mono text-foreground/60 text-[11px]">
-          <span className="px-2 py-0.5 border border-foreground/20 font-bold">[{skills.length} ITEMS]</span>
-          <span className="font-bold">FIG. 04 — STACK MATRIX</span>
+          <span className="px-2 py-0.5 border border-foreground/20 font-bold">
+            {language === 'id' ? `[${skills.length} TEKNOLOGI TERUJI]` : `[${skills.length} VERIFIED STACK ITEMS]`}
+          </span>
+          <span className="font-bold">
+            {language === 'id' ? 'STANDAR PRODUKSI' : 'PRODUCTION GRADE'}
+          </span>
         </div>
       </div>
 
@@ -51,7 +56,7 @@ export const SwissInvertVisualizer: React.FC<ThemeTechStackVariantProps> = ({
                   name={tech.name}
                   size={28}
                   className="w-7 h-7 object-contain"
-                  fallbackEmoji="◆"
+                  fallbackText="DEV"
                 />
               </div>
               <div className="min-w-0 flex-1">
@@ -67,8 +72,8 @@ export const SwissInvertVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             {/* Swiss Progress Hairline */}
             <div className="w-full mt-3 pt-2.5 border-t border-foreground/10 group-hover:border-background/20">
               <div className="flex justify-between text-[10px] font-mono uppercase tracking-widest opacity-60 group-hover:opacity-90 mb-1">
-                <span>Capacitance</span>
-                <span className="font-bold">Level {tech.level}</span>
+                <span>{language === 'id' ? 'Kemahiran' : 'Proficiency'}</span>
+                <span className="font-bold">{tech.level}%</span>
               </div>
               <div className="w-full h-1 bg-foreground/15 group-hover:bg-background/30 overflow-hidden">
                 <div

@@ -7,6 +7,7 @@ import { SkillIcon } from './SkillIcon';
 
 export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
   skills,
+  language = 'id',
   onHoverSkill,
 }) => {
   return (
@@ -16,15 +17,14 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
         <div className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
           <span className="font-bold text-amber-300 tracking-wider">
-            百宝箱 // 技艺八宝图鉴
+            {language === 'id' ? '百宝箱 // ENSIKLOPEDIA KEAHLIAN' : '百宝箱 // EIGHT TREASURES MASTERY'}
           </span>
           <span className="text-[10.5px] px-2.5 py-0.5 rounded-full bg-red-900/90 border border-amber-500/40 text-amber-200 font-mono font-bold">
-            {skills.length} 项技艺
+            {skills.length} {language === 'id' ? 'Keahlian' : 'Skills'}
           </span>
         </div>
         <div className="text-amber-300 font-medium tracking-wide flex items-center gap-1.5 font-mono text-[11px]">
           <span>● Auspicious Mastery · 招财进宝</span>
-          
         </div>
       </div>
 
@@ -77,7 +77,9 @@ export const ScrollCoinVisualizer: React.FC<ThemeTechStackVariantProps> = ({
             {/* Imperial Gold Mastery Progress Bar */}
             <div className="w-full mt-3.5 space-y-1.5 pt-2.5 border-t border-amber-500/20">
               <div className="flex justify-between items-center text-[11px] font-mono text-amber-200/80 px-0.5">
-                <span className="font-serif text-amber-300/80 uppercase text-[10px] font-bold">修为 · LEVEL</span>
+                <span className="font-serif text-amber-300/80 uppercase text-[10px] font-bold">
+                  {language === 'id' ? '修为 · KEMAHIRAN' : '修为 · LEVEL'}
+                </span>
                 <span className="text-yellow-300 font-black">{tech.level}%</span>
               </div>
               <div className="w-full h-2 bg-red-950/90 rounded-full overflow-hidden border border-amber-400/40 shadow-inner">

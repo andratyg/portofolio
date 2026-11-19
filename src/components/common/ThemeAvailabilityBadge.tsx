@@ -29,7 +29,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
 }) => {
   const isId = language === 'id';
 
-  // 1. SWISS MINIMALIS (light) — Architectural Precision Tag
+  // 1. SWISS MINIMALIS (light) : Architectural Precision Tag
   if (theme === 'light') {
     return (
       <div
@@ -53,7 +53,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 2. LIQUID GLASS (liquid) — VisionOS Spatial Frosted Glass Capsule
+  // 2. LIQUID GLASS (liquid) : VisionOS Spatial Frosted Glass Capsule
   if (theme === 'liquid') {
     return (
       <div
@@ -78,7 +78,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 3. ARTISAN MOCHA (catppuccin) — Handcrafted Stitched Notebook Tag
+  // 3. ARTISAN MOCHA (catppuccin) : Handcrafted Stitched Notebook Tag
   if (theme === 'catppuccin') {
     return (
       <div
@@ -98,7 +98,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 4. SENJA PASIFIK (sunset) — Coastal Beach Sunrise Horizon Pill
+  // 4. SENJA PASIFIK (sunset) : Coastal Beach Sunrise Horizon Pill
   if (theme === 'sunset') {
     return (
       <div
@@ -118,7 +118,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 5. BERKAS RAHASIA (dossier) — Classified Top Secret Clearance Rubber Stamp
+  // 5. BERKAS RAHASIA (dossier) : Classified Top Secret Clearance Rubber Stamp
   if (theme === 'dossier') {
     return (
       <div
@@ -137,7 +137,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 6. KEMULIAAN RAMADAN (ramadan) — Moorish Royal Zellij Plaque
+  // 6. KEMULIAAN RAMADAN (ramadan) : Moorish Royal Zellij Plaque
   if (theme === 'ramadan') {
     return (
       <div
@@ -157,7 +157,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 7. SUTRA KEKAISARAN (imlek) — Imperial Silk Cinnabar Lacquer Plaque
+  // 7. SUTRA KEKAISARAN (imlek) : Imperial Silk Cinnabar Lacquer Plaque
   if (theme === 'imlek') {
     return (
       <div
@@ -180,7 +180,7 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 8. PONDOK SALJU (natal) — Nordic Winter Hearth Pine Wood Sign
+  // 8. PONDOK SALJU (natal) : Nordic Winter Hearth Pine Wood Sign
   if (theme === 'natal') {
     return (
       <div
@@ -201,7 +201,31 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 9. OBSIDIAN MIDNIGHT (dark / default) — Cyberpunk Telemetry HUD Capsule
+  // 10. BOGOR RAIN SANCTUARY (bogor) : Dewy Celadon & Evergreen Plaque
+  if (theme === 'bogor') {
+    return (
+      <div
+        className={cn(
+          "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#cfded4] text-[#14271e] text-xs shadow-xs",
+          className
+        )}
+      >
+        <span className="relative flex h-2 w-2 shrink-0">
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1f7a52] opacity-60" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1f7a52]" />
+        </span>
+        <span className="font-bold text-[#1f7a52] tracking-wider uppercase text-[11px]">
+          {isId ? 'TERSEDIA: MAGANG & PROYEK KOTA HUJAN' : 'AVAILABLE: INTERNSHIP & PROJECTS'}
+        </span>
+        <span className="text-[#cfded4]">·</span>
+        <span className="text-[#5b7165] font-medium text-[11px]">
+          2026/27
+        </span>
+      </div>
+    );
+  }
+
+  // 9. OBSIDIAN MIDNIGHT (dark / default) : Cyberpunk Telemetry HUD Capsule
   return (
     <div
       className={cn(

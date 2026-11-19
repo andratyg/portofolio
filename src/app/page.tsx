@@ -2,7 +2,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProfile } from '@/lib/server-firebase';
 import { ThemeAdaptiveHome } from '@/components/layout/ThemeAdaptiveHome';
 
-// Fetch featured project for LCP optimization — with tight timeout to not block render
+// Fetch featured project for LCP optimization: tight timeout to not block render
 async function getFeaturedProject() {
   try {
     const controller = new AbortController();

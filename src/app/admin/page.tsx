@@ -2401,14 +2401,14 @@ function AdminContent() {
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                           <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">ID</span>
-                          Ringkasan Singkat (Indonesia) — Tampil di Kartu Proyek
+                          Ringkasan Singkat (Indonesia) (Tampil di Kartu Proyek)
                         </label>
                         <Textarea placeholder="Deskripsi ringkas 1-2 kalimat untuk kartu portofolio..." value={projectForm.shortDescriptionId} onChange={e => setProjectForm({...projectForm, shortDescriptionId: e.target.value})} className="h-28 rounded-2xl bg-muted/30 border-none p-5" />
                       </div>
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
                           <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">EN</span>
-                          Short Summary (English) — Displayed on Project Cards
+                          Short Summary (English) (Displayed on Project Cards)
                         </label>
                         <Textarea placeholder="Brief 1-2 sentence overview for portfolio cards..." value={projectForm.shortDescriptionEn} onChange={e => setProjectForm({...projectForm, shortDescriptionEn: e.target.value})} className="h-28 rounded-2xl bg-muted/30 border-none p-5" />
                       </div>

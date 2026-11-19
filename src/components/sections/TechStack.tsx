@@ -7,7 +7,7 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { cn } from '@/lib/utils';
 import { TechSkill } from '@/lib/types';
 import { m as motion } from 'framer-motion';
-import { Snowflake } from 'lucide-react';
+import { Snowflake, Code2 } from 'lucide-react';
 import { useAudioFX } from '../providers/AudioFXContext';
 import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { LayoutFamily, ThemeTechStackVariantProps } from '@/types/theme-layout';
@@ -22,6 +22,7 @@ import { PalaceZellijVisualizer } from '../theme-archetypes/tech-stack/PalaceZel
 import { ScrollCoinVisualizer } from '../theme-archetypes/tech-stack/ScrollCoinVisualizer';
 import { CabinBaubleVisualizer } from '../theme-archetypes/tech-stack/CabinBaubleVisualizer';
 import { DossierEvidenceVisualizer } from '../theme-archetypes/tech-stack/DossierEvidenceVisualizer';
+import { BogorLoomVisualizer } from '../theme-archetypes/tech-stack/BogorLoomVisualizer';
 
 export const defaultTechStack: TechSkill[] = [
   { id: 'nextjs', name: 'Next.js', icon: 'nextjs', level: 90, color: 'from-white to-gray-400', category: 'Daily Driver' },
@@ -83,6 +84,7 @@ const VISUALIZERS: Record<string, React.FC<ThemeTechStackVariantProps>> = {
   imlek: ScrollCoinVisualizer,
   natal: CabinBaubleVisualizer,
   dossier: DossierEvidenceVisualizer,
+  bogor: BogorLoomVisualizer,
 };
 
 const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeTechStackVariantProps>> = {
@@ -95,6 +97,7 @@ const LAYOUT_FAMILY_FALLBACKS: Record<LayoutFamily, React.FC<ThemeTechStackVaria
   scroll: ScrollCoinVisualizer,
   cabin: CabinBaubleVisualizer,
   dossier: DossierEvidenceVisualizer,
+  bogor: BogorLoomVisualizer,
 };
 
 export const TechStack: React.FC = () => {
@@ -151,7 +154,7 @@ export const TechStack: React.FC = () => {
     <section 
       id="skills" 
       className={cn(
-        "relative py-24 sm:py-32 overflow-hidden transition-colors duration-500",
+        "relative py-24 sm:py-32 overflow-hidden transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
         currentTheme === 'dark' ? "bg-slate-950" : "bg-background"
       )}
     >
@@ -207,32 +210,34 @@ export const TechStack: React.FC = () => {
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-4">
           {currentTheme === 'dark' ? (
             <div className="inline-flex items-center gap-2 text-xs text-sky-400 bg-slate-900 border border-primary/30 px-3.5 py-1 rounded-full font-semibold shadow-xs">
-              <span className="w-2 h-2 rounded-full bg-emerald-400" />
               <span>{language === 'id' ? 'Keahlian Teknologi & Ekosistem Web' : 'Technologies & Web Ecosystem'}</span>
             </div>
           ) : currentTheme === 'catppuccin' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-900/15">
-              <span>✦</span> CRAFT & TOOLS <span>✦</span>
+              <span>{language === 'id' ? 'Peralatan & Piranti Lunak' : 'Craft & Tools'}</span>
             </div>
           ) : currentTheme === 'ramadan' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-400 bg-emerald-950/60 border border-amber-500/30 px-3 py-1 rounded-full">
-              <span>۞</span> DIWAN AL-MAHARAH <span>۞</span>
+              <span>{language === 'id' ? 'Diwan Keahlian Rekayasa' : 'Engineering Capabilities'}</span>
             </div>
           ) : currentTheme === 'imlek' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-300 bg-red-950/60 border border-amber-500/30 px-3 py-1 rounded-full">
               <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
-              技艺精选 · ARSENAL
-              <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
+              <span>技艺精选 · {language === 'id' ? 'Keahlian Terpilih' : 'Core Capabilities'}</span>
             </div>
           ) : currentTheme === 'natal' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-rose-300 bg-emerald-950/60 border border-rose-500/30 px-3.5 py-1 rounded-full">
               <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-              <span>WORKSHOP COMPASS</span>
+              <span>{language === 'id' ? 'Kompilasi Alat Kerja' : 'Workshop Toolkit'}</span>
+            </div>
+          ) : currentTheme === 'bogor' ? (
+            <div className="inline-flex items-center gap-2 text-xs text-[#1f7a52] bg-white border border-[#cfded4] px-4 py-1.5 rounded-full font-bold uppercase tracking-wider shadow-2xs">
+              <Code2 className="w-3.5 h-3.5 text-[#1f7a52]" />
+              <span>{language === 'id' ? 'ARSITEKTUR & ALAT KERJA REKAYASA' : 'ENGINEERING ARCHITECTURE & TOOLKIT'}</span>
             </div>
           ) : (
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
-              <span className="text-primary font-bold">[ 03 ]</span>
-              <span>Tech Arsenal</span>
+              <span>{language === 'id' ? 'EKOSISTEM TEKNOLOGI' : 'TECHNOLOGY STACK'}</span>
             </div>
           )}
 

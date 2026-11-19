@@ -27,13 +27,15 @@ export const DossierCaseBento: React.FC<ThemeBentoVariantProps> = ({
         <div className="border-b-2 border-stone-800/20 pb-4 mb-6 flex flex-wrap items-center justify-between gap-3 font-mono text-xs">
           <div className="flex items-center gap-2 text-amber-950 font-black">
             <span className="w-2.5 h-2.5 bg-red-800 rounded-xs inline-block" />
-            <span>[DOSSIER // IDENTITY CLASSIFICATION]</span>
+            <span>{language === 'id' ? '[BERKAS // KLASIFIKASI IDENTITAS]' : '[DOSSIER // IDENTITY CLASSIFICATION]'}</span>
             <span className="text-stone-400">·</span>
             <span className="text-stone-600 font-bold uppercase">{name}</span>
           </div>
           <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase font-bold text-stone-500">CLEARANCE:</span>
-            <StampBadge text="VERIFIED" variant="red" size="sm" rotation={-3} />
+            <span className="text-[10px] uppercase font-bold text-stone-500">
+              {language === 'id' ? 'OTORITAS:' : 'CLEARANCE:'}
+            </span>
+            <StampBadge text={language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'} variant="red" size="sm" rotation={-3} />
           </div>
         </div>
 
@@ -63,7 +65,7 @@ export const DossierCaseBento: React.FC<ThemeBentoVariantProps> = ({
             </div>
 
             <div className="mt-6 w-full max-w-[260px]">
-              <StickyNote color="yellow" rotation={2} title="TACTICAL MEMO">
+              <StickyNote color="yellow" rotation={2} title={language === 'id' ? 'CATATAN TAKTIS' : 'TACTICAL MEMO'}>
                 {language === 'id'
                   ? 'Fokus utama: Kualitas kode bersih, kecepatan pemuatan kilat, dan arsitektur Next.js multi-tema.'
                   : 'Core priority: Clean code craftsmanship, lightning speed, and multi-theme Next.js systems.'}
@@ -88,7 +90,7 @@ export const DossierCaseBento: React.FC<ThemeBentoVariantProps> = ({
             {/* Quick Intelligence Metrics (Bento Stat Cards) */}
             <div>
               <span className="font-mono text-xs font-black uppercase tracking-wider text-stone-700 block mb-3">
-                INTELLIGENCE READOUTS:
+                {language === 'id' ? 'TELEMETRI INTELIJEN:' : 'INTELLIGENCE READOUTS:'}
               </span>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 font-mono">
                 {quickStats.map((stat) => (
@@ -114,10 +116,10 @@ export const DossierCaseBento: React.FC<ThemeBentoVariantProps> = ({
             <div className="p-3.5 rounded-xs bg-stone-100 border border-stone-300 font-mono text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <MapPin className="w-4 h-4 text-red-700" />
-                <span>PANGKALAN: <strong>Bogor, Jawa Barat (SMK Wikrama)</strong></span>
+                <span>{language === 'id' ? 'PANGKALAN:' : 'STATION BASE:'} <strong>Bogor, Jawa Barat (SMK Wikrama)</strong></span>
               </div>
               <div className="text-[10px] text-stone-500 uppercase font-bold">
-                STATUS: AKTIF BEROPERASI
+                {language === 'id' ? 'STATUS: AKTIF BEROPERASI' : 'STATUS: OPERATIONAL ACTIVE'}
               </div>
             </div>
 

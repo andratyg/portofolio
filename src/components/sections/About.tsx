@@ -19,6 +19,7 @@ import { PalaceDiwanBento } from '@/components/theme-archetypes/about/PalaceDiwa
 import { ScrollPaperCutBento } from '@/components/theme-archetypes/about/ScrollPaperCutBento';
 import { CabinMantelpieceBento } from '@/components/theme-archetypes/about/CabinMantelpieceBento';
 import { DossierCaseBento } from '@/components/theme-archetypes/about/DossierCaseBento';
+import { BogorSanctuaryBento } from '@/components/theme-archetypes/about/BogorSanctuaryBento';
 
 export const About = () => {
   const { t, language } = useLanguage();
@@ -117,6 +118,8 @@ export const About = () => {
         return <CabinMantelpieceBento {...props} />;
       case 'dossier':
         return <DossierCaseBento {...props} />;
+      case 'bogor':
+        return <BogorSanctuaryBento {...props} />;
       default:
         return <SwissCatalogueBento {...props} />;
     }
@@ -126,8 +129,9 @@ export const About = () => {
     <section 
       id="about" 
       className={cn(
-        "py-20 md:py-28 overflow-hidden relative transition-colors duration-500 min-h-[580px]",
-        currentTheme === 'dark' ? "bg-slate-950/60 border-y border-primary/10" : "bg-card/40 border-y border-border/30"
+        "py-20 md:py-28 overflow-hidden relative transition-colors duration-500 min-h-[580px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
+        currentTheme === 'dark' ? "bg-slate-950/60 border-y border-primary/10" : "bg-card/40 border-y border-border/30",
+        currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e] border-y border-[#cfded4]"
       )}
     >
       {/* Background ambient lighting per theme */}

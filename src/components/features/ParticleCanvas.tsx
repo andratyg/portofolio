@@ -114,9 +114,10 @@ export const ParticleCanvas = ({ className, density = 20000 }: ParticleCanvasPro
         catppuccin: '179, 77, 14',
         sunset: '247, 147, 30',
         liquid: '0, 122, 255',
+        bogor: '31, 122, 82',
       };
 
-      const isLight = currentTheme === 'light' || currentTheme === 'catppuccin' || currentTheme === 'sunset' || currentTheme === 'liquid';
+      const isLight = currentTheme === 'light' || currentTheme === 'catppuccin' || currentTheme === 'sunset' || currentTheme === 'liquid' || currentTheme === 'bogor';
       const rgbArgs = themeParticleColorMap[currentTheme] || '255, 255, 255';
 
       particles.forEach((p, i) => {

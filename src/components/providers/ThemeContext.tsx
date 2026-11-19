@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback } from 'react';
 
-export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier';
+export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier' | 'bogor';
 export type ThemeCategory = 'standard' | 'modern' | 'seasonal';
 
 export interface ThemeConfig {
@@ -124,9 +124,24 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
       accent: '#e2e8f0',
     },
   },
+  bogor: {
+    id: 'bogor',
+    name: { id: 'Nuansa Kota Hujan (Bogor)', en: 'Bogor Rain Sanctuary' },
+    category: 'modern',
+    description: {
+      id: 'Nuansa sejuk Kota Hujan, kabut pagi pegunungan, dan hijau botani Kebun Raya dengan kontras tinggi',
+      en: 'Highland rainforest aesthetic, morning mountain mist, and dewy botanical tones with crisp readability'
+    },
+    colors: {
+      bg: '#f0f4f1',
+      primary: '#1f7a52',
+      accent: '#0ea5e9',
+    },
+    emoji: '🌧️',
+  },
 };
 
-export const themes: Theme[] = ['light', 'dark', 'catppuccin', 'sunset', 'liquid', 'dossier', 'ramadan', 'imlek', 'natal'];
+export const themes: Theme[] = ['light', 'dark', 'catppuccin', 'sunset', 'liquid', 'dossier', 'ramadan', 'imlek', 'natal', 'bogor'];
 
 interface ThemeContextType {
   theme: Theme;

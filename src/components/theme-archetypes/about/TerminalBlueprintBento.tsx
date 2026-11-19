@@ -21,7 +21,7 @@ export const TerminalBlueprintBento: React.FC<ThemeBentoVariantProps> = ({
       <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
         <div className="flex items-center gap-2 text-sky-400 font-semibold">
           <User className="w-4 h-4 text-primary" />
-          <span>{language === 'id' ? 'Tentang Saya — Biodata & Latar Belakang' : 'About Me — Bio & Background'}</span>
+          <span>{language === 'id' ? 'Tentang Saya: Rekayasa & Karakter' : 'About Me: Engineering & Craft'}</span>
         </div>
         <div className="text-slate-400 text-xs flex items-center gap-1.5 bg-slate-900/80 px-3 py-1 rounded-full border border-slate-800">
           <span className="w-2 h-2 rounded-full bg-emerald-400" />
@@ -60,7 +60,7 @@ export const TerminalBlueprintBento: React.FC<ThemeBentoVariantProps> = ({
                   <div className="text-xs text-sky-400 font-medium">{role}</div>
                 </div>
                 <div className="text-right text-[11px] text-slate-400">
-                  <div className="text-emerald-400 font-semibold">● Aktif</div>
+                  <div className="text-emerald-400 font-semibold">{language === 'id' ? '● Aktif' : '● Active'}</div>
                   <div>Bogor, ID</div>
                 </div>
               </div>

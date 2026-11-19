@@ -22,14 +22,14 @@ export const DossierDispatchContact: React.FC<ThemeContactVariantProps> = ({
           <div className="flex items-center gap-2">
             <Radio className="w-4 h-4 text-red-700 animate-pulse" />
             <span className="font-black uppercase text-amber-950">
-              DISPATCH WIRE // SECURE PACKET FORM
+              {language === 'id' ? 'SALURAN KAWAT DISPOSISI // FORMULIR PAKET AMAN' : 'DISPATCH WIRE // SECURE PACKET FORM'}
             </span>
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] uppercase font-bold text-stone-500">
-              TARGET: {profile.email || 'indraandra545@gmail.com'}
+              {language === 'id' ? 'TUJUAN:' : 'TARGET:'} {profile.email || 'indraandra545@gmail.com'}
             </span>
-            <StampBadge text="ENCRYPTED" variant="red" size="sm" rotation={-3} />
+            <StampBadge text={language === 'id' ? 'TERENKRIPSI' : 'ENCRYPTED'} variant="red" size="sm" rotation={-3} />
           </div>
         </div>
 
@@ -102,7 +102,7 @@ export const DossierDispatchContact: React.FC<ThemeContactVariantProps> = ({
             {isSubmitting ? (
               <>
                 <Loader2 className="w-4 h-4 animate-spin" />
-                <span>DISPATCHING...</span>
+                <span>{language === 'id' ? 'MENGIRIMKAN...' : 'DISPATCHING...'}</span>
               </>
             ) : (
               <>

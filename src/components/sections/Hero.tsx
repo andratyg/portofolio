@@ -20,8 +20,9 @@ import { PalaceHero } from '@/components/theme-archetypes/hero/PalaceHero';
 import { ScrollHero } from '@/components/theme-archetypes/hero/ScrollHero';
 import { CabinHero } from '@/components/theme-archetypes/hero/CabinHero';
 import { DossierHero } from '@/components/theme-archetypes/hero/DossierHero';
+import { BogorHero } from '@/components/theme-archetypes/hero/BogorHero';
 
-// Load ParticleCanvas only after page is idle — prevents it from competing with LCP
+// Load ParticleCanvas only after page is idle: prevents it from competing with LCP
 const DynamicParticleCanvas = dynamic(
   () => import('@/components/features/ParticleCanvas').then(mod => mod.ParticleCanvas),
   { ssr: false, loading: () => null }
@@ -130,14 +131,25 @@ export const Hero = ({
         return <CabinHero {...props} />;
       case 'dossier':
         return <DossierHero {...props} />;
+      case 'bogor':
+        return <BogorHero {...props} />;
       default:
         return <SwissHero {...props} />;
     }
   };
 
+  if (currentTheme === 'bogor') {
+    return (
+      <section id="hero" suppressHydrationWarning className="w-full relative transition-colors duration-500 bg-[#f0f4f1] text-[#14271e]">
+        {renderHeroArchetype()}
+      </section>
+    );
+  }
+
   return (
     <section 
       id="hero" 
+      suppressHydrationWarning
       className={cn(
         "min-h-[580px] lg:min-h-[660px] flex items-center justify-center relative overflow-hidden py-16 sm:py-24 transition-colors duration-500",
         currentTheme === 'dark' && "bg-[#0b0f19] text-slate-100",

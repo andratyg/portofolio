@@ -7,6 +7,7 @@ import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { Trophy, Lock, RotateCcw, Sparkles, Palette, Search, Moon, Volume2, Terminal, FileText, Award, Globe, KeyRound } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EnhancedTooltip } from '@/components/interactive/EnhancedTooltip';
 
 
 function getBadgeIcon(id: string) {
@@ -116,18 +117,25 @@ export function AchievementModal() {
 
                   <div className="relative flex items-start gap-3">
                     {/* Badge Icon */}
-                    <div className={cn(
-                      "w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 transition-all",
-                      unlocked
-                        ? "bg-primary/15 shadow-sm"
-                        : "bg-muted/40"
-                    )}>
-                      {unlocked ? (
-                        getBadgeIcon(badge.id)
-                      ) : (
-                        <Lock className="h-4 w-4 text-muted-foreground/50" />
-                      )}
-                    </div>
+                    <EnhancedTooltip
+                      content={{
+                        en: unlocked ? `Unlocked: ${badge.name.en}` : `Locked: ${badge.name.en}`,
+                        id: unlocked ? `Terbuka: ${badge.name.id}` : `Terkunci: ${badge.name.id}`,
+                      }}
+                    >
+                      <div className={cn(
+                        "w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 transition-all cursor-help",
+                        unlocked
+                          ? "bg-primary/15 shadow-sm"
+                          : "bg-muted/40"
+                      )}>
+                        {unlocked ? (
+                          getBadgeIcon(badge.id)
+                        ) : (
+                          <Lock className="h-4 w-4 text-muted-foreground/50" />
+                        )}
+                      </div>
+                    </EnhancedTooltip>
 
                     {/* Badge Info */}
                     <div className="min-w-0 flex-1">

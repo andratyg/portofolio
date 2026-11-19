@@ -16,6 +16,7 @@ import {
   TrendingUp,
   Snowflake,
   Moon,
+  CloudRain,
   type LucideIcon 
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -82,17 +83,17 @@ export const Stats = () => {
       size: 'small' 
     },
     { 
-      label: language === 'id' ? 'Tingkat Kepuasan' : 'Satisfaction Rate',    
+      label: language === 'id' ? 'Skor Core Web Vitals' : 'Core Web Vitals Score',    
       value: parseInt(String(stats.clientSatisfaction), 10) || 100, 
-      suffix: '%', 
+      suffix: '/100', 
       icon: ShieldCheck,  
-      description: language === 'id' ? 'Indeks kepuasan klien & kolaborator' : 'Client & collaborator satisfaction',         
+      description: language === 'id' ? 'Performa, aksesibilitas, SEO & best practices Lighthouse' : 'Lighthouse performance, accessibility, SEO & best practices',         
       size: 'wide'  
     },
   ];
 
   return (
-    <section id="stats" className="py-20 md:py-28 relative overflow-hidden transition-colors duration-500">
+    <section id="stats" className={cn("py-20 md:py-28 relative overflow-hidden transition-colors duration-500", currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e]")}>
       {currentTheme === 'dark' && (
         <div className="absolute inset-0 cyber-grid-bg opacity-15 pointer-events-none" />
       )}
@@ -108,96 +109,110 @@ export const Stats = () => {
           <div className="mb-12 md:mb-16 font-mono space-y-2 text-left">
             <div className="flex items-center gap-2 text-xs text-primary tracking-widest uppercase">
               <Gauge className="h-4 w-4" />
-              <span>SYS_METRICS // CORE_TELEMETRY [LIVE]</span>
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse ml-2" />
+              <span>{language === 'id' ? 'Telemetri Sistem & Hasil Terukur' : 'System Telemetry & Measured Delivery'}</span>
             </div>
             <h2 className="text-2xl sm:text-4xl font-black tracking-tight text-foreground uppercase">
-              Operational Impact <span className="text-primary">[METRICS]</span>
+              {language === 'id' ? 'Dampak & Hasil Terukur' : 'Operational Impact'}
             </h2>
           </div>
         ) : currentTheme === 'light' ? (
-          <div className="mb-14 md:mb-18 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-foreground/10 pb-6 gap-4">
+          <div className="mb-14 md:mb-18 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-foreground/15 pb-6 gap-4">
             <div className="space-y-2">
-              <span className="text-xs font-mono uppercase tracking-[0.25em] text-muted-foreground block">
-                03 / Métriques &amp; Performance
+              <span className="text-xs font-mono uppercase tracking-[0.25em] text-foreground/60 block font-bold">
+                {language === 'id' ? 'TOLOK UKUR PERFORMA' : 'PERFORMANCE BENCHMARKS'}
               </span>
-              <h2 className="text-3xl sm:text-5xl font-light font-headline tracking-tighter text-foreground">
-                Measurable <span className="italic font-serif font-normal">Impact</span>
+              <h2 className="text-3xl sm:text-5xl font-black tracking-tighter text-foreground uppercase">
+                {language === 'id' ? 'Dampak Terukur' : 'Measurable Impact'}
               </h2>
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground font-mono max-w-xs">
-              Quantifiable delivery benchmarks across production platforms and engineering systems.
+            <p className="text-xs sm:text-sm text-foreground/70 font-mono max-w-xs">
+              {language === 'id' 
+                ? 'Tolok ukur performa nyata pada ekosistem rekayasa perangkat lunak.' 
+                : 'Quantifiable delivery benchmarks across production platforms.'}
             </p>
           </div>
         ) : currentTheme === 'catppuccin' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-100/90 border border-amber-900/20 text-amber-950 text-xs font-bold shadow-2xs">
               <TrendingUp className="h-3.5 w-3.5 text-amber-800" />
-              <span>Catatan Rekor &amp; Pencapaian</span>
+              <span>{language === 'id' ? 'Catatan Rekor & Capaian' : 'Milestones & Track Record'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground">
-              Angka di Balik Karya
+              {language === 'id' ? 'Angka di Balik Karya' : 'Numbers Behind the Craft'}
             </h2>
           </div>
         ) : currentTheme === 'sunset' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/20 text-orange-400 text-xs font-bold uppercase tracking-wider">
               <TrendingUp className="h-3.5 w-3.5" />
-              Coastline Milestones &amp; Track Record
+              <span>{language === 'id' ? 'Rekor Capaian Pesisir' : 'Coastline Milestones & Track Record'}</span>
             </div>
             <h2 className="text-3xl sm:text-5xl font-black font-headline tracking-tight bg-gradient-to-r from-amber-400 via-orange-400 to-rose-400 bg-clip-text text-transparent">
-              Capaian Terukur
+              {language === 'id' ? 'Capaian Terukur' : 'Measured Impact'}
             </h2>
           </div>
         ) : currentTheme === 'ramadan' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-bold tracking-widest uppercase">
               <Moon className="w-3.5 h-3.5 text-amber-400" />
-              <span>Metrik &amp; Capaian Berkah</span>
+              <span>{language === 'id' ? 'Metrik Capaian Nyata' : 'Authentic Benchmarks'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-amber-200">
-              Jejak Manfaat Nyata
+              {language === 'id' ? 'Jejak Manfaat Nyata' : 'Verified Milestones'}
             </h2>
           </div>
         ) : currentTheme === 'imlek' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-red-950/40 border border-red-700/40 text-amber-400 text-xs font-bold tracking-widest uppercase">
               <span className="w-3 h-4 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/50 shadow-[0_0_6px_rgba(234,179,8,0.5)] inline-block shrink-0" />
-              <span>實績 — Capaian &amp; Rekor</span>
+              <span>實績 · {language === 'id' ? 'Capaian & Rekor' : 'Track Record'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-serif font-bold text-amber-300">
-              Hasil Nyata &amp; Kemajuan
+              {language === 'id' ? 'Hasil Nyata & Kemajuan' : 'Concrete Achievements'}
             </h2>
           </div>
         ) : currentTheme === 'natal' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-cyan-950/30 border border-cyan-400/30 text-cyan-200 text-xs font-bold tracking-wider">
               <Snowflake className="w-3.5 h-3.5 text-cyan-300 animate-spin-slow" />
-              <span>Winter Expedition Metrics</span>
+              <span>{language === 'id' ? 'Tolok Ukur Ekspedisi' : 'Expedition Benchmarks'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold text-cyan-100">
-              Expedition Benchmarks
+              {language === 'id' ? 'Capaian Teruji' : 'Tested Benchmarks'}
             </h2>
           </div>
         ) : currentTheme === 'dossier' ? (
           <div className="text-center mb-12 md:mb-16 space-y-3 font-mono">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-xs bg-[#ded0b3] border-2 border-stone-800/30 text-stone-900 text-xs font-black uppercase">
-              <span className="w-2 h-2 rounded-full bg-red-800 animate-pulse" />
-              <span>METRICS // OPERATIONAL PERFORMANCE READOUT</span>
+              <span>{language === 'id' ? 'TELEMETRI & INDIKATOR KINERJA' : 'OPERATIONAL PERFORMANCE TELEMETRY'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-black text-stone-900 uppercase">
-              {language === 'id' ? 'STATISTIK & BUKTI CAPAIAN' : 'FIELD PERFORMANCE METRICS'}
+              {language === 'id' ? 'Statistik & Bukti Capaian' : 'Field Performance Metrics'}
             </h2>
+          </div>
+        ) : currentTheme === 'bogor' ? (
+          <div className="text-center mb-12 md:mb-16 space-y-3">
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#cfded4] text-[#1f7a52] text-xs font-bold uppercase tracking-widest shadow-2xs">
+              <CloudRain className="w-3.5 h-3.5 text-[#1f7a52]" />
+              <span>{language === 'id' ? 'METRIK KINERJA & HASIL NYATA' : 'MEASURED PERFORMANCE BENCHMARKS'}</span>
+            </div>
+            <h2 className="font-fraunces text-3xl sm:text-5xl font-normal tracking-tight text-[#14271e]">
+              {language === 'id' ? 'Tolok Ukur Kualitas & Dedikasi' : 'Quality & Engineering Metrics'}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#5b7165] max-w-md mx-auto">
+              {language === 'id'
+                ? 'Hasil rekayasa terukur pada standar performa, kepatuhan arsitektur, dan ketahanan sistem'
+                : 'Measured engineering results across performance standards, architecture, and resilience'}
+            </p>
           </div>
         ) : (
           /* Liquid / Default */
           <div className="text-center mb-12 md:mb-16 space-y-3">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-xs font-bold tracking-wider uppercase backdrop-blur-xl">
-              <Sparkles className="h-3.5 w-3.5" />
-              Verified Performance Indicators
+              <span>{language === 'id' ? 'Indikator Kinerja Terverifikasi' : 'Verified Performance Indicators'}</span>
             </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight">
-              Impact by the Numbers
+              {language === 'id' ? 'Dampak Terukur' : 'Impact by the Numbers'}
             </h2>
           </div>
         )}
@@ -228,6 +243,8 @@ export const Stats = () => {
                 ? "rounded-2xl border-2 border-red-700/40 bg-card/95 shadow-xl relative"
                 : currentTheme === 'natal'
                 ? "frost-window-card border border-cyan-400/30 bg-card/80 shadow-lg"
+                : currentTheme === 'bogor'
+                ? "rounded-2xl border border-[#cfded4] bg-white text-[#14271e] shadow-xs"
                 : "glass-card rounded-[2.5rem] border border-white/20 backdrop-blur-2xl shadow-xl"
             )}
           >
@@ -302,6 +319,8 @@ export const Stats = () => {
                     ? "rounded-xl border border-red-700/40 bg-card/95"
                     : currentTheme === 'natal'
                     ? "frost-window-card border border-cyan-400/30 bg-card/80"
+                    : currentTheme === 'bogor'
+                    ? "rounded-2xl border border-[#cfded4] bg-white text-[#14271e] shadow-xs"
                     : "glass-card rounded-[2rem] border border-white/20 backdrop-blur-xl"
                 )}
               >
@@ -346,6 +365,8 @@ export const Stats = () => {
                     ? "rounded-xl border border-red-700/40 bg-card/95"
                     : currentTheme === 'natal'
                     ? "frost-window-card border border-cyan-400/30 bg-card/80"
+                    : currentTheme === 'bogor'
+                    ? "rounded-2xl border border-[#cfded4] bg-white text-[#14271e] shadow-xs"
                     : "glass-card rounded-[2rem] border border-white/20 backdrop-blur-xl"
                 )}
               >
@@ -391,6 +412,8 @@ export const Stats = () => {
                   ? "rounded-xl border border-red-700/40 bg-card/95"
                   : currentTheme === 'natal'
                   ? "frost-window-card border border-cyan-400/30 bg-card/80"
+                  : currentTheme === 'bogor'
+                  ? "rounded-2xl border border-[#cfded4] bg-white text-[#14271e] shadow-xs"
                   : "glass-card rounded-[2rem] border border-white/20 backdrop-blur-xl"
               )}
             >

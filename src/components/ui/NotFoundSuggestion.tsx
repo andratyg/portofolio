@@ -64,7 +64,7 @@ export function NotFoundSuggestion() {
           <p className="text-xs font-bold text-foreground group-hover:text-primary transition-colors">
             {suggestion.label}
           </p>
-          <p className="text-[10px] text-muted-foreground font-mono">{suggestion.href} — {suggestion.desc}</p>
+          <p className="text-[10px] text-muted-foreground font-mono">{suggestion.href} · {suggestion.desc}</p>
         </div>
         <ArrowRight className="h-4 w-4 text-primary group-hover:translate-x-1 transition-transform" />
       </Link>

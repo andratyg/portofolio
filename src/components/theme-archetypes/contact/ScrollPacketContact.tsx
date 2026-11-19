@@ -26,7 +26,9 @@ export const ScrollPacketContact: React.FC<ThemeContactVariantProps> = ({
         <div className="pb-6 border-b border-yellow-500/20 flex items-center justify-between text-xs text-yellow-300">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-            <span className="font-bold">吉祥红函 // 传信拜帖 · RED PACKET TRANSMISSION</span>
+            <span className="font-bold">
+              {language === 'id' ? '吉祥红函 // FORMULIR DISPOSISI ANGPAO' : '吉祥红函 // RED PACKET TRANSMISSION'}
+            </span>
           </div>
           <span className="text-[11px] text-yellow-400 font-bold bg-red-950 px-2.5 py-0.5 rounded-md border border-yellow-500/30">
             恭喜发财
@@ -79,7 +81,7 @@ export const ScrollPacketContact: React.FC<ThemeContactVariantProps> = ({
 
           <div className="pt-3 border-t border-yellow-500/20 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-amber-300/70">
-              呈交至 {profile.name} · Direct Dispatch
+              {language === 'id' ? `Diserahkan langsung kepada ${profile.name}` : `Presented to ${profile.name} · Direct Dispatch`}
             </span>
 
             <Button
@@ -90,17 +92,17 @@ export const ScrollPacketContact: React.FC<ThemeContactVariantProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>传送中 · Transmitting...</span>
+                  <span>{language === 'id' ? 'Mengirim Berkas...' : 'Transmitting...'}</span>
                 </>
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>红函已送达 · Delivered</span>
+                  <span>{language === 'id' ? 'Surat Terkirim' : 'Delivered'}</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>呈递红函 · Send Red Packet</span>
+                  <span>{language === 'id' ? '呈递红函 · Kirim Pesan' : '呈递红函 · Send Red Packet'}</span>
                 </>
               )}
             </Button>

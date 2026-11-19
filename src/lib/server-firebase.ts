@@ -486,12 +486,38 @@ export async function fetchGuestbookEntries(): Promise<GuestbookEntry[]> {
     const db = getServerDb();
     const snap = await getDocs(collection(db, 'guestbook'));
     return snap.docs
-      .map((d) => ({
-        ...(d.data() as GuestbookEntry),
-        id: d.id,
-      }))
-      .filter((e) => e.isApproved !== false)
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      .map((d) => {
+        const data = d.data();
+        let createdAtStr = new Date().toISOString();
+        if (data.createdAt) {
+          if (typeof data.createdAt === 'string') {
+            createdAtStr = data.createdAt;
+          } else if (typeof data.createdAt?.toDate === 'function') {
+            try {
+              createdAtStr = data.createdAt.toDate().toISOString();
+            } catch {
+              createdAtStr = new Date().toISOString();
+            }
+          } else if (typeof data.createdAt?.seconds === 'number') {
+            createdAtStr = new Date(data.createdAt.seconds * 1000).toISOString();
+          }
+        }
+        return {
+          id: d.id,
+          name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Pengunjung Portofolio',
+          message: typeof data.message === 'string' ? data.message.trim() : '',
+          createdAt: createdAtStr,
+          claps: typeof data.claps === 'number' ? data.claps : 0,
+          senderTheme: typeof data.senderTheme === 'string' ? data.senderTheme : '',
+          isApproved: data.isApproved !== false,
+        };
+      })
+      .filter((e) => e.isApproved !== false && Boolean(e.message))
+      .sort((a, b) => {
+        const timeB = new Date(b.createdAt).getTime();
+        const timeA = new Date(a.createdAt).getTime();
+        return (isNaN(timeB) ? 0 : timeB) - (isNaN(timeA) ? 0 : timeA);
+      });
   } catch (error) {
     console.warn('[server-firebase] fetchGuestbookEntries failed:', error);
     return [];

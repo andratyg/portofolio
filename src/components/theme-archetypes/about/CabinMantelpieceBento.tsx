@@ -21,11 +21,13 @@ export const CabinMantelpieceBento: React.FC<ThemeBentoVariantProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-cyan-400/20">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-cyan-400/30 text-xs font-bold text-cyan-300">
           <Snowflake className="w-3.5 h-3.5" />
-          <span>CABIN MANTELPIECE // BIOGRAPHY ARCHIVE</span>
+          <span>
+            {language === 'id' ? 'PERAPIAN PONDOK // ARSIP BIOGRAFI' : 'CABIN MANTELPIECE // BIOGRAPHY ARCHIVE'}
+          </span>
         </div>
         <div className="text-xs text-slate-400 flex items-center gap-1">
           <Flame className="w-3.5 h-3.5 text-amber-400 fill-amber-400" />
-          <span>Fireside Bogor</span>
+          <span>{language === 'id' ? 'Perapian Bogor' : 'Fireside Bogor'}</span>
         </div>
       </div>
 
@@ -57,7 +59,10 @@ export const CabinMantelpieceBento: React.FC<ThemeBentoVariantProps> = ({
         <div className="lg:col-span-7 space-y-6">
           <div className="rounded-2xl bg-slate-900/70 border border-cyan-400/30 p-6 sm:p-8 shadow-md space-y-3">
             <h3 className="text-2xl font-black text-white tracking-tight">
-              {profile.greetingHeadlineId || (language === 'id' ? `Halo, Saya ${name}` : `Hello, I'm ${name}`)}
+              {(language === 'id'
+                ? (profile?.greetingHeadlineId || profile?.greetingHeadlineEn)
+                : (profile?.greetingHeadlineEn || profile?.greetingHeadlineId)) ||
+                (language === 'id' ? `Halo, Saya ${name}` : `Hello, I'm ${name}`)}
             </h3>
             <p className="text-base text-slate-300 leading-relaxed font-sans whitespace-pre-line">
               {aboutText}

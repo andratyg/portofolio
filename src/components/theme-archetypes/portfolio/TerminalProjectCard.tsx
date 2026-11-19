@@ -58,6 +58,7 @@ export const TerminalProjectCard: React.FC<ThemeProjectCardProps> = ({
           src={project.imageUrl}
           alt={title}
           fill
+          loading="lazy"
           className="object-cover opacity-90 group-hover:opacity-100 group-hover:scale-105 transition-all duration-300"
           sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
         />

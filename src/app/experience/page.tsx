@@ -2,7 +2,7 @@
  * /experience - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
  * Data perjalanan karir diambil di SERVER saat render, sehingga HTML awal sudah
- * berisi timeline lengkap — terlihat oleh crawler, Googlebot, dan AI indexers.
+ * berisi timeline lengkap (terlihat oleh crawler, Googlebot, dan AI indexers.
  */
 
 import type { Metadata } from 'next';
@@ -22,7 +22,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Perjalanan Kari
 export const metadata: Metadata = {
   title: 'Perjalanan Karir & Pendidikan',
   description:
-    'Jejak perjalanan karir dan pendidikan Nara Andra Tyaga — riwayat pengalaman kerja, magang, organisasi, dan pencapaian akademis di bidang web development, PPLG, dan teknologi modern.',
+    'Jejak perjalanan karir dan pendidikan Nara Andra Tyaga: riwayat pengalaman kerja, magang, organisasi, dan pencapaian akademis di bidang web development, PPLG, dan teknologi modern.',
   keywords: [
     'pengalaman kerja Nara Andra Tyaga',
     'karir web developer',
@@ -38,7 +38,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: `Perjalanan Karir & Pendidikan | ${FULL_NAME}`,
     description:
-      'Lihat riwayat perjalanan karir dan pendidikan Nara Andra Tyaga — pengalaman kerja, magang, organisasi, dan pencapaian akademis di bidang web development.',
+      'Lihat riwayat perjalanan karir dan pendidikan Nara Andra Tyaga: pengalaman kerja, magang, organisasi, dan pencapaian akademis di bidang web development.',
     url: `${BASE_URL}/experience`,
     type: 'profile',
     images: [

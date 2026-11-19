@@ -21,11 +21,13 @@ export const PalaceDiwanBento: React.FC<ThemeBentoVariantProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-yellow-500/30">
         <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-yellow-500/15 border border-yellow-400/40 text-xs font-semibold text-yellow-300">
           <span>۞</span>
-          <span className="tracking-wider">DIWAN MAJLIS // BIOGRAFI RESMI</span>
+          <span className="tracking-wider">
+            {language === 'id' ? 'DIWAN MAJLIS // BIOGRAFI RESMI' : 'DIWAN COUNCIL // OFFICIAL BIOGRAPHY'}
+          </span>
           <span>۞</span>
         </div>
         <div className="text-xs text-yellow-200/70">
-          Darul Hikmah 1447H
+          {language === 'id' ? 'Darul Hikmah 1447H' : 'House of Wisdom 1447H'}
         </div>
       </div>
 

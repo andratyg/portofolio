@@ -21,11 +21,13 @@ export const CoastalBottleContact: React.FC<ThemeContactVariantProps> = ({
         <div className="pb-6 border-b border-orange-200/50 dark:border-orange-950 flex items-center justify-between text-xs font-semibold text-orange-600 dark:text-orange-400">
           <div className="flex items-center gap-2">
             <Waves className="w-4 h-4 text-orange-500" />
-            <span className="font-bold">Coastal Message in a Bottle // Swell Dispatch</span>
+            <span className="font-bold">
+              {language === 'id' ? 'Pesan dalam Botol Pesisir // Pengiriman Ombak' : 'Coastal Message in a Bottle // Swell Dispatch'}
+            </span>
           </div>
           <div className="flex items-center gap-1.5 font-mono text-[11px] bg-orange-100 dark:bg-orange-950 px-2.5 py-0.5 rounded-full">
             <Compass className="w-3.5 h-3.5" />
-            <span>TIDE: INCOMING</span>
+            <span>{language === 'id' ? 'PASANG: MASUK' : 'TIDE: INCOMING'}</span>
           </div>
         </div>
 
@@ -75,7 +77,7 @@ export const CoastalBottleContact: React.FC<ThemeContactVariantProps> = ({
 
           <div className="pt-3 border-t border-orange-100 dark:border-orange-950 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-orange-600/70 dark:text-orange-400/70 font-mono">
-              Drifting directly to {profile.name}
+              {language === 'id' ? `Berlayar langsung menuju ${profile.name}` : `Drifting directly to ${profile.name}`}
             </span>
 
             <Button
@@ -86,17 +88,17 @@ export const CoastalBottleContact: React.FC<ThemeContactVariantProps> = ({
               {isSubmitting ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>Launching Bottle...</span>
+                  <span>{language === 'id' ? 'Meluncurkan Botol...' : 'Launching Bottle...'}</span>
                 </>
               ) : isSuccess ? (
                 <>
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>Reached The Shore</span>
+                  <span>{language === 'id' ? 'Mendarat di Pantai' : 'Reached The Shore'}</span>
                 </>
               ) : (
                 <>
                   <Send className="w-4 h-4" />
-                  <span>Cast Into The Wave</span>
+                  <span>{language === 'id' ? 'Lepaskan Melintasi Ombak' : 'Cast Into The Wave'}</span>
                 </>
               )}
             </Button>

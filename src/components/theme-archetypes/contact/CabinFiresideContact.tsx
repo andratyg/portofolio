@@ -26,11 +26,15 @@ export const CabinFiresideContact: React.FC<ThemeContactVariantProps> = ({
         <div className="pb-6 border-b border-emerald-500/20 flex items-center justify-between text-xs text-emerald-200">
           <div className="flex items-center gap-2">
             <Snowflake className="w-4 h-4 text-cyan-300 animate-spin-slow" />
-            <span className="font-bold">FIRESIDE CABIN DESK // HOLIDAY CORRESPONDENCE</span>
+            <span className="font-bold">
+              {language === 'id'
+                ? 'MEJA PONDOK PERAPIAN // KORESPONDENSI MUSIM DINGIN'
+                : 'FIRESIDE CABIN DESK // HOLIDAY CORRESPONDENCE'}
+            </span>
           </div>
           <span className="text-[11px] text-rose-300 font-bold bg-rose-950/80 px-2.5 py-0.5 rounded-full border border-rose-500/30 flex items-center gap-1">
             <Flame className="w-3 h-3 text-amber-400 fill-amber-400" />
-            <span>WARM HEARTH</span>
+            <span>{language === 'id' ? 'PERAPIAN HANGAT' : 'WARM HEARTH'}</span>
           </span>
         </div>
 
@@ -80,7 +84,9 @@ export const CabinFiresideContact: React.FC<ThemeContactVariantProps> = ({
 
           <div className="pt-3 border-t border-emerald-500/20 flex flex-col sm:flex-row items-center justify-between gap-4">
             <span className="text-xs text-emerald-300/70 font-mono">
-              Warm greetings delivered to {profile.name}
+              {language === 'id'
+                ? `Salam hangat terkirim langsung ke ${profile.name}`
+                : `Warm greetings delivered to ${profile.name}`}
             </span>
 
             <Button

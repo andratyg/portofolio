@@ -27,10 +27,12 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-red-500/30 text-xs font-bold text-amber-400">
         <div className="flex items-center gap-2">
           <span className="w-4 h-5 rounded-[40%_40%_35%_35%] bg-gradient-to-b from-amber-400 to-amber-600 border border-amber-300/60 shadow-[0_0_8px_rgba(234,179,8,0.5)] inline-block" />
-          <span className="tracking-widest uppercase">大吉大利 // IMPERIAL SILK ARCHIVE</span>
+          <span className="tracking-widest uppercase">
+            {language === 'id' ? '大吉大利 // ARSIP SUTRA KEKAISARAN' : '大吉大利 // IMPERIAL SILK ARCHIVE'}
+          </span>
         </div>
         <div className="flex items-center gap-3 text-amber-200/70">
-          <span>茂物 · BOGOR</span>
+          <span>{language === 'id' ? '茂物 · BOGOR' : 'BOGOR · 茂物'}</span>
           <span>·</span>
           <span>{localTime || 'WIB (GMT+7)'}</span>
         </div>
@@ -70,13 +72,13 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="imlek" language={language} />
               </div>
 
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-white leading-tight">
+              <h1 className="font-display-hero text-white leading-tight">
                 {name}
               </h1>
 
               <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-amber-400 min-h-[36px]">
                 <span className="text-amber-500">✦</span>
-                <span>{displayText}</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
               </div>
             </div>
 
@@ -94,7 +96,7 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
                 onClick={() => play('click')}
               >
                 <Link href="#portfolio" className="flex items-center gap-2">
-                  <span>查看作品 · Works</span>
+                  <span>{language === 'id' ? 'Lihat Karya (作品)' : 'Explore Works (作品)'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
@@ -108,7 +110,7 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
                 >
                   <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                     <Download className="w-4 h-4 text-amber-400" />
-                    <span>下载履历 · Resume</span>
+                    <span>{language === 'id' ? 'Unduh CV (履历)' : 'Download CV (履历)'}</span>
                   </a>
                 </Button>
               ) : (
@@ -118,7 +120,7 @@ export const ScrollHero: React.FC<ThemeHeroVariantProps> = ({
                   className="rounded-xl border-amber-400/50 hover:border-amber-400 text-amber-300 font-bold"
                 >
                   <Link href="#contact">
-                    <span>恭贺合作 · Connect</span>
+                    <span>{language === 'id' ? 'Jalin Hubungan (合作)' : 'Connect (合作)'}</span>
                   </Link>
                 </Button>
               )}

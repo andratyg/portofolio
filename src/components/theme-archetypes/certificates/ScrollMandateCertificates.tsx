@@ -30,10 +30,10 @@ export const ScrollMandateCertificates: React.FC<ThemeCertificatesVariantProps> 
             <div className="bg-red-950/95 border-b border-yellow-500/30 px-4 py-2.5 flex items-center justify-between text-yellow-300 text-xs">
               <span className="flex items-center gap-1.5 font-bold">
                 <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-                <span>圣旨敕令 // 荣誉资历 {cert.year}</span>
+                <span>{language === 'id' ? `圣旨敕令 // KREDENSIAL KEHORMATAN ${cert.year}` : `圣旨敕令 // IMPERIAL HONORS ${cert.year}`}</span>
               </span>
               <span className="text-yellow-400 font-bold text-[10px] bg-red-900/60 px-2 py-0.5 rounded-sm border border-yellow-500/30">
-                御印 · VERIFIED
+                {language === 'id' ? '御印 · TERVERIFIKASI' : '御印 · VERIFIED'}
               </span>
             </div>
 
@@ -75,11 +75,10 @@ export const ScrollMandateCertificates: React.FC<ThemeCertificatesVariantProps> 
               {/* Imperial Seal Footer */}
               <div className="pt-3 border-t border-yellow-500/20 flex items-center justify-between text-xs text-yellow-300">
                 <span className="font-semibold flex items-center gap-1 group-hover:underline">
-                  <span>查阅皇谕敕令</span>
-                  <span>· VIEW</span>
+                  <span>{language === 'id' ? 'Buka Titah Resmi (皇谕)' : '查阅皇谕敕令 · VIEW'}</span>
                 </span>
                 <span className="text-[10px] text-amber-400/70 font-mono">
-                  {cert.validUntil ? `期至: ${cert.validUntil}` : '永久有效'}
+                  {cert.validUntil ? (language === 'id' ? `Masa: ${cert.validUntil}` : `期至: ${cert.validUntil}`) : (language === 'id' ? 'Permanen' : '永久有效')}
                 </span>
               </div>
             </div>

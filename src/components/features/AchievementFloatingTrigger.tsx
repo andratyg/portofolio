@@ -6,13 +6,20 @@ import { useAchievements } from '@/components/providers/AchievementContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { Trophy } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { EnhancedTooltip } from '@/components/interactive/EnhancedTooltip';
 
 export function AchievementFloatingTrigger() {
   const { progress, setModalOpen } = useAchievements();
   const { play } = useAudioFX();
 
   return (
-    <motion.button
+    <EnhancedTooltip
+      content={{
+        en: `${progress.unlocked} of ${progress.total} badges unlocked`,
+        id: `${progress.unlocked} dari ${progress.total} lencana terbuka`,
+      }}
+    >
+      <motion.button
       onClick={() => {
         play('click');
         setModalOpen(true);
@@ -59,5 +66,6 @@ export function AchievementFloatingTrigger() {
       </div>
 
     </motion.button>
+    </EnhancedTooltip>
   );
 }

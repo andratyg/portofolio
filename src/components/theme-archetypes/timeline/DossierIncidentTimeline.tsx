@@ -16,7 +16,7 @@ export const DossierIncidentTimeline: React.FC<ThemeTimelineVariantProps> = ({
       <div className="text-center max-w-xl mx-auto space-y-2">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-xs bg-[#ded0b3] border-2 border-stone-800/30 text-xs font-black text-stone-900">
           <span className="w-2 h-2 rounded-full bg-red-700 animate-pulse" />
-          <span>INCIDENT_LOG // CHRONOLOGICAL CAREER DISPATCH</span>
+          <span>{language === 'id' ? 'LOG_INSIDEN // ARSIP KRONOLOGIS MISI' : 'INCIDENT_LOG // CHRONOLOGICAL CAREER DISPATCH'}</span>
         </div>
         <h2 className="text-2xl sm:text-4xl font-black text-stone-900 tracking-tight uppercase">
           {language === 'id' ? 'REKAM JEJAK LAPANGAN' : 'OPERATIONAL MILESTONES'}
@@ -72,8 +72,8 @@ export const DossierIncidentTimeline: React.FC<ThemeTimelineVariantProps> = ({
                     </p>
 
                     <div className="mt-4 pt-2 border-t border-stone-100 flex items-center justify-between text-[10px] text-stone-500 uppercase">
-                      <span>STATUS: RECORDED</span>
-                      <StampBadge text="LOGGED" variant="blue" size="sm" rotation={-2} />
+                      <span>{language === 'id' ? 'STATUS: TERCATAT' : 'STATUS: RECORDED'}</span>
+                      <StampBadge text={language === 'id' ? 'TERLOG' : 'LOGGED'} variant="blue" size="sm" rotation={-2} />
                     </div>
                   </div>
                 </div>

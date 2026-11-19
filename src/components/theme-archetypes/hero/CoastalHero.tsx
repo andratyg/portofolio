@@ -27,10 +27,10 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
       <div className="flex items-center justify-between pb-3 mb-6 border-b border-orange-500/20 text-xs font-semibold">
         <div className="flex items-center gap-2 text-orange-600 dark:text-orange-400">
           <Sun className="w-4 h-4 animate-spin-slow" />
-          <span>PACIFIC HORIZON // SUNSET SHORES</span>
+          <span>{language === 'id' ? 'CAKRAWALA PASIFIK // PANTAI SENJA' : 'PACIFIC HORIZON // SUNSET SHORES'}</span>
         </div>
         <div className="flex items-center gap-3 text-slate-500 dark:text-slate-400">
-          <span>Bogor Coastal Node</span>
+          <span>{language === 'id' ? 'Stasiun Pesisir Bogor' : 'Bogor Coastal Node'}</span>
           <span>·</span>
           <span>{localTime || 'WIB (GMT+7)'}</span>
         </div>
@@ -53,13 +53,13 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
                 <ThemeAvailabilityBadge theme="sunset" language={language} />
               </div>
 
-              <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.05]">
+              <h1 className="font-display-hero text-slate-900 dark:text-white leading-[1.05]">
                 {name}
               </h1>
 
               <div className="flex items-center gap-2 text-xl sm:text-2xl font-bold text-orange-600 dark:text-orange-400 min-h-[36px]">
                 <span className="text-slate-400 font-normal">~</span>
-                <span>{displayText}</span>
+                <span>{displayText?.replace(/—/g, '/') || role}</span>
               </div>
             </div>
 
@@ -77,7 +77,7 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
                 onClick={() => play('click')}
               >
                 <Link href="#portfolio" className="flex items-center gap-2">
-                  <span>Catch the Wave (Projects)</span>
+                  <span>{language === 'id' ? 'Jelajahi Proyek Pilihan' : 'Catch the Wave (Projects)'}</span>
                   <ArrowRight className="w-4 h-4" />
                 </Link>
               </Button>
@@ -91,7 +91,7 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
                 >
                   <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                     <Download className="w-4 h-4 text-orange-500" />
-                    <span>Download CV</span>
+                    <span>{language === 'id' ? 'Unduh Dokumen CV' : 'Download CV'}</span>
                   </a>
                 </Button>
               ) : (
@@ -101,7 +101,7 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
                   className="rounded-2xl border-orange-400/40 hover:border-orange-500 text-slate-800 dark:text-slate-200 font-bold"
                 >
                   <Link href="#contact">
-                    <span>Say Aloha</span>
+                    <span>{language === 'id' ? 'Sapa Saya' : 'Say Aloha'}</span>
                   </Link>
                 </Button>
               )}
@@ -132,12 +132,12 @@ export const CoastalHero: React.FC<ThemeHeroVariantProps> = ({
               <div className="pt-3 border-t border-orange-200/50 dark:border-slate-800 flex justify-around text-xs text-slate-600 dark:text-slate-400">
                 <div>
                   <span className="block font-bold text-slate-900 dark:text-white">100%</span>
-                  <span className="text-[10px]">Flow Rate</span>
+                  <span className="text-[10px]">{language === 'id' ? 'Tingkat Alur' : 'Flow Rate'}</span>
                 </div>
                 <div className="w-px h-6 bg-orange-200/50 dark:bg-slate-800" />
                 <div>
                   <span className="block font-bold text-slate-900 dark:text-white">0.000</span>
-                  <span className="text-[10px]">CLS Wave</span>
+                  <span className="text-[10px]">{language === 'id' ? 'Stabilitas CLS' : 'CLS Wave'}</span>
                 </div>
               </div>
             </div>

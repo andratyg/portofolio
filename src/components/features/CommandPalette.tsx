@@ -189,7 +189,7 @@ export function CommandPalette() {
   // Themes Search Filter
   const filteredThemes = useMemo(() => {
     const themeList = Object.values(THEME_CONFIGS);
-    const isThemeQuery = ['theme', 'tema', 'warna', 'color', 'mode', 'tampilan', 'gelap', 'terang', 'dark', 'light', 'ramadan', 'imlek', 'natal', 'catppuccin', 'mocha', 'cappuccino', 'coffee', 'kopi', 'amber', 'modern', 'sunset', 'beach', 'senja', 'pantai', 'liquid', 'glass', 'kaca', 'visionos', 'antigravity'].some(k => cleanQ.includes(k));
+    const isThemeQuery = ['theme', 'tema', 'warna', 'color', 'mode', 'tampilan', 'gelap', 'terang', 'dark', 'light', 'ramadan', 'imlek', 'natal', 'catppuccin', 'mocha', 'cappuccino', 'coffee', 'kopi', 'amber', 'modern', 'sunset', 'beach', 'senja', 'pantai', 'liquid', 'glass', 'kaca', 'visionos', 'antigravity', 'bogor', 'hujan', 'rain', 'rainforest', 'botanical', 'sanctuary'].some(k => cleanQ.includes(k));
     if (!cleanQ) return themeList.slice(0, 6);
     if (isThemeQuery) return themeList;
     return themeList.filter(tItem => {

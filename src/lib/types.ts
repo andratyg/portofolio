@@ -171,7 +171,7 @@ export interface ProfileData {
   resumeTitleEn?: string;
 }
 
-export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier';
+export type Theme = 'light' | 'dark' | 'catppuccin' | 'sunset' | 'liquid' | 'ramadan' | 'imlek' | 'natal' | 'dossier' | 'bogor';
 
 export const ADMIN_THEMES_CATALOG: {
   id: Theme;
@@ -263,6 +263,15 @@ export const ADMIN_THEMES_CATALOG: {
     desc: 'Pondok kayu hangat, perapian musim dingin & kaca jendela bersalju',
     colors: { bg: '#0c2340', primary: '#dc2626', accent: '#e2e8f0' }
   },
+  {
+    id: 'bogor',
+    name: 'Nuansa Kota Hujan (Bogor)',
+    nameEn: 'Bogor Rain Sanctuary',
+    archetype: 'Highland Rainforest & Kabut Sejuk Puncak',
+    emoji: '🌧️',
+    desc: 'Lanskap pegunungan berkabut, hijau botani Kebun Raya & dermaga fitur melayang',
+    colors: { bg: '#f0f4f1', primary: '#1f7a52', accent: '#0ea5e9' }
+  },
 ];
 
 export interface AdminUser {
@@ -291,6 +300,7 @@ export interface BlogPost {
   contentEn: string;
   coverImage?: string;
   tags: string[];
+  category?: string;
   author?: string;
   publishedAt?: string;
   readingTime?: string;

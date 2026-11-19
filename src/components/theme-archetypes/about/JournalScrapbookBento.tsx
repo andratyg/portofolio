@@ -21,10 +21,12 @@ export const JournalScrapbookBento: React.FC<ThemeBentoVariantProps> = ({
       <div className="flex items-center justify-between pb-3 border-b border-amber-900/15 dark:border-amber-200/15">
         <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-100 dark:bg-amber-950/60 text-xs text-amber-900 dark:text-amber-200">
           <Feather className="w-3.5 h-3.5 text-amber-700" />
-          <span className="italic">Scrapbook Journal — Entry 02</span>
+          <span className="italic">
+            {language === 'id' ? 'Catatan Studio & Filosofi Berkarya' : 'Studio Notes & Craft Philosophy'}
+          </span>
         </div>
         <div className="text-xs italic text-amber-800/60 dark:text-amber-300/60">
-          Bogor Studio Notes
+          {language === 'id' ? 'Atelier Bogor · Catatan Pribadi' : 'Bogor Atelier · Personal Notes'}
         </div>
       </div>
 
@@ -56,7 +58,9 @@ export const JournalScrapbookBento: React.FC<ThemeBentoVariantProps> = ({
         <div className="lg:col-span-7 space-y-6">
           <div className="p-6 sm:p-8 rounded-2xl bg-[#fffcf7] dark:bg-[#1e1e2e] border border-amber-900/20 dark:border-amber-200/15 shadow-sm space-y-3">
             <h3 className="text-2xl font-bold tracking-tight text-[#3b2b1b] dark:text-[#cdd6f4]">
-              {profile.greetingHeadlineId || (language === 'id' ? `Halo, Saya ${name}` : `Hello, I'm ${name}`)}
+              {language === 'id' 
+                ? (profile.greetingHeadlineId || `Halo, Saya ${name}`)
+                : (profile.greetingHeadlineEn || profile.greetingHeadlineId || `Hello, I'm ${name}`)}
             </h3>
             <p className="text-base text-[#5c4a38] dark:text-[#a6adc8] leading-relaxed whitespace-pre-line font-serif">
               {aboutText}
