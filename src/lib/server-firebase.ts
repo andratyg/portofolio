@@ -22,8 +22,9 @@ import {
   BlogPost, 
   PortfolioStats,
   GuestbookEntry,
-  DEFAULT_PROFILE, 
-  DEFAULT_STATS 
+  DEFAULT_PROFILE,
+  DEFAULT_STATS,
+  resolveOwnerName
 } from '@/lib/types';
 
 /**
@@ -108,7 +109,7 @@ export async function fetchProfile(): Promise<ProfileData | null> {
     if (!snap.exists()) return DEFAULT_PROFILE;
     const d = snap.data();
     return {
-      name: d.name || DEFAULT_PROFILE.name,
+      name: resolveOwnerName(d.name),
       roleId: d.roleId || DEFAULT_PROFILE.roleId,
       roleEn: d.roleEn || DEFAULT_PROFILE.roleEn,
       aboutMeId: d.aboutMeId || DEFAULT_PROFILE.aboutMeId,
@@ -225,7 +226,7 @@ export async function fetchPublicDataFromServer() {
     const pDoc = profileSnap.exists() ? profileSnap.data() : null;
 
     const profile: ProfileData = pDoc ? {
-      name: pDoc.name || DEFAULT_PROFILE.name,
+      name: resolveOwnerName(pDoc.name),
       roleId: pDoc.roleId || DEFAULT_PROFILE.roleId,
       roleEn: pDoc.roleEn || DEFAULT_PROFILE.roleEn,
       aboutMeId: pDoc.aboutMeId || DEFAULT_PROFILE.aboutMeId,

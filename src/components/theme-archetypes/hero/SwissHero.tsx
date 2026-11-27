@@ -1,15 +1,25 @@
 "use client";
 
-import React from 'react';
+import React, { useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, Download, Star, ExternalLink } from 'lucide-react';
+import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { ArrowRight, Compass, Download, ExternalLink, Sparkles, Star } from 'lucide-react';
+import { springs } from '@/components/motion/motion-config';
+import { MagneticButton } from '@/components/motion/MagneticButton';
+import { AnimeOceanAtmosphere } from '@/components/motion/AmbientSceneMotion';
 import { Button } from '@/components/ui/button';
 import { ThemeHeroVariantProps } from '@/types/theme-layout';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { ProjectDetailModal } from '@/components/common/ProjectDetailModal';
 import { ThemeAvailabilityBadge } from '@/components/common/ThemeAvailabilityBadge';
 
+/**
+ * SwissHero (Sunlit Coastal Voyage - 1:1 Origin Reference Choreography)
+ * - Scroll-linked parallax layers via Framer Motion useScroll / useTransform
+ * - Centered bold white display title, subtitle, and coral-rose EXPLORE action
+ * - Seamless bottom dive transition directly into deep underwater cerulean ocean
+ */
 export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
   profile,
   language,
@@ -19,269 +29,264 @@ export const SwissHero: React.FC<ThemeHeroVariantProps> = ({
   featuredProject,
 }) => {
   const { play } = useAudioFX();
-  const [isProjectModalOpen, setIsProjectModalOpen] = React.useState(false);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const heroRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  const bgY = useTransform(smoothProgress, [0, 1], [0, 110]);
+  const bgScale = useTransform(smoothProgress, [0, 1], [1.01, 1.08]);
+  const contentY = useTransform(smoothProgress, [0, 1], [0, -76]);
+  const contentScale = useTransform(smoothProgress, [0, 1], [1, 0.94]);
+  const contentOpacity = useTransform(smoothProgress, [0, 0.78], [1, 0]);
+
   const name = profile?.name || 'Nara Andra Tyaga';
-  const headline = language === 'id' ? (profile?.heroSubtitleId || '') : (profile?.heroSubtitleEn || profile?.heroSubtitleId || '');
+  const headline =
+    language === 'id'
+      ? (profile?.heroSubtitleId || '')
+      : (profile?.heroSubtitleEn || profile?.heroSubtitleId || '');
 
-  // Featured Project derived data
   const projectTitle = featuredProject
-    ? (language === 'id' ? (featuredProject.titleId || featuredProject.titleEn) : (featuredProject.titleEn || featuredProject.titleId))
+    ? (language === 'id'
+        ? (featuredProject.titleId || featuredProject.titleEn)
+        : (featuredProject.titleEn || featuredProject.titleId))
     : '';
-
-  const projectDesc = featuredProject
-    ? (language === 'id' 
-        ? (featuredProject.shortDescriptionId || featuredProject.shortDescriptionEn || featuredProject.fullDescriptionId) 
-        : (featuredProject.shortDescriptionEn || featuredProject.shortDescriptionId || featuredProject.fullDescriptionEn))
-    : '';
-
-  const techList = featuredProject?.technologies && featuredProject.technologies.length > 0
-    ? featuredProject.technologies.slice(0, 4).join(' · ')
-    : 'Next.js · TypeScript · React';
 
   return (
-    <div className="w-full text-foreground">
-      {/* Editorial Header Ribbon */}
-      <div className="border-b border-foreground/20 pb-4 mb-8 flex flex-wrap items-center justify-between text-[11px] font-mono tracking-widest uppercase gap-3">
-        <div className="flex items-center gap-3">
-          <span className="font-bold bg-foreground text-background px-2.5 py-0.5">PORTFOLIO</span>
-          <span className="text-foreground/70">
-            {language === 'id' ? 'REKAYASA SISTEM & ARSITEKTUR PERANGKAT LUNAK' : 'SOFTWARE SYSTEMS & ARCHITECTURE'}
+    <div
+      ref={heroRef}
+      className="relative w-full min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-[#0f5ba8] text-white"
+    >
+      {/* 1. Scroll-Parallax Daytime Coastal Sailboat & Lighthouse Scene */}
+      <motion.div
+        style={shouldReduceMotion ? undefined : { y: bgY, scale: bgScale }}
+        className="absolute inset-0 z-0 pointer-events-none select-none will-change-transform"
+      >
+        <Image
+          src="/media/themes/light-coastal-hero.webp"
+          alt={
+            language === 'id'
+              ? 'Ilustrasi pesisir cerah dengan kapal layar dan mercusuar di atas samudra biru'
+              : 'Sunlit coastal voyage illustration with sailboat, lighthouse, and sparkling cerulean sea'
+          }
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-[28%_center] sm:object-[36%_center] lg:object-center"
+        />
+
+        {/* Animated Underwater Surface Shimmer & Bubbles along bottom */}
+        <AnimeOceanAtmosphere rayDirection="right" className="opacity-65" />
+
+        {/* Top Navy-Sky Vignette Scrim for transparent white Navbar legibility */}
+        <div
+          className="absolute top-0 inset-x-0 h-32 sm:h-36 bg-gradient-to-b from-[#08244f]/82 via-[#092b5e]/48 to-transparent"
+          aria-hidden="true"
+        />
+
+        {/* Balanced Center Scrim matching Origin clean sky contrast */}
+        <div
+          className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_50%_44%,rgba(8,36,80,0.52)_0%,rgba(12,52,110,0.28)_52%,rgba(15,91,168,0.16)_100%)]"
+          aria-hidden="true"
+        />
+
+        {/* Seamless Underwater Dive Gradient melting directly into About section (#0f5ba8) */}
+        <div
+          className="absolute bottom-0 inset-x-0 h-36 sm:h-44 bg-gradient-to-b from-transparent via-[#0f5ba8]/82 to-[#0f5ba8]"
+          aria-hidden="true"
+        />
+      </motion.div>
+
+      {/* 2. Centered Origin Display Typography Stage with Dive Dissolution */}
+      <motion.div
+        style={shouldReduceMotion ? undefined : { y: contentY, scale: contentScale, opacity: contentOpacity }}
+        className="relative z-10 container mx-auto px-4 sm:px-6 max-w-5xl pt-24 sm:pt-32 pb-8 sm:pb-12 flex-1 flex flex-col items-center justify-center text-center will-change-transform"
+      >
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={springs.smooth}
+          className="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3 mb-5"
+        >
+          <span className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#092854]/65 backdrop-blur-md border border-white/25 text-white text-xs font-bold tracking-wide shadow-sm">
+            <Compass className="w-3.5 h-3.5 text-[#ff9bb0] shrink-0" />
+            <span>{language === 'id' ? 'Bogor, Indonesia' : 'Bogor, ID'}</span>
+            <span className="text-white/40 font-normal">·</span>
+            <span className="text-sky-200 font-semibold tabular-nums">{localTime || 'WIB'}</span>
           </span>
-        </div>
-        <div className="flex items-center gap-4 text-foreground/60">
-          <span>{language === 'id' ? 'DOMISILI: BOGOR, ID' : 'LOC: BOGOR, ID'}</span>
-          <span>·</span>
-          <span>{localTime || 'WIB (GMT+7)'}</span>
-        </div>
-      </div>
+          <ThemeAvailabilityBadge theme="light" language={language} />
+        </motion.div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
-        {/* Main Editorial Headline (8 Cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 border border-primary/20 text-primary font-mono text-[11px] font-bold tracking-wider uppercase select-none">
-                <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block shrink-0" />
-                <span>{language === 'id' ? 'ARSITEK PERANGKAT LUNAK & DESAINER' : 'SOFTWARE ARCHITECT & DESIGNER'}</span>
-              </div>
-              <ThemeAvailabilityBadge theme="light" language={language} />
-            </div>
+        <motion.h1
+          initial={{ opacity: 0, y: 20, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ ...springs.smooth, delay: 0.06 }}
+          className="font-headline font-black tracking-tight text-white drop-shadow-[0_6px_26px_rgba(7,24,54,0.65)] max-w-4xl"
+          style={{
+            fontSize: 'clamp(2.5rem, 6vw, 4.85rem)',
+            lineHeight: 1.04,
+          }}
+        >
+          {name}
+        </motion.h1>
 
-            <h1 className="font-display-hero font-black tracking-tighter uppercase text-foreground">
-              {name}
-            </h1>
+        {/* Rotating Role Pill */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...springs.smooth, delay: 0.12 }}
+          className="mt-4 inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#092854]/55 backdrop-blur-md border border-white/20 text-sky-100 text-sm sm:text-base font-bold shadow-sm"
+        >
+          <Sparkles className="w-4 h-4 text-[#ff9bb0] shrink-0" />
+          <span>
+            {displayText?.replace(/\u2014/g, '/') ||
+              (language === 'id' ? 'Pengembang Full-Stack & UI/UX' : 'Full-Stack Developer & UI/UX')}
+          </span>
+        </motion.div>
 
-            {/* Rotating Role with Editorial Hairline Underline */}
-            <div className="pt-3 pb-2 border-b-2 border-foreground/30 inline-block min-w-[280px]">
-              <span className="text-lg sm:text-2xl font-bold tracking-tight text-foreground/85 flex items-center gap-2">
-                <span className="text-primary font-mono font-bold text-base select-none">/</span>
-                <span>{displayText?.replace(/—/g, '/') || (language === 'id' ? 'Pengembang Full-Stack' : 'Full-Stack Developer')}</span>
-              </span>
-            </div>
-          </div>
+        <motion.p
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...springs.smooth, delay: 0.18 }}
+          className="mt-5 max-w-2xl text-sm sm:text-base md:text-lg text-white/95 font-medium leading-relaxed drop-shadow-[0_2px_12px_rgba(7,24,54,0.75)]"
+        >
+          {headline ||
+            (language === 'id'
+              ? 'Merancang aplikasi web modern, arsitektur perangkat lunak yang bersih, dan antarmuka digital berkecepatan tinggi.'
+              : 'Crafting modern web applications, clean software architectures, and fast human-centered digital interfaces.')}
+        </motion.p>
 
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-6 pt-4 items-start">
-            <div className="md:col-span-3 text-[11px] font-mono text-foreground/50 uppercase leading-snug">
-              {language === 'id' ? 'FILOSOFI' : 'MANIFESTO'}
-              <br />
-              {language === 'id' ? 'KARYA INTENSIONAL' : 'CLEAN CRAFT'}
-              <br />
-              {language === 'id' ? 'DAMPAK TINGGI' : 'HIGH IMPACT'}
-            </div>
-            <div className="md:col-span-9">
-              <p className="text-base sm:text-lg text-foreground/80 leading-relaxed font-normal">
-                {headline || (language === 'id'
-                  ? 'Membangun arsitektur perangkat lunak modern berkinerja tinggi, sistem cloud terukur, dan pengalaman antarmuka berkelas tanpa kompromi.'
-                  : 'Architecting high-performance modern web systems, scalable cloud services, and impeccably crafted user interfaces with uncompromising precision.')}
-              </p>
-            </div>
-          </div>
-
-          {/* High-Contrast Swiss Buttons */}
-          <div className="flex flex-wrap gap-4 pt-4 border-t border-foreground/15">
+        {/* Centered Origin Coral EXPLORE CTA + Secondary Action */}
+        <motion.div
+          initial={{ opacity: 0, y: 18 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ ...springs.smooth, delay: 0.24 }}
+          className="mt-8 flex flex-wrap items-center justify-center gap-3.5 sm:gap-4"
+        >
+          <MagneticButton strength={0.2} maxOffset={8}>
             <Button
               asChild
-              className="bg-foreground text-background hover:bg-foreground/90 font-bold uppercase tracking-widest text-xs rounded-none px-6 py-3 transition-all hover:translate-x-1"
+              className="min-h-[46px] px-8 py-3 rounded-lg bg-[#d13252] hover:bg-[#c82848] text-white font-bold text-xs uppercase tracking-[0.16em] shadow-[0_12px_30px_rgba(209,50,82,0.45)] border border-[#ff8fa3]/30 transition-all hover:-translate-y-0.5 cursor-pointer"
               onClick={() => play('click')}
             >
               <Link href="#portfolio" className="flex items-center gap-2">
-                <span>{language === 'id' ? 'LIHAT KATALOG KARYA' : 'VIEW WORKS INDEX'}</span>
-                <ArrowRight className="w-4 h-4 ml-1" />
+                <span>{language === 'id' ? 'Jelajahi Karya' : 'Explore Works'}</span>
+                <ArrowRight className="w-4 h-4" />
               </Link>
             </Button>
+          </MagneticButton>
 
-            {cvUrl ? (
+          {cvUrl ? (
+            <MagneticButton strength={0.18} maxOffset={6}>
               <Button
                 asChild
                 variant="outline"
-                className="border-foreground/30 hover:border-foreground text-foreground font-bold uppercase tracking-widest text-xs rounded-none px-6 py-3"
+                className="min-h-[46px] px-7 py-3 rounded-lg bg-[#092854]/60 hover:bg-white hover:text-[#0f1f38] text-white border border-white/45 backdrop-blur-md font-bold text-xs uppercase tracking-[0.14em] transition-all hover:-translate-y-0.5 cursor-pointer"
                 onClick={() => play('click')}
               >
                 <a href={cvUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2">
                   <Download className="w-4 h-4" />
-                  <span>{language === 'id' ? 'UNDUH CV LENGKAP' : 'CURRICULUM VITAE'}</span>
+                  <span>{language === 'id' ? 'Unduh CV' : 'Resume / CV'}</span>
                 </a>
               </Button>
-            ) : (
+            </MagneticButton>
+          ) : (
+            <MagneticButton strength={0.18} maxOffset={6}>
               <Button
                 asChild
                 variant="outline"
-                className="border-foreground/30 hover:border-foreground text-foreground font-bold uppercase tracking-widest text-xs rounded-none px-6 py-3"
+                className="min-h-[46px] px-7 py-3 rounded-lg bg-[#092854]/60 hover:bg-white hover:text-[#0f1f38] text-white border border-white/45 backdrop-blur-md font-bold text-xs uppercase tracking-[0.14em] transition-all hover:-translate-y-0.5 cursor-pointer"
+                onClick={() => play('click')}
               >
                 <Link href="#contact">
-                  <span>{language === 'id' ? 'MULAI KOLABORASI' : 'DISCUSS PROJECT'}</span>
+                  <span>{language === 'id' ? 'Mulai Kolaborasi' : 'Start Conversation'}</span>
                 </Link>
               </Button>
-            )}
-          </div>
-        </div>
+            </MagneticButton>
+          )}
+        </motion.div>
+      </motion.div>
 
-        {/* Right Column: Architectural Featured Work Showcase (4 Cols) */}
-        <div className="lg:col-span-4 swiss-card border border-foreground/20 p-5 sm:p-6 relative flex flex-col justify-between">
-          {/* Swiss Corner Crosshairs */}
-          <span className="absolute -top-1.5 -left-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
-          <span className="absolute -top-1.5 -right-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
-          <span className="absolute -bottom-1.5 -left-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
-          <span className="absolute -bottom-1.5 -right-1.5 text-xs text-foreground/50 font-mono select-none">+</span>
-
-          {featuredProject ? (
-            <div className="space-y-4">
-              {/* Header Badge */}
-              <div className="border-b border-foreground/15 pb-2.5 font-mono text-xs flex justify-between items-center">
-                <span className="font-bold text-foreground flex items-center gap-1.5 tracking-wider uppercase">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-500" />
-                  <span>{language === 'id' ? 'KARYA UNGGULAN' : 'FEATURED WORK'}</span>
-                </span>
-                <span className="text-[10px] text-foreground/50 uppercase tracking-widest">
-                  {featuredProject.type ? `N° 01 · ${featuredProject.type.toUpperCase()}` : 'N° 01 · UTAMA'}
-                </span>
-              </div>
-
-              {/* Project Preview Image */}
+      {/* 3. Subtle Featured Project Highlight Strip near Waterline */}
+      {featuredProject && (
+        <motion.div
+          style={shouldReduceMotion ? undefined : { opacity: contentOpacity }}
+          className="relative z-10 container mx-auto px-4 sm:px-6 pb-8 sm:pb-10 max-w-4xl"
+        >
+          <div className="rounded-2xl bg-[#092957]/72 backdrop-blur-xl border border-white/25 px-4 py-3 sm:px-6 sm:py-3.5 shadow-[0_18px_45px_rgba(6,24,58,0.45)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5 min-w-0">
               {featuredProject.imageUrl && (
-                <div 
-                  onClick={() => { play('modal'); setIsProjectModalOpen(true); }}
-                  className="relative aspect-video w-full overflow-hidden border border-foreground/20 bg-muted/40 group/thumb cursor-pointer hover:border-primary transition-colors"
-                  title={language === 'id' ? 'Klik untuk membuka detail proyek' : 'Click to view project details'}
+                <button
+                  type="button"
+                  onClick={() => {
+                    play('modal');
+                    setIsProjectModalOpen(true);
+                  }}
+                  className="relative w-16 h-11 sm:w-20 sm:h-12 rounded-xl overflow-hidden border border-white/30 shrink-0 cursor-pointer group"
+                  aria-label={projectTitle}
                 >
                   <Image
                     src={featuredProject.imageUrl}
                     alt={projectTitle}
                     fill
-                    sizes="(max-width: 1024px) 100vw, 360px"
-                    className="object-cover transition-transform duration-500 group-hover/thumb:scale-105"
-                    priority
+                    sizes="80px"
+                    className="object-cover transition-transform duration-300 group-hover:scale-105"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-transparent to-transparent opacity-40 pointer-events-none" />
-                  <span className="absolute bottom-2 left-2 text-[9px] font-mono uppercase bg-background/90 text-foreground px-2 py-0.5 border border-foreground/20 font-bold tracking-wider">
-                    {language === 'id' ? 'STUDI KASUS AKTIF' : 'ACTIVE CASE STUDY'}
-                  </span>
-                </div>
-              )}
-
-              {/* Title & Description */}
-              <div className="space-y-1.5">
-                <h3 
-                  onClick={() => { play('modal'); setIsProjectModalOpen(true); }}
-                  className="text-base sm:text-lg font-black uppercase tracking-tight text-foreground font-sans cursor-pointer hover:text-primary transition-colors"
-                  title={language === 'id' ? 'Klik untuk membuka detail' : 'Click to view details'}
-                >
-                  {projectTitle}
-                </h3>
-                <p className="text-xs text-foreground/80 leading-relaxed font-sans line-clamp-3">
-                  {projectDesc}
-                </p>
-              </div>
-
-              {/* Specification Table */}
-              <div className="space-y-2 text-xs font-mono pt-3 border-t border-foreground/15">
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-foreground/50 shrink-0 text-[11px]">STACK:</span>
-                  <span className="font-semibold text-foreground truncate text-right text-[11px]">
-                    {techList}
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-foreground/50 shrink-0 text-[11px]">IMPACT:</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400 text-right text-[11px]">
-                    {featuredProject.impactStats || '100 / 100 LIGHTHOUSE'}
-                  </span>
-                </div>
-                <div className="flex justify-between items-baseline gap-2">
-                  <span className="text-foreground/50 shrink-0 text-[11px]">STATUS:</span>
-                  <span className="font-semibold text-foreground text-right text-[11px] flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                    <span>PRODUCTION READY</span>
-                  </span>
-                </div>
-              </div>
-
-              {/* Action Links Footer */}
-              <div className="pt-3 border-t border-foreground/15 flex items-center justify-between text-xs font-mono gap-3">
-                <button
-                  type="button"
-                  onClick={() => { play('modal'); setIsProjectModalOpen(true); }}
-                  className="font-bold tracking-wider text-foreground hover:text-primary transition-colors uppercase flex items-center gap-1 group/btn text-[11px] cursor-pointer"
-                >
-                  <span>{language === 'id' ? 'TELUSURI KARYA' : 'EXPLORE CASE'}</span>
-                  <span className="transition-transform group-hover/btn:translate-x-1">→</span>
                 </button>
-
-                {featuredProject.demoUrl && (
-                  <a
-                    href={featuredProject.demoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    onClick={() => play('click')}
-                    className="font-bold text-foreground/70 hover:text-foreground transition-colors uppercase flex items-center gap-1 text-[11px]"
-                  >
-                    <span>LIVE DEMO</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </a>
-                )}
-              </div>
-            </div>
-          ) : (
-            /* Fallback if no project is featured yet */
-            <div className="space-y-4 text-xs font-mono">
-              <div className="border-b border-foreground/15 pb-2 font-bold text-foreground flex justify-between">
-                <span>SPECIFICATION</span>
-                <span>INDEX: 2026.1</span>
-              </div>
-
-              <div className="space-y-2 text-foreground/70">
-                <div className="flex justify-between">
-                  <span className="text-foreground/40">SPECIALTY:</span>
-                  <span className="font-semibold text-foreground">Full-Stack / Next.js</span>
+              )}
+              <div className="min-w-0 text-left">
+                <div className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-200">
+                  <Star className="w-3.5 h-3.5 fill-[#ff8fa3] text-[#ff8fa3] shrink-0" />
+                  <span>{language === 'id' ? 'Sorotan Karya Utama' : 'Featured Case Study'}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-foreground/40">TYPOGRAPHY:</span>
-                  <span className="font-semibold text-foreground">Swiss Grotesk</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-foreground/40">PERFORMANCE:</span>
-                  <span className="font-semibold text-emerald-600 dark:text-emerald-400">100 / 100 LIGHTHOUSE</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-foreground/40">LAYOUT SHIFT:</span>
-                  <span className="font-semibold text-foreground">0.000 CLS</span>
-                </div>
-              </div>
-
-              <div className="pt-4 border-t border-foreground/15">
-                <div className="text-[10px] text-foreground/50 tracking-wider uppercase mb-1">
-                  DISCIPLINE &amp; VALUES
-                </div>
-                <p className="text-xs text-foreground/80 leading-relaxed font-sans">
-                  Form follows function. Precision in engineering, elegance in structure, and empathy in human design.
+                <p className="text-sm sm:text-base font-bold text-white truncate">
+                  {projectTitle}
                 </p>
               </div>
             </div>
-          )}
-        </div>
-      </div>
 
-      {/* Thematic Project Detail Pop-up Modal */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => {
+                  play('modal');
+                  setIsProjectModalOpen(true);
+                }}
+                className="min-h-[44px] px-4 py-2 rounded-lg bg-[#d13252] hover:bg-[#c82848] text-white text-xs font-bold tracking-wide flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <span>{language === 'id' ? 'Detail Karya' : 'Case Study'}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+
+              {featuredProject.demoUrl && (
+                <a
+                  href={featuredProject.demoUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => play('click')}
+                  className="min-h-[44px] min-w-[44px] px-3.5 rounded-lg bg-white/15 hover:bg-white hover:text-[#0f1f38] text-white border border-white/30 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                  aria-label={language === 'id' ? 'Buka Demo Langsung' : 'Open Live Demo'}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Live</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Project Detail Modal */}
       {featuredProject && (
         <ProjectDetailModal
           project={featuredProject}

@@ -2,10 +2,11 @@
 
 import React, { useState, useMemo } from 'react';
 import { ThemeCertificatesVariantProps } from '@/types/theme-layout';
-import { Award, ArrowRight, ShieldCheck, CheckCircle2 } from 'lucide-react';
+import { Award, ArrowRight, ShieldCheck } from 'lucide-react';
 import Image from 'next/image';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
+import { springs } from '@/components/motion/motion-config';
 
 export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = ({
   certificates,
@@ -15,10 +16,9 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
   const { play } = useAudioFX();
   const [selectedIssuer, setSelectedIssuer] = useState<string>('all');
 
-  // Extract unique issuers
   const issuers = useMemo(() => {
     const set = new Set<string>();
-    certificates.forEach(c => {
+    certificates.forEach((c) => {
       if (c.issuer) set.add(c.issuer);
     });
     return Array.from(set);
@@ -26,12 +26,12 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
 
   const filteredCerts = useMemo(() => {
     if (selectedIssuer === 'all') return certificates;
-    return certificates.filter(c => c.issuer?.toLowerCase() === selectedIssuer.toLowerCase());
+    return certificates.filter((c) => c.issuer?.toLowerCase() === selectedIssuer.toLowerCase());
   }, [certificates, selectedIssuer]);
 
   return (
-    <div className="w-full space-y-6 font-sans">
-      {/* Issuer Filter Chips */}
+    <div className="w-full space-y-6">
+      {/* Issuer Filter Tabs */}
       {issuers.length > 1 && (
         <div className="flex flex-wrap items-center gap-2 pb-2">
           <button
@@ -40,16 +40,26 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
               play('tab');
               setSelectedIssuer('all');
             }}
-            className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border min-h-[38px] ${
+            className={`relative px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-colors border min-h-[44px] cursor-pointer ${
               selectedIssuer === 'all'
-                ? 'bg-[#1f7a52] text-white border-[#1f7a52] shadow-xs'
-                : 'bg-white text-[#5b7165] border-[#cfded4] hover:border-[#1f7a52] hover:text-[#14271e]'
+                ? 'text-[#05120b] border-[#34d399]'
+                : 'bg-[#0d130f] text-[#9eb2a4] border-white/12 hover:border-white/30 hover:text-white'
             }`}
           >
-            {language === 'id' ? `Semua Penerbit (${certificates.length})` : `All Issuers (${certificates.length})`}
+            {selectedIssuer === 'all' && (
+              <motion.div
+                layoutId="bogorCertTabIndicator"
+                className="absolute inset-0 bg-[#34d399] z-0"
+                transition={springs.snappy}
+              />
+            )}
+            <span className="relative z-10">
+              {language === 'id' ? `Semua Penerbit (${certificates.length})` : `All Issuers (${certificates.length})`}
+            </span>
           </button>
-          {issuers.map(issuer => {
-            const count = certificates.filter(c => c.issuer === issuer).length;
+
+          {issuers.map((issuer) => {
+            const count = certificates.filter((c) => c.issuer === issuer).length;
             const isSelected = selectedIssuer === issuer;
             return (
               <button
@@ -59,55 +69,74 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
                   play('tab');
                   setSelectedIssuer(issuer);
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all border min-h-[38px] ${
+                className={`relative px-3.5 py-2 text-xs font-bold uppercase tracking-wider transition-colors border min-h-[44px] cursor-pointer ${
                   isSelected
-                    ? 'bg-[#1f7a52] text-white border-[#1f7a52] shadow-xs'
-                    : 'bg-white text-[#5b7165] border-[#cfded4] hover:border-[#1f7a52] hover:text-[#14271e]'
+                    ? 'text-[#05120b] border-[#34d399]'
+                    : 'bg-[#0d130f] text-[#9eb2a4] border-white/12 hover:border-white/30 hover:text-white'
                 }`}
               >
-                {issuer} ({count})
+                {isSelected && (
+                  <motion.div
+                    layoutId="bogorCertTabIndicator"
+                    className="absolute inset-0 bg-[#34d399] z-0"
+                    transition={springs.snappy}
+                  />
+                )}
+                <span className="relative z-10">
+                  {issuer} ({count})
+                </span>
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Grid of Certificates */}
+      {/* Grid of Credentials */}
       <motion.div layout className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
         <AnimatePresence>
           {filteredCerts.map((cert, idx) => {
             const title = (language === 'id' ? cert.titleId : (cert.titleEn || cert.titleId)) || cert.titleId || 'Sertifikat';
             const shortDesc = (language === 'id' ? cert.shortDescriptionId : (cert.shortDescriptionEn || cert.shortDescriptionId)) || '';
             const hasImage = typeof cert.imageUrl === 'string' && cert.imageUrl.trim().startsWith('http');
-            const num = (idx + 1).toString().padStart(2, '0');
+            const num = String(idx + 1).padStart(2, '0');
 
             return (
               <motion.div
                 layout
                 key={cert.id || idx}
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                whileHover={{ y: -3 }}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={springs.smooth}
+                whileHover={{ y: -4, transition: springs.snappy }}
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   play('modal');
                   onSelectCertificate(cert);
                 }}
-                className="cursor-pointer rounded-2xl border border-[#cfded4] bg-white hover:border-[#1f7a52]/60 hover:shadow-[0_16px_36px_rgba(31,122,82,0.12)] transition-all duration-300 flex flex-col justify-between overflow-hidden group shadow-xs p-5 sm:p-6"
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    play('modal');
+                    onSelectCertificate(cert);
+                  }
+                }}
+                className="border border-white/12 bg-[#0d130f] hover:border-[#34d399]/55 p-5 sm:p-6 flex flex-col justify-between group cursor-pointer h-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#34d399]"
               >
                 <div>
-                  {/* Header Index */}
-                  <div className="pb-3 mb-3.5 border-b border-[#cfded4] flex items-center justify-between text-xs text-[#5b7165]">
-                    <span className="font-bold uppercase tracking-wider">
-                      N° {num} · {language === 'id' ? 'PIAGAM KREDENSIAL' : 'CREDENTIAL RECORD'}
+                  {/* Index & Year Row */}
+                  <div className="pb-3 mb-3.5 border-b border-white/10 flex items-center justify-between text-xs text-[#9eb2a4]">
+                    <span className="font-bold uppercase tracking-[0.16em] tabular-nums">
+                      {num} / {language === 'id' ? 'Kredensial' : 'Record'}
                     </span>
-                    <span className="font-semibold text-[#1f7a52] bg-[#1f7a52]/10 border border-[#1f7a52]/20 px-2.5 py-0.5 rounded-full text-[10px]">
+                    <span className="font-bold text-[#6ee7b7] text-[11px] tabular-nums">
                       {cert.year || '2026'}
                     </span>
                   </div>
 
-                  {/* Certificate Image */}
-                  <div className="relative aspect-video w-full rounded-xl bg-[#e1ebe4] overflow-hidden mb-4 border border-[#cfded4]">
+                  {/* Certificate Image Frame */}
+                  <div className="relative aspect-video w-full bg-[#060907] overflow-hidden mb-4 border border-white/10">
                     {hasImage ? (
                       <Image
                         src={cert.imageUrl}
@@ -115,43 +144,42 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
                         fill
                         loading="lazy"
                         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                        className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
+                        className="object-cover brightness-95 group-hover:scale-[1.03] transition-transform duration-500"
                       />
                     ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center text-[#5b7165]">
-                        <Award className="w-8 h-8 mb-1 text-[#1f7a52]" />
+                      <div className="w-full h-full flex flex-col items-center justify-center text-[#9eb2a4]">
+                        <Award className="w-8 h-8 mb-1 text-[#34d399]" />
                         <span className="text-[10px] font-bold uppercase tracking-wider">
-                          {language === 'id' ? 'KREDENSIAL TERVERIFIKASI' : 'VERIFIED CREDENTIAL'}
+                          {language === 'id' ? 'Kredensial Terverifikasi' : 'Verified Credential'}
                         </span>
                       </div>
                     )}
                   </div>
 
-                  {/* Body */}
-                  <div className="text-[11px] font-bold uppercase tracking-wider text-[#1f7a52] mb-1">
+                  {/* Title & Issuer */}
+                  <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#6ee7b7] mb-1">
                     {cert.issuer}
                   </div>
-
-                  <h3 className="font-fraunces text-lg font-normal text-[#14271e] group-hover:text-[#1f7a52] transition-colors leading-snug">
+                  <h3 className="font-bold text-base sm:text-lg text-[#f2f6f3] group-hover:text-[#6ee7b7] transition-colors leading-snug">
                     {title}
                   </h3>
 
                   {shortDesc && (
-                    <p className="mt-2 text-xs text-[#3b5346] line-clamp-2 leading-relaxed">
+                    <p className="mt-2 text-xs text-[#c7d4cb] line-clamp-2 leading-relaxed">
                       {shortDesc}
                     </p>
                   )}
                 </div>
 
-                {/* Footer Action */}
-                <div className="mt-5 pt-3.5 border-t border-[#cfded4] flex items-center justify-between text-xs">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700">
-                    <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>{language === 'id' ? 'Terverifikasi' : 'Authenticated'}</span>
+                {/* Action Footer */}
+                <div className="mt-5 pt-3.5 border-t border-white/10 flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#6ee7b7]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-[#34d399]" />
+                    <span>{language === 'id' ? 'Terverifikasi' : 'Verified'}</span>
                   </span>
-                  <span className="inline-flex items-center gap-1 font-bold text-[#1f7a52] group-hover:translate-x-1 transition-transform min-h-[44px] py-2">
-                    <span>{language === 'id' ? 'Buka Piagam' : 'View Record'}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                  <span className="inline-flex items-center gap-1 font-bold uppercase tracking-wider text-[#f2f6f3] group-hover:text-[#6ee7b7] transition-colors min-h-[44px] py-2">
+                    <span>{language === 'id' ? 'Buka Piagam' : 'Inspect'}</span>
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
                   </span>
                 </div>
               </motion.div>
@@ -162,4 +190,3 @@ export const BogorScrollCertificates: React.FC<ThemeCertificatesVariantProps> = 
     </div>
   );
 };
-

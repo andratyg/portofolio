@@ -238,8 +238,13 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   return (
     <section id="certificates" className={cn(
       "py-20 md:py-28 relative transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-      currentTheme === 'dark' ? "bg-background/90" : "bg-muted/20",
-      currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e]"
+      currentTheme === 'dark'
+        ? "bg-[#0e0a1a] text-[#f7f5fc]"
+        : currentTheme === 'light'
+          ? "bg-[#f4f9fe] text-[#0f1f38]"
+          : currentTheme === 'bogor'
+            ? "bg-[#060907] text-[#f2f6f3]"
+            : "bg-muted/20"
     )}>
       {certSchema && (
         <script
@@ -250,10 +255,10 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
 
       {/* Decorative patterns per theme */}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-15 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_45%_at_50%_0%,rgba(109,87,168,0.10),transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'light' && (
-        <div className="absolute inset-0 editorial-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_45%_at_50%_0%,rgba(56,189,248,0.08),transparent_70%)] pointer-events-none" />
       )}
 
       <div className="container mx-auto px-4 sm:px-6 relative z-10">
@@ -261,10 +266,14 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
         {/* Header */}
         <div className="mb-12 md:mb-16 text-center max-w-3xl mx-auto space-y-4">
           {currentTheme === 'dark' ? (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5acd1] block">
+              {language === 'id' ? 'Kredensial & Sertifikasi Resmi' : 'Official Credentials & Certifications'}
+            </span>
+          ) : currentTheme === 'light' ? (
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[#0f5ba8] text-xs font-bold uppercase tracking-widest shadow-2xs">
+              <Award className="w-3.5 h-3.5 text-[#d13252]" />
               <span>{language === 'id' ? 'Kredensial & Sertifikasi Resmi' : 'Official Credentials & Certifications'}</span>
-            </div>
+            </span>
           ) : currentTheme === 'catppuccin' ? (
             <div className="craft-stitched-border inline-flex items-center gap-1.5 px-3 py-1 rounded-md bg-[#fffcf7] text-xs font-mono text-amber-900">
               <span>{language === 'id' ? 'Arsip Kredensial & Sertifikasi' : 'Credentials & Certification Archive'}</span>
@@ -290,10 +299,9 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
               <span>{language === 'id' ? 'Sertifikasi Terverifikasi' : 'Verified Certifications'}</span>
             </div>
           ) : currentTheme === 'bogor' ? (
-            <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-[#cfded4] text-xs font-bold text-[#1f7a52] uppercase tracking-wider shadow-2xs">
-              <Award className="w-3.5 h-3.5 text-[#1f7a52]" />
-              <span>{language === 'id' ? 'ARSIP KREDENSIAL RESMI' : 'OFFICIAL VERIFIED CREDENTIALS'}</span>
-            </div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6ee7b7] block">
+              {language === 'id' ? '04 / Kredensial Resmi' : '04 / Official Credentials'}
+            </span>
           ) : (
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
               <span>{language === 'id' ? 'KREDENSIAL RESMI' : 'OFFICIAL CREDENTIALS'}</span>
@@ -308,19 +316,33 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
         {/* Filter & Search Bar */}
         <div className={cn(
           "max-w-4xl mx-auto p-3.5 sm:p-5 rounded-2xl shadow-sm mb-10 md:mb-14 flex flex-col sm:flex-row gap-3 sm:gap-4 transition-all",
-          currentTheme === 'dark' ? "bg-slate-900/80 border border-primary/25 font-mono text-xs" :
+          currentTheme === 'dark' ? "bg-[#17112b]/95 border border-[#5b4891]/50 text-xs shadow-lg" :
           currentTheme === 'catppuccin' ? "bg-[#fffcf7] craft-stitched-border" :
           currentTheme === 'sunset' ? "bg-white/80 border border-orange-200" :
           currentTheme === 'ramadan' ? "bg-emerald-950/50 border border-yellow-500/30" :
           currentTheme === 'imlek' ? "bg-red-950/50 border border-yellow-500/30" :
           currentTheme === 'natal' ? "frost-window-card bg-sky-950/60" :
+          currentTheme === 'light' ? "bg-white/95 border border-[#bfdbfe] shadow-[0_12px_32px_-12px_rgba(15,91,168,0.12)]" :
+          currentTheme === 'bogor' ? "rounded-sm bg-[#0d130f] border border-white/12 shadow-lg" :
           "bg-card/70 border border-border/40 backdrop-blur-sm"
         )}>
           <div className="relative flex-1">
-            <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Search className={cn(
+              "absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4",
+              currentTheme === 'dark' ? "text-[#b5acd1]" : currentTheme === 'light' ? "text-[#0f5ba8]" : currentTheme === 'bogor' ? "text-[#9eb2a4]" : "text-muted-foreground"
+            )} />
             <Input 
               placeholder={t.searchCertificates}
-              className="h-11 sm:h-12 rounded-xl pl-11 bg-background/60 border-border/40 text-xs sm:text-sm"
+              className={cn(
+                "h-11 sm:h-12 rounded-xl pl-11 text-xs sm:text-sm",
+                currentTheme === 'dark'
+                  ? "bg-[#110c1e] border-[#5b4891]/50 text-[#f7f5fc] placeholder:text-[#b5acd1]/60 focus:border-amber-400"
+                  : currentTheme === 'light'
+                  ? "bg-[#f8fbff] border-[#bfdbfe] text-[#0f1f38] placeholder:text-[#354d6e]/70 focus:border-[#0f5ba8]"
+                  : currentTheme === 'bogor'
+                  ? "rounded-sm bg-[#060907] border-white/15 text-[#f2f6f3] placeholder:text-[#9eb2a4]/70 focus:border-[#34d399]"
+                  : "bg-background/60 border-border/40"
+              )}
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
@@ -329,7 +351,19 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
           <div className="flex gap-2.5 sm:gap-3">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="h-11 sm:h-12 rounded-xl px-4 flex-1 sm:flex-none justify-between gap-2 bg-background/60 border-border/40 text-xs font-bold">
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "h-11 sm:h-12 rounded-xl px-4 flex-1 sm:flex-none justify-between gap-2 text-xs font-bold",
+                    currentTheme === 'dark'
+                      ? "bg-[#110c1e] border-[#5b4891]/50 text-[#f7f5fc] hover:bg-[#21183d]"
+                      : currentTheme === 'light'
+                      ? "bg-[#f8fbff] border-[#bfdbfe] text-[#0f1f38] hover:bg-[#e6f1fc]"
+                      : currentTheme === 'bogor'
+                      ? "rounded-sm bg-[#060907] border-white/15 text-[#f2f6f3] hover:bg-[#151e18]"
+                      : "bg-background/60 border-border/40"
+                  )}
+                >
                   <span className="truncate">{t.filterByIssuer} ({selectedIssuers.length})</span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </Button>
@@ -352,7 +386,19 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
             </DropdownMenu>
 
             <Select value={sortBy} onValueChange={setSortBy}>
-              <SelectTrigger aria-label={`${t.sortBy} sertifikat`} className="h-11 sm:h-12 rounded-xl px-4 sm:w-44 bg-background/60 border-border/40 text-xs font-bold">
+              <SelectTrigger
+                aria-label={`${t.sortBy} sertifikat`}
+                className={cn(
+                  "h-11 sm:h-12 rounded-xl px-4 sm:w-44 text-xs font-bold",
+                  currentTheme === 'dark'
+                    ? "bg-[#110c1e] border-[#5b4891]/50 text-[#f7f5fc] hover:bg-[#21183d]"
+                    : currentTheme === 'light'
+                    ? "bg-[#f8fbff] border-[#bfdbfe] text-[#0f1f38] hover:bg-[#e6f1fc]"
+                    : currentTheme === 'bogor'
+                    ? "rounded-sm bg-[#060907] border-white/15 text-[#f2f6f3] hover:bg-[#151e18]"
+                    : "bg-background/60 border-border/40"
+                )}
+              >
                 <SelectValue placeholder={t.sortBy} />
               </SelectTrigger>
               <SelectContent>

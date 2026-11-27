@@ -11,6 +11,7 @@ import { Snowflake, Code2 } from 'lucide-react';
 import { useAudioFX } from '../providers/AudioFXContext';
 import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { LayoutFamily, ThemeTechStackVariantProps } from '@/types/theme-layout';
+import { AnimeOceanAtmosphere } from '@/components/motion/AmbientSceneMotion';
 
 // Archetype Visualizers
 import { HexMemoryVisualizer } from '../theme-archetypes/tech-stack/HexMemoryVisualizer';
@@ -155,31 +156,19 @@ export const TechStack: React.FC = () => {
       id="skills" 
       className={cn(
         "relative py-24 sm:py-32 overflow-hidden transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-        currentTheme === 'dark' ? "bg-slate-950" : "bg-background"
+        currentTheme === 'dark'
+          ? "bg-[#0e0a1a] text-[#f7f5fc]"
+          : currentTheme === 'light'
+            ? "bg-gradient-to-b from-[#124899] via-[#14438e] to-[#133e84] text-white"
+            : currentTheme === 'bogor'
+              ? "bg-[#060907] text-[#f2f6f3]"
+              : "bg-background"
       )}
     >
       {/* Decorative Atmosphere & Lighting per Theme */}
       {currentTheme === 'dark' && (
         <div className="absolute inset-0 pointer-events-none overflow-hidden select-none" aria-hidden="true">
-          {/* Top Primary Ambient Gradient (pure CSS radial, zero GPU blur overhead) */}
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(14,165,233,0.10),transparent)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_15%_25%,rgba(16,185,129,0.05),transparent)]" />
-          <div className="absolute inset-0 bg-[radial-gradient(ellipse_50%_40%_at_85%_75%,rgba(99,102,241,0.05),transparent)]" />
-
-          {/* High-Tech Dot Matrix / Blueprint Grid with Soft Radial Vignette Mask */}
-          <div 
-            className="absolute inset-0 opacity-25"
-            style={{
-              backgroundImage: 'radial-gradient(rgba(56, 189, 248, 0.28) 1.2px, transparent 1.2px)',
-              backgroundSize: '28px 28px',
-              maskImage: 'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
-              WebkitMaskImage: 'radial-gradient(ellipse at 50% 45%, black 35%, transparent 80%)',
-            }}
-          />
-
-          {/* High-Tech Accent Laser Lines */}
-          <div className="absolute top-16 left-0 right-0 h-px bg-gradient-to-r from-transparent via-sky-500/20 to-transparent" />
-          <div className="absolute bottom-20 left-0 right-0 h-px bg-gradient-to-r from-transparent via-emerald-500/10 to-transparent" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_55%_at_70%_50%,rgba(245,158,11,0.08),rgba(109,87,168,0.06)_50%,transparent_80%)]" />
         </div>
       )}
 
@@ -201,7 +190,7 @@ export const TechStack: React.FC = () => {
       )}
 
       {currentTheme === 'light' && (
-        <div className="absolute inset-0 editorial-grid-bg opacity-15 pointer-events-none select-none" aria-hidden="true" />
+        <AnimeOceanAtmosphere rayDirection="right" />
       )}
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
@@ -209,9 +198,13 @@ export const TechStack: React.FC = () => {
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16 space-y-4">
           {currentTheme === 'dark' ? (
-            <div className="inline-flex items-center gap-2 text-xs text-sky-400 bg-slate-900 border border-primary/30 px-3.5 py-1 rounded-full font-semibold shadow-xs">
-              <span>{language === 'id' ? 'Keahlian Teknologi & Ekosistem Web' : 'Technologies & Web Ecosystem'}</span>
-            </div>
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5acd1] block">
+              {language === 'id' ? 'Keahlian Teknologi & Ekosistem Web' : 'Technologies & Web Ecosystem'}
+            </span>
+          ) : currentTheme === 'light' ? (
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/12 border border-white/25 text-xs font-bold uppercase tracking-widest text-sky-100">
+              {language === 'id' ? 'Ekosistem Teknologi' : 'Technology Sanctuary'}
+            </span>
           ) : currentTheme === 'catppuccin' ? (
             <div className="inline-flex items-center gap-2 font-serif text-xs text-amber-800 dark:text-amber-300 bg-amber-100/60 dark:bg-amber-950/40 px-3 py-1 rounded-full border border-amber-900/15">
               <span>{language === 'id' ? 'Peralatan & Piranti Lunak' : 'Craft & Tools'}</span>
@@ -231,23 +224,28 @@ export const TechStack: React.FC = () => {
               <span>{language === 'id' ? 'Kompilasi Alat Kerja' : 'Workshop Toolkit'}</span>
             </div>
           ) : currentTheme === 'bogor' ? (
-            <div className="inline-flex items-center gap-2 text-xs text-[#1f7a52] bg-white border border-[#cfded4] px-4 py-1.5 rounded-full font-bold uppercase tracking-wider shadow-2xs">
-              <Code2 className="w-3.5 h-3.5 text-[#1f7a52]" />
-              <span>{language === 'id' ? 'ARSITEKTUR & ALAT KERJA REKAYASA' : 'ENGINEERING ARCHITECTURE & TOOLKIT'}</span>
-            </div>
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6ee7b7] block">
+              {language === 'id' ? '03 / Ekosistem Teknologi' : '03 / Technology Toolchain'}
+            </span>
           ) : (
             <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase">
               <span>{language === 'id' ? 'EKOSISTEM TEKNOLOGI' : 'TECHNOLOGY STACK'}</span>
             </div>
           )}
 
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground">
+          <h2 className={cn(
+            "text-3xl sm:text-4xl md:text-5xl font-black tracking-tight",
+            currentTheme === 'light' ? "text-white font-headline" : "text-foreground"
+          )}>
             {language === 'id'
               ? (profile?.techStackTitleId || 'Teknologi yang Saya Gunakan')
               : (profile?.techStackTitleEn || 'Technologies & Ecosystem')}
           </h2>
 
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+          <p className={cn(
+            "text-sm sm:text-base leading-relaxed",
+            currentTheme === 'light' ? "text-sky-100/90" : "text-muted-foreground"
+          )}>
             {language === 'id'
               ? (profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.')
               : (profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.')}
@@ -272,11 +270,18 @@ export const TechStack: React.FC = () => {
                 }}
                 onMouseEnter={() => play('hover')}
                 className={cn(
-                  "relative px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition-all duration-200 select-none cursor-pointer flex items-center gap-2",
+                  "relative px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-bold transition-all duration-200 select-none cursor-pointer flex items-center gap-2 min-h-[40px]",
+                  currentTheme === 'bogor' && "rounded-sm",
                   isActive
-                    ? "text-primary-foreground shadow-sm"
-                    : currentTheme === 'dark'
-                      ? "text-slate-400 hover:text-slate-100 hover:bg-slate-900/80 border border-slate-800/80 backdrop-blur-md"
+                    ? currentTheme === 'bogor'
+                      ? "text-[#05120b] shadow-sm"
+                      : "text-white shadow-sm"
+                    : currentTheme === 'light'
+                      ? "text-sky-100 hover:text-white bg-white/10 hover:bg-white/20 border border-white/20"
+                      : currentTheme === 'dark'
+                      ? "text-[#b5acd1] hover:text-white hover:bg-[#1e1636] border border-[#4c3d75]/50 backdrop-blur-md"
+                      : currentTheme === 'bogor'
+                      ? "text-[#9eb2a4] hover:text-[#f2f6f3] bg-[#0d130f] hover:bg-[#151e18] border border-white/12"
                       : currentTheme === 'liquid'
                         ? "text-slate-700 hover:text-slate-950 bg-white/75 hover:bg-white border border-white/80 shadow-xs backdrop-blur-md"
                       : currentTheme === 'ramadan'
@@ -298,8 +303,8 @@ export const TechStack: React.FC = () => {
                   <motion.div
                     layoutId="activeTechCategory"
                     className={cn(
-                      "absolute inset-0 rounded-xl",
-                      currentTheme === 'dark' && "bg-primary text-slate-950 shadow-[0_0_15px_rgba(59,130,246,0.4)]",
+                      "absolute inset-0 rounded-full",
+                      currentTheme === 'dark' && "bg-amber-400 text-[#0e0a1a] shadow-[0_0_18px_rgba(245,158,11,0.35)]",
                       currentTheme === 'catppuccin' && "bg-amber-800 text-[#fffcf7] craft-stitched-border shadow-md",
                       currentTheme === 'sunset' && "bg-gradient-to-r from-orange-500 to-amber-500 text-white shadow-md shadow-orange-500/20",
                       currentTheme === 'ramadan' && "bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-emerald-950 font-black shadow-[0_6px_20px_rgba(250,204,21,0.4)]",
@@ -307,7 +312,8 @@ export const TechStack: React.FC = () => {
                       currentTheme === 'natal' && "bg-gradient-to-r from-sky-400 to-blue-500 text-slate-950 font-black shadow-md shadow-sky-500/30",
                       currentTheme === 'liquid' && "bg-gradient-to-r from-blue-600 via-sky-500 to-indigo-600 text-white shadow-[0_6px_20px_rgba(0,122,255,0.35)]",
                       currentTheme === 'dossier' && "bg-stone-900 text-stone-100 shadow-xs",
-                      currentTheme === 'light' && "bg-primary text-primary-foreground shadow-sm"
+                      currentTheme === 'bogor' && "rounded-sm bg-[#34d399]",
+                      currentTheme === 'light' && "bg-[#d13252] text-white shadow-[0_6px_18px_rgba(209,50,82,0.4)]"
                     )}
                     transition={{ type: "spring", stiffness: 400, damping: 30 }}
                   />
@@ -317,8 +323,12 @@ export const TechStack: React.FC = () => {
                   <span className={cn(
                     "text-[11px] px-1.5 py-0.5 rounded-full font-mono font-bold transition-colors",
                     isActive 
-                      ? (currentTheme === 'dark' || currentTheme === 'ramadan' || currentTheme === 'natal' ? "bg-black/20 text-current" : "bg-white/25 text-current") 
-                      : "bg-muted text-muted-foreground"
+                      ? (currentTheme === 'dark' || currentTheme === 'ramadan' || currentTheme === 'natal' || currentTheme === 'bogor' ? "bg-black/20 text-current" : "bg-white/25 text-current") 
+                      : currentTheme === 'light'
+                        ? "bg-white/15 text-sky-100"
+                        : currentTheme === 'bogor'
+                          ? "rounded-sm bg-white/8 text-[#9eb2a4]"
+                          : "bg-muted text-muted-foreground"
                   )}>
                     {count}
                   </span>

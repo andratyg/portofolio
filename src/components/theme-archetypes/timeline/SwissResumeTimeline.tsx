@@ -8,47 +8,53 @@ export const SwissResumeTimeline: React.FC<ThemeTimelineVariantProps> = ({
   language,
 }) => {
   return (
-    <div className="w-full text-foreground space-y-12">
-      {/* Swiss Header */}
-      <div className="text-center max-w-xl mx-auto space-y-3">
-        <span className="text-xs font-mono font-bold tracking-widest uppercase bg-foreground text-background px-3 py-1">
-          {language === 'id' ? 'REKAM JEJAK KARIR' : 'CHRONOLOGICAL CAREER INDEX'}
+    <div className="w-full text-[#0f1f38] space-y-12">
+      {/* Coastal Daylight Section Header */}
+      <div className="text-center max-w-2xl mx-auto space-y-3">
+        <span className="inline-flex items-center px-3.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[#0f5ba8] text-xs font-bold tracking-widest uppercase shadow-2xs">
+          {language === 'id' ? 'Rekam Jejak & Pengalaman' : 'Career Journey & Milestones'}
         </span>
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black uppercase tracking-tight text-foreground">
+        <h2 className="font-headline text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-[#0f1f38]">
           {language === 'id' ? 'Garis Waktu Karir' : 'Career Timeline'}
         </h2>
-        <p className="text-xs font-mono text-foreground/60 uppercase">
-          {language === 'id' ? 'TONGGAK PENCAPAIAN & PERAN PROFESIONAL' : 'PROFESSIONAL MILESTONES & ROLES'}
+        <p className="text-xs sm:text-sm text-[#3d5678]">
+          {language === 'id'
+            ? 'Tonggak pencapaian, peran profesional, dan kontribusi sistem nyata.'
+            : 'Professional milestones, engineering roles, and impactful deliveries.'}
         </p>
       </div>
 
-      {/* Editorial Chronological Stream */}
-      <div className="max-w-3xl mx-auto divide-y divide-foreground/15 border-y border-foreground/20">
+      {/* Coastal Card Stream */}
+      <div className="max-w-4xl mx-auto space-y-4">
         {experiences.map((exp, idx) => {
-          const title = language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId);
-          const desc = language === 'id' ? (exp.descriptionId || exp.descriptionEn) : (exp.descriptionEn || exp.descriptionId);
+          const title =
+            language === 'id' ? (exp.titleId || exp.titleEn) : (exp.titleEn || exp.titleId);
+          const desc =
+            language === 'id'
+              ? (exp.descriptionId || exp.descriptionEn)
+              : (exp.descriptionEn || exp.descriptionId);
 
           return (
-            <div 
+            <div
               key={exp.id || idx}
-              className="py-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-baseline hover:bg-foreground/[0.02] transition-colors px-4"
+              className="rounded-2xl bg-white border border-[#bfdbfe] p-6 sm:p-7 grid grid-cols-1 md:grid-cols-12 gap-5 items-start shadow-[0_10px_28px_-12px_rgba(15,91,168,0.1)] hover:border-[#0f5ba8]/50 transition-all"
             >
-              {/* Year & Company (4 Cols) */}
-              <div className="md:col-span-4 space-y-1">
-                <span className="font-mono text-xl sm:text-2xl font-black text-foreground block">
+              {/* Year & Organization (4 Cols) */}
+              <div className="md:col-span-4 space-y-1.5">
+                <span className="inline-flex items-center px-3 py-1 rounded-full bg-[#e0f0fe] text-[#0f5ba8] text-xs sm:text-sm font-black tabular-nums">
                   {exp.year}
                 </span>
-                <span className="text-xs font-mono font-bold tracking-wider uppercase text-foreground/60 block">
+                <div className="text-xs sm:text-sm font-bold text-[#d13252] pt-1">
                   {exp.company}
-                </span>
+                </div>
               </div>
 
               {/* Title & Description (8 Cols) */}
               <div className="md:col-span-8 space-y-2">
-                <h3 className="text-lg font-bold uppercase tracking-tight text-foreground font-sans">
+                <h3 className="text-lg sm:text-xl font-bold tracking-tight text-[#0f1f38]">
                   {title}
                 </h3>
-                <p className="text-sm text-foreground/80 leading-relaxed font-sans whitespace-pre-line">
+                <p className="text-xs sm:text-sm text-[#3d5678] leading-relaxed whitespace-pre-line">
                   {desc}
                 </p>
               </div>

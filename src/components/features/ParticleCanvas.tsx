@@ -106,18 +106,18 @@ export const ParticleCanvas = ({ className, density = 20000 }: ParticleCanvasPro
       const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
       
       const themeParticleColorMap: Record<string, string> = {
-        light: '34, 38, 42',
-        dark: '255, 255, 255',
+        light: '56, 189, 248',
+        dark: '251, 191, 36',
         ramadan: '234, 179, 8',
         imlek: '255, 215, 0',
         natal: '255, 255, 255',
         catppuccin: '179, 77, 14',
         sunset: '247, 147, 30',
         liquid: '0, 122, 255',
-        bogor: '31, 122, 82',
+        bogor: '110, 231, 183',
       };
 
-      const isLight = currentTheme === 'light' || currentTheme === 'catppuccin' || currentTheme === 'sunset' || currentTheme === 'liquid' || currentTheme === 'bogor';
+      const isLight = currentTheme === 'light' || currentTheme === 'catppuccin' || currentTheme === 'sunset' || currentTheme === 'liquid';
       const rgbArgs = themeParticleColorMap[currentTheme] || '255, 255, 255';
 
       particles.forEach((p, i) => {
@@ -131,8 +131,8 @@ export const ParticleCanvas = ({ className, density = 20000 }: ParticleCanvasPro
         ctx.fillStyle = `rgba(${rgbArgs}, ${p.opacity * (isLight ? 0.7 : 0.95)})`;
         ctx.fill();
 
-        // Only draw connecting constellation lines for non-liquid themes (liquid uses Apple pure fluid optics)
-        if (currentTheme !== 'liquid') {
+        // Only draw connecting constellation lines for structured themes (dark twilight uses fireflies; light coastal uses calm sea bubbles)
+        if (currentTheme !== 'liquid' && currentTheme !== 'dark' && currentTheme !== 'light' && currentTheme !== 'bogor') {
           for (let j = i + 1; j < particles.length; j++) {
             const dx = p.x - particles[j].x;
             const dy = p.y - particles[j].y;

@@ -110,9 +110,9 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
             ? "sm:max-w-[880px] lg:max-w-[1020px]" 
             : "sm:max-w-[760px]",
           currentTheme === 'dark' 
-            ? "bg-slate-950/95 border-primary/40 text-slate-100 shadow-[0_0_50px_rgba(59,130,246,0.35)] backdrop-blur-2xl rounded-2xl"
+            ? "bg-[#140f26]/98 border-[#6b57a8]/55 text-[#f7f5fc] shadow-[0_0_50px_rgba(139,92,246,0.24)] backdrop-blur-2xl rounded-2xl"
             : currentTheme === 'light'
-              ? "bg-white border-2 border-foreground text-foreground shadow-[12px_12px_0px_rgba(0,0,0,0.9)] rounded-none"
+              ? "bg-white/98 border-[#93c5fd] text-[#0f1f38] shadow-[0_24px_60px_-14px_rgba(15,91,168,0.24)] backdrop-blur-2xl rounded-2xl"
               : currentTheme === 'liquid'
                 ? "bg-white/90 dark:bg-slate-900/90 backdrop-blur-2xl border-white/60 dark:border-white/20 text-slate-900 dark:text-white shadow-2xl rounded-[2.5rem]"
                 : currentTheme === 'catppuccin'
@@ -127,13 +127,15 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                           ? "bg-slate-950/95 border-2 border-cyan-500/40 text-sky-100 shadow-2xl rounded-2xl"
                           : currentTheme === 'dossier'
                             ? "bg-[#e6dac1] border-2 border-[#8a7b68] text-[#2c2825] shadow-2xl rounded-lg font-mono"
-                            : "bg-card text-card-foreground border-border rounded-2xl"
+                            : currentTheme === 'bogor'
+                              ? "bg-[#0d130f]/98 border-white/15 text-[#f2f6f3] backdrop-blur-2xl rounded-sm shadow-2xl"
+                              : "bg-card text-card-foreground border-border rounded-2xl"
         )}
       >
         {/* Modal Header */}
         <div className={cn(
           "p-5 sm:p-6 pb-3 border-b flex flex-col gap-3 shrink-0 relative",
-          currentTheme === 'dark' ? "border-slate-800 bg-slate-900/80" : "border-border/40 bg-muted/20"
+          currentTheme === 'dark' ? "border-[#3d2f66] bg-[#1a1330]/90" : currentTheme === 'bogor' ? "border-white/12 bg-[#060907]/95" : "border-border/40 bg-muted/20"
         )}>
           <div className="space-y-1.5 pr-8">
             <div className="flex flex-wrap items-center gap-2">
@@ -505,7 +507,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
         {/* Modal Footer Actions */}
         <div className={cn(
           "p-4 sm:p-5 border-t flex flex-wrap items-center justify-between gap-3 shrink-0",
-          currentTheme === 'dark' ? "border-slate-800 bg-slate-900/90" : "border-border/40 bg-muted/30"
+          currentTheme === 'dark' ? "border-slate-800 bg-slate-900/90" : currentTheme === 'bogor' ? "border-white/12 bg-[#060907]/95" : "border-border/40 bg-muted/30"
         )}>
           <div className="flex items-center gap-2">
             {project.demoUrl && (

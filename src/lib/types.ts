@@ -267,10 +267,10 @@ export const ADMIN_THEMES_CATALOG: {
     id: 'bogor',
     name: 'Nuansa Kota Hujan (Bogor)',
     nameEn: 'Bogor Rain Sanctuary',
-    archetype: 'Highland Rainforest & Kabut Sejuk Puncak',
+    archetype: 'Nocturnal Rainforest & Tirai Sinematik',
     emoji: '🌧️',
-    desc: 'Lanskap pegunungan berkabut, hijau botani Kebun Raya & dermaga fitur melayang',
-    colors: { bg: '#f0f4f1', primary: '#1f7a52', accent: '#0ea5e9' }
+    desc: 'Atmosfer malam hutan hujan Bogor, kabut Gunung Salak & efek tirai panorama interaktif',
+    colors: { bg: '#060907', primary: '#34d399', accent: '#f2f6f3' }
   },
 ];
 
@@ -334,11 +334,12 @@ export interface ShortLinkClick {
   isBot: boolean;
 }
 
+// Empty on purpose: a stat only appears after the owner enters a real number in /admin.
 export const DEFAULT_STATS: PortfolioStats = {
-  completedProjects: '12',
-  yearsExperience: '5',
-  techMastered: '20',
-  clientSatisfaction: '100%'
+  completedProjects: '',
+  yearsExperience: '',
+  techMastered: '',
+  clientSatisfaction: ''
 };
 
 export const DEFAULT_PROFILE: ProfileData = {
@@ -367,15 +368,15 @@ export const DEFAULT_PROFILE: ProfileData = {
   greetingPrefixEn: "Hello! I'm",
   aboutHeadingId: 'Mengenal Lebih Dekat',
   aboutHeadingEn: 'Behind The Code',
-  typewriterRolesId: ['Pengembang Full-Stack', 'Desainer UI/UX', 'Ahli Firebase', 'Kreator Digital'],
-  typewriterRolesEn: ['Full-Stack Developer', 'UI/UX Designer', 'Firebase Expert', 'Digital Creator'],
+  typewriterRolesId: ['Web Developer', 'Siswa PPLG'],
+  typewriterRolesEn: ['Web Developer', 'PPLG Student'],
   cvUpdatedAt: '',
   cvStoragePath: '',
   highlight1Icon: 'GraduationCap',
   highlight1LabelId: 'Edukasi',
   highlight1LabelEn: 'Education',
-  highlight1ValueId: 'Sarjana Komputer',
-  highlight1ValueEn: 'B.S. in Computer Science',
+  highlight1ValueId: 'PPLG, SMK Wikrama Bogor',
+  highlight1ValueEn: 'Software Engineering (PPLG), SMK Wikrama Bogor',
   highlight2Icon: 'MapPin',
   highlight2LabelId: 'Domisili',
   highlight2LabelEn: 'Location',
@@ -384,13 +385,13 @@ export const DEFAULT_PROFILE: ProfileData = {
   highlight3Icon: 'Compass',
   highlight3LabelId: 'Fokus Utama',
   highlight3LabelEn: 'Core Focus',
-  highlight3ValueId: 'Modern Web & Full-Stack Systems',
-  highlight3ValueEn: 'Modern Web & Full-Stack Systems',
-  highlight4Icon: 'Sparkles',
-  highlight4LabelId: 'Gaya Kerja',
-  highlight4LabelEn: 'Approach',
-  highlight4ValueId: 'Human-Crafted & Performa',
-  highlight4ValueEn: 'Human-Crafted & High Performance',
+  highlight3ValueId: 'Aplikasi web',
+  highlight3ValueEn: 'Web applications',
+  highlight4Icon: 'Code2',
+  highlight4LabelId: 'Stack Utama',
+  highlight4LabelEn: 'Main Stack',
+  highlight4ValueId: 'Next.js, TypeScript, Firebase',
+  highlight4ValueEn: 'Next.js, TypeScript, Firebase',
   defaultTheme: 'light',
   themeUpdatedAt: '',
   portfolioTitleId: 'Portofolio Pilihan',
@@ -419,3 +420,15 @@ export const DEFAULT_PROFILE: ProfileData = {
   contactSubtitleEn: 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
 };
 
+
+// "Portfolio Owner" is the seed value an empty profile document starts with.
+// Treat it as missing so the public pages never show it in place of the real name.
+const PLACEHOLDER_OWNER_NAMES = new Set(['portfolio owner']);
+
+export function resolveOwnerName(name: unknown): string {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed || PLACEHOLDER_OWNER_NAMES.has(trimmed.toLowerCase())) {
+    return DEFAULT_PROFILE.name;
+  }
+  return trimmed;
+}

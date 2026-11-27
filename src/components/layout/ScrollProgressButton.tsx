@@ -1,46 +1,49 @@
-
 "use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { smoothScrollTo } from '@/lib/smooth-scroll';
 
 export const ScrollProgressButton = () => {
-  const [progress, setProgress] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
+  const [isAtBottom, setIsAtBottom] = useState(false);
+  const progressCircleRef = useRef<SVGCircleElement>(null);
+  const circumference = 2 * Math.PI * 20;
 
   const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    smoothScrollTo(0, { duration: 1.05 });
   };
 
   useEffect(() => {
     let ticking = false;
 
     const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const scrollTop = window.scrollY;
-          const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const scrollTop = window.scrollY;
+        const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+        const rawProgress = docHeight > 0 ? Math.min(Math.max(scrollTop / docHeight, 0), 1) : 0;
 
-          if (docHeight > 0) {
-            // This calculation ensures the progress is linear from 0 to 1
-            const scrollProgress = scrollTop / docHeight;
-            setProgress(scrollProgress);
-          }
-          
-          setIsVisible(scrollTop > 300);
-          ticking = false;
-        });
-        ticking = true;
-      }
+        if (progressCircleRef.current) {
+          progressCircleRef.current.style.strokeDashoffset = String(
+            circumference * (1 - rawProgress)
+          );
+        }
+
+        const nextVisible = scrollTop > 300;
+        const nextAtBottom = rawProgress >= 0.995;
+        setIsVisible((prev) => (prev !== nextVisible ? nextVisible : prev));
+        setIsAtBottom((prev) => (prev !== nextAtBottom ? nextAtBottom : prev));
+        ticking = false;
+      });
     };
 
-    // We add a listener for load and resize to handle dynamic content
     window.addEventListener('scroll', handleScroll, { passive: true });
-    window.addEventListener('resize', handleScroll, { passive: true }); // Recalculate on resize
-    window.addEventListener('load', handleScroll, { passive: true }); // Recalculate when page is fully loaded
+    window.addEventListener('resize', handleScroll, { passive: true });
+    window.addEventListener('load', handleScroll, { passive: true });
 
-    // Initial calculation
     handleScroll();
 
     return () => {
@@ -48,11 +51,7 @@ export const ScrollProgressButton = () => {
       window.removeEventListener('resize', handleScroll);
       window.removeEventListener('load', handleScroll);
     };
-  }, []);
-
-  const isAtBottom = progress >= 1;
-  const circumference = 2 * Math.PI * 20;
-  const strokeDashoffset = circumference * (1 - Math.min(progress, 1)); // Cap progress at 1 for the SVG
+  }, [circumference]);
 
   return (
     <button
@@ -81,26 +80,26 @@ export const ScrollProgressButton = () => {
             style={{ opacity: isAtBottom ? 0 : 1 }}
             fill="none"
           />
-          {/* The ring now updates without CSS transition for direct mapping */}
           <circle
+            ref={progressCircleRef}
             cx="22" cy="22" r="20"
             strokeWidth="3"
             className="stroke-primary"
             fill="none"
             strokeDasharray={circumference}
-            strokeDashoffset={strokeDashoffset}
+            strokeDashoffset={circumference}
             strokeLinecap="round"
           />
         </svg>
 
-        <ArrowUp 
+        <ArrowUp
           className={cn(
             'h-5 w-5 sm:h-8 sm:w-8 transition-colors duration-300',
             {
               'text-white': isAtBottom,
               'text-primary': !isAtBottom,
             }
-          )} 
+          )}
         />
       </div>
     </button>

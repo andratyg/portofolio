@@ -190,7 +190,6 @@ export const DossierHero: React.FC<ThemeHeroVariantProps> = ({
                   {/* Impact Stats */}
                   <div className="pt-2 border-t border-stone-100 flex items-center justify-between font-mono text-[11px] text-stone-600">
                     <span>{language === 'id' ? 'STATUS: BEROPERASI' : 'STATUS: OPERATIONAL'}</span>
-                    <span className="font-bold text-emerald-800">100/100 CWV</span>
                   </div>
                 </div>
               )}

@@ -80,20 +80,20 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
       id="journey" 
       className={cn(
         "py-20 md:py-32 relative overflow-hidden transition-colors duration-500 min-h-[700px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-        currentTheme === 'dark' && "bg-[#0b0f19]",
-        currentTheme === 'light' && "bg-[#f8fafc]",
+        currentTheme === 'dark' && "bg-[#0e0a1a] text-[#f7f5fc]",
+        currentTheme === 'light' && "bg-[#f4f9fe] text-[#0f1f38]",
         currentTheme === 'liquid' && "bg-slate-50",
         currentTheme === 'catppuccin' && "bg-[#f5e0dc]/15",
         currentTheme === 'sunset' && "bg-gradient-to-b from-background via-orange-500/5 to-background",
         currentTheme === 'ramadan' && "bg-emerald-950/95",
         currentTheme === 'imlek' && "bg-red-950/95",
         currentTheme === 'natal' && "bg-slate-950",
-        currentTheme === 'bogor' && "bg-[#f0f4f1]"
+        currentTheme === 'bogor' && "bg-[#060907] text-[#f2f6f3]"
       )}
     >
-      {/* Cyberpunk scanlines or Editorial Grids */}
+      {/* Ambient lighting per theme */}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_20%,rgba(109,87,168,0.12),transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,122,255,0.06)_0%,transparent_70%)] pointer-events-none" />

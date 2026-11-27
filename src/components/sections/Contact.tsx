@@ -151,13 +151,13 @@ export const Contact = () => {
     TerminalConsoleContact;
 
   return (
-    <section id="contact" className="py-20 md:py-32 relative overflow-hidden transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24">
+    <section id="contact" className={cn("py-20 md:py-32 relative overflow-hidden transition-colors duration-500 scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24", currentTheme === 'dark' && "bg-[#0e0a1a] text-[#f7f5fc]", currentTheme === 'light' && "bg-[#f4f9fe] text-[#0f1f38]", currentTheme === 'bogor' && "bg-[#060907] text-[#f2f6f3]")}>
       {/* Background Ambience */}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_15%,rgba(109,87,168,0.12),rgba(245,158,11,0.04)_55%,transparent_80%)] pointer-events-none" />
       )}
       {currentTheme === 'light' && (
-        <div className="absolute inset-0 editorial-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_15%,rgba(15,91,168,0.07),transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
         <div className="absolute inset-0 bg-gradient-to-b from-transparent via-blue-500/5 to-transparent pointer-events-none" />
@@ -169,20 +169,20 @@ export const Contact = () => {
         {/* HEADER: Bespoke per theme */}
         {/* ========================================================================= */}
         {currentTheme === 'dark' ? (
-          <div className="text-center mb-16 md:mb-20 space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900 border border-primary/30 text-xs text-sky-400 font-semibold shadow-xs">
-              <span>{language === 'id' ? 'Mari Terhubung & Berkolaborasi' : "Let's Connect & Collaborate"}</span>
-            </div>
-            <h2 className="text-3xl sm:text-5xl font-sans font-black tracking-tight text-white">
+          <div className="text-center mb-16 md:mb-20 space-y-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5acd1] block">
+              {language === 'id' ? 'Mari Terhubung & Berkolaborasi' : "Let's Connect & Collaborate"}
+            </span>
+            <h2 className="font-headline text-3xl sm:text-5xl font-black uppercase tracking-wide text-white">
               {t.contactMe}
             </h2>
           </div>
         ) : currentTheme === 'light' ? (
           <div className="text-center mb-16 md:mb-20 space-y-3">
-            <div className="inline-flex items-center gap-2 font-mono text-xs tracking-widest text-muted-foreground uppercase border-b-2 border-foreground pb-1">
-              <span>{language === 'id' ? 'MEJA KORESPONDENSI RESMI' : 'OFFICIAL CORRESPONDENCE DESK'}</span>
-            </div>
-            <h2 className="text-4xl sm:text-6xl font-black uppercase tracking-tight text-foreground font-sans">
+            <span className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[#0f5ba8] text-xs font-bold tracking-widest uppercase shadow-2xs">
+              {language === 'id' ? 'Korespondensi & Kolaborasi' : 'Direct Correspondence'}
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-black tracking-tight text-[#0f1f38] font-headline">
               {t.contactMe}
             </h2>
           </div>
@@ -234,6 +234,15 @@ export const Contact = () => {
               {t.contactMe}
             </h2>
           </div>
+        ) : currentTheme === 'bogor' ? (
+          <div className="text-center mb-16 md:mb-20 space-y-3">
+            <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6ee7b7] block">
+              {language === 'id' ? '06 / Korespondensi & Kolaborasi' : '06 / Direct Correspondence'}
+            </span>
+            <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#f2f6f3]">
+              {t.contactMe}
+            </h2>
+          </div>
         ) : (
           <div className="text-center mb-16 md:mb-20 space-y-4">
             <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full glass-card text-primary text-xs font-bold tracking-wider uppercase backdrop-blur-xl">
@@ -273,9 +282,9 @@ export const Contact = () => {
                   className={cn(
                     "flex items-center gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 group min-w-0",
                     currentTheme === 'dark' 
-                      ? "bg-card/80 border-primary/20 hover:border-primary/60 font-mono hover:bg-card shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+                      ? "bg-[#17112b]/90 border-[#5b4891]/45 hover:border-amber-400/60 hover:bg-[#1e1636] shadow-[0_10px_28px_rgba(6,4,14,0.65)]"
                       : currentTheme === 'light'
-                      ? "border-foreground/15 hover:border-foreground/60 hover:bg-foreground/[0.02]"
+                      ? "bg-white border-[#bfdbfe] hover:border-[#0f5ba8]/60 hover:bg-[#f0f7ff] rounded-2xl shadow-xs"
                       : currentTheme === 'catppuccin'
                       ? "craft-stitched-border bg-card/90 rounded-2xl hover:-translate-y-0.5"
                       : currentTheme === 'ramadan'
@@ -284,6 +293,8 @@ export const Contact = () => {
                       ? "border-red-700/40 bg-card/80 hover:border-amber-500/60"
                       : currentTheme === 'natal'
                       ? "frost-window-card border-cyan-400/30 bg-card/80 hover:border-cyan-300/60"
+                      : currentTheme === 'bogor'
+                      ? "rounded-sm bg-[#0d130f] border-white/12 hover:border-[#34d399]/55 hover:bg-[#141e18] text-[#f2f6f3] shadow-lg"
                       : "glass-card border-white/10 hover:border-primary/40 hover:-translate-y-0.5"
                   )}
                 >
@@ -304,9 +315,9 @@ export const Contact = () => {
                 className={cn(
                   "flex items-center gap-4 p-3.5 sm:p-4 rounded-xl border transition-all duration-300 group min-w-0",
                   currentTheme === 'dark' 
-                    ? "bg-card/80 border-primary/20 hover:border-primary/60 font-mono hover:bg-card shadow-[0_2px_12px_rgba(0,0,0,0.4)]"
+                    ? "bg-[#17112b]/90 border-[#5b4891]/45 hover:border-amber-400/60 hover:bg-[#1e1636] shadow-[0_10px_28px_rgba(6,4,14,0.65)]"
                     : currentTheme === 'light'
-                    ? "border-foreground/15 hover:border-foreground/60 hover:bg-foreground/[0.02]"
+                    ? "bg-white border-[#bfdbfe] hover:border-[#0f5ba8]/60 hover:bg-[#f0f7ff] rounded-2xl shadow-xs"
                     : currentTheme === 'catppuccin'
                     ? "craft-stitched-border bg-card/90 rounded-2xl hover:-translate-y-0.5"
                     : currentTheme === 'ramadan'
@@ -315,6 +326,8 @@ export const Contact = () => {
                     ? "border-red-700/40 bg-card/80 hover:border-amber-500/60"
                     : currentTheme === 'natal'
                     ? "frost-window-card border-cyan-400/30 bg-card/80 hover:border-cyan-300/60"
+                    : currentTheme === 'bogor'
+                    ? "rounded-sm bg-[#0d130f] border-white/12 hover:border-[#34d399]/55 hover:bg-[#141e18] text-[#f2f6f3] shadow-lg"
                     : "glass-card border-white/10 hover:border-primary/40 hover:-translate-y-0.5"
                 )}
               >

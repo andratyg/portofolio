@@ -12,68 +12,76 @@
    * == THEME DEFINITIONS
    * ============================================= */
 
-  /* --- Default Light Theme --- */
+  /* --- Default Light Theme (Sunlit Coastal Voyage / Cerulean Sea & Coral Accent) --- */
   :root,
   [data-theme='light'] {
-    --background: 210 17% 98%;
-    --foreground: 210 10% 15%;
+    --background: 210 75% 98%;
+    /* Sunlit coastal sky-white #f4f9fe */
+    --foreground: 217 58% 14%;
+    /* Deep maritime navy #0f1f38 */
     --card: 0 0% 100%;
-    --card-foreground: 210 10% 15%;
+    --card-foreground: 217 58% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 210 10% 15%;
-    --primary: 211 100% 45%;
+    --popover-foreground: 217 58% 14%;
+    --primary: 348 63% 51%;
+    /* Vibrant coral-rose #d13252 (4.90:1 contrast with pure white) */
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 16% 93%;
-    --secondary-foreground: 210 10% 15%;
-    --muted: 210 16% 93%;
-    --muted-foreground: 210 8% 40%;
-    --accent: 211 100% 45%;
+    --secondary: 208 45% 94%;
+    --secondary-foreground: 217 58% 14%;
+    --muted: 208 38% 93%;
+    --muted-foreground: 215 32% 35%;
+    /* Maritime slate #3d5678 (7.08:1 contrast on #f4f9fe) */
+    --accent: 210 84% 36%;
+    /* Luminous ocean cerulean #0f5ba8 (6.81:1 contrast with white) */
     --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --destructive: 0 84% 55%;
     --destructive-foreground: 0 0% 100%;
-    --border: 210 14% 89%;
-    --input: 210 14% 89%;
-    --ring: 211 100% 50%;
-    --radius: 0.75rem;
+    --border: 208 35% 86%;
+    --input: 208 35% 86%;
+    --ring: 210 84% 40%;
+    --radius: 1rem;
 
-    /* Swiss Editorial Clean Elevation */
-    --swiss-border-hairline: rgba(15, 23, 42, 0.12);
-    --swiss-card-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-
-    /* Glassmorphism */
-    --glass-bg: rgba(255, 255, 255, 0.6);
-    --glass-border: rgba(0, 0, 0, 0.1);
-    --glass-blur: 10px;
+    /* Coastal Elevation & Glassmorphism */
+    --swiss-border-hairline: rgba(15, 91, 168, 0.14);
+    --swiss-card-shadow: 0 12px 32px -10px rgba(15, 31, 56, 0.08);
+    --glass-bg: rgba(255, 255, 255, 0.78);
+    --glass-border: rgba(147, 197, 253, 0.45);
+    --glass-blur: 14px;
   }
 
-  /* --- Dark Theme (Terminal Telemetry HUD / Deep Space Slate) --- */
+  /* --- Dark Theme (Nocturnal Twilight Sanctuary / Deep Obsidian Plum & Warm Lantern Amber) --- */
   [data-theme='dark'] {
-    --background: 222 47% 5%;
-    /* Deep professional slate/black */
-    --foreground: 210 20% 95%;
-    --card: 222 40% 8%;
-    --card-foreground: 210 20% 95%;
-    --popover: 222 47% 5%;
-    --popover-foreground: 210 20% 95%;
-    --primary: 217 91% 60%;
-    /* Blue - matching Light Theme branding */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 15% 12%;
-    --secondary-foreground: 210 10% 93%;
-    --muted: 220 15% 12%;
-    --muted-foreground: 210 10% 60%;
-    --accent: 211 100% 55%;
-    --accent-foreground: 0 0% 100%;
+    --background: 255 45% 7%;
+    /* Deep nocturnal obsidian plum #0e0a1a */
+    --foreground: 257 50% 97%;
+    /* Crisp luminous ivory white #f7f5fc */
+    --card: 254 43% 12%;
+    /* Rich twilight plum card #17112b */
+    --card-foreground: 257 50% 97%;
+    --popover: 255 45% 7%;
+    --popover-foreground: 257 50% 97%;
+    --primary: 38 92% 55%;
+    /* Warm lantern amber gold #f59e0b */
+    --primary-foreground: 255 45% 7%;
+    /* Deep plum ink on amber/white buttons */
+    --secondary: 255 44% 17%;
+    --secondary-foreground: 257 50% 97%;
+    --muted: 255 42% 15%;
+    --muted-foreground: 255 30% 75%;
+    /* Soft lavender mist #b5acd1 (9.09:1 contrast on #0e0a1a) */
+    --accent: 263 70% 66%;
+    /* Muted twilight violet #9b7af7 */
+    --accent-foreground: 257 50% 97%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 222 30% 18%;
-    --input: 222 30% 18%;
-    --ring: 217 91% 60%;
+    --border: 255 34% 25%;
+    --input: 255 34% 25%;
+    --ring: 38 92% 55%;
 
     /* Glassmorphism */
-    --glass-bg: rgba(11, 16, 29, 0.85);
-    --glass-border: rgba(59, 130, 246, 0.20);
-    --glass-blur: 12px;
+    --glass-bg: rgba(14, 10, 26, 0.88);
+    --glass-border: rgba(139, 92, 246, 0.28);
+    --glass-blur: 14px;
   }
 
   /* --- Ramadan Theme (Revamped) --- */
@@ -303,31 +311,31 @@
     --glass-blur: 8px;
   }
 
-  /* --- Bogor Rain Sanctuary Theme (Highland Rainforest, Morning Mountain Mist, Dewy Celadon & Evergreen) --- */
+  /* --- Bogor Rain Sanctuary Theme (Nocturnal Rainforest Mist, Mount Salak Shadows & Architectural Minimalism) --- */
   [data-theme='bogor'] {
-    --background: 135 12% 95%;       /* Pale dewy celadon mist #f0f4f1 */
-    --foreground: 150 32% 12%;       /* Deep evergreen slate #14271e */
-    --card: 0 0% 100%;               /* Crisp pure white surface */
-    --card-foreground: 150 32% 12%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 150 32% 12%;
-    --primary: 153 59% 30%;          /* Rainforest emerald #1f7a52 */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 144 20% 90%;        /* Soft sage mist #e1ece5 */
-    --secondary-foreground: 150 32% 12%;
-    --muted: 144 20% 90%;
-    --muted-foreground: 147 11% 40%; /* #5b7165 */
-    --accent: 199 89% 48%;           /* Rain dewdrop cyan #0ea5e9 */
-    --accent-foreground: 0 0% 100%;
-    --destructive: 0 84% 60%;
+    --background: 140 20% 3%;        /* Obsidian rainforest #060907 */
+    --foreground: 135 20% 95%;       /* Mountain mist white #f2f6f3 */
+    --card: 145 19% 6%;              /* Deep cedar slate #0d130f */
+    --card-foreground: 135 20% 95%;
+    --popover: 145 19% 6%;
+    --popover-foreground: 135 20% 95%;
+    --primary: 154 62% 52%;          /* Mist canopy emerald #34d399 */
+    --primary-foreground: 148 56% 4%;
+    --secondary: 145 16% 11%;        /* Dark moss slate #17211b */
+    --secondary-foreground: 135 20% 95%;
+    --muted: 145 16% 10%;            /* Muted forest floor #151e18 */
+    --muted-foreground: 138 14% 66%; /* Mist silver-sage #9eb2a4 */
+    --accent: 152 68% 67%;           /* Highland dew mint #6ee7b7 */
+    --accent-foreground: 148 56% 4%;
+    --destructive: 0 72% 58%;
     --destructive-foreground: 0 0% 100%;
-    --border: 140 16% 84%;           /* Hairline leaf border #cfded4 */
-    --input: 140 16% 84%;
-    --ring: 153 59% 30%;
+    --border: 145 16% 16%;           /* Subtle moss hairline #223027 */
+    --input: 145 16% 16%;
+    --ring: 154 62% 52%;
 
     /* Glassmorphism */
-    --glass-bg: rgba(240, 244, 241, 0.92);
-    --glass-border: rgba(207, 222, 212, 0.90);
+    --glass-bg: rgba(6, 9, 7, 0.90);
+    --glass-border: rgba(255, 255, 255, 0.14);
     --glass-blur: 12px;
   }
 
@@ -348,61 +356,49 @@
     font-family: var(--font-space-grotesk);
   }
 
-  /* Swiss Minimalist Light: Crisp gallery clarity with subtle hairline architectural grid */
+  /* Coastal Sunlight Light: Crisp oceanic horizon with soft daylight caustics */
   [data-theme='light'] body {
-    background-color: #f8fafc;
-    background-image: 
-      linear-gradient(to right, rgba(15, 23, 42, 0.02) 1px, transparent 1px),
-      linear-gradient(to bottom, rgba(15, 23, 42, 0.02) 1px, transparent 1px);
-    background-size: 48px 48px;
-    background-attachment: fixed;
+    background-color: #f4f9fe;
+    color: #0f1f38;
   }
 
-  /* Bogor Rain Sanctuary: Cool dewy mist celadon with fresh highland evergreen tones */
+  /* Bogor Rain Sanctuary: Nocturnal rainforest obsidian with crisp mist typography */
   [data-theme='bogor'] body {
-    background-color: #f0f4f1;
-    background-image: 
-      radial-gradient(ellipse 70% 40% at 50% 0%, rgba(31, 122, 82, 0.05), transparent 70%),
-      radial-gradient(ellipse 60% 50% at 85% 60%, rgba(14, 165, 233, 0.03), transparent 60%);
-    background-attachment: fixed;
-    color: #14271e;
+    background-color: #060907;
+    color: #f2f6f3;
   }
 
   [data-theme='bogor'] h1,
   [data-theme='bogor'] h2,
   [data-theme='bogor'] h3,
   [data-theme='bogor'] h4 {
-    font-family: var(--font-fraunces), Georgia, serif;
-    letter-spacing: -0.02em;
+    font-family: var(--font-outfit), var(--font-plus-jakarta), sans-serif;
+    letter-spacing: -0.025em;
   }
 
   .font-fraunces {
     font-family: var(--font-fraunces), Georgia, serif;
   }
 
-  /* Premium atmospheric background gradients with matched [data-theme] root */
+  /* Nocturnal Obsidian Sanctuary root background */
   [data-theme='dark'] body {
-    background-image: radial-gradient(ellipse 80% 50% at 50% -20%, hsl(var(--primary) / 0.15), transparent 70%),
-      radial-gradient(ellipse 60% 40% at 85% 90%, hsl(var(--accent) / 0.08), transparent 70%);
-    background-attachment: fixed;
+    background-color: #0e0a1a;
+    color: #f7f5fc;
   }
 
   [data-theme='ramadan'] body {
     background-image: radial-gradient(ellipse at top center, hsl(var(--primary) / 0.15), transparent 60%),
       radial-gradient(ellipse at bottom, hsl(var(--primary) / 0.18), transparent 70%);
-    background-attachment: fixed;
   }
 
   [data-theme='imlek'] body {
     background-image: radial-gradient(ellipse 80% 50% at 80% 0%, rgba(220, 38, 38, 0.22), transparent 60%),
       radial-gradient(ellipse 60% 50% at 20% 90%, rgba(234, 179, 8, 0.15), transparent 60%);
-    background-attachment: fixed;
   }
 
   [data-theme='natal'] body {
     background-image: radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.06), transparent 60%),
       radial-gradient(ellipse at bottom right, hsl(var(--primary) / 0.14), transparent 60%);
-    background-attachment: fixed;
   }
 
   [data-theme='catppuccin'] body {
@@ -412,10 +408,9 @@
       radial-gradient(ellipse 55% 40% at 90% 15%, rgba(200, 150, 90, 0.10), transparent 60%),
       radial-gradient(ellipse 70% 50% at 10% 80%, rgba(180, 120, 65, 0.09), transparent 65%),
       radial-gradient(ellipse 45% 35% at 75% 95%, rgba(160, 105, 55, 0.07), transparent 60%);
-    background-attachment: fixed;
   }
 
-  /* Real tropical beach sunset: Clear vibrant light sky blue at top smoothly transitioning into airy cyan, warm peach, fiery coral, radiant sunset orange, and golden beach horizon */
+  /* Real tropical beach sunset sky-to-horizon continuous progression across page scroll */
   [data-theme='sunset'] body {
     background-color: #4ca8e8;
     background-image:
@@ -431,11 +426,10 @@
         #fed34d 97%,
         #fee37b 100%
       );
-    background-attachment: fixed;
-    background-size: cover;
+    background-size: 100% 100%;
   }
 
-  /* Liquid Glass: Authentic Apple iOS Dynamic Wallpaper Mesh & Frosted Glass Sections */
+  /* Liquid Glass: Apple iOS dynamic mesh across full document flow */
   [data-theme='liquid'] body {
     background-color: #f1f5fa;
     background-image:
@@ -444,8 +438,7 @@
       radial-gradient(circle 800px at 50% 50%, rgba(0, 199, 190, 0.16), transparent 70%),
       radial-gradient(ellipse 90% 70% at 10% 90%, rgba(0, 122, 255, 0.20), transparent 70%),
       radial-gradient(ellipse 80% 60% at 90% 95%, rgba(255, 45, 85, 0.14), transparent 70%);
-    background-attachment: fixed;
-    background-size: cover;
+    background-size: 100% 100%;
   }
 
   /* Dossier Case File Desk: warm cardstock desk with tactical dot grid */
@@ -456,7 +449,6 @@
       radial-gradient(ellipse 80% 60% at 50% -10%, rgba(120, 53, 15, 0.08), transparent 70%),
       radial-gradient(ellipse 70% 50% at 90% 90%, rgba(185, 28, 28, 0.05), transparent 70%);
     background-size: 20px 20px, 100% 100%, 100% 100%;
-    background-attachment: fixed;
   }
 
   /* Liquid Glass section transparency — let the flowing iOS wallpaper mesh bleed through */
@@ -1070,26 +1062,35 @@
       transparent 100%);
 }
 
-/*
-  GLOBAL FIX: Prevent border-radius from being dropped during GPU compositing.
-  When a browser promotes an element to its own layer for transforms,
-  it can lose border-radius on children. This rule forces the browser
-  to maintain the stacking context properly.
-*/
-[class*="rounded-"] {
-  /* Ensure all rounded elements maintain their clipping during transforms */
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-
 /* =============================================
- * == MOBILE RESPONSIVE IMPROVEMENTS
+ * == LENIS SMOOTH SCROLL & MOBILE SAFETY
  * ============================================= */
 
-/* Prevent horizontal overflow on all elements */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis:not(.lenis-autoToggle).lenis-stopped {
+  overflow: clip;
+}
+
+.lenis [data-lenis-prevent],
+.lenis [data-lenis-prevent-wheel],
+.lenis [data-lenis-prevent-touch],
+.lenis [data-lenis-prevent-vertical],
+.lenis [data-lenis-prevent-horizontal] {
+  overscroll-behavior: contain;
+}
+
+.lenis.lenis-smooth iframe {
+  pointer-events: none;
+}
+
+/* Prevent horizontal overflow without trapping scroll containers */
 html,
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100%;
 }
 
@@ -1876,12 +1877,11 @@ body {
  * == MULTI-THEME BESPOKE LAYOUT UTILITIES
  * ============================================= */
 
-/* 1. Swiss Editorial (Light Theme) */
+/* 1. Coastal Sunlight Sanctuary (Light Theme) */
 .editorial-grid-bg {
-  background-image: 
-    linear-gradient(to right, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.035) 1px, transparent 1px);
-  background-size: 36px 36px;
+  background-image:
+    radial-gradient(ellipse 75% 40% at 20% 10%, rgba(56, 189, 248, 0.08), transparent 65%),
+    radial-gradient(ellipse 70% 45% at 80% 85%, rgba(15, 91, 168, 0.06), transparent 70%);
 }
 
 /* 2. Cybernetic Terminal (Dark Theme) */
@@ -2082,32 +2082,63 @@ body {
   line-height: 1.25;
 }
 
-/* Swiss Minimalist Light High-Contrast Elevation */
+/* Coastal Daylight High-Contrast Card Elevation */
 [data-theme='light'] .swiss-card {
-  background-color: #ffffff;
-  border: 1px solid rgba(15, 23, 42, 0.12);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.02);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(147, 197, 253, 0.6);
+  border-radius: 1rem;
+  box-shadow: 0 12px 32px -12px rgba(15, 91, 168, 0.12), 0 2px 6px rgba(15, 31, 56, 0.04);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme='light'] .swiss-card:hover {
-  border-color: rgba(15, 23, 42, 0.35);
-  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
-  transform: translateY(-2px);
+  border-color: rgba(15, 91, 168, 0.45);
+  box-shadow: 0 20px 44px -12px rgba(15, 91, 168, 0.18);
+  transform: translateY(-3px);
 }
 
-/* Terminal HUD Dark Telemetry Elevation */
+/* Twilight Sanctuary Dark Card Elevation & 3D Deck Utilities */
 [data-theme='dark'] .terminal-card {
-  background-color: rgba(11, 16, 29, 0.92);
-  border: 1px solid rgba(51, 65, 85, 0.65);
-  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.8);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  background-color: rgba(23, 17, 43, 0.92);
+  border: 1px solid rgba(107, 87, 168, 0.42);
+  box-shadow: 0 14px 36px -12px rgba(6, 4, 14, 0.85);
+  transition: all 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 [data-theme='dark'] .terminal-card:hover {
-  border-color: rgba(59, 130, 246, 0.6);
-  box-shadow: 0 14px 40px -10px rgba(59, 130, 246, 0.20);
+  border-color: rgba(245, 158, 11, 0.55);
+  box-shadow: 0 20px 44px -10px rgba(8, 5, 18, 0.9), 0 0 24px rgba(139, 92, 246, 0.16);
   transform: translateY(-2px);
+}
+
+.kamui-chamfer {
+  clip-path: polygon(
+    14px 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% calc(100% - 14px),
+    calc(100% - 14px) 100%,
+    14px 100%,
+    0 calc(100% - 14px),
+    0 14px
+  );
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
 }
 
 /* =============================================

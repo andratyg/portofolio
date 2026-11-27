@@ -1,10 +1,19 @@
 "use client";
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import Image from 'next/image';
+import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
+import { animate } from 'animejs';
 import { ThemeBentoVariantProps } from '@/types/theme-layout';
-import { User, Sparkles, CheckCircle2, Award, HeartHandshake } from 'lucide-react';
+import { SpotlightCard } from '@/components/motion/SpotlightCard';
+import { AnimeStagger } from '@/components/motion/AnimeStagger';
+import { springs, scrollViewportConfig } from '@/components/motion/motion-config';
 
+/**
+ * TerminalBlueprintBento (Twilight Sanctuary About Split - 1:1 Kamui Section 2 Motion)
+ * - Left: Staggered typography reveal + Anime.js staggered engineering pillars
+ * - Right: Candlelit nocturnal portrait with scroll-linked vertical parallax & Anime.js candle breath
+ */
 export const TerminalBlueprintBento: React.FC<ThemeBentoVariantProps> = ({
   profile,
   language,
@@ -14,100 +23,144 @@ export const TerminalBlueprintBento: React.FC<ThemeBentoVariantProps> = ({
   quickStats,
 }) => {
   const name = profile?.name || 'Nara Andra Tyaga';
+  const sectionRef = useRef<HTMLDivElement>(null);
+  const candleGlowRef = useRef<HTMLDivElement>(null);
+  const shouldReduceMotion = useReducedMotion();
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 110,
+    damping: 24,
+    restDelta: 0.001,
+  });
+
+  const portraitY = useTransform(smoothProgress, [0, 1], [44, -44]);
+  const textY = useTransform(smoothProgress, [0, 1], [18, -14]);
+
+  useEffect(() => {
+    const glowEl = candleGlowRef.current;
+    if (!glowEl || shouldReduceMotion) return;
+
+    const anim = animate(glowEl, {
+      opacity: [0.55, 1],
+      scale: [0.96, 1.06],
+      duration: 2400,
+      loop: true,
+      alternate: true,
+      ease: 'inOutSine',
+    });
+
+    return () => {
+      anim.pause();
+    };
+  }, [shouldReduceMotion]);
 
   return (
-    <div className="w-full font-sans text-slate-200 space-y-8">
-      {/* Header Intro */}
-      <div className="border-b border-slate-800 pb-4 flex flex-wrap items-center justify-between gap-3 text-xs">
-        <div className="flex items-center gap-2 text-sky-400 font-semibold">
-          <User className="w-4 h-4 text-primary" />
-          <span>{language === 'id' ? 'Tentang Saya: Rekayasa & Karakter' : 'About Me: Engineering & Craft'}</span>
-        </div>
-        <div className="text-slate-400 text-xs flex items-center gap-1.5 bg-slate-900/80 px-3 py-1 rounded-full border border-slate-800">
-          <span className="w-2 h-2 rounded-full bg-emerald-400" />
-          <span>{language === 'id' ? 'Profil Terverifikasi Resmi' : 'Verified Developer Profile'}</span>
-        </div>
-      </div>
+    <div ref={sectionRef} className="w-full font-sans text-[#f7f5fc]">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+        {/* Left Column: Staggered Headline, Narrative & AnimeStagger Spec Pillars */}
+        <motion.div
+          style={shouldReduceMotion ? undefined : { y: textY }}
+          initial={{ opacity: 0, x: -24 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          viewport={scrollViewportConfig}
+          transition={springs.smooth}
+          className="lg:col-span-7 space-y-6 will-change-transform"
+        >
+          <div className="space-y-3">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5acd1] block">
+              {language === 'id' ? 'Dibangun dengan Arsitektur Modern' : 'Powered by Modern Architecture'}
+            </span>
+            <h2 className="font-headline text-3xl sm:text-5xl lg:text-[3.25rem] font-black uppercase tracking-wide text-white leading-[1.06]">
+              {language === 'id' ? 'Rekayasa Web Presisi & Terstruktur' : 'Strategic Web Engineering'}
+            </h2>
+          </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Left: Official Portrait Card (5 Cols) */}
-        <div className="lg:col-span-5">
-          <div className="rounded-2xl border border-primary/30 bg-slate-950/90 shadow-[0_0_25px_rgba(59,130,246,0.12)] overflow-hidden">
-            {/* Portrait Header Bar */}
-            <div className="bg-slate-900 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between text-xs text-slate-300">
-              <span className="flex items-center gap-2 font-medium">
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>{language === 'id' ? 'Foto Profil Resmi' : 'Official Portrait'}</span>
-              </span>
-              <span className="text-slate-400 text-[11px] font-mono">ID: NAT-2026</span>
-            </div>
+          <p className="text-sm sm:text-base text-[#c4bddb] leading-relaxed whitespace-pre-line max-w-2xl">
+            {aboutText}
+          </p>
 
-            {/* Profile Image Display */}
-            <div className="relative aspect-[4/5] w-full bg-slate-900 overflow-hidden group">
+          <AnimeStagger
+            staggerDelay={75}
+            translateY={16}
+            className="pt-6 border-t border-[#342956]/70 grid grid-cols-1 sm:grid-cols-2 gap-4"
+          >
+            {quickStats.map((stat, idx) => {
+              const Icon = stat.icon;
+              return (
+                <SpotlightCard
+                  key={stat.id || idx}
+                  spotlightColor="rgba(245, 158, 11, 0.14)"
+                  spotlightSize={220}
+                  className="p-4 rounded-xl bg-[#17112b]/85 border border-[#4c3d75]/45 hover:border-amber-400/50 transition-colors"
+                >
+                  <div className="flex items-center gap-3.5">
+                    <div className="w-10 h-10 rounded-lg bg-[#21183d] border border-[#6b57a8]/45 flex items-center justify-center text-amber-400 shrink-0">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <span className="block text-[11px] uppercase tracking-wider text-[#b5acd1] font-semibold">
+                        {stat.label}
+                      </span>
+                      <span className="block text-sm font-bold text-white truncate mt-0.5">
+                        {stat.val}
+                      </span>
+                    </div>
+                  </div>
+                </SpotlightCard>
+              );
+            })}
+          </AnimeStagger>
+        </motion.div>
+
+        {/* Right Column: Candlelit Portrait with Scroll Parallax & Breathing Amber Glow */}
+        <motion.div
+          style={shouldReduceMotion ? undefined : { y: portraitY }}
+          className="lg:col-span-5 will-change-transform"
+        >
+          <div className="relative rounded-2xl border border-[#6b57a8]/55 bg-[#17112b] p-3 shadow-[0_24px_60px_rgba(8,5,16,0.85)] overflow-hidden group">
+            {/* Warm Candlelight Amber Rim Glow driven by Anime.js */}
+            <div
+              ref={candleGlowRef}
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-[radial-gradient(ellipse_at_bottom,rgba(245,158,11,0.34),transparent_70%)] z-10 origin-bottom"
+            />
+
+            <div className="relative aspect-[4/5] w-full rounded-xl overflow-hidden bg-[#110c1e]">
               <Image
                 src={profileImage}
                 alt={name}
                 fill
-                className="object-cover transition-all duration-300 group-hover:scale-105"
-                sizes="(max-width: 640px) 90vw, 420px"
+                loading="lazy"
+                className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                sizes="(max-width: 640px) 92vw, 440px"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-slate-950 via-transparent to-transparent pointer-events-none" />
+              <div
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-[#0e0a1a] via-[#0e0a1a]/15 to-transparent pointer-events-none"
+              />
 
-              {/* Bottom Identity Card */}
-              <div className="absolute bottom-3 inset-x-3 bg-slate-950/90 border border-slate-800/90 rounded-xl p-3.5 text-xs flex justify-between items-center backdrop-blur-md shadow-lg">
-                <div>
-                  <div className="font-bold text-white text-sm">{name}</div>
-                  <div className="text-xs text-sky-400 font-medium">{role}</div>
+              {/* Identity Plaque */}
+              <div className="absolute bottom-3.5 inset-x-3.5 z-20 rounded-xl bg-[#110c1e]/90 border border-[#6b57a8]/45 px-4 py-3 flex items-center justify-between gap-3 backdrop-blur-md">
+                <div className="min-w-0">
+                  <div className="font-headline font-bold text-white text-sm tracking-wide uppercase truncate">
+                    {name}
+                  </div>
+                  <div className="text-xs text-amber-300 font-medium truncate mt-0.5">
+                    {role}
+                  </div>
                 </div>
-                <div className="text-right text-[11px] text-slate-400">
-                  <div className="text-emerald-400 font-semibold">{language === 'id' ? '● Aktif' : '● Active'}</div>
-                  <div>Bogor, ID</div>
-                </div>
+                <span className="text-[11px] font-semibold text-[#c4bddb] shrink-0 px-2.5 py-1 rounded-md bg-[#21183d] border border-[#5b4891]/40">
+                  Bogor, ID
+                </span>
               </div>
             </div>
           </div>
-        </div>
-
-        {/* Right: Bio Narrative & Key Highlights (7 Cols) */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Narrative Bio Box */}
-          <div className="p-5 sm:p-6 rounded-2xl border border-primary/25 bg-slate-950/70 space-y-3.5 shadow-sm">
-            <div className="text-xs font-semibold text-sky-400 flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <span>{language === 'id' ? 'Cerita Singkat & Visi Kerja' : 'Brief Story & Work Principles'}</span>
-            </div>
-            <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-sans font-normal whitespace-pre-line">
-              {aboutText}
-            </p>
-          </div>
-
-          {/* 4 Stat Cards: Clean, Friendly, and Readable */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {quickStats.map((stat, idx) => {
-              const Icon = stat.icon;
-              return (
-                <div
-                  key={stat.id || idx}
-                  className="relative p-4 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-primary/60 transition-all group shadow-[0_0_15px_rgba(59,130,246,0.04)] hover:shadow-[0_0_20px_rgba(59,130,246,0.15)]"
-                >
-                  <div className="flex items-center gap-3.5">
-                    <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/30 flex items-center justify-center text-primary group-hover:bg-primary/20 transition-all shrink-0">
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="text-xs text-slate-400 font-medium">
-                        {stat.label}
-                      </div>
-                      <div className="text-sm sm:text-base font-bold text-white truncate mt-0.5">
-                        {stat.val}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        </motion.div>
       </div>
     </div>
   );

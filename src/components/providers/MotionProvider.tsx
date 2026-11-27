@@ -1,10 +1,12 @@
 "use client"
 
-import { LazyMotion, domAnimation } from 'framer-motion';
+import { LazyMotion, domMax } from 'framer-motion';
+import { SmoothScrollProvider } from './SmoothScrollProvider';
 
 export const MotionProvider = ({ children }: { children: React.ReactNode }) => {
   return (
-    <LazyMotion features={domAnimation}>
+    <LazyMotion features={domMax}>
+      <SmoothScrollProvider />
       {children}
     </LazyMotion>
   );

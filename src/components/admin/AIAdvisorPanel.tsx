@@ -106,7 +106,7 @@ export function AIAdvisorPanel({
           completedProjects: stats?.completedProjects || '0',
           yearsExperience: stats?.yearsExperience || '0',
           techMastered: stats?.techMastered || '0',
-          clientSatisfaction: stats?.clientSatisfaction || '100%',
+          clientSatisfaction: stats?.clientSatisfaction || '',
         },
         projects: projects.map(p => ({
           id: p.id,

@@ -28,13 +28,13 @@ export const Testimonials = () => {
   if (!testimonials || testimonials.length === 0) return null;
 
   return (
-    <section className={cn("py-20 md:py-32 relative overflow-hidden transition-colors duration-500", currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e]")}>
+    <section className={cn("py-20 md:py-32 relative overflow-hidden transition-colors duration-500", currentTheme === 'bogor' && "bg-[#060907] text-[#f2f6f3]", currentTheme === 'dark' && "bg-[#0e0a1a] text-[#f7f5fc]", currentTheme === 'light' && "bg-[#f4f9fe] text-[#0f1f38]")}>
       {/* Background Ambience */}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_0%,rgba(109,87,168,0.10),transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'light' && (
-        <div className="absolute inset-0 editorial-grid-bg opacity-20 pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,rgba(56,189,248,0.08),transparent_70%)] pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[400px] bg-primary/6 rounded-full blur-[140px] pointer-events-none" />
@@ -45,28 +45,27 @@ export const Testimonials = () => {
         {/* THEME HEADERS */}
         {/* ========================================================================= */}
         {currentTheme === 'dark' ? (
-          <div className="mb-14 md:mb-20 font-mono space-y-3 text-left">
-            <div className="flex items-center gap-2 text-xs text-primary tracking-widest uppercase">
-              <Terminal className="h-4 w-4" />
-              <span>{language === 'id' ? 'Catatan Rekomendasi & Umpan Balik' : 'Endorsements & Engineering Feedback'}</span>
-            </div>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-foreground uppercase">
+          <div className="mb-14 md:mb-20 space-y-2.5 text-center sm:text-left">
+            <span className="text-xs font-semibold uppercase tracking-[0.2em] text-[#b5acd1] block">
+              {language === 'id' ? 'Catatan Rekomendasi & Umpan Balik' : 'Endorsements & Engineering Feedback'}
+            </span>
+            <h2 className="font-headline text-3xl sm:text-4xl md:text-5xl font-black tracking-wide text-white uppercase">
               {sectionTitle}
             </h2>
           </div>
         ) : currentTheme === 'light' ? (
-          <div className="mb-16 md:mb-24 flex flex-col md:flex-row md:items-end justify-between border-b-2 border-foreground/10 pb-6 gap-6">
-            <div className="space-y-2">
-              <span className="text-xs font-mono uppercase tracking-[0.25em] text-muted-foreground block">
-                {language === 'id' ? 'TESTIMONI & REKOMENDASI' : 'ENDORSEMENTS & FEEDBACK'}
+          <div className="mb-14 md:mb-20 flex flex-col md:flex-row md:items-end justify-between border-b border-[#bfdbfe] pb-6 gap-6">
+            <div className="space-y-2.5">
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-white border border-[#93c5fd] text-[#0f5ba8] text-xs font-bold uppercase tracking-widest shadow-2xs">
+                {language === 'id' ? 'Testimoni & Rekomendasi' : 'Endorsements & Feedback'}
               </span>
-              <h2 className="text-3xl sm:text-5xl md:text-6xl font-light font-headline tracking-tighter text-foreground">
+              <h2 className="text-3xl sm:text-5xl font-black font-headline tracking-tight text-[#0f1f38]">
                 {language === 'id' ? 'Kesan Kolaborator' : 'Collaborator Endorsements'}
               </h2>
             </div>
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1.5">
               {[...Array(5)].map((_, i) => (
-                <Star key={i} className="h-4 w-4 fill-foreground text-foreground" />
+                <Star key={i} className="h-4 w-4 fill-[#d13252] text-[#d13252]" />
               ))}
             </div>
           </div>
@@ -121,18 +120,19 @@ export const Testimonials = () => {
             </h2>
           </div>
         ) : currentTheme === 'bogor' ? (
-          <div className="text-center mb-16 md:mb-20 space-y-3">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white border border-[#cfded4] text-[#1f7a52] text-xs font-bold uppercase tracking-widest shadow-2xs">
-              <CloudRain className="w-3.5 h-3.5 text-[#1f7a52]" />
-              <span>{language === 'id' ? 'APRESIASI REKAN & KOLABORATOR' : 'COLLABORATOR ATTESTATIONS'}</span>
+          <div className="mb-14 md:mb-20 space-y-2.5 text-center sm:text-left border-b border-white/10 pb-6 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+            <div className="space-y-2">
+              <span className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6ee7b7] block">
+                {language === 'id' ? '05 / Apresiasi Kolaborator' : '05 / Collaborator Attestations'}
+              </span>
+              <h2 className="text-3xl sm:text-5xl font-bold tracking-tight text-[#f2f6f3]">
+                {sectionTitle}
+              </h2>
             </div>
-            <h2 className="font-fraunces text-3xl sm:text-5xl font-normal tracking-tight text-[#14271e]">
-              {sectionTitle}
-            </h2>
-            <p className="text-xs sm:text-sm text-[#5b7165] max-w-md mx-auto">
+            <p className="text-xs sm:text-sm text-[#9eb2a4] max-w-xs">
               {language === 'id'
-                ? 'Refleksi kerjasama, integritas rekayasa, dan kemitraan profesional'
-                : 'Reflections on collaboration, engineering craftsmanship, and trusted partnerships'}
+                ? 'Refleksi kerjasama, integritas rekayasa, dan kemitraan profesional.'
+                : 'Reflections on collaboration, engineering craftsmanship, and trusted partnerships.'}
             </p>
           </div>
         ) : (
@@ -167,59 +167,58 @@ export const Testimonials = () => {
                 className="h-full"
               >
                 {currentTheme === 'dark' ? (
-                  /* Cyber Terminal Attestation Block */
-                  <div className="h-full bg-card/90 border border-primary/30 p-6 sm:p-8 flex flex-col justify-between font-mono relative overflow-hidden group hover:border-primary/60 transition-all duration-300 shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-                    <div className="absolute top-0 right-0 w-3 h-3 border-t border-r border-primary" />
+                  /* Nocturnal Twilight Attestation Block */
+                  <div className="h-full rounded-2xl bg-[#17112b]/95 border border-[#5b4891]/50 p-6 sm:p-8 flex flex-col justify-between font-sans relative overflow-hidden group hover:border-amber-400/55 transition-all duration-300 shadow-[0_14px_36px_rgba(6,4,14,0.75)]">
                     <div>
-                      <div className="flex items-center justify-between text-xs text-primary/80 mb-4 pb-2 border-b border-primary/20">
-                        <span className="text-[11px] font-bold">
-                          {language === 'id' ? `KOLABORATOR 0${idx + 1}` : `COLLABORATOR 0${idx + 1}`}
+                      <div className="flex items-center justify-between text-xs mb-4 pb-2.5 border-b border-[#342956]/70">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-amber-300">
+                          {language === 'id' ? `Kolaborator 0${idx + 1}` : `Collaborator 0${idx + 1}`}
                         </span>
-                        <span className="flex items-center gap-1 text-[10px] text-emerald-400 bg-emerald-950/60 px-2 py-0.5 border border-emerald-500/30">
-                          <CheckCircle2 className="w-3 h-3" />
-                          {language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}
+                        <span className="flex items-center gap-1 text-[10px] text-amber-300 bg-[#231942] px-2.5 py-0.5 rounded-md border border-[#6b57a8]/50 font-semibold uppercase tracking-wider">
+                          <CheckCircle2 className="w-3 h-3 text-amber-400" />
+                          {language === 'id' ? 'Terverifikasi' : 'Verified'}
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-foreground/90 leading-relaxed mb-6">
-                        &gt; &ldquo;{content}&rdquo;
+                      <p className="text-xs sm:text-sm text-[#e2dcf2] leading-relaxed mb-6">
+                        &ldquo;{content}&rdquo;
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 pt-4 border-t border-border/40">
-                      <div className="relative w-10 h-10 border border-primary/40 bg-black flex items-center justify-center shrink-0">
+                    <div className="flex items-center gap-3 pt-4 border-t border-[#342956]/70">
+                      <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-[#6b57a8]/50 bg-[#0e0a1a] flex items-center justify-center shrink-0">
                         {isValidAvatarUrl ? (
                           <Image src={test.avatarUrl} alt={test.name} fill className="object-cover" sizes="40px" />
                         ) : (
-                          <span className="text-xs font-bold text-primary">{test.name ? test.name[0] : 'U'}</span>
+                          <span className="text-xs font-bold text-amber-400">{test.name ? test.name[0] : 'U'}</span>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-foreground truncate">{test.name}</h4>
-                        <p className="text-[11px] text-primary truncate">{role}</p>
+                        <h4 className="font-bold text-sm text-white truncate">{test.name}</h4>
+                        <p className="text-[11px] text-[#b5acd1] truncate">{role}</p>
                       </div>
                     </div>
                   </div>
                 ) : currentTheme === 'light' ? (
-                  /* Swiss Editorial Pull Quote Card */
-                  <div className="h-full border-t-2 border-foreground/80 pt-6 pb-4 flex flex-col justify-between hover:border-foreground transition-colors">
+                  /* Coastal Daylight Endorsement Card */
+                  <div className="h-full rounded-2xl bg-white border border-[#bfdbfe] p-6 sm:p-8 flex flex-col justify-between shadow-[0_12px_32px_-12px_rgba(15,91,168,0.12)] hover:border-[#0f5ba8]/55 transition-all">
                     <div>
-                      <Quote className="h-8 w-8 text-foreground/20 mb-3" />
-                      <p className="text-base sm:text-lg text-foreground font-serif italic leading-relaxed mb-6">
+                      <Quote className="h-8 w-8 text-[#d13252]/30 mb-3" />
+                      <p className="text-sm sm:text-base text-[#0f1f38] leading-relaxed mb-6">
                         &ldquo;{content}&rdquo;
                       </p>
                     </div>
-                    <div className="flex items-center gap-4 pt-4 border-t border-foreground/10">
-                      <div className="relative w-11 h-11 rounded-full overflow-hidden border border-foreground/20 bg-muted shrink-0">
+                    <div className="flex items-center gap-4 pt-4 border-t border-[#e0f0fe]">
+                      <div className="relative w-11 h-11 rounded-full overflow-hidden border border-[#93c5fd] bg-[#e0f0fe] shrink-0">
                         {isValidAvatarUrl ? (
                           <Image src={test.avatarUrl} alt={test.name} fill className="object-cover" sizes="44px" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center font-bold text-foreground bg-foreground/10">
+                          <div className="w-full h-full flex items-center justify-center font-bold text-[#0f5ba8] bg-[#e0f0fe]">
                             {test.name ? test.name[0] : 'U'}
                           </div>
                         )}
                       </div>
-                      <div>
-                        <h4 className="font-bold text-sm text-foreground">{test.name}</h4>
-                        <p className="text-xs font-mono text-muted-foreground uppercase tracking-wider">{role}</p>
+                      <div className="min-w-0">
+                        <h4 className="font-bold text-sm text-[#0f1f38] truncate">{test.name}</h4>
+                        <p className="text-xs font-semibold text-[#3d5678] truncate">{role}</p>
                       </div>
                     </div>
                   </div>
@@ -373,35 +372,35 @@ export const Testimonials = () => {
                     </div>
                   </div>
                 ) : currentTheme === 'bogor' ? (
-                  /* Bogor Rain Sanctuary Attestation Card */
-                  <div className="h-full rounded-2xl border border-[#cfded4] bg-white p-6 sm:p-8 flex flex-col justify-between shadow-xs hover:shadow-[0_16px_36px_rgba(31,122,82,0.10)] hover:border-[#1f7a52]/60 transition-all duration-300">
+                  /* Bogor Nocturnal Rainforest Attestation Card */
+                  <div className="h-full rounded-sm border border-white/12 bg-[#0d130f] p-6 sm:p-8 flex flex-col justify-between shadow-lg hover:border-[#34d399]/50 transition-all duration-300">
                     <div>
-                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-[#cfded4] text-xs">
-                        <span className="font-bold text-[#5b7165] uppercase tracking-wider">
-                          N° 0{idx + 1} · {language === 'id' ? 'KOLABORATOR' : 'COLLABORATOR'}
+                      <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/10 text-xs">
+                        <span className="font-bold text-[#9eb2a4] uppercase tracking-[0.16em]">
+                          0{idx + 1} / {language === 'id' ? 'Kolaborator' : 'Collaborator'}
                         </span>
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#1f7a52] bg-[#1f7a52]/10 border border-[#1f7a52]/20 px-2 py-0.5 rounded-full">
-                          <CheckCircle2 className="w-3 h-3 text-[#1f7a52]" />
-                          <span>{language === 'id' ? 'TERVERIFIKASI' : 'VERIFIED'}</span>
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#6ee7b7] bg-[#14221a] border border-white/12 px-2.5 py-0.5 rounded-sm uppercase tracking-wider">
+                          <CheckCircle2 className="w-3 h-3 text-[#34d399]" />
+                          <span>{language === 'id' ? 'Terverifikasi' : 'Verified'}</span>
                         </span>
                       </div>
-                      <p className="font-fraunces text-base sm:text-lg text-[#14271e] leading-relaxed mb-6 italic">
+                      <p className="text-sm sm:text-base text-[#e4ebe6] leading-relaxed mb-6">
                         &ldquo;{content}&rdquo;
                       </p>
                     </div>
-                    <div className="flex items-center gap-3.5 pt-4 border-t border-[#cfded4]">
-                      <div className="relative w-11 h-11 rounded-full overflow-hidden border border-[#cfded4] bg-[#f0f4f1] shrink-0">
+                    <div className="flex items-center gap-3.5 pt-4 border-t border-white/10">
+                      <div className="relative w-11 h-11 rounded-sm overflow-hidden border border-white/15 bg-[#060907] shrink-0">
                         {isValidAvatarUrl ? (
                           <Image src={test.avatarUrl} alt={test.name} fill className="object-cover" sizes="44px" />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center font-bold text-[#1f7a52]">
+                          <div className="w-full h-full flex items-center justify-center font-bold text-[#6ee7b7]">
                             {test.name ? test.name[0] : 'U'}
                           </div>
                         )}
                       </div>
                       <div className="min-w-0">
-                        <h4 className="font-bold text-sm text-[#14271e] truncate">{test.name}</h4>
-                        <p className="text-xs text-[#5b7165] truncate">{role}</p>
+                        <h4 className="font-bold text-sm text-[#f2f6f3] truncate">{test.name}</h4>
+                        <p className="text-xs text-[#9eb2a4] truncate">{role}</p>
                       </div>
                     </div>
                   </div>

@@ -15,7 +15,8 @@ import {
   ShortLink,
   DEFAULT_PROFILE,
   DEFAULT_STATS,
-  Theme
+  Theme,
+  resolveOwnerName
 } from '@/lib/types';
 import { useFirestore, useCollection, useDoc } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
@@ -173,7 +174,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
   }))) : [];
 
   const profile: ProfileData = isAdmin ? (adminProfile ? {
-    name: adminProfile.name || defaultProfile.name,
+    name: resolveOwnerName(adminProfile.name),
     roleId: adminProfile.roleId || defaultProfile.roleId,
     roleEn: adminProfile.roleEn || defaultProfile.roleEn,
     aboutMeId: adminProfile.aboutMeId || defaultProfile.aboutMeId,

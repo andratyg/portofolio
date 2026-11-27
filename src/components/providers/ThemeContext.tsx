@@ -29,22 +29,22 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
     id: 'light',
     name: { id: 'Terang (Light)', en: 'Light Mode' },
     category: 'standard',
-    description: { id: 'Mode bersih, kontras jernih, dan fokus pada keterbacaan karya', en: 'Crisp minimal light layout with high contrast & editorial clarity' },
+    description: { id: 'Pelayaran pesisir cerah, samudra biru bermandikan cahaya & kartu kobalt 3D', en: 'Sunlit coastal voyage, luminous cerulean waters & cobalt showcase deck' },
     colors: {
-      bg: '#f8fafc',
-      primary: '#0284c7',
-      accent: '#38bdf8',
+      bg: '#f4f9fe',
+      primary: '#d13252',
+      accent: '#0f5ba8',
     },
   },
   dark: {
     id: 'dark',
     name: { id: 'Gelap (Dark)', en: 'Dark Mode' },
     category: 'standard',
-    description: { id: 'Mode gelap pekat, aksen biru lembut & sangat nyaman di mata', en: 'Deep dark slate with soft blue accents, gentle on the eyes' },
+    description: { id: 'Langit senja ungu pekat, pendar lentera amber & kartu 3D interaktif', en: 'Deep twilight plum sky, warm amber lantern glow & interactive 3D card deck' },
     colors: {
-      bg: '#0b0f19',
-      primary: '#3b82f6',
-      accent: '#60a5fa',
+      bg: '#0e0a1a',
+      primary: '#f59e0b',
+      accent: '#8b5cf6',
     },
   },
   catppuccin: {
@@ -129,13 +129,13 @@ export const THEME_CONFIGS: Record<Theme, ThemeConfig> = {
     name: { id: 'Nuansa Kota Hujan (Bogor)', en: 'Bogor Rain Sanctuary' },
     category: 'modern',
     description: {
-      id: 'Nuansa sejuk Kota Hujan, kabut pagi pegunungan, dan hijau botani Kebun Raya dengan kontras tinggi',
-      en: 'Highland rainforest aesthetic, morning mountain mist, and dewy botanical tones with crisp readability'
+      id: 'Atmosfer malam hutan hujan Bogor, kabut Gunung Salak, tipografi monumental, dan panel tirai sinematik',
+      en: 'Nocturnal Bogor rainforest atmosphere, Mount Salak mist, monumental typography, and cinematic curtain reveal'
     },
     colors: {
-      bg: '#f0f4f1',
-      primary: '#1f7a52',
-      accent: '#0ea5e9',
+      bg: '#060907',
+      primary: '#34d399',
+      accent: '#f2f6f3',
     },
     emoji: '🌧️',
   },
@@ -159,14 +159,10 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [theme, setThemeState] = useState<Theme>('light');
   const [isAutoTheme, setIsAutoTheme] = useState<boolean>(true);
 
-  // Helper to determine seasonal or system OS theme
+  // Auto mode only follows the OS light/dark preference. Seasonal themes used to
+  // switch on by calendar month, which guessed Ramadan wrong and forced a full
+  // costume on every visitor; seasons will come back as small accents instead.
   const getAutoTheme = useCallback((): Theme => {
-    const month = new Date().getMonth();
-    if (month === 11) return 'natal'; // Dec
-    if (month === 0 || month === 1) return 'imlek'; // Jan, Feb
-    if (month === 2 || month === 3) return 'ramadan'; // Mar, Apr (approximate)
-
-    // Outside seasonal months: automatically respect system/OS dark mode preference
     if (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
       return 'dark';
     }

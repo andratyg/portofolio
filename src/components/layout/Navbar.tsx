@@ -4,6 +4,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { m as motion } from 'framer-motion';
+import { springs } from '@/components/motion/motion-config';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/ThemeContext';
 import { Button } from '@/components/ui/button';
@@ -14,8 +15,8 @@ import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { notifyDynamicIsland } from '@/components/features/DynamicIslandNotification';
 import { cn } from '@/lib/utils';
-import { useRouter } from 'next/navigation';
-import { useScrollProgress } from '@/hooks/use-scroll-progress';
+import { useRouter, usePathname } from 'next/navigation';
+import { getLenisInstance, smoothScrollTo } from '@/lib/smooth-scroll';
 
 const MotionLink = motion.create(Link);
 
@@ -35,21 +36,32 @@ export const Navbar = () => {
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const { toast } = useToast();
   const router = useRouter();
+  const pathname = usePathname();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const isHomePage = pathname === '/';
+  const isLightHeroTop = currentTheme === 'light' && isHomePage && !isScrolled && !isMobileMenuOpen;
   const [isVisible, setIsVisible] = useState(true);
-  const [lastScrollY, setLastScrollY] = useState(0);
+  const lastScrollYRef = React.useRef(0);
+  const isMobileMenuOpenRef = React.useRef(false);
+  const scrollProgressBarRef = React.useRef<HTMLDivElement>(null);
   const [activeSection, setActiveSection] = useState('/');
-  const { scrollProgress } = useScrollProgress();
+
+  useEffect(() => {
+    isMobileMenuOpenRef.current = isMobileMenuOpen;
+  }, [isMobileMenuOpen]);
 
   const logoClickCountRef = React.useRef(0);
   const logoClickTimerRef = React.useRef<NodeJS.Timeout | null>(null);
 
   // Prevent background scroll and support Esc key when mobile menu is active
   useEffect(() => {
+    const lenis = getLenisInstance();
     if (isMobileMenuOpen) {
       document.body.style.overflow = 'hidden';
+      lenis?.stop();
     } else {
       document.body.style.overflow = '';
+      lenis?.start();
     }
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isMobileMenuOpen) {
@@ -59,54 +71,61 @@ export const Navbar = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = '';
+      lenis?.start();
       window.removeEventListener('keydown', handleKeyDown);
     };
   }, [isMobileMenuOpen]);
 
   useEffect(() => {
+    lastScrollYRef.current = window.scrollY;
     setIsScrolled(window.scrollY > 20);
     let ticking = false;
+
     const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          const currentScrollY = window.scrollY;
-          
-          setIsScrolled(currentScrollY > 20);
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const currentScrollY = window.scrollY;
+        const scrolledNow = currentScrollY > 20;
 
-          if (currentScrollY < 200 && window.location.pathname === '/') {
-            setActiveSection('/');
-          }
+        if (scrollProgressBarRef.current) {
+          const maxScroll = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+          const progress = maxScroll > 0 ? Math.min(1, Math.max(0, currentScrollY / maxScroll)) : 0;
+          scrollProgressBarRef.current.style.transform = `scaleX(${progress})`;
+        }
 
-          // If mobile menu is active, freeze navbar visibility so it never slides away
-          if (isMobileMenuOpen) {
-            setIsVisible(true);
-            setLastScrollY(currentScrollY);
-            ticking = false;
-            return;
-          }
+        setIsScrolled((prev) => (prev !== scrolledNow ? scrolledNow : prev));
 
-          if (currentScrollY < 40) {
-            setIsVisible(true);
-          } else {
-            const scrollDelta = currentScrollY - lastScrollY;
-            // Downward scroll with threshold prevents jitter
-            if (scrollDelta > 12 && currentScrollY > 80) {
-              setIsVisible(false);
-            } else if (scrollDelta < -6) {
-              setIsVisible(true);
-            }
-          }
-          
-          setLastScrollY(currentScrollY);
+        if (currentScrollY < 200 && window.location.pathname === '/') {
+          setActiveSection((prev) => (prev !== '/' ? '/' : prev));
+        }
+
+        if (isMobileMenuOpenRef.current) {
+          setIsVisible(true);
+          lastScrollYRef.current = currentScrollY;
           ticking = false;
-        });
-        ticking = true;
-      }
+          return;
+        }
+
+        if (currentScrollY < 40) {
+          setIsVisible(true);
+        } else {
+          const scrollDelta = currentScrollY - lastScrollYRef.current;
+          if (scrollDelta > 12 && currentScrollY > 80) {
+            setIsVisible(false);
+          } else if (scrollDelta < -6) {
+            setIsVisible(true);
+          }
+        }
+
+        lastScrollYRef.current = currentScrollY;
+        ticking = false;
+      });
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [lastScrollY, isMobileMenuOpen]);
+  }, []);
 
   // Non-blocking IntersectionObserver for ScrollSpy on homepage sections (0ms layout reflow)
   useEffect(() => {
@@ -176,7 +195,7 @@ export const Navbar = () => {
     if (window.location.pathname !== '/') {
       router.push('/');
     } else {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      smoothScrollTo(0, { duration: 1.05 });
     }
   };
 
@@ -201,13 +220,7 @@ export const Navbar = () => {
         e.preventDefault();
         const element = document.getElementById(anchorMap[href]);
         if (element) {
-          const navOffset = 76;
-          const elementPosition = element.getBoundingClientRect().top;
-          const offsetPosition = elementPosition + window.pageYOffset - navOffset;
-          window.scrollTo({
-            top: offsetPosition,
-            behavior: 'smooth'
-          });
+          smoothScrollTo(element, { offset: -76, duration: 1.05 });
         }
         if (isMobileMenuOpen) setIsMobileMenuOpen(false);
         return;
@@ -227,13 +240,7 @@ export const Navbar = () => {
       const elementId = href.substring(1);
       const element = document.getElementById(elementId);
       if (element) {
-        const navOffset = 76;
-        const elementPosition = element.getBoundingClientRect().top;
-        const offsetPosition = elementPosition + window.pageYOffset - navOffset;
-        window.scrollTo({
-          top: offsetPosition,
-          behavior: 'smooth'
-        });
+        smoothScrollTo(element, { offset: -76, duration: 1.05 });
       }
       if (isMobileMenuOpen) setIsMobileMenuOpen(false);
     } else {
@@ -276,8 +283,8 @@ export const Navbar = () => {
         ? "pt-2 sm:pt-3.5 px-3 sm:px-6 pointer-events-auto"
         : currentTheme === 'dark'
         ? (isScrolled || isMobileMenuOpen)
-          ? "bg-[#070a12]/95 backdrop-blur-xl border-b border-slate-800/90 shadow-[0_4px_25px_rgba(0,0,0,0.5)] text-slate-100"
-          : "bg-[#070a12]/80 backdrop-blur-md border-b border-slate-800/40 text-slate-100"
+          ? "bg-[#0e0a1a]/95 backdrop-blur-2xl border-b border-[#5b4891]/40 shadow-[0_12px_36px_rgba(7,4,15,0.75)] text-[#f7f5fc]"
+          : "bg-transparent border-b border-transparent shadow-none text-[#f7f5fc]"
         : currentTheme === 'catppuccin'
         ? (isScrolled || isMobileMenuOpen)
           ? "bg-[#fdf8f0]/98 backdrop-blur-md border-b border-dashed border-amber-900/30 shadow-md text-amber-950"
@@ -304,8 +311,12 @@ export const Navbar = () => {
           : "bg-[#dfd3ba]/90 backdrop-blur-sm border-b-2 border-amber-950/20 text-stone-900"
         : currentTheme === 'bogor'
         ? (isScrolled || isMobileMenuOpen)
-          ? "bg-[#05110a]/98 backdrop-blur-2xl border-b border-[#52b788]/60 shadow-[0_12px_40px_rgba(3,10,6,0.7)] text-white"
-          : "bg-transparent border-b border-transparent shadow-none text-white"
+          ? "bg-[#060907]/94 backdrop-blur-xl border-b border-white/12 shadow-[0_12px_36px_rgba(0,0,0,0.7)] text-[#f2f6f3]"
+          : "bg-transparent border-b border-transparent shadow-none text-[#f2f6f3]"
+        : currentTheme === 'light'
+        ? isLightHeroTop
+          ? "bg-transparent border-b border-transparent shadow-none text-white"
+          : "bg-[#f4f9fe]/95 backdrop-blur-2xl border-b border-[#bfdbfe] shadow-[0_10px_32px_rgba(15,91,168,0.10)] text-[#0f1f38]"
         : (isScrolled || isMobileMenuOpen)
         ? "bg-white/95 backdrop-blur-xl border-b border-slate-200/90 shadow-[0_4px_20px_rgba(0,0,0,0.06)] text-slate-900"
         : "bg-white/85 backdrop-blur-md border-b border-slate-900/10 shadow-[0_1px_3px_rgba(0,0,0,0.03)] text-slate-900",
@@ -330,8 +341,9 @@ export const Navbar = () => {
               transition={{ type: "spring", stiffness: 400, damping: 17 }}
             >
               {currentTheme === 'dark' && (
-                <span className="font-mono tracking-tight text-primary flex items-center gap-1">
-                  <span className="text-sky-400">&gt;_</span>NAT<span className="w-1.5 h-3.5 bg-sky-400 inline-block animate-pulse ml-0.5" />
+                <span className="font-headline font-black tracking-[0.14em] uppercase text-white flex items-center gap-2 drop-shadow-sm">
+                  <span className="w-2.5 h-2.5 rotate-45 bg-amber-400 inline-block shadow-[0_0_10px_rgba(245,158,11,0.65)]" />
+                  <span>NAT</span>
                 </span>
               )}
               {currentTheme === 'catppuccin' && (
@@ -366,16 +378,25 @@ export const Navbar = () => {
                 </span>
               )}
               {currentTheme === 'bogor' && (
-                <span className="font-fraunces text-lg sm:text-xl font-normal tracking-wide text-white flex items-center gap-1.5 drop-shadow-sm">
-                  NARA ANDRA <span className="text-xs font-sans font-bold text-[#52b788]">· BGR</span>
+                <span className="font-bold tracking-tight text-[#f2f6f3] flex items-center gap-0.5 drop-shadow-sm text-base sm:text-lg">
+                  <span>Nara Andra</span>
+                  <span className="text-[#34d399]">.</span>
                 </span>
               )}
-              {(currentTheme === 'light' || currentTheme === 'liquid') && (
+              {currentTheme === 'light' && (
+                <span className={cn(
+                  "font-headline font-black tracking-[0.06em] uppercase flex items-center gap-2 transition-colors",
+                  isLightHeroTop ? "text-white drop-shadow-sm" : "text-[#0f1f38]"
+                )}>
+                  <span className="w-6 h-6 rounded-full border-2 border-[#d13252] bg-gradient-to-br from-[#0f5ba8] to-[#38bdf8] flex items-center justify-center shadow-[0_2px_10px_rgba(209,50,82,0.35)] shrink-0">
+                    <span className="w-2 h-2 rounded-full bg-white" />
+                  </span>
+                  <span className="text-sm sm:text-base">NAT</span>
+                </span>
+              )}
+              {currentTheme === 'liquid' && (
                 <span className="font-black tracking-tight text-foreground flex items-center gap-1">
                   NAT<span className="text-primary font-black">.</span>
-                  {currentTheme === 'light' && (
-                    <span className="hidden sm:inline text-[11px] font-mono tracking-widest text-muted-foreground/60 border-l border-border/80 pl-1.5 ml-1">ED.26</span>
-                  )}
                 </span>
               )}
             </motion.a>
@@ -384,9 +405,7 @@ export const Navbar = () => {
           <div className="hidden md:flex gap-1.5 lg:gap-3 items-center relative">
             {navItems.map((item) => {
               const isActive = activeSection === item.href;
-              const displayLabel = currentTheme === 'dark'
-                ? (item.href === '/' ? '~/home' : `~/${item.href.replace(/^#|^\//, '')}`)
-                : item.label;
+              const displayLabel = item.label;
 
               return (
                 <Link 
@@ -405,13 +424,24 @@ export const Navbar = () => {
                         : "px-3 py-1.5 rounded-full text-slate-600 hover:text-slate-900 hover:bg-white/40 tracking-[0.1em] uppercase"
                       : currentTheme === 'dark'
                       ? cn(
-                          "font-mono tracking-normal py-1.5 px-2.5 rounded-lg text-[11px]",
-                          isActive ? "bg-primary/15 text-primary border border-primary/30" : "text-muted-foreground hover:text-foreground hover:bg-white/5"
+                          "tracking-[0.14em] py-2 uppercase text-[11px] font-semibold transition-colors drop-shadow-sm",
+                          isActive ? "text-amber-400 font-bold" : isScrolled ? "text-[#d9d2ec] hover:text-white" : "text-white/85 hover:text-white"
                         )
                       : currentTheme === 'bogor'
                       ? cn(
                           "tracking-[0.14em] py-2 uppercase text-[11px] font-semibold transition-colors drop-shadow-sm",
-                          isActive ? "text-[#52b788] font-bold" : isScrolled ? "text-emerald-100/90 hover:text-white" : "text-white/85 hover:text-white"
+                          isActive ? "text-[#34d399] font-bold" : isScrolled ? "text-emerald-100/90 hover:text-white" : "text-white/85 hover:text-white"
+                        )
+                      : currentTheme === 'light'
+                      ? cn(
+                          "tracking-[0.12em] py-2 uppercase text-[11px] font-bold transition-colors",
+                          isLightHeroTop
+                            ? isActive
+                              ? "text-white font-black drop-shadow-sm"
+                              : "text-white/90 hover:text-white drop-shadow-sm"
+                            : isActive
+                              ? "text-[#d13252] font-black"
+                              : "text-[#2c4364] hover:text-[#0f5ba8]"
                         )
                       : cn(
                           "tracking-[0.14em] py-2 uppercase",
@@ -420,21 +450,20 @@ export const Navbar = () => {
                   )}
                 >
                   {displayLabel}
-                  {currentTheme === 'bogor' && (
-                    <span
+                  {isActive && currentTheme !== 'liquid' && (
+                    <motion.span
+                      layoutId="desktopNavActiveIndicator"
                       className={cn(
-                        "absolute -bottom-1 left-0 right-0 h-0.5 bg-[#52b788] transition-all duration-300 pointer-events-none rounded-full",
-                        isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
+                        "absolute -bottom-1 left-0 right-0 h-0.5 pointer-events-none rounded-full",
+                        currentTheme === 'bogor' 
+                          ? "bg-[#34d399] shadow-[0_0_8px_rgba(82,183,136,0.6)]" 
+                          : currentTheme === 'dark'
+                          ? "bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.55)]"
+                          : currentTheme === 'light'
+                          ? "bg-[#d13252] shadow-[0_0_8px_rgba(209,50,82,0.45)]"
+                          : "bg-primary shadow-[0_0_8px_rgba(59,130,246,0.4)]"
                       )}
-                      aria-hidden="true"
-                    />
-                  )}
-                  {currentTheme !== 'liquid' && currentTheme !== 'dark' && currentTheme !== 'bogor' && (
-                    <span
-                      className={cn(
-                        "absolute -bottom-1 left-0 right-0 h-0.5 bg-primary transition-all duration-300 pointer-events-none",
-                        isActive ? "opacity-100 scale-x-100" : "opacity-0 scale-x-0"
-                      )}
+                      transition={springs.snappy}
                       aria-hidden="true"
                     />
                   )}
@@ -458,16 +487,23 @@ export const Navbar = () => {
                 "hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 text-xs transition-all shrink-0",
                 currentTheme === 'liquid'
                   ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
-                  : "rounded-xl text-muted-foreground hover:text-emerald-400 border-border/60 glass-card hover:border-emerald-500/40"
+                  : currentTheme === 'light'
+                    ? isLightHeroTop
+                      ? "rounded-full bg-white/15 hover:bg-white/25 text-white border-white/30 backdrop-blur-md"
+                      : "rounded-full bg-white/90 hover:bg-white text-[#0f1f38] border-[#bfdbfe] shadow-xs"
+                    : "rounded-xl text-muted-foreground hover:text-emerald-400 border-border/60 glass-card hover:border-emerald-500/40"
               )}
               title="Buka Developer Terminal (`)"
               aria-label="Buka Developer Terminal"
             >
-              <Terminal className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+              <Terminal className={cn(
+                "h-3.5 w-3.5 shrink-0",
+                currentTheme === 'light' ? (isLightHeroTop ? "text-white" : "text-[#0f5ba8]") : "text-emerald-500"
+              )} />
               <span className="hidden xl:inline text-[11px] font-mono font-bold">CLI</span>
               <kbd className={cn(
                 "hidden 2xl:inline-flex items-center px-1.5 py-0.5 rounded text-[11px] font-mono border",
-                currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : "bg-muted text-muted-foreground border-border/60"
+                currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : isLightHeroTop ? "bg-white/20 text-white border-white/25" : currentTheme === 'light' ? "bg-[#e0f0fe] text-[#0f5ba8] border-[#bfdbfe]" : "bg-muted text-muted-foreground border-border/60"
               )}>
                 `
               </kbd>
@@ -485,15 +521,21 @@ export const Navbar = () => {
                 ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
                 : currentTheme === 'bogor'
                 ? "rounded-full bg-white/10 hover:bg-white/20 text-white border-white/20 backdrop-blur-md"
+                : currentTheme === 'dark'
+                ? "rounded-full bg-white/10 hover:bg-white/20 text-white border-white/25 backdrop-blur-md"
+                : currentTheme === 'light'
+                ? isLightHeroTop
+                  ? "rounded-full bg-white/15 hover:bg-white/25 text-white border-white/30 backdrop-blur-md"
+                  : "rounded-full bg-white/90 hover:bg-white text-[#0f1f38] border-[#bfdbfe] shadow-xs"
                 : "rounded-xl text-muted-foreground hover:text-foreground border-border/60 glass-card hover:border-primary/40"
             )}
             aria-label="Buka Pencarian Cepat"
           >
-            <Search className={cn("h-3.5 w-3.5", currentTheme === 'bogor' ? "text-[#52b788]" : "text-primary")} />
+            <Search className={cn("h-3.5 w-3.5", currentTheme === 'bogor' ? "text-[#34d399]" : currentTheme === 'dark' ? "text-amber-400" : currentTheme === 'light' ? (isLightHeroTop ? "text-white" : "text-[#d13252]") : "text-primary")} />
             <span className="hidden xl:inline text-[11px] font-medium">Cari...</span>
             <kbd className={cn(
               "inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[11px] font-mono border",
-              currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : currentTheme === 'bogor' ? "bg-white/15 text-white border-white/20" : "bg-muted text-muted-foreground border-border/60"
+              currentTheme === 'liquid' ? "bg-slate-100 text-slate-600 border-slate-200" : (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop) ? "bg-white/15 text-white border-white/20" : currentTheme === 'light' ? "bg-[#e0f0fe] text-[#0f5ba8] border-[#bfdbfe]" : "bg-muted text-muted-foreground border-border/60"
             )}>
               <span className="text-xs">⌘</span>K
             </kbd>
@@ -507,7 +549,8 @@ export const Navbar = () => {
             className={cn(
               "rounded-xl sm:hidden min-h-[44px] min-w-[44px] h-11 w-11 text-muted-foreground hover:text-primary shrink-0 transition-all flex items-center justify-center",
               currentTheme === 'liquid' && "rounded-full bg-white/70 text-slate-700",
-              currentTheme === 'bogor' && "rounded-full bg-white/10 text-white border border-white/20 hover:bg-white/20"
+              (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop) && "rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25",
+              currentTheme === 'light' && !isLightHeroTop && "rounded-full bg-white/90 text-[#0f1f38] border border-[#bfdbfe]"
             )}
             aria-label="Buka Pencarian Cepat"
           >
@@ -525,12 +568,14 @@ export const Navbar = () => {
               }}
               className={cn(
                 "rounded-xl sm:hidden min-h-[44px] min-w-[44px] h-11 w-11 text-muted-foreground hover:text-emerald-400 shrink-0 transition-all flex items-center justify-center",
-                currentTheme === 'liquid' && "rounded-full bg-white/70 text-slate-700"
+                currentTheme === 'liquid' && "rounded-full bg-white/70 text-slate-700",
+                isLightHeroTop && "rounded-full bg-white/15 text-white border border-white/30 hover:bg-white/25",
+                currentTheme === 'light' && !isLightHeroTop && "rounded-full bg-white/90 text-[#0f5ba8] border border-[#bfdbfe]"
               )}
               aria-label="Buka Developer Terminal"
               title="Developer Terminal"
             >
-              <Terminal className="h-4 w-4 text-emerald-500" />
+              <Terminal className={cn("h-4 w-4", currentTheme === 'light' ? (isLightHeroTop ? "text-white" : "text-[#0f5ba8]") : "text-emerald-500")} />
             </Button>
           )}
 
@@ -543,8 +588,10 @@ export const Navbar = () => {
                 "h-9 w-9 shrink-0 relative transition-all",
                 currentTheme === 'liquid'
                   ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
-                  : currentTheme === 'bogor'
-                  ? "rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md"
+                  : (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop)
+                  ? "rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md"
+                  : currentTheme === 'light'
+                  ? "rounded-full bg-white/90 hover:bg-white text-[#0f1f38] border border-[#bfdbfe] shadow-xs"
                   : "rounded-xl"
               )}
               onClick={() => {
@@ -562,9 +609,9 @@ export const Navbar = () => {
               aria-label={soundEnabled ? 'Mute sound FX' : 'Unmute sound FX'}
             >
               {soundEnabled ? (
-                <Volume2 className={cn("h-4 w-4", currentTheme === 'bogor' ? "text-[#52b788]" : "text-primary")} />
+                <Volume2 className={cn("h-4 w-4", currentTheme === 'bogor' ? "text-[#34d399]" : currentTheme === 'dark' ? "text-amber-400" : isLightHeroTop ? "text-white" : currentTheme === 'light' ? "text-[#d13252]" : "text-primary")} />
               ) : (
-                <VolumeX className="h-4 w-4 text-muted-foreground opacity-60" />
+                <VolumeX className={cn("h-4 w-4 opacity-70", isLightHeroTop ? "text-white" : "text-muted-foreground")} />
               )}
             </Button>
 
@@ -578,8 +625,10 @@ export const Navbar = () => {
                     "h-9 w-9 shrink-0 transition-all",
                     currentTheme === 'liquid'
                       ? "rounded-full bg-white/70 hover:bg-white text-slate-700 border border-white/80 shadow-[0_2px_8px_rgba(0,122,255,0.08),inset_0_1px_0.5px_white]"
-                      : currentTheme === 'bogor'
-                      ? "rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md"
+                      : (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop)
+                      ? "rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md"
+                      : currentTheme === 'light'
+                      ? "rounded-full bg-white/90 hover:bg-white text-[#0f1f38] border border-[#bfdbfe] shadow-xs"
                       : "rounded-xl"
                   )} 
                   aria-label="Change language"
@@ -644,8 +693,10 @@ export const Navbar = () => {
                     "shrink-0 gap-1.5 sm:gap-2 font-semibold text-xs tracking-tight transition-all",
                     currentTheme === 'liquid'
                       ? "h-9 rounded-full px-2.5 sm:px-3 bg-white/75 hover:bg-white text-slate-800 border border-white/90 shadow-[0_2px_8px_rgba(0,122,255,0.10),inset_0_1px_0.5px_white]"
-                      : currentTheme === 'bogor'
-                      ? "h-9 rounded-full px-2.5 sm:px-3 bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md"
+                      : (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop)
+                      ? "h-9 rounded-full px-2.5 sm:px-3 bg-white/15 hover:bg-white/25 text-white border border-white/25 backdrop-blur-md"
+                      : currentTheme === 'light'
+                      ? "h-9 rounded-full px-2.5 sm:px-3 bg-white/90 hover:bg-white text-[#0f1f38] border border-[#bfdbfe] shadow-xs"
                       : "h-9 rounded-xl px-2.5 sm:px-3 hover:bg-primary/10 text-foreground"
                   )} 
                   aria-label="Change theme"
@@ -901,10 +952,12 @@ export const Navbar = () => {
             size="icon" 
             className={cn(
               "md:hidden min-h-[44px] min-w-[44px] h-11 w-11 rounded-xl transition-all flex items-center justify-center shrink-0",
-              currentTheme === 'bogor'
-                ? "rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 backdrop-blur-md"
+              (currentTheme === 'bogor' || currentTheme === 'dark' || isLightHeroTop)
+                ? "rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/30 backdrop-blur-md"
                 : currentTheme === 'liquid'
                 ? "rounded-full bg-white/80 hover:bg-white text-slate-800 border border-white/90 shadow-sm"
+                : currentTheme === 'light'
+                ? "rounded-full bg-white/90 hover:bg-white text-[#0f1f38] border border-[#bfdbfe] shadow-xs"
                 : "bg-muted/40 hover:bg-muted text-foreground border border-border/50"
             )}
             onClick={() => {
@@ -937,9 +990,11 @@ export const Navbar = () => {
           currentTheme === 'liquid'
             ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-white/95 backdrop-blur-2xl border border-white/90 ring-1 ring-blue-400/30 shadow-2xl text-slate-900"
             : currentTheme === 'bogor'
-            ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-[#09150f]/98 text-white backdrop-blur-2xl border border-[#52b788]/40 shadow-2xl"
+            ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-sm bg-[#060907]/98 text-[#f2f6f3] backdrop-blur-2xl border border-white/15 shadow-2xl"
             : currentTheme === 'dark'
-            ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-[#070a12]/98 text-slate-100 backdrop-blur-2xl border border-slate-800/90 shadow-2xl"
+            ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-[#120d22]/98 text-[#f7f5fc] backdrop-blur-2xl border border-[#5b4891]/50 shadow-2xl"
+            : currentTheme === 'light'
+            ? "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-[#f4f9fe]/98 text-[#0f1f38] backdrop-blur-2xl border border-[#93c5fd] shadow-2xl"
             : "mx-3 sm:mx-auto max-w-md mt-2 rounded-3xl bg-card/95 text-card-foreground backdrop-blur-xl border border-border/80 shadow-2xl"
         )}>
           <div className="flex flex-col p-4 sm:p-5 gap-1.5 max-h-[calc(100dvh-5.5rem)] overflow-y-auto overscroll-contain">
@@ -957,10 +1012,14 @@ export const Navbar = () => {
                     "flex items-center justify-between min-h-[46px] px-4 py-2.5 rounded-xl font-bold text-sm tracking-wide transition-all duration-200 select-none",
                     isActive
                       ? currentTheme === 'bogor'
-                        ? "bg-[#52b788]/20 text-[#52b788] border border-[#52b788]/30 font-black"
+                        ? "bg-[#34d399]/20 text-[#34d399] border border-[#34d399]/30 font-black"
+                        : currentTheme === 'light'
+                        ? "bg-[#d13252]/12 text-[#d13252] border border-[#d13252]/30 font-black"
                         : "bg-primary/15 text-primary border border-primary/25 font-black"
                       : currentTheme === 'bogor'
                       ? "text-emerald-50/90 hover:text-white hover:bg-white/10"
+                      : currentTheme === 'light'
+                      ? "text-[#2c4364] hover:text-[#0f5ba8] hover:bg-[#e0f0fe]"
                       : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
                   )}
                 >
@@ -968,7 +1027,7 @@ export const Navbar = () => {
                   {isActive && (
                     <span className={cn(
                       "w-2 h-2 rounded-full",
-                      currentTheme === 'bogor' ? "bg-[#52b788] shadow-[0_0_8px_#52b788]" : "bg-primary shadow-[0_0_8px_var(--primary)]"
+                      currentTheme === 'bogor' ? "bg-[#34d399] shadow-[0_0_8px_#34d399]" : currentTheme === 'light' ? "bg-[#d13252] shadow-[0_0_8px_rgba(209,50,82,0.55)]" : "bg-primary shadow-[0_0_8px_var(--primary)]"
                     )} />
                   )}
                 </Link>
@@ -978,7 +1037,7 @@ export const Navbar = () => {
             {/* Quick Actions Bar */}
             <div className={cn(
               "flex items-center justify-between gap-2 pt-3 mt-2 border-t flex-wrap",
-              currentTheme === 'bogor' ? "border-[#52b788]/20" : "border-border/40"
+              currentTheme === 'bogor' ? "border-[#34d399]/20" : "border-border/40"
             )}>
               <div className="flex items-center gap-2">
                 {/* Language Toggle */}
@@ -1028,7 +1087,7 @@ export const Navbar = () => {
                   title={soundEnabled ? 'Matikan Suara UI' : 'Nyalakan Suara UI'}
                 >
                   {soundEnabled ? (
-                    <Volume2 className={cn("h-5 w-5", currentTheme === 'bogor' ? "text-[#52b788]" : "text-primary")} />
+                    <Volume2 className={cn("h-5 w-5", currentTheme === 'bogor' ? "text-[#34d399]" : "text-primary")} />
                   ) : (
                     <VolumeX className="h-5 w-5 opacity-60 text-muted-foreground" />
                   )}
@@ -1066,7 +1125,7 @@ export const Navbar = () => {
                     )} 
                     aria-label="Pilih Tema"
                   >
-                    <Palette className={cn("h-4 w-4", currentTheme === 'bogor' ? "text-[#52b788]" : "text-primary")} />
+                    <Palette className={cn("h-4 w-4", currentTheme === 'bogor' ? "text-[#34d399]" : "text-primary")} />
                     <span className="max-w-[100px] truncate">
                       {THEME_CONFIGS[currentTheme]?.name[language] || currentTheme}
                     </span>
@@ -1080,7 +1139,7 @@ export const Navbar = () => {
                     currentTheme === 'liquid'
                       ? "bg-white/95 backdrop-blur-2xl border-white/90 shadow-2xl text-slate-900"
                       : currentTheme === 'bogor'
-                      ? "bg-[#09150f]/98 text-white backdrop-blur-2xl border border-[#52b788]/40 shadow-2xl"
+                      ? "bg-[#060907]/98 text-[#f2f6f3] backdrop-blur-2xl border border-white/15 shadow-2xl"
                       : "border-border/80 bg-card/95 backdrop-blur-xl text-card-foreground"
                   )}
                 >
@@ -1107,7 +1166,7 @@ export const Navbar = () => {
                               ? currentTheme === 'liquid'
                                 ? "bg-blue-50/90 border-blue-200/90 text-blue-600 font-bold shadow-xs"
                                 : currentTheme === 'bogor'
-                                ? "bg-[#52b788]/20 border-[#52b788]/40 text-[#52b788] font-bold shadow-sm"
+                                ? "bg-[#34d399]/20 border-[#34d399]/40 text-[#34d399] font-bold shadow-sm"
                                 : "bg-primary/15 border-primary/40 text-primary font-bold shadow-sm"
                               : currentTheme === 'liquid'
                                 ? "hover:bg-slate-100/70 border-transparent text-slate-800"
@@ -1140,11 +1199,12 @@ export const Navbar = () => {
       )}
       {/* Scroll Progress Hairline Indicator */}
       <div 
+        ref={scrollProgressBarRef}
         className={cn(
-          "absolute bottom-0 left-0 right-0 h-[2px] origin-left will-change-transform opacity-80 pointer-events-none",
-          currentTheme === 'bogor' ? "bg-[#52b788]" : "bg-primary"
+          "absolute bottom-0 left-0 right-0 h-[2px] origin-left will-change-transform opacity-85 pointer-events-none",
+          currentTheme === 'bogor' ? "bg-[#34d399]" : currentTheme === 'dark' ? "bg-amber-400" : currentTheme === 'light' ? "bg-[#d13252]" : "bg-primary"
         )} 
-        style={{ transform: `scaleX(${scrollProgress / 100})` }} 
+        style={{ transform: 'scaleX(0)' }} 
       />
     </nav>
   );

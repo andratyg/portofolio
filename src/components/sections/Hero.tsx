@@ -78,12 +78,12 @@ export const Hero = ({
       if (effectiveProfile?.typewriterRolesId && effectiveProfile.typewriterRolesId.length > 0) {
         return effectiveProfile.typewriterRolesId;
       }
-      return ['Pengembang Full-Stack', 'Desainer UI/UX', 'Ahli Firebase', 'Kreator Digital'];
+      return ['Web Developer', 'Siswa PPLG'];
     } else {
       if (effectiveProfile?.typewriterRolesEn && effectiveProfile.typewriterRolesEn.length > 0) {
         return effectiveProfile.typewriterRolesEn;
       }
-      return ['Full-Stack Developer', 'UI/UX Designer', 'Firebase Expert', 'Digital Creator'];
+      return ['Web Developer', 'PPLG Student'];
     }
   }, [language, effectiveProfile?.typewriterRolesId, effectiveProfile?.typewriterRolesEn]);
 
@@ -138,9 +138,20 @@ export const Hero = ({
     }
   };
 
-  if (currentTheme === 'bogor') {
+  if (currentTheme === 'bogor' || currentTheme === 'dark' || currentTheme === 'light') {
     return (
-      <section id="hero" suppressHydrationWarning className="w-full relative transition-colors duration-500 bg-[#f0f4f1] text-[#14271e]">
+      <section
+        id="hero"
+        suppressHydrationWarning
+        className={cn(
+          "w-full relative transition-colors duration-500",
+          currentTheme === 'bogor'
+            ? "bg-[#060907] text-[#f2f6f3]"
+            : currentTheme === 'dark'
+              ? "bg-[#0e0a1a] text-[#f7f5fc]"
+              : "bg-[#0f5ba8] text-white"
+        )}
+      >
         {renderHeroArchetype()}
       </section>
     );
@@ -152,8 +163,6 @@ export const Hero = ({
       suppressHydrationWarning
       className={cn(
         "min-h-[580px] lg:min-h-[660px] flex items-center justify-center relative overflow-hidden py-16 sm:py-24 transition-colors duration-500",
-        currentTheme === 'dark' && "bg-[#0b0f19] text-slate-100",
-        currentTheme === 'light' && "bg-[#f8fafc] text-slate-900",
         currentTheme === 'liquid' && "bg-slate-50 text-slate-800",
         currentTheme === 'catppuccin' && "bg-[#f5e0dc]/20 text-[#4c3b2b]",
         currentTheme === 'sunset' && "bg-gradient-to-b from-orange-50/50 via-rose-50/30 to-background text-slate-800",
@@ -167,9 +176,6 @@ export const Hero = ({
       <DynamicParticleCanvas density={7000} className="opacity-40 pointer-events-none" />
 
       {/* Theme-Specific Ambient Backdrop Lighting */}
-      {currentTheme === 'dark' && (
-        <div className="absolute inset-0 cyber-grid-bg opacity-30 pointer-events-none" />
-      )}
       {currentTheme === 'liquid' && (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,rgba(0,122,255,0.08)_0%,transparent_70%)] pointer-events-none" />
       )}

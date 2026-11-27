@@ -29,26 +29,26 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
 }) => {
   const isId = language === 'id';
 
-  // 1. SWISS MINIMALIS (light) : Architectural Precision Tag
+  // 1. COASTAL SUNLIGHT (light) : Crisp Oceanic Coral Tag
   if (theme === 'light') {
     return (
       <div
         className={cn(
-          "inline-flex items-center gap-2 px-3 py-1 rounded-full bg-foreground/[0.04] hover:bg-foreground/[0.07] border border-foreground/20 text-foreground font-mono text-[11px] font-medium tracking-wider transition-all select-none shadow-xs",
+          "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/95 hover:bg-white border border-[#93c5fd] text-[#0f1f38] text-[11px] font-bold tracking-wide transition-all select-none shadow-[0_6px_18px_rgba(15,91,168,0.1)]",
           className
         )}
       >
         <span className="relative flex h-2 w-2 shrink-0">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-60" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-600 dark:bg-emerald-400" />
+          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#d13252] opacity-65" />
+          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#d13252]" />
         </span>
-        <span className="font-semibold text-foreground/90">
+        <span className="text-[#0f1f38]">
           {isId
-            ? 'TERSEDIA: MAGANG & FREELANCE'
-            : 'AVAILABLE: INTERNSHIP & FREELANCE'}
+            ? 'Tersedia untuk Magang & Kolaborasi'
+            : 'Available for Internship & Projects'}
         </span>
-        <span className="text-foreground/25 font-light select-none">/</span>
-        <span className="text-foreground/60 font-semibold tracking-wider">2026/27</span>
+        <span className="text-[#0f5ba8]/40 font-normal select-none">/</span>
+        <span className="text-[#0f5ba8] font-bold">2026</span>
       </div>
     );
   }
@@ -201,48 +201,38 @@ export const ThemeAvailabilityBadge: React.FC<ThemeAvailabilityBadgeProps> = ({
     );
   }
 
-  // 10. BOGOR RAIN SANCTUARY (bogor) : Dewy Celadon & Evergreen Plaque
+  // 10. BOGOR RAIN SANCTUARY (bogor) : Nocturnal Rainforest & Mist Badge
   if (theme === 'bogor') {
     return (
       <div
         className={cn(
-          "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#cfded4] text-[#14271e] text-xs shadow-xs",
+          "inline-flex items-center gap-2 px-3.5 py-1.5 rounded-sm bg-[#0d130f] border border-white/15 text-[#f2f6f3] text-xs",
           className
         )}
       >
-        <span className="relative flex h-2 w-2 shrink-0">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#1f7a52] opacity-60" />
-          <span className="relative inline-flex rounded-full h-2 w-2 bg-[#1f7a52]" />
+        <span className="relative inline-flex rounded-full h-2 w-2 bg-[#34d399] shrink-0" />
+        <span className="font-bold text-[#6ee7b7] tracking-wider uppercase text-[11px]">
+          {isId ? 'Tersedia untuk Magang & Kolaborasi' : 'Open for Internship & Projects'}
         </span>
-        <span className="font-bold text-[#1f7a52] tracking-wider uppercase text-[11px]">
-          {isId ? 'TERSEDIA: MAGANG & PROYEK KOTA HUJAN' : 'AVAILABLE: INTERNSHIP & PROJECTS'}
-        </span>
-        <span className="text-[#cfded4]">·</span>
-        <span className="text-[#5b7165] font-medium text-[11px]">
-          2026/27
+        <span className="text-white/25">/</span>
+        <span className="text-[#9eb2a4] font-medium text-[11px]">
+          Bogor 2026
         </span>
       </div>
     );
   }
 
-  // 9. OBSIDIAN MIDNIGHT (dark / default) : Cyberpunk Telemetry HUD Capsule
+  // 9. TWILIGHT SANCTUARY (dark / default) : Nocturnal Plum & Lantern Amber Plaque
   return (
     <div
       className={cn(
-        "inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-slate-900/90 border border-emerald-500/30 text-xs text-slate-200 shadow-[0_0_20px_rgba(16,185,129,0.15)] backdrop-blur-md",
+        "inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#17112b]/85 border border-[#6b57a8]/45 text-xs text-[#f7f5fc] shadow-[0_8px_24px_rgba(8,5,16,0.5)] backdrop-blur-md",
         className
       )}
     >
-      <span className="relative flex h-2.5 w-2.5">
-        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
-      </span>
-      <span className="text-emerald-400 font-mono font-bold text-xs tracking-wider">
-        {isId ? 'STATUS: SIAP REKRUT // MAGANG & PROYEK' : 'TELEMETRY: READY FOR HIRE // INTERNSHIP OPEN'}
-      </span>
-      <span className="text-slate-600">·</span>
-      <span className="text-slate-400 text-[11px] font-mono">
-        ACTIVE
+      <span className="inline-flex rounded-full h-2 w-2 bg-amber-400 shrink-0" />
+      <span className="text-amber-300 font-semibold text-[11px] tracking-[0.14em] uppercase">
+        {isId ? 'Tersedia Untuk Proyek & Magang' : 'Open For Projects & Internship'}
       </span>
     </div>
   );

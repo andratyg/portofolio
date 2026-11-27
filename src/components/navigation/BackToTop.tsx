@@ -1,10 +1,10 @@
-﻿"use client";
+"use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ArrowUp } from "lucide-react";
 import { m, AnimatePresence } from "framer-motion";
-import { useScrollProgress } from "@/hooks/use-scroll-progress";
 import { useLanguage } from "@/components/providers/LanguageContext";
+import { smoothScrollTo } from "@/lib/smooth-scroll";
 import { cn } from "@/lib/utils";
 
 export interface BackToTopProps {
@@ -24,15 +24,28 @@ export function BackToTop({
   label = { en: "Back to top", id: "Kembali ke atas" },
   className,
 }: BackToTopProps) {
-  const { scrollY } = useScrollProgress();
   const { language } = useLanguage();
-  const isVisible = scrollY > threshold;
+  const [isVisible, setIsVisible] = useState(false);
+
+  useEffect(() => {
+    let ticking = false;
+    const checkVisibility = () => {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const next = window.scrollY > threshold;
+        setIsVisible((prev) => (prev !== next ? next : prev));
+        ticking = false;
+      });
+    };
+
+    checkVisibility();
+    window.addEventListener("scroll", checkVisibility, { passive: true });
+    return () => window.removeEventListener("scroll", checkVisibility);
+  }, [threshold]);
 
   const scrollToTop = () => {
-    window.scrollTo({
-      top: 0,
-      behavior: smooth ? "smooth" : "auto",
-    });
+    smoothScrollTo(0, { duration: smooth ? 1.05 : 0, immediate: !smooth });
   };
 
   const resolvedLabel = label[language] ?? label.en;

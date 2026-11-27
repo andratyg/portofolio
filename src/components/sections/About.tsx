@@ -8,6 +8,7 @@ import { useThemeLayout } from '@/hooks/use-theme-layout';
 import { GraduationCap, MapPin, Compass, Sparkles } from 'lucide-react';
 import { getHighlightIcon } from '@/lib/highlight-icons';
 import { cn } from '@/lib/utils';
+import { AnimeOceanAtmosphere, AnimeForestMist } from '@/components/motion/AmbientSceneMotion';
 
 // Archetypes
 import { TerminalBlueprintBento } from '@/components/theme-archetypes/about/TerminalBlueprintBento';
@@ -130,13 +131,24 @@ export const About = () => {
       id="about" 
       className={cn(
         "py-20 md:py-28 overflow-hidden relative transition-colors duration-500 min-h-[580px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-        currentTheme === 'dark' ? "bg-slate-950/60 border-y border-primary/10" : "bg-card/40 border-y border-border/30",
-        currentTheme === 'bogor' && "bg-[#f0f4f1] text-[#14271e] border-y border-[#cfded4]"
+        currentTheme === 'dark'
+          ? "bg-[#0e0a1a] text-[#f7f5fc]"
+          : currentTheme === 'light'
+            ? "bg-gradient-to-b from-[#0f5ba8] via-[#124899] to-[#114594] text-white"
+            : currentTheme === 'bogor'
+              ? "bg-[#060907] text-[#f2f6f3]"
+              : "bg-card/40 border-y border-border/30"
       )}
     >
       {/* Background ambient lighting per theme */}
+      {currentTheme === 'light' && (
+        <AnimeOceanAtmosphere rayDirection="left" />
+      )}
+      {currentTheme === 'bogor' && (
+        <AnimeForestMist />
+      )}
       {currentTheme === 'dark' && (
-        <div className="absolute inset-0 bg-radial-gradient from-primary/5 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_75%_55%,rgba(245,158,11,0.08)_0%,rgba(109,87,168,0.06)_40%,transparent_75%)] pointer-events-none" />
       )}
       {currentTheme === 'liquid' && (
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_50%,rgba(0,122,255,0.06)_0%,transparent_60%)] pointer-events-none" />

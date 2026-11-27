@@ -1017,7 +1017,7 @@ server: Vercel
                   <span className="text-purple-300 font-bold text-sm">48.2 Mbps</span>
                 </div>
               </div>
-              <p className="text-slate-400 text-[11px]">✓ First Contentful Paint: 0.4s • Core Web Vitals: 100/100 (Clean)</p>
+              <p className="text-slate-400 text-[11px]">Simulasi hiburan, bukan hasil pengukuran nyata.</p>
             </div>
           ),
         });
@@ -1466,8 +1466,7 @@ index 4b82c19..e921d74 100644
                 </div>
               </div>
               <div className="pt-1 border-t border-white/10 text-slate-400 text-[11px] flex justify-between">
-                <span>Core Web Vitals: 100/100 (CLS 0.000)</span>
-                <span>Tema: 9 Desain Unik</span>
+                <span>Tema: 10</span>
               </div>
             </div>
           ),

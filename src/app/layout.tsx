@@ -45,8 +45,8 @@ const fraunces = Fraunces({
 // ─── Viewport ────────────────────────────────────────────────────────────────
 export const viewport: Viewport = {
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f8f7f4' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0a0a0a' },
+    { media: '(prefers-color-scheme: light)', color: '#f4f9fe' },
+    { media: '(prefers-color-scheme: dark)',  color: '#0e0a1a' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -259,7 +259,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){var m=new Date().getMonth();if(m===11)t='natal';else if(m===0||m===1)t='imlek';else if(m===2||m===3)t='ramadan';else if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);}catch(e){}}();`
+            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);}catch(e){}}();`
           }}
         />
         <script
@@ -284,7 +284,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                       <RouteProgressBar />
                       <SplashScreen />
                       <ClientShell />
-                      <div className="overflow-x-hidden w-full">
+                      <div className="overflow-x-clip w-full">
                         <PageTransition>{children}</PageTransition>
                       </div>
                       <Toaster />
