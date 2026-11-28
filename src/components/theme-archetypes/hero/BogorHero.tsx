@@ -127,15 +127,15 @@ export const BogorHero: React.FC<ThemeHeroVariantProps> = ({
     },
     {
       label: 'LinkedIn.',
-      href: profile?.linkedin || 'https://linkedin.com/in/nara-andra-tyaga',
+      href: profile?.linkedin || 'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
     },
     {
       label: 'Instagram.',
-      href: profile?.instagram || 'https://instagram.com/nara.dev',
+      href: profile?.instagram || 'https://www.instagram.com/andra_tyg',
     },
     {
       label: 'TikTok.',
-      href: profile?.tiktok || 'https://www.tiktok.com/@naradev',
+      href: profile?.tiktok || 'https://www.tiktok.com/@andra.tyg',
     },
   ];
 

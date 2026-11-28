@@ -175,8 +175,8 @@ const jsonLd = [
     url: BASE_URL,
     sameAs: [
       'https://github.com/andratyg',
-      'https://linkedin.com/in/nara-andra-tyaga',
-      'https://instagram.com/nara.dev'
+      'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
+      'https://www.instagram.com/andra_tyg'
     ],
     jobTitle: ROLE,
     worksFor: {
@@ -259,7 +259,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);}catch(e){}}();`
+            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(t!=='light'||l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}}();`
           }}
         />
         <script

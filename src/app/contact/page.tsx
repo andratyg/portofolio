@@ -88,9 +88,9 @@ const jsonLd = {
     ],
     sameAs: [
       'https://github.com/andratyg',
-      'https://linkedin.com/in/nara-andra-tyaga',
-      'https://instagram.com/nara.dev',
-      'https://www.tiktok.com/@naradev',
+      'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
+      'https://www.instagram.com/andra_tyg',
+      'https://www.tiktok.com/@andra.tyg',
     ],
   },
 };

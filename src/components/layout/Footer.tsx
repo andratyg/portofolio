@@ -7,10 +7,12 @@ import { useTheme } from '@/components/providers/ThemeContext';
 import { Github, Linkedin, Instagram, ArrowUp, Terminal, Heart, Sparkles } from 'lucide-react';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
 import { cn } from '@/lib/utils';
+import { useProjectStore } from '@/stores/ProjectStore';
 
 export const Footer = () => {
   const { t, language } = useLanguage();
   const { theme } = useTheme();
+  const { profile } = useProjectStore();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -33,11 +35,11 @@ export const Footer = () => {
   ];
 
   const socialLinks = [
-    { icon: Github, href: 'https://github.com/andratyg', label: 'GitHub' },
-    { icon: Linkedin, href: 'https://linkedin.com/in/nara-andra-tyaga', label: 'LinkedIn' },
-    { icon: Instagram, href: 'https://instagram.com/nara.dev', label: 'Instagram' },
-    { icon: TikTokIcon, href: 'https://www.tiktok.com/@naradev', label: 'TikTok' },
-  ];
+    { icon: Github, href: profile.github, label: 'GitHub' },
+    { icon: Linkedin, href: profile.linkedin, label: 'LinkedIn' },
+    { icon: Instagram, href: profile.instagram, label: 'Instagram' },
+    { icon: TikTokIcon, href: profile.tiktok, label: 'TikTok' },
+  ].filter((link) => Boolean(link.href));
 
   const techBadges = ['Next.js 15', 'React', 'TypeScript', 'Tailwind CSS', 'Firebase'];
 

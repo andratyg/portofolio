@@ -127,7 +127,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   }, [carouselApi]);
 
   const issuers = useMemo(() => 
-    Array.from(new Set(certificates.map(c => c.issuer))), 
+    Array.from(new Set(certificates.map(c => c.issuer?.trim()).filter(Boolean))) as string[], 
     [certificates]
   );
 
@@ -142,7 +142,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
     }
 
     if (selectedIssuers.length > 0) {
-      filtered = filtered.filter(cert => selectedIssuers.includes(cert.issuer));
+      filtered = filtered.filter(cert => selectedIssuers.includes(cert.issuer?.trim()));
     }
 
     return filtered.sort((a, b) => {
@@ -364,7 +364,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
                       : "bg-background/60 border-border/40"
                   )}
                 >
-                  <span className="truncate">{t.filterByIssuer} ({selectedIssuers.length})</span>
+                  <span className="truncate">{t.filterByIssuer}{selectedIssuers.length > 0 ? ` (${selectedIssuers.length})` : ''}</span>
                   <ChevronDown className="h-3.5 w-3.5 shrink-0" />
                 </Button>
               </DropdownMenuTrigger>

@@ -105,7 +105,7 @@ export const TechStack: React.FC = () => {
   const { language } = useLanguage();
   const { theme } = useTheme();
   const { layoutFamily } = useThemeLayout();
-  const { techSkills, profile } = useProjectStore();
+  const { techSkills, profile, isLoading } = useProjectStore();
   const { play } = useAudioFX();
 
   const [mounted, setMounted] = useState(false);
@@ -117,12 +117,9 @@ export const TechStack: React.FC = () => {
 
   const currentTheme = mounted ? theme : 'light';
 
-  const skills: TechSkill[] = useMemo(() => {
-    if (techSkills && techSkills.length > 0) {
-      return techSkills;
-    }
-    return defaultTechStack;
-  }, [techSkills]);
+  // Only real skills from Firestore. defaultTechStack is seed data for /admin,
+  // never shown publicly: its percentages were never measured.
+  const skills: TechSkill[] = techSkills ?? [];
 
   const categories = useMemo(() => {
     const rawCategories = Array.from(
@@ -339,7 +336,8 @@ export const TechStack: React.FC = () => {
         </div>
 
         {/* Archetype Visualizer Slot with Reserved Minimum Height (CLS = 0.000) */}
-        <div className="min-h-[480px] w-full flex items-center justify-center">
+        <div className={cn("w-full flex items-center justify-center", (isLoading || filteredSkills.length > 0) && "min-h-[480px]")}>
+          {filteredSkills.length > 0 && (
           <VisualizerComponent
             layoutFamily={layoutFamily}
             currentTheme={currentTheme}
@@ -350,6 +348,7 @@ export const TechStack: React.FC = () => {
             language={language}
             onHoverSkill={() => play('hover')}
           />
+          )}
         </div>
 
       </div>

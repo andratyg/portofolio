@@ -94,12 +94,12 @@ export const DOSSIER_DATA: DossierDataStore = {
     specialization: 'Full-Stack Modern Web, Serverless Cloud, & UI/UX Systems',
     avatarUrl: '/media/profile/avatar.png',
     contact: {
-      email: 'indraandra545@gmail.com',
-      whatsapp: '6283120155099',
-      linkedin: 'https://www.linkedin.com/in/nara-andra-tyaga/',
+      email: 'naraandratyaga@smkwikrama.sch.id',
+      whatsapp: '6289660741310',
+      linkedin: 'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
       github: 'https://github.com/andratyg',
-      instagram: 'https://www.instagram.com/nara.dev/',
-      tiktok: 'https://www.tiktok.com/@naradev',
+      instagram: 'https://www.instagram.com/andra_tyg',
+      tiktok: 'https://www.tiktok.com/@andra.tyg',
     },
     attributes: [
       {

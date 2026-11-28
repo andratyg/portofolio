@@ -27,7 +27,7 @@ export const DossierDispatchContact: React.FC<ThemeContactVariantProps> = ({
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[10px] uppercase font-bold text-stone-500">
-              {language === 'id' ? 'TUJUAN:' : 'TARGET:'} {profile.email || 'indraandra545@gmail.com'}
+              {language === 'id' ? 'TUJUAN:' : 'TARGET:'} {profile.email || 'naraandratyaga@smkwikrama.sch.id'}
             </span>
             <StampBadge text={language === 'id' ? 'TERENKRIPSI' : 'ENCRYPTED'} variant="red" size="sm" rotation={-3} />
           </div>

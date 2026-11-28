@@ -60,9 +60,9 @@ export default async function Home() {
         jobTitle: 'Full-Stack Developer & UI/UX Designer',
         url: 'https://www.naraandratyaga.my.id',
         sameAs: [
-          'https://linkedin.com/in/nara-andra-tyaga',
+          'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
           'https://github.com/andratyg',
-          'https://instagram.com/nara.dev'
+          'https://www.instagram.com/andra_tyg'
         ]
       },
       {
@@ -74,7 +74,7 @@ export default async function Home() {
   };
 
   return (
-    <ProjectStoreProvider>
+    <ProjectStoreProvider initialProfile={initialProfile}>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}

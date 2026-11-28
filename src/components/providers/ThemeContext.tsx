@@ -189,6 +189,22 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     if (document.documentElement.getAttribute('data-theme') !== activeTheme) {
       document.documentElement.setAttribute('data-theme', activeTheme);
     }
+
+    // The server always renders the light theme in Indonesian. The inline script
+    // in layout.tsx hides the page when the visitor needs another theme or
+    // language; reveal it once the re-rendered tree has painted.
+    // rAF pauses in background tabs, so a timeout backs it up.
+    const reveal = () => document.documentElement.classList.remove('pre-hydration-swap');
+    let raf2 = 0;
+    const raf1 = requestAnimationFrame(() => {
+      raf2 = requestAnimationFrame(reveal);
+    });
+    const timeout = window.setTimeout(reveal, 150);
+    return () => {
+      cancelAnimationFrame(raf1);
+      cancelAnimationFrame(raf2);
+      window.clearTimeout(timeout);
+    };
   }, [getAutoTheme]);
 
   // System OS media query listener when auto-theme is enabled

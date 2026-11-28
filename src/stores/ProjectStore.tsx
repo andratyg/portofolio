@@ -63,7 +63,7 @@ const defaultProfile = DEFAULT_PROFILE;
 const ProjectStoreContext = createContext<ProjectStoreType | undefined>(undefined);
 
 // In-memory cache for public visitors to ensure 0ms instant render across page navigation
-let cachedStoreState: {
+type PublicStoreState = {
   projects: Project[];
   certificates: Certificate[];
   testimonials: Testimonial[];
@@ -73,9 +73,28 @@ let cachedStoreState: {
   blogs: BlogPost[];
   profile: ProfileData;
   stats: PortfolioStats;
-} | null = null;
+};
+let cachedStoreState: PublicStoreState | null = null;
 
-export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+// Shared request so nested providers and StrictMode re-runs reuse one fetch.
+let inflightPublicData: Promise<PublicStoreState> | null = null;
+
+function loadPublicData() {
+  if (!inflightPublicData) {
+    inflightPublicData = fetch('/api/public-data')
+      .then(async (res): Promise<PublicStoreState> => {
+        if (!res.ok) throw new Error('Failed to fetch public data');
+        return res.json();
+      })
+      .catch((err) => {
+        inflightPublicData = null;
+        throw err;
+      });
+  }
+  return inflightPublicData;
+}
+
+export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initialProfile?: ProfileData | null }> = ({ children, initialProfile }) => {
   const firestore = useFirestore();
   const { toast } = useToast();
 
@@ -112,9 +131,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
 
     async function fetchPublicData() {
       try {
-        const res = await fetch('/api/public-data');
-        if (!res.ok) throw new Error('Failed to fetch public data');
-        const fullState = await res.json();
+        const fullState = await loadPublicData();
 
         if (!isMounted) return;
 
@@ -249,7 +266,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode }> = ({ 
     contactTitleEn: adminProfile.contactTitleEn || defaultProfile.contactTitleEn,
     contactSubtitleId: adminProfile.contactSubtitleId || defaultProfile.contactSubtitleId,
     contactSubtitleEn: adminProfile.contactSubtitleEn || defaultProfile.contactSubtitleEn,
-  } : defaultProfile) : (publicData?.profile || defaultProfile);
+  } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile);
 
   const stats: PortfolioStats = isAdmin ? (adminProfile ? {
     completedProjects: String(adminProfile.totalProjectsCompleted || defaultStats.completedProjects),

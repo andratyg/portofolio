@@ -2158,3 +2158,14 @@ body {
     transition-delay: 0s !important;
   }
 }
+/* Hidden until hydration swaps the server's light/Indonesian render for the
+   visitor's theme or language. The animation reveals the page anyway if
+   JavaScript never runs. */
+html.pre-hydration-swap body {
+  opacity: 0;
+  animation: pre-hydration-reveal 0s linear 2.5s forwards;
+}
+
+@keyframes pre-hydration-reveal {
+  to { opacity: 1; }
+}

@@ -56,7 +56,7 @@ export const DarkFocalDeckStage: React.FC<DarkFocalDeckStageProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState<number>(0);
   const stageRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(stageRef, { once: true, amount: 0.32 });
+  const isInView = useInView(stageRef, { once: true, amount: 0.12 });
 
   useEffect(() => {
     if (activeIndex >= projects.length && projects.length > 0) {

@@ -274,7 +274,7 @@ export function DeveloperTerminal() {
     'skills.json': { type: 'file', size: '2.1K', date: 'Oct 18 11:00', content: '{\n  "frontend": ["Next.js", "React", "TypeScript", "Tailwind CSS", "Framer Motion"],\n  "backend": ["Laravel", "Node.js", "Express", "RESTful API"],\n  "database": ["MySQL", "PostgreSQL", "Firebase Firestore", "Supabase"],\n  "tools": ["Git", "GitHub", "Vercel", "Figma", "Docker", "Linux"]\n}' },
     'package.json': { type: 'file', size: '3.0K', date: 'Oct 18 12:15', content: '{\n  "name": "nara-portfolio",\n  "version": "3.5.0",\n  "private": true,\n  "framework": "Next.js 15 (App Router)",\n  "styling": "Tailwind CSS + Framer Motion",\n  "author": "Nara Andra Tyaga <naraandratyaga@gmail.com>"\n}' },
     'README.md': { type: 'file', size: '890B', date: 'Oct 18 09:30', content: '# Nara Andra Tyaga Portfolio\nBuilt with Next.js 15, TypeScript, Tailwind CSS, 9 dynamic theme archetypes, and zero Cumulative Layout Shift.' },
-    'contact.txt': { type: 'file', size: '340B', date: 'Oct 18 14:00', content: 'Email: naraandratyaga@gmail.com\nWhatsApp: +62 856-9299-4469\nGitHub: https://github.com/andratyg\nLinkedIn: https://linkedin.com/in/nara-andra-tyaga' },
+    'contact.txt': { type: 'file', size: '340B', date: 'Oct 18 14:00', content: 'Email: naraandratyaga@smkwikrama.sch.id\nWhatsApp: +62 896-6074-1310\nGitHub: https://github.com/andratyg\nLinkedIn: https://www.linkedin.com/in/nara-andra-tyaga-657488382' },
     'id_rsa.pub': { type: 'file', size: '564B', date: 'Oct 18 08:00', content: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBXnaraAndraTyagaPublicAuthKeyPortfolio2026 nara@wikrama.sch.id' },
     'setup.sh': { type: 'file', size: '420B', date: 'Oct 18 13:45', content: '#!/bin/bash\necho "Menyiapkan environment..."\nnpm install\nnpm run dev\necho "Portofolio siap diakses di localhost:9002!"' },
   });
@@ -1521,7 +1521,7 @@ index 4b82c19..e921d74 100644
               <div className="space-y-1 text-slate-300">
                 <p>WhatsApp: <a href="https://wa.me/6285692994469" target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline font-mono">+62 856-9299-4469</a></p>
                 <p>GitHub: <a href="https://github.com/andratyg" target="_blank" rel="noopener noreferrer" className="text-cyan-400 underline font-mono">github.com/andratyg</a></p>
-                <p>LinkedIn: <a href="https://linkedin.com/in/nara-andra-tyaga" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline font-mono">linkedin.com/in/nara-andra-tyaga</a></p>
+                <p>LinkedIn: <a href="https://www.linkedin.com/in/nara-andra-tyaga-657488382" target="_blank" rel="noopener noreferrer" className="text-blue-400 underline font-mono">linkedin.com/in/nara-andra-tyaga-657488382</a></p>
                 <p>Halaman Kontak: <Link href="/contact" className="text-yellow-400 underline font-mono">/contact</Link> (Kirim pesan langsung via formulir)</p>
               </div>
             </div>
