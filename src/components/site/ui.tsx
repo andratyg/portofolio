@@ -14,51 +14,44 @@ export function useT() {
 export const inkButton = {
   base:
     'ink-box ink-press inline-flex min-h-[48px] items-center justify-center gap-2 px-5 font-display text-base font-extrabold',
-  green: 'bg-angkot text-white',
-  yellow: 'bg-trayek text-ink',
-  paper: 'bg-sheet text-ink',
+  pop: 'bg-pop text-ink',
+  sheet: 'bg-sheet text-ink',
+  brand: 'bg-brand text-white',
 };
 
-/** Section label written like the route plate on an angkot windscreen. */
-export function SectionPlate({ number, label, className }: { number: string; label: string; className?: string }) {
+/** Frame name, as Figma prints it above a frame on the canvas. */
+export function FrameLabel({ number, label, className }: { number: string; label: string; className?: string }) {
   return (
-    <span className={cn('trayek-plate wiggle', className)}>
+    <span className={cn('inline-flex items-center gap-2 font-code text-sm text-brand-soft', className)}>
+      <span aria-hidden="true" className="text-base leading-none">#</span>
       <span className="tabular-nums">{number}</span>
-      <span aria-hidden="true" className="h-3 w-[2px] bg-ink" />
+      <span aria-hidden="true">/</span>
       <span>{label}</span>
     </span>
   );
 }
 
+/** Section heading on the blue canvas: frame label, large white title, handwritten note. */
 export function SectionHeading({
   number,
   label,
   title,
   note,
   className,
-  invert = false,
 }: {
   number: string;
   label: string;
   title: React.ReactNode;
   note?: string;
   className?: string;
-  invert?: boolean;
 }) {
   return (
     <div className={cn('max-w-3xl', className)}>
-      <SectionPlate number={number} label={label} />
-      <h2
-        className={cn(
-          'mt-5 text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em]',
-          invert ? 'text-white' : 'text-ink',
-        )}
-      >
+      <FrameLabel number={number} label={label} />
+      <h2 className="mt-3 text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-white">
         {title}
       </h2>
-      {note && (
-        <p className={cn('mt-3 font-hand text-2xl', invert ? 'text-trayek' : 'text-angkot')}>{note}</p>
-      )}
+      {note && <p className="mt-3 font-hand text-2xl text-pop">{note}</p>}
     </div>
   );
 }

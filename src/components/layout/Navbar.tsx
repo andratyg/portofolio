@@ -89,15 +89,16 @@ export const Navbar = () => {
     <>
       <a
         href="#main"
-        className="sr-only z-[60] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:bg-trayek focus:px-4 focus:py-2 focus:font-bold"
+        className="sr-only z-[60] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:bg-pop focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
       >
         {t('Lewati ke konten', 'Skip to content')}
       </a>
 
+      {/* Like a design tool's toolbar: see-through over the hero canvas, solid ink once you scroll or leave the home page. */}
       <header
         className={cn(
-          'fixed inset-x-0 top-0 z-50 transition-[background-color,border-color] duration-300',
-          scrolled || open ? 'border-b-2 border-ink bg-paper' : 'border-b-2 border-transparent bg-transparent',
+          'fixed inset-x-0 top-0 z-50 text-white transition-[background-color,border-color] duration-300',
+          !isHome || scrolled || open ? 'border-b-2 border-ink bg-ink' : 'border-b-2 border-transparent bg-transparent',
         )}
       >
         <nav
@@ -105,8 +106,11 @@ export const Navbar = () => {
           className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
         >
           <Link href="/" onClick={onLogo} className="group flex min-h-[44px] items-center gap-3">
-            <span className="trayek-plate px-2.5 py-1 text-sm transition-transform group-hover:-rotate-3">NAT</span>
+            <span className="rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold text-ink transition-transform group-hover:-rotate-3">
+              NAT
+            </span>
             <span className="hidden font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
+            <span className="hidden font-code text-xs text-brand-soft lg:inline">/ nara.fig</span>
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">
@@ -117,14 +121,14 @@ export const Navbar = () => {
                   aria-current={isActive(item) ? 'true' : undefined}
                   className={cn(
                     'relative inline-flex min-h-[44px] items-center px-3 font-display text-[15px] font-bold transition-colors',
-                    isActive(item) ? 'text-ink' : 'text-ink-muted hover:text-ink',
+                    isActive(item) ? 'text-white' : 'text-brand-soft hover:text-white',
                   )}
                 >
                   {t(item.id, item.en)}
                   {isActive(item) && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute inset-x-3 bottom-2 h-[3px] bg-angkot"
+                      className="absolute inset-x-3 bottom-2 h-[3px] bg-pop"
                       transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                     />
                   )}
@@ -138,7 +142,7 @@ export const Navbar = () => {
               type="button"
               onClick={openSearch}
               aria-label={t('Cari (Ctrl+K)', 'Search (Ctrl+K)')}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-transparent text-ink transition-colors hover:border-ink hover:bg-sheet"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-transparent text-white transition-colors hover:border-white/40 hover:bg-white/10"
             >
               <Search className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -146,7 +150,7 @@ export const Navbar = () => {
               type="button"
               onClick={toggleLanguage}
               aria-label={t('Ganti bahasa ke English', 'Switch language to Bahasa Indonesia')}
-              className="inline-flex h-11 min-w-[52px] items-center justify-center rounded-md border-2 border-ink bg-sheet px-2 font-display text-sm font-extrabold text-ink transition-colors hover:bg-trayek"
+              className="inline-flex h-11 min-w-[52px] items-center justify-center rounded-md border-2 border-ink bg-sheet px-2 font-display text-sm font-extrabold text-ink transition-colors hover:bg-pop"
             >
               {language === 'id' ? 'EN' : 'ID'}
             </button>
@@ -156,7 +160,7 @@ export const Navbar = () => {
               aria-expanded={open}
               aria-controls="mobile-menu"
               aria-label={open ? t('Tutup menu', 'Close menu') : t('Buka menu', 'Open menu')}
-              className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-ink bg-trayek text-ink md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-ink bg-pop text-ink md:hidden"
             >
               {open ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
             </button>
@@ -171,7 +175,7 @@ export const Navbar = () => {
               animate={{ opacity: 1, y: 0 }}
               exit={reduce ? { opacity: 0 } : { opacity: 0, y: -12 }}
               transition={{ duration: 0.2 }}
-              className="border-t-2 border-ink bg-paper md:hidden"
+              className="border-t-2 border-white/10 bg-ink md:hidden"
             >
               <ul className="mx-auto flex max-w-6xl flex-col px-4 py-4">
                 {NAV.map((item, i) => (
@@ -179,9 +183,13 @@ export const Navbar = () => {
                     <a
                       href={hrefFor(item)}
                       onClick={() => setOpen(false)}
-                      className="flex min-h-[56px] items-center gap-4 border-b-2 border-ink/10 font-display text-3xl font-extrabold text-ink"
+                      aria-current={isActive(item) ? 'true' : undefined}
+                      className={cn(
+                        'flex min-h-[56px] items-center gap-4 border-b-2 border-white/10 font-display text-3xl font-extrabold',
+                        isActive(item) ? 'text-pop' : 'text-white',
+                      )}
                     >
-                      <span className="font-display text-sm text-ink-muted tabular-nums">0{i + 1}</span>
+                      <span className="font-code text-sm text-brand-soft tabular-nums">0{i + 1}</span>
                       {t(item.id, item.en)}
                     </a>
                   </li>

@@ -5,7 +5,6 @@ import Link from 'next/link';
 import { Github, Instagram, Linkedin } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
-import { AngkotSide } from '@/components/site/Angkot';
 import { useT } from '@/components/site/ui';
 
 export const Footer = () => {
@@ -29,14 +28,14 @@ export const Footer = () => {
   ].filter((s) => Boolean(s.href));
 
   return (
-    <footer className="border-t-2 border-ink bg-ink text-paper">
+    <footer className="border-t-2 border-ink bg-ink text-white">
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="grid gap-12 md:grid-cols-[1.3fr_1fr]">
           <div>
             <p className="font-display text-[clamp(3rem,9vw,6rem)] font-extrabold leading-[0.9] tracking-[-0.05em]">
-              Nara<span className="text-trayek">.</span>
+              Nara<span className="text-pop">.</span>
             </p>
-            <p className="mt-4 max-w-sm text-paper/75">
+            <p className="mt-4 max-w-sm text-white/75">
               {t(
                 'Mampir juga ke buku tamu. Tulis pesan singkat, apa saja.',
                 'Stop by the guestbook too. Leave a short note, anything.',
@@ -44,7 +43,7 @@ export const Footer = () => {
             </p>
             <Link
               href="/guestbook"
-              className="mt-5 inline-flex min-h-[48px] items-center rounded-md border-2 border-paper bg-trayek px-5 font-display font-extrabold text-ink shadow-[4px_4px_0_rgb(var(--paper))] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none"
+              className="mt-5 inline-flex min-h-[48px] items-center rounded-md border-2 border-sheet bg-pop px-5 font-display font-extrabold text-ink shadow-[4px_4px_0_rgb(var(--sheet))] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-1 active:translate-y-1 active:shadow-none"
             >
               {t('Buka buku tamu', 'Open the guestbook')}
             </Link>
@@ -52,7 +51,7 @@ export const Footer = () => {
 
           <div className="grid grid-cols-2 gap-8">
             <nav aria-label={t('Halaman', 'Pages')}>
-              <h2 className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-trayek">
+              <h2 className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-pop">
                 {t('Halaman', 'Pages')}
               </h2>
               <ul className="mt-3">
@@ -60,7 +59,7 @@ export const Footer = () => {
                   <li key={page.href}>
                     <Link
                       href={page.href}
-                      className="inline-flex min-h-[44px] items-center font-display font-bold text-paper/85 hover:text-trayek"
+                      className="inline-flex min-h-[44px] items-center font-display font-bold text-white/85 hover:text-pop"
                     >
                       {page.label}
                     </Link>
@@ -70,7 +69,7 @@ export const Footer = () => {
             </nav>
             {socials.length > 0 && (
               <div>
-                <h2 className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-trayek">
+                <h2 className="font-display text-xs font-extrabold uppercase tracking-[0.14em] text-pop">
                   {t('Di tempat lain', 'Elsewhere')}
                 </h2>
                 <ul className="mt-3">
@@ -80,7 +79,7 @@ export const Footer = () => {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[44px] items-center gap-2 font-display font-bold text-paper/85 hover:text-trayek"
+                        className="inline-flex min-h-[44px] items-center gap-2 font-display font-bold text-white/85 hover:text-pop"
                       >
                         <Icon className="h-4 w-4" aria-hidden="true" />
                         {label}
@@ -93,16 +92,15 @@ export const Footer = () => {
           </div>
         </div>
 
-        <div className="mt-14 flex flex-col gap-4 border-t-2 border-paper/15 pt-6 text-sm text-paper/70 sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-14 flex flex-col gap-4 border-t-2 border-white/15 pt-6 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between">
           <p>© {new Date().getFullYear()} Nara Andra Tyaga. {t('Dibuat di Bogor.', 'Made in Bogor.')}</p>
           <div className="flex items-center gap-3">
-            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-trayek">
+            <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-pop">
               {t('Privasi', 'Privacy')}
             </Link>
-            <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:text-trayek">
+            <Link href="/terms" className="inline-flex min-h-[44px] items-center hover:text-pop">
               {t('Syarat', 'Terms')}
             </Link>
-            <AngkotSide className="ml-2 h-7 w-auto" />
           </div>
         </div>
       </div>

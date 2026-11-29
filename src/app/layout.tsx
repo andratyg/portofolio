@@ -39,7 +39,7 @@ const caveat = Caveat({
 
 // ─── Viewport ────────────────────────────────────────────────────────────────
 export const viewport: Viewport = {
-  themeColor: '#f4efe2',
+  themeColor: '#2f4bff',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,

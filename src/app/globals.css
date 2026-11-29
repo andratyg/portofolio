@@ -2,42 +2,41 @@
 @tailwind components;
 @tailwind utilities;
 
-/* One light theme: Bogor angkot poster. Values and contrast ratios are
-   documented in DESIGN.md. */
+/* One theme: "Meja Nara", an electric-blue design canvas with Nara's desk on
+   it. Values and contrast ratios are documented in DESIGN.md. */
 @layer base {
   :root,
   [data-theme='light'] {
     /* Palette as RGB triplets so Tailwind opacity modifiers work (bg-ink/10). */
-    --ink: 22 21 15;          /* #16150f */
-    --paper: 244 239 226;     /* #f4efe2 */
-    --paper-soft: 235 228 210;/* #ebe4d2 */
-    --card-rgb: 255 252 243;  /* #fffcf3 */
-    --ink-muted: 92 87 74;    /* #5c574a, 6.3:1 on paper */
-    --angkot: 14 115 64;      /* #0e7340, white on it 5.9:1 */
-    --trayek: 255 205 46;     /* #ffcd2e, ink on it 12.2:1 */
-    --rem: 200 54 31;         /* #c8361f, 4.6:1 on paper */
-    --line: 217 209 188;      /* #d9d1bc */
+    --brand: 47 75 255;       /* #2f4bff, white on it 5.9:1 */
+    --brand-deep: 31 53 214;  /* #1f35d6 */
+    --brand-soft: 223 228 255;/* #dfe4ff, 4.7:1 on brand */
+    --pop: 255 210 63;        /* #ffd23f, ink on it 13.2:1 */
+    --ink: 15 15 20;          /* #0f0f14 */
+    --sheet: 251 250 245;     /* #fbfaf5 */
+    --ink-muted: 85 85 95;    /* #55555f, 7.1:1 on sheet */
+    --line: 217 218 230;      /* #d9dae6 */
 
     /* shadcn/ui tokens (HSL) used by admin, blog, dialogs and forms. */
-    --background: 43 45% 92%;
-    --foreground: 51 19% 7%;
-    --card: 45 100% 98%;
-    --card-foreground: 51 19% 7%;
-    --popover: 45 100% 98%;
-    --popover-foreground: 51 19% 7%;
-    --primary: 150 78% 25%;
+    --background: 50 55% 97%;
+    --foreground: 240 14% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 240 14% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 240 14% 7%;
+    --primary: 233 100% 59%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 43 38% 87%;
-    --secondary-foreground: 51 19% 7%;
-    --muted: 43 38% 87%;
-    --muted-foreground: 43 11% 33%;
-    --accent: 46 100% 59%;
-    --accent-foreground: 51 19% 7%;
-    --destructive: 8 73% 45%;
+    --secondary: 231 100% 94%;
+    --secondary-foreground: 240 14% 7%;
+    --muted: 231 100% 94%;
+    --muted-foreground: 240 6% 35%;
+    --accent: 46 100% 62%;
+    --accent-foreground: 240 14% 7%;
+    --destructive: 0 72% 45%;
     --destructive-foreground: 0 0% 100%;
-    --border: 43 28% 79%;
-    --input: 43 28% 79%;
-    --ring: 150 78% 25%;
+    --border: 235 18% 88%;
+    --input: 235 18% 88%;
+    --ring: 233 100% 59%;
     --radius: 0.5rem;
 
     --ink-shadow: 4px 4px 0 rgb(var(--ink));
@@ -54,7 +53,6 @@
 
   body {
     @apply bg-background text-foreground font-body;
-    font-feature-settings: 'ss01', 'cv11';
   }
 
   h1, h2, h3, h4 {
@@ -63,18 +61,19 @@
   }
 
   ::selection {
-    background: rgb(var(--trayek));
+    background: rgb(var(--pop));
     color: rgb(var(--ink));
   }
 
+  /* Ink outline reads on both the blue canvas (3.3:1) and white cards. */
   :focus-visible {
-    outline: 3px solid rgb(var(--angkot));
-    outline-offset: 3px;
+    outline: 3px solid rgb(var(--ink));
+    outline-offset: 2px;
   }
 }
 
 @layer components {
-  /* Ink outline with a hard offset shadow: the poster/sticker look. */
+  /* White card with an ink outline and a hard offset shadow. */
   .ink-box {
     border: 2px solid rgb(var(--ink));
     border-radius: 0.5rem;
@@ -94,26 +93,28 @@
     box-shadow: 0 0 0 rgb(var(--ink));
   }
 
-  /* Route-sign label, like the number plate on an angkot windscreen. */
-  .trayek-plate {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+  /* Design-canvas dot grid on the blue background. */
+  .canvas-dots {
+    background-image: radial-gradient(rgb(255 255 255 / 0.16) 1.2px, transparent 1.7px);
+    background-size: 24px 24px;
+  }
+
+  /* Keyboard keycap: the bottom border is the key's depth; pressing sinks it. */
+  .keycap {
     border: 2px solid rgb(var(--ink));
-    border-radius: 0.375rem;
-    background: rgb(var(--trayek));
-    color: rgb(var(--ink));
-    padding: 0.25rem 0.75rem;
-    font-family: var(--font-display), system-ui, sans-serif;
-    font-weight: 800;
-    font-size: 0.75rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    border-bottom-width: 6px;
+    border-radius: 0.6rem;
+    transition: transform 90ms ease, border-bottom-width 90ms ease;
+  }
+  .keycap:active,
+  .keycap[data-pressed='true'] {
+    transform: translateY(3px);
+    border-bottom-width: 3px;
   }
 
   /* Kept for blog, skeletons and the error boundary. */
   .glass-card {
-    background: rgb(var(--card-rgb));
+    background: rgb(var(--sheet));
     border: 2px solid rgb(var(--ink));
     border-radius: 0.5rem;
   }
@@ -179,14 +180,13 @@ html.pre-hydration-swap body {
   opacity: 0;
   animation: pre-hydration-reveal 0s linear 2.5s forwards;
 }
-
 @keyframes pre-hydration-reveal {
   to { opacity: 1; }
 }
 
 /* Hero entrance. Plain CSS so it plays from the first HTML paint, without
-   waiting for JavaScript. Each element sets --d (delay) and, for tilted
-   stickers, --rot (resting angle) and --rot-from (starting angle). */
+   waiting for JavaScript. Elements set --d (delay) and, when tilted,
+   --rot (resting angle) and --rot-from (starting angle). */
 .enter {
   animation-duration: var(--dur, 0.8s);
   animation-delay: var(--d, 0s);
@@ -197,11 +197,6 @@ html.pre-hydration-swap body {
 .enter-fade { animation-name: enter-fade; }
 .enter-drop { animation-name: enter-drop; transform: rotate(var(--rot, 0deg)); }
 .enter-pop { animation-name: enter-pop; transform: rotate(var(--rot, 0deg)); }
-.enter-drive {
-  animation-name: enter-drive;
-  animation-duration: 1.6s;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
 
 @keyframes enter-rise {
   from { transform: translateY(105%); }
@@ -219,22 +214,98 @@ html.pre-hydration-swap body {
   from { opacity: 0; transform: scale(0.6) rotate(var(--rot-from, -10deg)); }
   to { opacity: 1; transform: scale(1) rotate(var(--rot, 0deg)); }
 }
-@keyframes enter-drive {
-  from { transform: translateX(-120vw); }
-  to { transform: translateX(0); }
+
+/* Canvas choreography: the "Nara" cursor flies in, then a selection box is
+   dragged out around the name and its handles pop in. */
+.cursor-fly {
+  animation: cursor-fly 1.1s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+}
+@keyframes cursor-fly {
+  0% { opacity: 0; transform: translate(var(--from-x, 240px), var(--from-y, 160px)); }
+  20% { opacity: 1; }
+  85% { transform: translate(0, 0) scale(1); }
+  92% { transform: translate(0, 0) scale(0.85); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+.select-draw {
+  animation: select-draw 0.55s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s) both;
+}
+@keyframes select-draw {
+  from { clip-path: inset(0 100% 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+.handle-pop {
+  animation: handle-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) both;
+}
+@keyframes handle-pop {
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 
-/* Printed-poster texture: a faint halftone dot screen on paper sections. */
-.halftone {
-  background-image: radial-gradient(rgb(var(--ink) / 0.085) 1px, transparent 1.5px);
-  background-size: 16px 16px;
+/* Laptop screen: each code line types out, holds, then clears and repeats. */
+.type-line {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 0;
+  animation: type-line 7s steps(var(--n, 20)) var(--d, 0s) infinite;
 }
-.halftone-light {
-  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1.5px);
-  background-size: 16px 16px;
+@keyframes type-line {
+  0%, 4% { width: 0; }
+  30%, 88% { width: calc(var(--n, 20) * 1ch); }
+  100% { width: 0; }
+}
+.caret-blink {
+  animation: caret-blink 1s steps(1) infinite;
+}
+@keyframes caret-blink {
+  50% { opacity: 0; }
 }
 
-/* Stickers shake a little under the pointer, like something stuck on glass. */
+/* Music card equalizer; paused when the player is paused. */
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq-bar 0.9s ease-in-out var(--d, 0s) infinite alternate;
+}
+.is-paused .eq-bar {
+  animation-play-state: paused;
+}
+@keyframes eq-bar {
+  from { transform: scaleY(0.25); }
+  to { transform: scaleY(1); }
+}
+
+/* Camera flash over the hero. */
+.camera-flash {
+  animation: camera-flash 0.45s ease-out forwards;
+}
+@keyframes camera-flash {
+  from { opacity: 0.85; }
+  to { opacity: 0; }
+}
+
+/* Game phone: "press start" blink and the +1 pop. */
+.press-blink {
+  animation: caret-blink 1.1s steps(1) infinite;
+}
+.score-pop {
+  animation: score-pop 0.8s ease-out forwards;
+}
+@keyframes score-pop {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-22px) scale(1.2); }
+}
+
+/* Photos start like an undeveloped print and come into colour on view. */
+.develop img {
+  filter: grayscale(1) contrast(0.85) brightness(1.15);
+  transition: filter 1.6s ease-out;
+}
+.develop[data-developed='true'] img {
+  filter: none;
+}
+
+/* Stickers shake a little under the pointer, like something stuck on a desk. */
 @media (hover: hover) {
   .wiggle:hover {
     animation: wiggle 0.45s ease-in-out;
@@ -246,36 +317,12 @@ html.pre-hydration-swap body {
   75% { transform: rotate(calc(var(--rot, 0deg) + 5deg)); }
 }
 
-/* Angkot horn: a small hop forward, and a speech sticker that pops then fades. */
-.honk-hop {
-  animation: honk-hop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+/* Achievement badge: a short bounce when it unlocks on screen. */
+.unlock-pop {
+  animation: unlock-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
 }
-@keyframes honk-hop {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(0, -7px); }
-  45% { transform: translate(16px, 0); }
-  65% { transform: translate(12px, -3px); }
-  100% { transform: translate(0, 0); }
-}
-.honk-bubble {
-  animation: honk-bubble 1.3s ease-out forwards;
-}
-@keyframes honk-bubble {
-  0% { opacity: 0; transform: translateY(6px) scale(0.6) rotate(-8deg); }
-  15% { opacity: 1; transform: translateY(0) scale(1) rotate(-4deg); }
-  75% { opacity: 1; transform: translateY(-4px) scale(1) rotate(-4deg); }
-  100% { opacity: 0; transform: translateY(-10px) scale(0.95) rotate(-4deg); }
-}
-
-/* Running route band between sections. Pauses on hover; static with reduced motion. */
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee var(--marquee-duration, 45s) linear infinite;
-}
-.marquee:hover .marquee-track {
-  animation-play-state: paused;
-}
-@keyframes marquee {
-  to { transform: translateX(-50%); }
+@keyframes unlock-pop {
+  0% { transform: scale(0.7); }
+  60% { transform: scale(1.12); }
+  100% { transform: scale(1); }
 }

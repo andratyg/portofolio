@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m as motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
@@ -17,15 +17,19 @@ interface PortfolioProps {
 
 type Filter = 'all' | Project['type'];
 
-const TYPE_LABEL: Record<Project['type'], { id: string; en: string }> = {
-  web: { id: 'Web', en: 'Web' },
-  ui: { id: 'UI/UX', en: 'UI/UX' },
-  backend: { id: 'Backend', en: 'Backend' },
-};
+const TYPE_LABEL: Record<Project['type'], string> = { web: 'Web', ui: 'UI/UX', backend: 'Backend' };
 
-function ProjectCard({ project, index, wide }: { project: Project; index: number; wide: boolean }) {
+/** A row of film sprocket holes. */
+const Sprockets = () => (
+  <div aria-hidden="true" className="mx-2 my-1.5 h-2.5 rounded-sm bg-[repeating-linear-gradient(90deg,rgb(var(--sheet)/0.85)_0_10px,transparent_10px_22px)]" />
+);
+
+function FilmCard({ project, index, wide }: { project: Project; index: number; wide: boolean }) {
   const { language } = useLanguage();
   const t = useT();
+  const frameRef = useRef<HTMLDivElement>(null);
+  // The print "develops" from grey to colour the first time it is on screen.
+  const developed = useInView(frameRef, { once: true, amount: 0.4 });
   const title = language === 'id' ? project.titleId || project.titleEn : project.titleEn || project.titleId;
   const description =
     language === 'id'
@@ -33,64 +37,59 @@ function ProjectCard({ project, index, wide }: { project: Project; index: number
       : project.shortDescriptionEn || project.shortDescriptionId;
   const href = `/projects/${project.id}`;
   const tech = (project.technologies ?? []).slice(0, wide ? 6 : 4);
+  const frameNo = `${String(index + 1).padStart(2, '0')}A`;
 
   return (
     <article
       className={cn(
-        'group ink-box flex h-full flex-col overflow-hidden bg-sheet transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-ink-lg',
+        'group ink-box flex h-full flex-col overflow-hidden bg-sheet text-ink transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-ink-lg',
         wide && 'lg:flex-row',
       )}
     >
-      <Link
-        href={href}
-        tabIndex={-1}
-        aria-hidden="true"
-        className={cn(
-          'relative block aspect-[16/10] shrink-0 overflow-hidden border-b-2 border-ink bg-paper-soft',
-          wide && 'lg:aspect-auto lg:w-[58%] lg:border-b-0 lg:border-r-2',
-        )}
-      >
-        {project.imageUrl ? (
-          <Image
-            src={project.imageUrl}
-            alt=""
-            fill
-            loading="lazy"
-            sizes={wide ? '(max-width: 1024px) 100vw, 640px' : '(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 380px'}
-            className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
-          />
-        ) : (
-          <span className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-ink/20">
-            {title.slice(0, 2)}
-          </span>
-        )}
-        <span className="trayek-plate absolute left-3 top-3 -rotate-3 shadow-ink">
-          {TYPE_LABEL[project.type]?.[language] ?? project.type}
-        </span>
-      </Link>
+      <div ref={frameRef} className={cn('shrink-0 bg-ink', wide && 'lg:w-[58%]')}>
+        <Sprockets />
+        <Link
+          href={href}
+          tabIndex={-1}
+          aria-hidden="true"
+          data-developed={developed}
+          className={cn('develop relative mx-2 block aspect-[16/10] overflow-hidden rounded-sm bg-brand-deep', wide && 'lg:aspect-[16/11]')}
+        >
+          {project.imageUrl ? (
+            <Image
+              src={project.imageUrl}
+              alt=""
+              fill
+              loading="lazy"
+              sizes={wide ? '(max-width: 1024px) 100vw, 640px' : '(max-width: 1024px) 100vw, 380px'}
+              className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
+            />
+          ) : (
+            <span className="absolute inset-0 grid place-items-center font-display text-4xl font-extrabold text-white/40">
+              {title.slice(0, 2)}
+            </span>
+          )}
+        </Link>
+        <div className="flex items-center justify-between px-3 pt-1.5 font-code text-xs font-bold text-pop">
+          <span>{frameNo}</span>
+          <span aria-hidden="true">▶</span>
+          <span>{TYPE_LABEL[project.type] ?? project.type}</span>
+        </div>
+        <Sprockets />
+      </div>
 
       <div className={cn('flex flex-1 flex-col p-5 sm:p-6', wide && 'lg:p-8')}>
-        <span className="font-display text-sm font-extrabold tabular-nums text-ink-muted">
-          No. {String(index + 1).padStart(2, '0')}
-        </span>
-        <h3
-          className={cn(
-            'mt-1 font-display font-extrabold leading-tight tracking-[-0.03em] text-ink',
-            wide ? 'text-3xl sm:text-4xl' : 'text-2xl',
-          )}
-        >
-          <Link href={href} className="hover:text-angkot">
+        <h3 className={cn('font-display font-extrabold leading-tight tracking-[-0.03em]', wide ? 'text-3xl sm:text-4xl' : 'text-2xl')}>
+          <Link href={href} className="hover:text-brand">
             {title}
           </Link>
         </h3>
-        {description && (
-          <p className={cn('mt-3 text-ink-muted', wide ? 'line-clamp-4 text-lg' : 'line-clamp-3')}>{description}</p>
-        )}
+        {description && <p className={cn('mt-3 text-ink-muted', wide ? 'line-clamp-4 text-lg' : 'line-clamp-3')}>{description}</p>}
 
         {tech.length > 0 && (
           <ul className="mt-5 flex flex-wrap gap-1.5" aria-label={t('Teknologi', 'Technologies')}>
             {tech.map((item) => (
-              <li key={item} className="rounded border-2 border-ink/15 px-2 py-0.5 text-xs font-semibold text-ink">
+              <li key={item} className="rounded border-2 border-ink/15 px-2 py-0.5 text-xs font-semibold">
                 {item}
               </li>
             ))}
@@ -100,7 +99,7 @@ function ProjectCard({ project, index, wide }: { project: Project; index: number
         <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6">
           <Link
             href={href}
-            className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-angkot hover:underline hover:decoration-2 hover:underline-offset-4"
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-brand hover:underline hover:decoration-2 hover:underline-offset-4"
           >
             {t('Baca ceritanya', 'Read the story')}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
@@ -110,7 +109,7 @@ function ProjectCard({ project, index, wide }: { project: Project; index: number
               href={project.demoUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1 font-display font-bold text-ink hover:text-angkot"
+              className="inline-flex min-h-[44px] items-center gap-1 font-display font-bold hover:text-brand"
             >
               Demo
               <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
@@ -122,7 +121,7 @@ function ProjectCard({ project, index, wide }: { project: Project; index: number
               href={project.githubUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-[44px] items-center gap-1 font-display font-bold text-ink hover:text-angkot"
+              className="inline-flex min-h-[44px] items-center gap-1 font-display font-bold hover:text-brand"
             >
               <Github className="h-4 w-4" aria-hidden="true" />
               {t('Kode', 'Code')}
@@ -154,14 +153,14 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const loading = isLoading && projects.length === 0;
 
   return (
-    <section id="portfolio" className="halftone scroll-mt-20 border-t-2 border-ink bg-paper-soft py-24 sm:py-32">
+    <section id="portfolio" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
             number="02"
             label={t('Karya', 'Work')}
-            title={t('Yang sudah saya bangun', "Things I've built")}
-            note={t('klik kartunya untuk cerita lengkap', 'open a card for the full story')}
+            title={t('Satu rol film, isinya karya', 'One roll of film, all work')}
+            note={t('tiap bingkai satu proyek', 'one frame per project')}
           />
 
           {types.length > 1 && (
@@ -176,12 +175,12 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
                     aria-pressed={selected}
                     onClick={() => setFilter(value)}
                     className={cn(
-                      'inline-flex min-h-[44px] items-center gap-2 rounded-md border-2 border-ink px-4 font-display text-sm font-extrabold transition-[background-color,box-shadow,transform]',
-                      selected ? 'bg-ink text-paper' : 'bg-sheet text-ink hover:-translate-y-0.5 hover:shadow-ink',
+                      'inline-flex min-h-[44px] items-center gap-2 rounded-md border-2 border-ink px-4 font-display text-sm font-extrabold transition-[background-color,transform]',
+                      selected ? 'bg-pop text-ink' : 'bg-sheet text-ink hover:-translate-y-0.5',
                     )}
                   >
-                    {value === 'all' ? t('Semua', 'All') : TYPE_LABEL[value].id}
-                    <span className={cn('tabular-nums', selected ? 'text-trayek' : 'text-ink-muted')}>{count}</span>
+                    {value === 'all' ? t('Semua', 'All') : TYPE_LABEL[value]}
+                    <span className="tabular-nums text-ink-muted">{count}</span>
                   </button>
                 );
               })}
@@ -193,7 +192,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
           {loading ? (
             <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('Memuat proyek', 'Loading projects')}>
               {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[380px] animate-pulse rounded-lg border-2 border-ink/20 bg-paper" />
+                <div key={i} className="h-[420px] animate-pulse rounded-lg border-2 border-white/30 bg-brand-deep" />
               ))}
             </div>
           ) : visible.length === 0 ? (
@@ -216,7 +215,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
                       transition={{ type: 'spring', stiffness: 200, damping: 24, delay: wide ? 0 : (i % 3) * 0.08 }}
                       className={cn(wide && 'lg:col-span-3')}
                     >
-                      <ProjectCard project={project} index={projects.indexOf(project)} wide={wide} />
+                      <FilmCard project={project} index={projects.indexOf(project)} wide={wide} />
                     </motion.li>
                   );
                 })}

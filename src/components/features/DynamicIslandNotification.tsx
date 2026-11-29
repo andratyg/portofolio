@@ -74,7 +74,7 @@ export function DynamicIslandNotification() {
             animate={reduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, rotate: -1.5 }}
             exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 16 }}
             transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-            className="ink-box flex max-w-sm items-center gap-3 bg-trayek px-4 py-3 text-ink"
+            className="ink-box flex max-w-sm items-center gap-3 bg-pop px-4 py-3 text-ink"
           >
             <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             <div className="min-w-0">

@@ -61,7 +61,7 @@ export const ScrollProgressButton = () => {
         'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 h-12 w-12 rounded-full border-2 border-ink shadow-ink flex items-center justify-center',
         'transition-[opacity,transform,background-color] duration-300 ease-out active:translate-x-1 active:translate-y-1 active:shadow-none',
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none',
-        isAtBottom ? 'bg-trayek' : 'bg-sheet'
+        isAtBottom ? 'bg-pop' : 'bg-sheet'
       )}
     >
       <div className="relative w-full h-full flex items-center justify-center">
@@ -80,7 +80,7 @@ export const ScrollProgressButton = () => {
             ref={progressCircleRef}
             cx="22" cy="22" r="20"
             strokeWidth="3"
-            className="stroke-angkot"
+            className="stroke-brand"
             fill="none"
             strokeDasharray={circumference}
             strokeDashoffset={circumference}

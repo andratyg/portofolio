@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 
-type SoundType = 'click' | 'toggle' | 'hover' | 'success' | 'modal' | 'tab' | 'honk';
+type SoundType = 'click' | 'toggle' | 'hover' | 'success' | 'modal' | 'tab' | 'shutter';
 
 interface AudioFXContextType {
   soundEnabled: boolean;
@@ -218,28 +218,25 @@ export const AudioFXProvider: React.FC<{ children: React.ReactNode }> = ({ child
           break;
         }
 
-        case 'honk': {
-          // Angkot horn, "tin tin": two short blasts of two detuned tones through a lowpass.
-          [0, 0.2].forEach((start) => {
-            const filter = ctx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(1400, now + start);
-            const gain = ctx.createGain();
-            gain.gain.setValueAtTime(0.0001, now + start);
-            gain.gain.exponentialRampToValueAtTime(0.07, now + start + 0.015);
-            gain.gain.setValueAtTime(0.07, now + start + 0.11);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.15);
-            filter.connect(gain);
-            gain.connect(ctx.destination);
-            [415, 523].forEach((freq) => {
-              const osc = ctx.createOscillator();
-              osc.type = 'sawtooth';
-              osc.frequency.setValueAtTime(freq, now + start);
-              osc.connect(filter);
-              osc.start(now + start);
-              osc.stop(now + start + 0.16);
-            });
-          });
+        case 'shutter': {
+          // Camera shutter: a short burst of band-passed noise.
+          const length = Math.floor(ctx.sampleRate * 0.09);
+          const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / length);
+          const noise = ctx.createBufferSource();
+          noise.buffer = buffer;
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(2400, now);
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          noise.start(now);
+          noise.stop(now + 0.1);
           break;
         }
 

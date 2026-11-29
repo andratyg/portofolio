@@ -117,9 +117,9 @@ export default async function ProjectsPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="min-h-screen">
+      <main className="min-h-screen bg-brand">
         <Navbar />
-        <div className="pt-20">
+        <div className="pt-16">
           <Portfolio initialProjects={initialProjects} />
           <Contact />
         </div>

@@ -28,17 +28,16 @@ export default {
         code: ['ui-monospace', 'monospace'],
       },
       colors: {
-        ink: 'rgb(var(--ink) / <alpha-value>)',
-        paper: {
-          DEFAULT: 'rgb(var(--paper) / <alpha-value>)',
-          soft: 'rgb(var(--paper-soft) / <alpha-value>)',
+        brand: {
+          DEFAULT: 'rgb(var(--brand) / <alpha-value>)',
+          deep: 'rgb(var(--brand-deep) / <alpha-value>)',
+          soft: 'rgb(var(--brand-soft) / <alpha-value>)',
         },
+        pop: 'rgb(var(--pop) / <alpha-value>)',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
         'ink-muted': 'rgb(var(--ink-muted) / <alpha-value>)',
-        angkot: 'rgb(var(--angkot) / <alpha-value>)',
-        trayek: 'rgb(var(--trayek) / <alpha-value>)',
-        rem: 'rgb(var(--rem) / <alpha-value>)',
+        sheet: 'rgb(var(--sheet) / <alpha-value>)',
         line: 'rgb(var(--line) / <alpha-value>)',
-        sheet: 'rgb(var(--card-rgb) / <alpha-value>)',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

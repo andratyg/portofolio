@@ -4,9 +4,9 @@ import React, { useMemo, useRef } from 'react';
 import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { AngkotTop } from '@/components/site/Angkot';
 import { Reveal, SectionHeading, useT } from '@/components/site/ui';
 import type { Experience } from '@/lib/types';
+import { cn } from '@/lib/utils';
 
 interface TimelineProps {
   initialExperiences?: Experience[];
@@ -14,107 +14,145 @@ interface TimelineProps {
 
 /** First four-digit year in strings like "2021-2024" or "2025-NOW". */
 const startYear = (year: string) => Number(year.match(/\d{4}/)?.[0] ?? 0);
+const isOngoing = (year: string) => /now|sekarang|present|kini/i.test(year);
+
+const Equalizer = () => (
+  <span aria-hidden="true" className="flex h-4 items-end gap-[2px]">
+    {[0, 0.2, 0.1].map((d) => (
+      <span key={d} style={{ '--d': `${d}s` } as React.CSSProperties} className="eq-bar h-4 w-[3px] rounded-sm bg-brand" />
+    ))}
+  </span>
+);
 
 export const Timeline = ({ initialExperiences }: TimelineProps) => {
   const { language } = useLanguage();
   const t = useT();
   const reduce = useReducedMotion();
   const { experiences: storeExperiences, isLoading } = useProjectStore();
-  const routeRef = useRef<HTMLDivElement>(null);
+  // Always rendered, so useScroll has a target even while loading.
+  const playlistRef = useRef<HTMLDivElement>(null);
 
-  const stops = useMemo(() => {
+  const tracks = useMemo(() => {
     const list = storeExperiences.length > 0 ? storeExperiences : initialExperiences ?? [];
     return [...list].sort((a, b) => startYear(a.year) - startYear(b.year));
   }, [storeExperiences, initialExperiences]);
 
-  // The angkot travels down the road as the route scrolls through the viewport.
-  const { scrollYProgress } = useScroll({ target: routeRef, offset: ['start 0.75', 'end 0.55'] });
+  const firstYear = tracks.length > 0 ? startYear(tracks[0].year) : null;
+  const playingIndex = tracks.findIndex((track) => isOngoing(track.year));
+
+  // The progress bar plays through the playlist as it scrolls past.
+  const { scrollYProgress } = useScroll({ target: playlistRef, offset: ['start 0.8', 'end 0.45'] });
   const eased = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.4 });
-  const top = useTransform(eased, [0, 1], ['0%', '100%']);
+  const scaleX = useTransform(eased, [0, 1], [0.02, 1]);
 
   return (
-    <section id="journey" className="halftone scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
+    <section id="journey" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">
             <SectionHeading
               number="03"
               label={t('Rute', 'Route')}
-              title={t('Rute sejauh ini', 'The route so far')}
-              note={t('dari Cigombong ke Wikrama, naik angkot', 'from Cigombong to Wikrama, by angkot')}
+              title={t('Playlist perjalanan', 'The journey playlist')}
+              note={t('satu sekolah, satu lagu', 'one school, one track')}
             />
-            <p className="mt-6 max-w-md text-lg text-ink-muted">
+            <p className="mt-6 max-w-md text-lg text-brand-soft">
               {t(
-                'Setiap halte adalah satu tahap sekolah atau pengalaman. Halte terakhir masih kosong.',
-                'Each stop is a stage of school or experience. The last stop is still open.',
+                'Riwayat sekolah dan pengalaman, diurutkan seperti lagu. Lagu terakhir belum dirilis.',
+                'School and experience, ordered like tracks. The last track is not out yet.',
               )}
             </p>
           </div>
         </div>
 
-        {/* The ref sits on an always-rendered wrapper so useScroll has a target while loading. */}
-        <div ref={routeRef} className="relative lg:col-span-7">
-          {isLoading && stops.length === 0 ? (
-            <div className="space-y-6" aria-busy="true" aria-label={t('Memuat riwayat', 'Loading history')}>
-              {[0, 1].map((i) => (
-                <div key={i} className="ml-16 h-36 animate-pulse rounded-lg border-2 border-ink/20 bg-paper-soft" />
-              ))}
-            </div>
-          ) : (
-            <ol className="relative space-y-10 pl-16 sm:pl-20">
-              {/* The road */}
-              <li aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-10 rounded-sm border-2 border-ink bg-ink sm:w-12">
-                <span className="absolute inset-y-2 left-1/2 w-[3px] -translate-x-1/2 bg-[repeating-linear-gradient(180deg,rgb(var(--trayek))_0_18px,transparent_18px_34px)]" />
-                {!reduce && (
-                  <motion.span style={{ top }} className="absolute left-1/2 z-10 w-7 -translate-x-1/2 -translate-y-1/2 sm:w-8">
-                    <AngkotTop className="w-full drop-shadow-[2px_2px_0_rgb(var(--ink))]" />
-                  </motion.span>
-                )}
-              </li>
-
-              {stops.map((stop, i) => {
-                const title = language === 'id' ? stop.titleId || stop.titleEn : stop.titleEn || stop.titleId;
-                const description =
-                  language === 'id' ? stop.descriptionId || stop.descriptionEn : stop.descriptionEn || stop.descriptionId;
-                return (
-                  <Reveal as="li" key={stop.id} delay={i * 0.05} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-2 border-ink bg-rem sm:-left-[3.55rem]"
-                    />
-                    <div className="ink-box bg-sheet p-5 sm:p-6">
-                      <span className="trayek-plate text-[11px]">{stop.year}</span>
-                      <h3 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{stop.company}</h3>
-                      {title && <p className="font-display font-bold text-angkot">{title}</p>}
-                      {description && <p className="mt-3 text-ink-muted">{description}</p>}
-                    </div>
-                  </Reveal>
-                );
-              })}
-
-              <Reveal as="li" delay={0.1} className="relative">
-                <span
-                  aria-hidden="true"
-                  className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-2 border-dashed border-ink bg-paper sm:-left-[3.55rem]"
-                />
-                <div className="rounded-lg border-2 border-dashed border-ink/50 p-5 sm:p-6">
-                  <span className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-ink-muted">
-                    {t('Halte berikutnya', 'Next stop')}
+        <div ref={playlistRef} className="lg:col-span-7">
+          <Reveal>
+            <div className="ink-box overflow-hidden bg-sheet text-ink">
+              <div className="flex items-center gap-4 border-b-2 border-ink p-5">
+                <div aria-hidden="true" className="flex h-20 w-20 shrink-0 flex-col justify-between rounded-md border-2 border-ink bg-brand p-2 text-white">
+                  <span className="font-display text-lg font-extrabold leading-none">NAT</span>
+                  <span className="flex items-end gap-[3px]">
+                    {[0, 0.25, 0.1, 0.35].map((d) => (
+                      <span key={d} style={{ '--d': `${d}s` } as React.CSSProperties} className="eq-bar h-5 w-1.5 rounded-sm bg-pop" />
+                    ))}
                   </span>
-                  <p className="mt-2 font-display text-2xl font-extrabold text-ink">{t('Tempat magang', 'An internship')}</p>
-                  <p className="mt-1 font-hand text-2xl text-angkot">
-                    {t('sedang dicari, mungkin di tempatmu?', 'still looking, maybe at your place?')}
-                  </p>
-                  <a
-                    href="#contact"
-                    className="mt-3 inline-flex min-h-[44px] items-center font-display font-extrabold text-ink underline decoration-2 underline-offset-4 hover:text-angkot"
-                  >
-                    {t('Kabari saya', 'Let me know')}
-                  </a>
                 </div>
-              </Reveal>
-            </ol>
-          )}
+                <div className="min-w-0">
+                  <p className="font-code text-xs uppercase tracking-[0.1em] text-ink-muted">Playlist</p>
+                  <p className="font-display text-2xl font-extrabold tracking-[-0.02em]">{t('Rute Nara', "Nara's route")}</p>
+                  {tracks.length > 0 && (
+                    <p className="text-sm text-ink-muted">
+                      {t(`${tracks.length} lagu`, `${tracks.length} tracks`)}
+                      {firstYear ? ` · ${firstYear} ${t('sampai sekarang', 'to now')}` : ''}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {isLoading && tracks.length === 0 ? (
+                <div className="space-y-3 p-5" aria-busy="true" aria-label={t('Memuat riwayat', 'Loading history')}>
+                  {[0, 1].map((i) => (
+                    <div key={i} className="h-14 animate-pulse rounded-md bg-line" />
+                  ))}
+                </div>
+              ) : (
+                <ol>
+                  {tracks.map((track, i) => {
+                    const title = language === 'id' ? track.titleId || track.titleEn : track.titleEn || track.titleId;
+                    const description =
+                      language === 'id' ? track.descriptionId || track.descriptionEn : track.descriptionEn || track.descriptionId;
+                    const playing = i === playingIndex;
+                    return (
+                      <li
+                        key={track.id}
+                        className={cn('grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line px-5 py-4', playing && 'bg-brand-soft/60')}
+                      >
+                        <span className="flex h-6 items-center font-code text-sm text-ink-muted tabular-nums">
+                          {playing ? <Equalizer /> : String(i + 1).padStart(2, '0')}
+                          {playing && <span className="sr-only">{t('sedang berjalan', 'now playing')}</span>}
+                        </span>
+                        <div className="min-w-0">
+                          <p className={cn('font-display text-lg font-extrabold leading-tight', playing && 'text-brand')}>{track.company}</p>
+                          {title && <p className="text-sm font-semibold text-ink-muted">{title}</p>}
+                          {description && <p className="mt-1.5 text-sm text-ink-muted">{description}</p>}
+                        </div>
+                        <span className="pt-0.5 font-code text-sm text-ink-muted">{track.year}</span>
+                      </li>
+                    );
+                  })}
+                  <li className="grid grid-cols-[2.5rem_1fr_auto] gap-3 px-5 py-4">
+                    <span className="font-code text-sm text-ink-muted tabular-nums">{String(tracks.length + 1).padStart(2, '0')}</span>
+                    <div>
+                      <p className="font-display text-lg font-extrabold leading-tight">{t('Tempat magang', 'An internship')}</p>
+                      <p className="font-hand text-xl text-brand">{t('belum rilis, mungkin di tempatmu?', 'not out yet, maybe at your place?')}</p>
+                      <a
+                        href="#contact"
+                        className="mt-1 inline-flex min-h-[44px] items-center font-display text-sm font-extrabold underline decoration-2 underline-offset-4 hover:text-brand"
+                      >
+                        {t('Kabari saya', 'Let me know')}
+                      </a>
+                    </div>
+                    <span className="pt-0.5 font-code text-sm text-ink-muted">--:--</span>
+                  </li>
+                </ol>
+              )}
+
+              {/* Progress bar: fills as the playlist scrolls past. */}
+              <div aria-hidden="true" className="border-t-2 border-ink px-5 py-4">
+                <div className="h-2 overflow-hidden rounded-full bg-line">
+                  {reduce ? (
+                    <div className="h-full w-full bg-brand" />
+                  ) : (
+                    <motion.div style={{ scaleX }} className="h-full origin-left rounded-full bg-brand" />
+                  )}
+                </div>
+                <div className="mt-2 flex justify-between font-code text-xs text-ink-muted">
+                  <span>{firstYear ?? '----'}</span>
+                  <span>{t('sekarang', 'now')}</span>
+                </div>
+              </div>
+            </div>
+          </Reveal>
         </div>
       </div>
     </section>

@@ -2,81 +2,82 @@
 
 **Pemilik**: Nara Andra Tyaga, siswa PPLG SMK Wikrama Bogor, web developer.
 **Stack**: Next.js 15 App Router, TypeScript, Tailwind CSS, Framer Motion.
-**Status**: satu tema (light). Semua tema lain dihapus pada 29 November 2026 atas permintaan pemilik.
+**Status**: satu tema, "Meja Nara". Dipilih pemilik pada 29 November 2026, menggantikan tema angkot.
 
 ---
 
 ## Design Read
 
-Reading this as: portofolio siswa developer untuk perekrut magang, guru, dan klien kecil, dalam gaya poster kota Bogor (angkot hijau, papan trayek kuning, garis tinta tebal), dial **ENERGY 3 / RHYTHM 3 / MOTION 3**.
+Reading this as: portofolio siswa developer untuk perekrut magang, guru, dan klien kecil, dalam gaya kanvas desain interaktif berwarna penuh (biru elektrik), dial **ENERGY 3 / RHYTHM 3 / MOTION 3**.
 
-Referensi pemilik: eksis.io (garis hitam tebal, bayangan keras, stiker label miring) dan yusupsupriyadi.com (anotasi tulisan tangan, foto polaroid, teks yang terungkap saat di-scroll). Bahan itu dipakai ulang dengan identitas sendiri, bukan disalin (R-30).
+Referensi pemilik: yusupsupriyadi.com (kanvas ala Figma: penggaris, kotak seleksi bergagang, kursor bernama, catatan tempel) dan eksis.io (satu warna penuh, ilustrasi yang hidup, latar titik). Bahan itu dipakai ulang dengan isi milik pemilik, bukan disalin (R-30).
 
-## Identitas
+## Identitas: meja kerja Nara
 
-- **Siapa**: siswa PPLG yang membangun aplikasi web nyata (FINGO, Student Workspace Pro). Bukti adalah karya dan sertifikat, bukan gelar.
-- **Kepribadian**: jujur soal level, penasaran, rapi, sedikit jenaka.
-- **Aturan jujur**: tidak menyebut "senior", tidak menampilkan angka yang tidak diisi pemilik, tidak menampilkan `impactStats` proyek (tidak ada sumbernya), tidak menampilkan skor yang tidak diukur.
+Pemilik memilih empat hal yang paling "dia banget": ngoding dan setup meja, game, fotografi, dan musik. Semuanya ditaruh di satu meja kerja yang dilihat dari atas, di atas kanvas desain.
 
-## Motif identitas: angkot Bogor
+| Minat | Di mana muncul |
+|---|---|
+| Ngoding & setup meja | laptop yang mengetik kode di hero, alat ditampilkan sebagai keycap yang bisa ditekan |
+| Game | HP dengan layar game di hero (bisa diklik), sertifikat sebagai achievement yang terbuka |
+| Fotografi | kamera di hero (klik = blitz), polaroid foto pemilik, karya ditampilkan sebagai bingkai rol film |
+| Musik | kartu "lagi diputar" di hero (bisa di-play/pause), riwayat sekolah sebagai playlist |
 
-Bogor dijuluki kota sejuta angkot, dan angkot hijau adalah pemandangan harian pemilik dari Cigombong ke Wikrama. Motif ini dipilih karena milik pemilik, bukan kostum.
+Kontak berbentuk jendela obrolan: pesan yang dikirim muncul sebagai gelembung dengan status mengirim/terkirim, lalu catatan sistem "masuk ke kotak pesan Nara". Navbar meniru toolbar alat desain: tembus pandang di atas hero, hitam tinta setelah scroll atau di halaman lain.
 
-- **Papan trayek**: label seksi ditulis seperti papan trayek angkot (nomor + rute), misalnya `01 · KARYA`.
-- **Rute**: riwayat pendidikan digambar sebagai jalur angkot dengan halte. Angkot kecil berjalan mengikuti scroll.
-- **Stiker**: label penting berupa stiker miring dengan garis tinta dan bayangan keras, seperti stiker di kaca angkot.
-- **Tulisan tangan**: anotasi kecil (Caveat) untuk catatan pribadi, maksimal satu per seksi.
+Kanvas desain (penggaris, kotak seleksi, kursor "Nara") membingkai semuanya, karena pemilik adalah orang yang membangun tampilan web.
+
+Aturan jujur tetap berlaku: tidak menyebut "senior", tidak menampilkan angka yang tidak diisi pemilik, tidak menampilkan `impactStats` proyek, tidak mengarang judul lagu atau nama game tertentu.
 
 ## Token
 
 | Token | Nilai | Pemakaian | Kontras |
 |---|---|---|---|
-| `--paper` | `#f4efe2` | latar halaman | |
-| `--card` | `#fffcf3` | kartu, form | |
-| `--ink` | `#16150f` | teks, garis tinta, bayangan keras | 15.9:1 di paper |
-| `--muted` | `#5c574a` | teks sekunder | 6.3:1 di paper |
-| `--angkot` | `#0e7340` | aksen utama, latar seksi hijau | 5.2:1 di paper, putih di atasnya 5.9:1 |
-| `--trayek` | `#ffcd2e` | stiker, sorotan, papan trayek | tinta di atasnya 12.2:1 |
-| `--rem` | `#c8361f` | titik halte, status error | 4.6:1 di paper |
+| `--brand` | `#2f4bff` | latar utama seluruh halaman | putih di atasnya 5,9:1 |
+| `--brand-deep` | `#1f35d6` | bayangan, garis di atas biru | putih di atasnya 8,3:1 |
+| `--brand-soft` | `#dfe4ff` | teks sekunder di atas biru | 4,7:1 di biru |
+| `--pop` | `#ffd23f` | sorotan, catatan tempel, kursor | tinta di atasnya 13,2:1 |
+| `--ink` | `#0f0f14` | garis tinta, bayangan keras, teks di kartu | 18,3:1 di kertas |
+| `--sheet` | `#fbfaf5` | kartu, panel, form | |
+| `--ink-muted` | `#55555f` | teks sekunder di kartu | 7,1:1 di kertas |
 
-Dilarang: teks tinta di atas hijau (3.1:1) dan teks kuning kecil di atas hijau (4.0:1, hanya untuk judul besar).
-
-Semua warna lewat token CSS. Komponen tidak boleh berisi hex.
+Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil di atas biru (4,1:1, hanya judul besar).
 
 ## Tipografi
 
-- **Display**: Bricolage Grotesque 800, rapat (`tracking -0.04em`), ukuran `clamp()`.
-- **Teks**: Plus Jakarta Sans (huruf rancangan studio Indonesia, cocok dengan identitas).
-- **Tangan**: Caveat, hanya untuk anotasi.
+- **Display**: Bricolage Grotesque 800, rapat, ukuran `clamp()`.
+- **Teks**: Plus Jakarta Sans.
+- **Tangan**: Caveat, hanya untuk catatan tempel dan anotasi.
+- **Kode/ukuran**: monospace sistem untuk angka penggaris, ukuran kotak seleksi, dan kode di layar laptop.
 
 ## Bentuk
 
-- Garis tinta 2px (`--ink`) pada kartu, tombol, input.
-- Bayangan keras `4px 4px 0 var(--ink)` tanpa blur. Saat ditekan bayangan hilang dan elemen turun 4px, terasa seperti tombol fisik.
-- Radius kecil (8px kartu, 999px hanya untuk stiker bulat).
-- Tekstur: titik halftone tipis (`.halftone`, tinta 8,5%) seperti kertas poster cetak. Di seksi hijau memakai titik putih (`.halftone-light`).
-- Hero selalu setinggi satu layar supaya jalan dan angkot ikut terlihat di layar pertama.
-- Tidak ada glassmorphism, glow, gradien dekoratif, atau blob (R-01, R-10, R-13). Satu-satunya gradien adalah pembagi keras dua warna di belakang pita miring.
+- Kartu putih (`--sheet`) bergaris tinta 2px dengan bayangan keras `4px 4px 0 var(--ink)`.
+- Latar biru dengan titik putih tipis seperti kanvas Figma.
+- Kotak seleksi: garis putih 2px dengan gagang persegi putih bergaris tinta di empat sudut, plus label ukuran asli (diukur dengan `ResizeObserver`).
+- Tidak ada glassmorphism, glow, atau gradien dekoratif.
 
 ## Gerak (MOTION 3) dan tujuannya
 
 | Gerak | Tujuan |
 |---|---|
-| Stiker hero jatuh dan menempel bergantian saat halaman dibuka | memperkenalkan pemilik satu per satu, sekali saja |
-| Kata kunci bio terisi warna saat di-scroll | memandu baca ke kata penting |
-| Angkot berjalan di rute mengikuti scroll | menunjukkan urutan waktu riwayat |
-| Kartu karya naik dan bayangannya bertambah saat hover | menandakan kartu bisa diklik |
-| Tombol turun saat ditekan | umpan balik tekan |
-| Angkot di hero bisa diklik: klakson "tin tin" (AudioFX, ikut tombol mute), angkot melompat maju, stiker ucapan muncul | satu momen main-main yang memperkuat motif |
-| Stiker dan papan trayek bergoyang sedikit saat disentuh kursor | memberi kesan benda yang ditempel, mengundang interaksi |
-| Pita trayek berjalan di antara seksi (berhenti saat di-hover) | memecah ritme yang berulang, mengulang isi asli seperti papan rute yang lewat |
+| Nama naik baris per baris, lalu kursor "Nara" terbang dan kotak seleksi muncul di sekitar nama (CSS, jalan tanpa JS) | perkenalan: "orang ini yang membangun halaman ini" |
+| Benda di meja bisa digeser (desktop, pointer mouse) | mengajak bermain, menunjukkan halaman ini dibuat dengan tangan |
+| Laptop mengetik kode, kartu musik dengan equalizer bisa di-pause | menghidupkan minat ngoding dan musik |
+| Klik kamera = blitz dan bunyi rana, klik HP = skor game bertambah | momen kecil yang bisa dimainkan |
+| Foto karya "dicuci": dari abu-abu ke berwarna saat masuk layar | motif fotografi, memandu mata ke karya |
+| Bilah progres playlist terisi mengikuti scroll | menunjukkan urutan waktu riwayat |
+| Badge achievement terbuka (gembok jadi piala) saat masuk layar, sertifikat terbaru meluncur seperti notifikasi game | motif game, menyorot sertifikat terbaru |
+| Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
+| Keycap turun saat ditekan | umpan balik tekan |
 
-Semua gerak dimatikan saat `prefers-reduced-motion` aktif. Hanya `transform` dan `opacity` yang dianimasikan.
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
 
 ## Aksesibilitas
 
 - Kontras WCAG 2.2 AA (tabel token di atas).
-- Fokus terlihat: garis 3px `--angkot` dengan jarak 3px.
+- Fokus terlihat: garis tinta 3px dengan jarak 2px (3,3:1 di atas biru, 18:1 di atas kartu).
 - Target sentuh minimal 44x44px.
+- Benda meja yang hanya hiasan diberi `aria-hidden`; yang bisa diklik adalah `<button>` berlabel.
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.

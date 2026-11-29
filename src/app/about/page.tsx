@@ -105,9 +105,9 @@ export default async function AboutPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="min-h-screen selection:bg-primary selection:text-primary-foreground">
+      <main className="min-h-screen bg-brand">
         <Navbar />
-        <div className="pt-20">
+        <div className="pt-16">
           <About />
           <Timeline initialExperiences={initialExperiences} />
           <Contact />
