@@ -1,173 +1,126 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useLanguage } from '../providers/LanguageContext';
+import React, { useRef } from 'react';
+import { m as motion, useReducedMotion, useScroll, useTransform, type MotionValue } from 'framer-motion';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { useTheme } from '../providers/ThemeContext';
-import { useThemeLayout } from '@/hooks/use-theme-layout';
-import { GraduationCap, MapPin, Compass, Sparkles } from 'lucide-react';
-import { getHighlightIcon } from '@/lib/highlight-icons';
-import { cn } from '@/lib/utils';
-import { AnimeOceanAtmosphere, AnimeForestMist } from '@/components/motion/AmbientSceneMotion';
+import { useLanguage } from '@/components/providers/LanguageContext';
+import { SkillIcon } from '@/components/common/SkillIcon';
+import { Reveal, SectionHeading, useT } from '@/components/site/ui';
 
-// Archetypes
-import { TerminalBlueprintBento } from '@/components/theme-archetypes/about/TerminalBlueprintBento';
-import { SwissCatalogueBento } from '@/components/theme-archetypes/about/SwissCatalogueBento';
-import { SpatialVisionBento } from '@/components/theme-archetypes/about/SpatialVisionBento';
-import { JournalScrapbookBento } from '@/components/theme-archetypes/about/JournalScrapbookBento';
-import { CoastalWaveBento } from '@/components/theme-archetypes/about/CoastalWaveBento';
-import { PalaceDiwanBento } from '@/components/theme-archetypes/about/PalaceDiwanBento';
-import { ScrollPaperCutBento } from '@/components/theme-archetypes/about/ScrollPaperCutBento';
-import { CabinMantelpieceBento } from '@/components/theme-archetypes/about/CabinMantelpieceBento';
-import { DossierCaseBento } from '@/components/theme-archetypes/about/DossierCaseBento';
-import { BogorSanctuaryBento } from '@/components/theme-archetypes/about/BogorSanctuaryBento';
+/** One word of the bio. It darkens from faint to ink as the reader scrolls past. */
+function Word({ word, progress, range }: { word: string; progress: MotionValue<number>; range: [number, number] }) {
+  const opacity = useTransform(progress, range, [0.18, 1]);
+  return (
+    <motion.span style={{ opacity }} className="mr-[0.28em] inline-block">
+      {word}
+    </motion.span>
+  );
+}
 
-export const About = () => {
-  const { t, language } = useLanguage();
-  const { profile } = useProjectStore();
-  const { theme } = useTheme();
-  const { layoutFamily } = useThemeLayout();
-  const [mounted, setMounted] = useState(false);
-  const [imgError, setImgError] = useState(false);
+function ScrollFillText({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const reduce = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.5'] });
+  const words = text.split(/\s+/).filter(Boolean);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const className =
+    'font-display text-[clamp(1.5rem,3.2vw,2.5rem)] font-bold leading-[1.18] tracking-[-0.02em] text-ink';
 
-  const currentTheme = mounted ? theme : 'light';
-
-  const defaultProfileImage = '/foto-profil.webp';
-  const profileImage = imgError || !profile.profilePictureUrl ? defaultProfileImage : profile.profilePictureUrl;
-  const role = language === 'id' ? (profile.roleId || 'Full-Stack Developer') : (profile.roleEn || 'Full-Stack Developer');
-  const aboutText = language === 'id' ? (profile.aboutMeId || '') : (profile.aboutMeEn || profile.aboutMeId || '');
-
-  const quickStats = [
-    {
-      id: 'highlight-1',
-      icon: getHighlightIcon(profile.highlight1Icon, GraduationCap),
-      label: language === 'id' 
-        ? (profile.highlight1LabelId || 'Edukasi') 
-        : (profile.highlight1LabelEn || 'Education'),
-      val: language === 'id' 
-        ? (profile.highlight1ValueId || 'Sarjana Komputer') 
-        : (profile.highlight1ValueEn || profile.highlight1ValueId || 'B.S. in Computer Science'),
-      badge: '01',
-    },
-    {
-      id: 'highlight-2',
-      icon: getHighlightIcon(profile.highlight2Icon, MapPin),
-      label: language === 'id' 
-        ? (profile.highlight2LabelId || 'Domisili') 
-        : (profile.highlight2LabelEn || 'Location'),
-      val: language === 'id' 
-        ? (profile.highlight2ValueId || 'Bogor, Jawa Barat') 
-        : (profile.highlight2ValueEn || profile.highlight2ValueId || 'Bogor, West Java'),
-      badge: '02',
-    },
-    {
-      id: 'highlight-3',
-      icon: getHighlightIcon(profile.highlight3Icon, Compass),
-      label: language === 'id' 
-        ? (profile.highlight3LabelId || 'Fokus Utama') 
-        : (profile.highlight3LabelEn || 'Core Focus'),
-      val: language === 'id' 
-        ? (profile.highlight3ValueId || 'Modern Web & Full-Stack Systems') 
-        : (profile.highlight3ValueEn || profile.highlight3ValueId || 'Modern Web & Full-Stack Systems'),
-      badge: '03',
-    },
-    {
-      id: 'highlight-4',
-      icon: getHighlightIcon(profile.highlight4Icon, Sparkles),
-      label: language === 'id' 
-        ? (profile.highlight4LabelId || 'Gaya Kerja') 
-        : (profile.highlight4LabelEn || 'Approach'),
-      val: language === 'id' 
-        ? (profile.highlight4ValueId || 'Human-Crafted & Performa') 
-        : (profile.highlight4ValueEn || profile.highlight4ValueId || 'Human-Crafted & High Performance'),
-      badge: '04',
-    },
-  ];
-
-  const renderAboutArchetype = () => {
-    const props = {
-      layoutFamily,
-      currentTheme,
-      profile,
-      language: language as 'id' | 'en',
-      role,
-      aboutText,
-      profileImage,
-      quickStats,
-    };
-
-    switch (currentTheme) {
-      case 'dark':
-        return <TerminalBlueprintBento {...props} />;
-      case 'light':
-        return <SwissCatalogueBento {...props} />;
-      case 'liquid':
-        return <SpatialVisionBento {...props} />;
-      case 'catppuccin':
-        return <JournalScrapbookBento {...props} />;
-      case 'sunset':
-        return <CoastalWaveBento {...props} />;
-      case 'ramadan':
-        return <PalaceDiwanBento {...props} />;
-      case 'imlek':
-        return <ScrollPaperCutBento {...props} />;
-      case 'natal':
-        return <CabinMantelpieceBento {...props} />;
-      case 'dossier':
-        return <DossierCaseBento {...props} />;
-      case 'bogor':
-        return <BogorSanctuaryBento {...props} />;
-      default:
-        return <SwissCatalogueBento {...props} />;
-    }
-  };
+  if (reduce) {
+    return (
+      <p ref={ref} className={className}>
+        {text}
+      </p>
+    );
+  }
 
   return (
-    <section 
-      id="about" 
-      className={cn(
-        "py-20 md:py-28 overflow-hidden relative transition-colors duration-500 min-h-[580px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-        currentTheme === 'dark'
-          ? "bg-[#0e0a1a] text-[#f7f5fc]"
-          : currentTheme === 'light'
-            ? "bg-gradient-to-b from-[#0f5ba8] via-[#124899] to-[#114594] text-white"
-            : currentTheme === 'bogor'
-              ? "bg-[#060907] text-[#f2f6f3]"
-              : "bg-card/40 border-y border-border/30"
-      )}
-    >
-      {/* Background ambient lighting per theme */}
-      {currentTheme === 'light' && (
-        <AnimeOceanAtmosphere rayDirection="left" />
-      )}
-      {currentTheme === 'bogor' && (
-        <AnimeForestMist />
-      )}
-      {currentTheme === 'dark' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_55%_60%_at_75%_55%,rgba(245,158,11,0.08)_0%,rgba(109,87,168,0.06)_40%,transparent_75%)] pointer-events-none" />
-      )}
-      {currentTheme === 'liquid' && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_50%,rgba(0,122,255,0.06)_0%,transparent_60%)] pointer-events-none" />
-      )}
-      {currentTheme === 'sunset' && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_75%_50%,rgba(249,115,22,0.05)_0%,transparent_60%)] pointer-events-none" />
-      )}
-      {currentTheme === 'ramadan' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'imlek' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'natal' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(6,182,212,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
+    <p ref={ref} className={className}>
+      {/* Screen readers get the sentence once, not word by word. */}
+      <span className="sr-only">{text}</span>
+      <span aria-hidden="true">
+        {words.map((word, i) => (
+          <Word
+            key={`${word}-${i}`}
+            word={word}
+            progress={scrollYProgress}
+            range={[i / words.length, Math.min(1, (i + 1) / words.length + 0.04)]}
+          />
+        ))}
+      </span>
+    </p>
+  );
+}
 
-      <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl">
-        {renderAboutArchetype()}
+export const About = () => {
+  const { language } = useLanguage();
+  const t = useT();
+  const { profile, projects, certificates, techSkills } = useProjectStore();
+
+  const bio = (language === 'id' ? profile.aboutMeId || profile.aboutMeEn : profile.aboutMeEn || profile.aboutMeId) ?? '';
+
+  const facts = [
+    { label: t('Sekolah', 'School'), value: t('SMK Wikrama Bogor, jurusan PPLG', 'SMK Wikrama Bogor, PPLG major') },
+    { label: t('Tinggal di', 'Based in'), value: 'Bogor, Jawa Barat' },
+    projects.length > 0 && { label: t('Karya', 'Work'), value: t(`${projects.length} proyek`, `${projects.length} projects`) },
+    certificates.length > 0 && {
+      label: t('Sertifikat', 'Certificates'),
+      value: t(`${certificates.length} sertifikat`, `${certificates.length} certificates`),
+    },
+  ].filter(Boolean) as { label: string; value: string }[];
+
+  return (
+    <section id="about" className="scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
+      <div className="mx-auto max-w-6xl px-4 sm:px-6">
+        <SectionHeading
+          number="01"
+          label={t('Tentang', 'About')}
+          title={t('Sedikit tentang saya', 'A bit about me')}
+        />
+
+        <div className="mt-12 grid gap-12 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            {bio ? (
+              <ScrollFillText text={bio} />
+            ) : (
+              <p className="text-ink-muted">{t('Bio belum diisi.', 'No bio yet.')}</p>
+            )}
+          </div>
+
+          <div className="space-y-8 lg:col-span-5">
+            <Reveal>
+              <dl className="ink-box divide-y-2 divide-ink bg-sheet">
+                {facts.map((fact) => (
+                  <div key={fact.label} className="flex items-baseline justify-between gap-4 px-5 py-4">
+                    <dt className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+                      {fact.label}
+                    </dt>
+                    <dd className="text-right font-display text-base font-bold text-ink">{fact.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </Reveal>
+
+            {techSkills.length > 0 && (
+              <Reveal delay={0.08}>
+                <h3 className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+                  {t('Alat yang sering saya pakai', 'Tools I use often')}
+                </h3>
+                <ul className="mt-4 flex flex-wrap gap-2.5">
+                  {techSkills.map((skill) => (
+                    <li
+                      key={skill.id}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-md border-2 border-ink bg-sheet px-3 font-display text-sm font-bold text-ink"
+                    >
+                      <SkillIcon icon={skill.icon} name={skill.name} className="h-5 w-5 object-contain" size={20} />
+                      {skill.name}
+                    </li>
+                  ))}
+                </ul>
+              </Reveal>
+            )}
+          </div>
+        </div>
       </div>
     </section>
   );

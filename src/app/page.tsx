@@ -1,6 +1,6 @@
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProfile } from '@/lib/server-firebase';
-import { ThemeAdaptiveHome } from '@/components/layout/ThemeAdaptiveHome';
+import { HomePage } from '@/components/layout/HomePage';
 
 // Fetch featured project for LCP optimization: tight timeout to not block render
 async function getFeaturedProject() {
@@ -57,7 +57,7 @@ export default async function Home() {
       {
         '@type': 'Person',
         name: 'Nara Andra Tyaga',
-        jobTitle: 'Full-Stack Developer & UI/UX Designer',
+        jobTitle: 'Siswa PPLG & Web Developer',
         url: 'https://www.naraandratyaga.my.id',
         sameAs: [
           'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
@@ -79,10 +79,7 @@ export default async function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ThemeAdaptiveHome
-        featuredProject={featuredProject}
-        initialProfile={initialProfile || undefined}
-      />
+      <HomePage featuredProject={featuredProject} initialProfile={initialProfile || undefined} />
     </ProjectStoreProvider>
   );
 }

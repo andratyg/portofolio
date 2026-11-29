@@ -4,9 +4,8 @@ import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { useRouter } from 'next/navigation';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/ThemeContext';
 import {
-  Search, Globe, Palette, ArrowRight,
+  Search, Globe, ArrowRight,
   BookOpen, Briefcase, Award, History, Mail, User,
   X, Download, Copy, Check, Volume2, VolumeX,
   Terminal, Trophy, Code2, Filter, MessageSquare, FileText
@@ -39,7 +38,6 @@ export function CommandPalette() {
   const blogs = useMemo(() => store?.blogs || [], [store?.blogs]);
   const profile = store?.profile;
   const { language, setLanguage, t } = useLanguage();
-  const { theme, setTheme } = useTheme();
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const { setModalOpen: setAchievementModalOpen, progress: achievementProgress } = useAchievements();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -141,22 +139,6 @@ export function CommandPalette() {
     router.push(href);
   };
 
-  const handleThemeChange = (newTheme: Theme) => {
-    setTheme(newTheme, true);
-    play('toggle');
-    const cfg = THEME_CONFIGS[newTheme];
-    notifyDynamicIsland({
-      title: cfg.name[language] || cfg.name.en,
-      subtitle: cfg.description[language] || cfg.description.en,
-      icon: "theme",
-      emoji: cfg.emoji,
-      themeId: newTheme,
-      colors: cfg.colors,
-      duration: 3800,
-    });
-    setOpen(false);
-  };
-
   const q = query.toLowerCase().trim();
   const cleanQ = q.replace(/^>\s*/, '');
 
@@ -185,22 +167,6 @@ export function CommandPalette() {
     { label: language === 'id' ? 'Tentang Saya' : 'About Me', href: '/about', icon: User, section: 'Navigasi' },
     { label: language === 'id' ? 'Hubungi Saya' : 'Contact Me', href: '/contact', icon: Mail, section: 'Navigasi' },
   ].filter(item => !cleanQ || item.label.toLowerCase().includes(cleanQ));
-
-  // Themes Search Filter
-  const filteredThemes = useMemo(() => {
-    const themeList = Object.values(THEME_CONFIGS);
-    const isThemeQuery = ['theme', 'tema', 'warna', 'color', 'mode', 'tampilan', 'gelap', 'terang', 'dark', 'light', 'ramadan', 'imlek', 'natal', 'catppuccin', 'mocha', 'cappuccino', 'coffee', 'kopi', 'amber', 'modern', 'sunset', 'beach', 'senja', 'pantai', 'liquid', 'glass', 'kaca', 'visionos', 'antigravity', 'bogor', 'hujan', 'rain', 'rainforest', 'botanical', 'sanctuary'].some(k => cleanQ.includes(k));
-    if (!cleanQ) return themeList.slice(0, 6);
-    if (isThemeQuery) return themeList;
-    return themeList.filter(tItem => {
-      const nameId = tItem.name.id.toLowerCase();
-      const nameEn = tItem.name.en.toLowerCase();
-      const idStr = tItem.id.toLowerCase();
-      const category = tItem.category.toLowerCase();
-      const desc = (language === 'id' ? tItem.description.id : tItem.description.en).toLowerCase();
-      return nameId.includes(cleanQ) || nameEn.includes(cleanQ) || idStr.includes(cleanQ) || category.includes(cleanQ) || desc.includes(cleanQ);
-    });
-  }, [cleanQ, language]);
 
   // Projects Search
   const filteredProjects = useMemo(() => {
@@ -249,7 +215,7 @@ export function CommandPalette() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={language === 'id' ? "Cari halaman, proyek, artikel, tema tampilan..." : "Search pages, projects, articles, theme appearance..."}
+            placeholder={language === 'id' ? "Cari halaman, proyek, artikel..." : "Search pages, projects, articles..."}
             className="w-full bg-transparent text-sm sm:text-base outline-none placeholder:text-muted-foreground font-medium text-foreground"
           />
           <div className="flex items-center gap-1.5 shrink-0">
@@ -553,49 +519,6 @@ export function CommandPalette() {
                     <ArrowRight className="h-3.5 w-3.5 text-muted-foreground/40 group-hover:text-primary shrink-0 group-hover:translate-x-0.5 transition-all" />
                   </button>
                 ))}
-              </div>
-            </div>
-          )}
-
-          {/* Tema Tampilan */}
-          {filteredThemes.length > 0 && (
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-3 mb-1.5 flex items-center justify-between">
-                <span>{language === 'id' ? 'Tema Tampilan' : 'Color Themes'}</span>
-                <Palette className="h-3 w-3 text-muted-foreground" />
-              </p>
-              <div className="grid grid-cols-2 gap-1.5">
-                {filteredThemes.map((tConfig) => {
-                  const isActive = theme === tConfig.id;
-                  return (
-                    <button
-                      key={tConfig.id}
-                      onClick={() => handleThemeChange(tConfig.id)}
-                      className={cn(
-                        "flex items-center justify-between p-2.5 rounded-xl border transition-all text-left group",
-                        isActive
-                          ? "bg-primary/10 border-primary/40 text-primary"
-                          : "border-border/40 hover:bg-muted/60 hover:border-border"
-                      )}
-                    >
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-base shrink-0">{tConfig.emoji}</span>
-                        <div className="min-w-0">
-                          <p className="text-xs font-semibold truncate leading-tight">
-                            {tConfig.name[language] || tConfig.name.en}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground truncate">
-                            {tConfig.category}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 shrink-0 ml-1">
-                        <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: tConfig.colors.bg }} />
-                        <span className="w-2.5 h-2.5 rounded-full border border-black/20" style={{ backgroundColor: tConfig.colors.primary }} />
-                      </div>
-                    </button>
-                  );
-                })}
               </div>
             </div>
           )}

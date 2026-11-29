@@ -14,8 +14,6 @@ import { ProjectsSection } from '@/components/sections/ProjectsSection';
 import { CertificatesSection } from '@/components/sections/CertificatesSection';
 import { ContactSection } from '@/components/sections/ContactSection';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
-import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/ThemeContext';
-import { DossierThemeSelector } from './DossierThemeSelector';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import { 
   ArrowRight, 
@@ -46,7 +44,6 @@ export const DossierInteractiveDeck: React.FC<DossierInteractiveDeckProps> = ({
   defaultMode = 'deck',
 }) => {
   const { language, setLanguage } = useLanguage();
-  const { theme, setTheme } = useTheme();
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const [viewMode, setViewMode] = useState<'deck' | 'case'>(defaultMode);
   const [activeFolderId, setActiveFolderId] = useState<DossierTabId>(initialFolderId);
@@ -166,9 +163,6 @@ export const DossierInteractiveDeck: React.FC<DossierInteractiveDeckProps> = ({
               </div>
 
               <div className="flex items-center gap-2 sm:gap-3">
-                {/* Elegant Dossier Theme Switcher */}
-                <DossierThemeSelector />
-
                 {/* Language Switcher */}
                 <button
                   onClick={() => {
@@ -357,12 +351,8 @@ export const DossierInteractiveDeck: React.FC<DossierInteractiveDeckProps> = ({
                   </span>
                 </div>
 
-                {/* Right Controls: Theme Dropdown, Language & Next Folder Shortcut */}
+                {/* Right Controls: Language & Next Folder Shortcut */}
                 <div className="flex items-center gap-2 sm:gap-3">
-                  {/* Elegant Dossier Theme Switcher */}
-                  <div className="hidden md:block">
-                    <DossierThemeSelector compact />
-                  </div>
 
                   <button
                     onClick={() => {

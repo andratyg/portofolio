@@ -8,7 +8,6 @@
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
-import { ThemeSync } from './ThemeSync';
 
 function safeDynamic<T extends React.ComponentType<any>>(
   importFn: () => Promise<{ default: T } | T>
@@ -31,17 +30,11 @@ function safeDynamic<T extends React.ComponentType<any>>(
   );
 }
 
-const CustomCursor = safeDynamic(
-  () => import('@/components/features/CustomCursor').then(m => ({ default: m.CustomCursor }))
-);
 const WebVitalsReporter = safeDynamic(
   () => import('@/components/utils/WebVitalsReporter').then(m => ({ default: m.WebVitalsReporter }))
 );
 const ServiceWorkerRegistrar = safeDynamic(
   () => import('@/components/utils/ServiceWorkerRegistrar').then(m => ({ default: m.ServiceWorkerRegistrar }))
-);
-const ThemeDecorations = safeDynamic(
-  () => import('@/components/themes/ThemeDecorations')
 );
 const CommandPalette = safeDynamic(
   () => import('@/components/features/CommandPalette').then(m => ({ default: m.CommandPalette }))
@@ -116,10 +109,7 @@ export function ClientShell() {
 
   return (
     <>
-      <ThemeSync />
-      <ThemeDecorations />
       <DynamicIslandNotification />
-      <CustomCursor />
       <CommandPalette />
       <DeveloperTerminal />
       <AchievementModal />

@@ -17,7 +17,6 @@ import { NewsletterForm } from '@/components/blog/NewsletterForm';
 
 // Newly created UX/UI components
 import { ScrollProgress } from '@/components/navigation/ScrollProgress';
-import { BackToTop } from '@/components/navigation/BackToTop';
 import { EnhancedBreadcrumb } from '@/components/navigation/EnhancedBreadcrumb';
 import { ReadingTime } from '@/components/blog/ReadingTime';
 import { TableOfContents } from '@/components/blog/TableOfContents';
@@ -126,7 +125,6 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
       <ScrollProgress position="top" height={3} />
 
       {/* ── Back To Top ────────────────────────────────────────────────── */}
-      <BackToTop threshold={300} />
 
       {/* Ambient Glow */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">

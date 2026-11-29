@@ -32,7 +32,7 @@ import {
   HelpCircle,
   Trophy,
 } from 'lucide-react';
-import { useTheme, themes, THEME_CONFIGS, Theme } from '@/components/providers/ThemeContext';
+import { useTheme } from '@/components/providers/ThemeContext';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useProjectStore } from '@/stores/ProjectStore';
@@ -284,7 +284,7 @@ export function DeveloperTerminal() {
   const [quizGame, setQuizGame] = useState<{ active: boolean; currentQ: number; score: number }>({ active: false, currentQ: 0, score: 0 });
 
   const sessionStartRef = useRef<number>(Date.now());
-  const { theme, setTheme } = useTheme();
+  const { theme } = useTheme();
   const { language } = useLanguage();
   const { soundEnabled, toggleSound, play } = useAudioFX();
   const store = useProjectStore();
@@ -817,7 +817,7 @@ export function DeveloperTerminal() {
         const uptimeMin = Math.floor((Date.now() - sessionStartRef.current) / 60000);
         const uptimeSec = Math.floor(((Date.now() - sessionStartRef.current) % 60000) / 1000);
         const res = typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : '1920x1080';
-        const activeThemeName = THEME_CONFIGS[theme]?.name[language] || THEME_CONFIGS[theme]?.name?.id || theme;
+        const activeThemeName = theme;
 
         newEntries.push({
           id: `out-${Date.now()}`,
@@ -1933,32 +1933,7 @@ index 4b82c19..e921d74 100644
       }
 
       case 'theme': {
-        if (args.length === 0) {
-          const list = themes.map((t) => `${t}${t === theme ? ' (aktif)' : ''}`).join(', ');
-          newEntries.push({
-            id: `out-${Date.now()}`,
-            type: 'info',
-            text: `Tema aktif: ${theme}. Tema tersedia: ${list}. Contoh penggunaan: theme liquid`,
-          });
-        } else {
-          const targetTheme = args[0].toLowerCase() as Theme;
-          if (themes.includes(targetTheme)) {
-            setTheme(targetTheme, true);
-            const targetCfg = THEME_CONFIGS[targetTheme];
-            notifyDynamicIsland({
-              title: targetCfg?.name[language] || targetCfg?.name.id || targetTheme,
-              subtitle: targetCfg?.description[language] || targetCfg?.description.id || "Tema tampilan berhasil diganti",
-              icon: "theme",
-              emoji: targetCfg?.emoji,
-              themeId: targetTheme,
-              colors: targetCfg?.colors,
-              duration: 3800,
-            });
-            newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: `✓ Tema berhasil diubah ke: ${targetTheme}` });
-          } else {
-            newEntries.push({ id: `out-${Date.now()}`, type: 'error', text: `Tema '${args[0]}' tidak ditemukan. Pilihan: ${themes.join(', ')}` });
-          }
-        }
+        newEntries.push({ id: `out-${Date.now()}`, type: 'info', text: 'Situs ini sekarang memakai satu tema terang saja.' });
         break;
       }
 
@@ -2033,7 +2008,7 @@ index 4b82c19..e921d74 100644
     }
 
     setHistory((prev) => [...prev, ...newEntries]);
-  }, [play, guessGame, quizGame, soundEnabled, store, theme, setTheme, toggleSound, language, cmdHistory, scanlines, currentDir, virtualFs, terminalColor, unlockBadge, isBadgeUnlocked, progress, setModalOpen, themeStyle.promptSymbol]);
+  }, [play, guessGame, quizGame, soundEnabled, store, theme, toggleSound, language, cmdHistory, scanlines, currentDir, virtualFs, terminalColor, unlockBadge, isBadgeUnlocked, progress, setModalOpen, themeStyle.promptSymbol]);
 
   // Global shortcut & custom event listener
   useEffect(() => {

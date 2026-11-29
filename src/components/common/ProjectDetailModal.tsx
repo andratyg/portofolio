@@ -29,7 +29,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { cn } from '@/lib/utils';
-import { SkillIcon } from '@/components/theme-archetypes/tech-stack/SkillIcon';
+import { SkillIcon } from '@/components/common/SkillIcon';
 import { EnhancedTooltip } from '@/components/interactive/EnhancedTooltip';
 
 interface ProjectDetailModalProps {

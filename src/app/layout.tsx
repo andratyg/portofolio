@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Plus_Jakarta_Sans, Outfit, Space_Grotesk, Fraunces } from 'next/font/google';
+import { Plus_Jakarta_Sans, Bricolage_Grotesque, Caveat } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/components/providers/ThemeContext';
 import { LanguageProvider } from '@/components/providers/LanguageContext';
@@ -24,30 +24,22 @@ const plusJakarta = Plus_Jakarta_Sans({
   display: 'swap',
 });
 
-const outfit = Outfit({
+const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  variable: '--font-outfit',
+  variable: '--font-display',
   display: 'swap',
 });
 
-const spaceGrotesk = Space_Grotesk({
+const caveat = Caveat({
   subsets: ['latin'],
-  variable: '--font-space-grotesk',
-  display: 'swap',
-});
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
+  variable: '--font-hand',
+  weight: ['500', '700'],
   display: 'swap',
 });
 
 // ─── Viewport ────────────────────────────────────────────────────────────────
 export const viewport: Viewport = {
-  themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#f4f9fe' },
-    { media: '(prefers-color-scheme: dark)',  color: '#0e0a1a' },
-  ],
+  themeColor: '#f4efe2',
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
@@ -259,7 +251,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `!function(){try{var d=document.documentElement,a=localStorage.getItem('karyapro-theme-autodisabled')==='true',t='light';if(!a){if(window.matchMedia('(prefers-color-scheme: dark)').matches)t='dark';}else{var s=localStorage.getItem('karyapro-theme');if(s)t=s;}d.setAttribute('data-theme',t);var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(t!=='light'||l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}}();`
+            __html: `!function(){try{var d=document.documentElement;d.setAttribute('data-theme','light');var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}}();`
           }}
         />
         <script
@@ -272,7 +264,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${plusJakarta.variable} ${outfit.variable} ${spaceGrotesk.variable} ${fraunces.variable} font-body antialiased theme-transition`} suppressHydrationWarning>
+      <body className={`${plusJakarta.variable} ${bricolage.variable} ${caveat.variable} font-body antialiased`} suppressHydrationWarning>
         <FirebaseClientProvider>
           <LanguageProvider>
             <ThemeProvider>

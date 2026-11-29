@@ -1,200 +1,166 @@
 "use client";
 
-import React, { useEffect, useState, useMemo } from 'react';
-import { useLanguage } from '../providers/LanguageContext';
-import { useTheme } from '../providers/ThemeContext';
-import { useThemeLayout } from '@/hooks/use-theme-layout';
+import React from 'react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { ArrowDownRight, ArrowUpRight, FileText } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { useTypewriter } from '@/hooks/use-typewriter';
-import dynamic from 'next/dynamic';
-import { ProfileData } from '@/lib/types';
+import { useLanguage } from '@/components/providers/LanguageContext';
+import { AngkotSide } from '@/components/site/Angkot';
+import { inkButton, useT } from '@/components/site/ui';
+import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
-// Archetype Components
-import { TerminalHero } from '@/components/theme-archetypes/hero/TerminalHero';
-import { SwissHero } from '@/components/theme-archetypes/hero/SwissHero';
-import { SpatialHero } from '@/components/theme-archetypes/hero/SpatialHero';
-import { JournalHero } from '@/components/theme-archetypes/hero/JournalHero';
-import { CoastalHero } from '@/components/theme-archetypes/hero/CoastalHero';
-import { PalaceHero } from '@/components/theme-archetypes/hero/PalaceHero';
-import { ScrollHero } from '@/components/theme-archetypes/hero/ScrollHero';
-import { CabinHero } from '@/components/theme-archetypes/hero/CabinHero';
-import { DossierHero } from '@/components/theme-archetypes/hero/DossierHero';
-import { BogorHero } from '@/components/theme-archetypes/hero/BogorHero';
+/** CSS custom properties for the entrance classes in globals.css. */
+const timing = (delay: number, extra: Record<string, string> = {}) =>
+  ({ '--d': `${delay}s`, ...extra }) as React.CSSProperties;
 
-// Load ParticleCanvas only after page is idle: prevents it from competing with LCP
-const DynamicParticleCanvas = dynamic(
-  () => import('@/components/features/ParticleCanvas').then(mod => mod.ParticleCanvas),
-  { ssr: false, loading: () => null }
-);
-
-export const Hero = ({ 
+export const Hero = ({
   initialFeaturedProject,
   initialProfile,
-  initialCvUrl,
-}: { 
-  initialFeaturedProject?: any;
+}: {
+  initialFeaturedProject?: Project | null;
   initialProfile?: ProfileData;
-  initialCvUrl?: string;
 }) => {
-  const { t, language } = useLanguage();
-  const { theme } = useTheme();
-  const { layoutFamily } = useThemeLayout();
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => { setMounted(true); }, []);
-  const currentTheme = mounted ? theme : 'light';
-
+  const { language } = useLanguage();
+  const t = useT();
   const { projects, profile } = useProjectStore();
 
-  // Live Local Time in Bogor, Indonesia (WIB / GMT+7)
-  const [localTime, setLocalTime] = useState<string>('');
+  const owner = profile?.name ? profile : initialProfile ?? profile;
+  const name = resolveOwnerName(owner?.name);
+  const [first, ...rest] = name.split(' ');
+  const last = rest.pop() ?? '';
+  const lines = [first, rest.join(' '), last].filter(Boolean);
 
-  useEffect(() => {
-    const updateTime = () => {
-      try {
-        const now = new Date();
-        const formatted = new Intl.DateTimeFormat('id-ID', {
-          timeZone: 'Asia/Jakarta',
-          hour: '2-digit',
-          minute: '2-digit',
-          second: '2-digit',
-          hour12: false,
-        }).format(now);
-        setLocalTime(`${formatted} WIB`);
-      } catch (e) {
-        setLocalTime('WIB (GMT+7)');
-      }
-    };
+  const featured = projects.find((p) => p.featured) ?? projects[0] ?? initialFeaturedProject ?? null;
+  const featuredTitle = featured
+    ? language === 'id'
+      ? featured.titleId || featured.titleEn
+      : featured.titleEn || featured.titleId
+    : '';
+  const photo = owner?.profilePictureUrl || '/profile-fallback.jpg';
+  const cvUrl = owner?.cvUrl?.trim();
 
-    updateTime();
-    const timer = setInterval(updateTime, 1000);
-    return () => clearInterval(timer);
-  }, []);
-
-  const effectiveProfile = (profile && profile.name) ? profile : (initialProfile || profile);
-
-  const effectiveRoles = useMemo(() => {
-    if (language === 'id') {
-      if (effectiveProfile?.typewriterRolesId && effectiveProfile.typewriterRolesId.length > 0) {
-        return effectiveProfile.typewriterRolesId;
-      }
-      return ['Web Developer', 'Siswa PPLG'];
-    } else {
-      if (effectiveProfile?.typewriterRolesEn && effectiveProfile.typewriterRolesEn.length > 0) {
-        return effectiveProfile.typewriterRolesEn;
-      }
-      return ['Web Developer', 'PPLG Student'];
-    }
-  }, [language, effectiveProfile?.typewriterRolesId, effectiveProfile?.typewriterRolesEn]);
-
-  // Typewriter for roles (smooth rotating loop)
-  const { displayText } = useTypewriter({
-    words: effectiveRoles,
-    typeSpeed: 70,
-    deleteSpeed: 40,
-    delayBetweenWords: 2200,
-  });
-
-  const storeFeatured = projects.find(p => p.featured) || (projects.length > 0 ? projects[0] : null);
-  const featuredProject = storeFeatured || initialFeaturedProject;
-  const activeCvUrl = (profile?.cvUrl && profile.cvUrl.trim() !== '') ? profile.cvUrl : (initialProfile?.cvUrl || initialCvUrl || '');
-
-  // Render active archetype component
-  const renderHeroArchetype = () => {
-    const props = {
-      layoutFamily,
-      currentTheme,
-      profile: effectiveProfile,
-      language: language as 'id' | 'en',
-      localTime,
-      displayText,
-      cvUrl: activeCvUrl,
-      featuredProject,
-    };
-
-    switch (currentTheme) {
-      case 'dark':
-        return <TerminalHero {...props} />;
-      case 'light':
-        return <SwissHero {...props} />;
-      case 'liquid':
-        return <SpatialHero {...props} />;
-      case 'catppuccin':
-        return <JournalHero {...props} />;
-      case 'sunset':
-        return <CoastalHero {...props} />;
-      case 'ramadan':
-        return <PalaceHero {...props} />;
-      case 'imlek':
-        return <ScrollHero {...props} />;
-      case 'natal':
-        return <CabinHero {...props} />;
-      case 'dossier':
-        return <DossierHero {...props} />;
-      case 'bogor':
-        return <BogorHero {...props} />;
-      default:
-        return <SwissHero {...props} />;
-    }
-  };
-
-  if (currentTheme === 'bogor' || currentTheme === 'dark' || currentTheme === 'light') {
-    return (
-      <section
-        id="hero"
-        suppressHydrationWarning
-        className={cn(
-          "w-full relative transition-colors duration-500",
-          currentTheme === 'bogor'
-            ? "bg-[#060907] text-[#f2f6f3]"
-            : currentTheme === 'dark'
-              ? "bg-[#0e0a1a] text-[#f7f5fc]"
-              : "bg-[#0f5ba8] text-white"
-        )}
-      >
-        {renderHeroArchetype()}
-      </section>
-    );
-  }
-
+  // Entrance order: sticker, name line by line, text, photo, then the angkot drives in.
   return (
-    <section 
-      id="hero" 
-      suppressHydrationWarning
-      className={cn(
-        "min-h-[580px] lg:min-h-[660px] flex items-center justify-center relative overflow-hidden py-16 sm:py-24 transition-colors duration-500",
-        currentTheme === 'liquid' && "bg-slate-50 text-slate-800",
-        currentTheme === 'catppuccin' && "bg-[#f5e0dc]/20 text-[#4c3b2b]",
-        currentTheme === 'sunset' && "bg-gradient-to-b from-orange-50/50 via-rose-50/30 to-background text-slate-800",
-        currentTheme === 'ramadan' && "bg-emerald-950 text-amber-50",
-        currentTheme === 'imlek' && "bg-red-950 text-amber-100",
-        currentTheme === 'natal' && "bg-slate-950 text-slate-100",
-        currentTheme === 'dossier' && "bg-[#d6c8ab] text-stone-900"
-      )}
-    >
-      {/* Dynamic Particle Canvas for Ambient Depth */}
-      <DynamicParticleCanvas density={7000} className="opacity-40 pointer-events-none" />
+    <section id="hero" className="relative overflow-hidden pb-28 pt-28 sm:pt-32 lg:pb-36">
+      <div className="mx-auto grid max-w-6xl items-center gap-14 px-4 sm:px-6 lg:grid-cols-[1.25fr_0.75fr]">
+        <div>
+          <span
+            style={timing(0.05, { '--rot': '-4deg', '--rot-from': '-18deg' })}
+            className="enter enter-drop ink-box inline-block bg-trayek px-4 py-1.5 font-display text-lg font-extrabold text-ink"
+          >
+            {t('Halo, saya', "Hi, I'm")}
+          </span>
 
-      {/* Theme-Specific Ambient Backdrop Lighting */}
-      {currentTheme === 'liquid' && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,rgba(0,122,255,0.08)_0%,transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'sunset' && (
-        <div className="absolute top-0 inset-x-0 h-96 bg-gradient-to-b from-orange-500/10 via-rose-500/5 to-transparent pointer-events-none" />
-      )}
-      {currentTheme === 'ramadan' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.08)_0%,_transparent_75%)] pointer-events-none" />
-      )}
-      {currentTheme === 'imlek' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.1)_0%,_transparent_75%)] pointer-events-none" />
-      )}
-      {currentTheme === 'natal' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(6,182,212,0.08)_0%,_transparent_75%)] pointer-events-none" />
-      )}
+          <h1 className="mt-5 font-display text-[clamp(3.4rem,11vw,8.5rem)] font-extrabold leading-[0.86] tracking-[-0.05em] text-ink">
+            {lines.map((line, i) => (
+              <span key={line + i} className="block overflow-hidden pb-[0.06em]">
+                <span
+                  style={timing(0.15 + i * 0.09)}
+                  className={cn('enter enter-rise block', i === lines.length - 1 && 'text-angkot')}
+                >
+                  {line}
+                  {i === lines.length - 1 && <span className="text-rem">.</span>}
+                </span>
+              </span>
+            ))}
+          </h1>
 
-      {/* Main Responsive Container */}
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 relative z-10 max-w-6xl">
-        {renderHeroArchetype()}
+          <p style={timing(0.45)} className="enter enter-fade mt-7 max-w-xl text-lg leading-relaxed text-ink-muted sm:text-xl">
+            {t(
+              'Siswa PPLG di SMK Wikrama Bogor. Saya membangun aplikasi web dengan Next.js dan Firebase, dari ide sampai bisa dipakai orang.',
+              'PPLG student at SMK Wikrama Bogor. I build web apps with Next.js and Firebase, from an idea to something people can use.',
+            )}
+          </p>
+
+          <div style={timing(0.55)} className="enter enter-fade mt-9 flex flex-wrap items-center gap-4">
+            <a href="#portfolio" className={cn(inkButton.base, inkButton.green)}>
+              {t('Lihat karya', 'See my work')}
+              <ArrowDownRight className="h-5 w-5" aria-hidden="true" />
+            </a>
+            <a href="#contact" className={cn(inkButton.base, inkButton.paper)}>
+              {t('Hubungi saya', 'Get in touch')}
+            </a>
+            {cvUrl && (
+              <a
+                href={cvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[44px] items-center gap-2 font-display font-bold text-ink underline decoration-2 underline-offset-4 hover:text-angkot"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                {t('Unduh CV', 'Download CV')}
+              </a>
+            )}
+          </div>
+        </div>
+
+        <div className="relative mx-auto w-full max-w-[340px] lg:max-w-none">
+          <div
+            aria-hidden="true"
+            style={timing(0.3, { '--rot': '3deg', '--rot-from': '9deg' })}
+            className="enter enter-drop absolute inset-0 translate-x-4 translate-y-4 rounded-lg border-2 border-ink bg-angkot"
+          />
+          <figure
+            style={timing(0.4, { '--rot': '-3deg', '--rot-from': '-12deg' })}
+            className="enter enter-drop ink-box relative bg-sheet p-3 pb-14"
+          >
+            <span
+              aria-hidden="true"
+              className="absolute -top-4 left-1/2 h-8 w-28 -translate-x-1/2 rotate-[4deg] border-2 border-ink/20 bg-trayek/80"
+            />
+            <div className="relative aspect-[4/5] overflow-hidden rounded-sm border-2 border-ink bg-paper-soft">
+              <Image
+                src={photo}
+                alt={t(`Foto ${name}`, `Photo of ${name}`)}
+                fill
+                priority
+                sizes="(max-width: 1024px) 340px, 380px"
+                className="object-cover"
+              />
+            </div>
+            <figcaption className="absolute bottom-3 left-4 font-hand text-2xl text-ink">
+              {t('ini saya', "that's me")} <span aria-hidden="true">↖</span>
+            </figcaption>
+          </figure>
+
+          {featured && (
+            <div
+              style={timing(0.75, { '--rot': '4deg', '--rot-from': '-10deg' })}
+              className="enter enter-pop absolute -bottom-10 -right-2 z-10 sm:-right-8"
+            >
+              <Link
+                href={`/projects/${featured.id}`}
+                className="ink-box ink-press flex max-w-[240px] items-center gap-3 bg-sheet px-4 py-3"
+              >
+                <span className="min-w-0">
+                  <span className="block font-hand text-lg leading-none text-angkot">
+                    {t('lagi dibanggakan', 'currently proud of')}
+                  </span>
+                  <span className="mt-1 block truncate font-display text-base font-extrabold text-ink">{featuredTitle}</span>
+                </span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-ink" aria-hidden="true" />
+              </Link>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Road along the bottom: the angkot drives in and stops at the stop sign. */}
+      <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-14 border-t-2 border-ink bg-ink">
+        <div className="absolute inset-x-0 top-1/2 h-[3px] -translate-y-1/2 bg-[repeating-linear-gradient(90deg,rgb(var(--trayek))_0_28px,transparent_28px_52px)]" />
+      </div>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-[52px] mx-auto max-w-6xl px-4 sm:px-6">
+        <div className="relative h-20">
+          <div className="absolute bottom-0 left-[46%] flex flex-col items-center sm:left-[52%]">
+            <span className="trayek-plate px-2 py-0.5 text-[11px]">{t('Halte Wikrama', 'Wikrama stop')}</span>
+            <span className="h-10 w-[3px] bg-ink" />
+          </div>
+          <div style={timing(0.9)} className="enter enter-drive absolute bottom-0 left-[8%] w-36 sm:w-44">
+            <AngkotSide className="w-full" />
+          </div>
+        </div>
       </div>
     </section>
   );

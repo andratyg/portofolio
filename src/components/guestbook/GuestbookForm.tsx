@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { useTheme, THEME_CONFIGS } from '@/components/providers/ThemeContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useToast } from '@/hooks/use-toast';
 import { Send, User, MessageSquare, Loader2, Sparkles, Check } from 'lucide-react';
@@ -19,12 +18,9 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const { language } = useLanguage();
-  const { theme } = useTheme();
   const { play } = useAudioFX();
   const { toast } = useToast();
 
-  const themeConfig = THEME_CONFIGS[theme];
-  const activeThemeName = themeConfig?.name[language] || themeConfig?.name.en || theme;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +43,6 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
         body: JSON.stringify({
           name: name.trim(),
           message: message.trim(),
-          senderTheme: activeThemeName,
           _honey: honey,
         }),
       });
@@ -103,11 +98,6 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
           </div>
         </div>
 
-        {/* Sender Theme Badge */}
-        <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-muted/60 border border-border/60 text-[10px] font-mono font-bold text-muted-foreground">
-          <Sparkles className="h-3 w-3 text-primary" />
-          <span>{activeThemeName}</span>
-        </div>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">

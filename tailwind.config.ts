@@ -8,13 +8,37 @@ export default {
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',
   ],
   theme: {
+    container: {
+      center: true,
+      padding: '2rem',
+      screens: {
+        '2xl': '1400px',
+      },
+    },
     extend: {
+      boxShadow: {
+        ink: 'var(--ink-shadow)',
+        'ink-lg': 'var(--ink-shadow-lg)',
+      },
       fontFamily: {
-        body: ['var(--font-outfit)', 'sans-serif'],
-        headline: ['var(--font-space-grotesk)', 'sans-serif'],
-        code: ['monospace'],
+        body: ['var(--font-plus-jakarta)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        headline: ['var(--font-display)', 'system-ui', 'sans-serif'],
+        hand: ['var(--font-hand)', 'cursive'],
+        code: ['ui-monospace', 'monospace'],
       },
       colors: {
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        paper: {
+          DEFAULT: 'rgb(var(--paper) / <alpha-value>)',
+          soft: 'rgb(var(--paper-soft) / <alpha-value>)',
+        },
+        'ink-muted': 'rgb(var(--ink-muted) / <alpha-value>)',
+        angkot: 'rgb(var(--angkot) / <alpha-value>)',
+        trayek: 'rgb(var(--trayek) / <alpha-value>)',
+        rem: 'rgb(var(--rem) / <alpha-value>)',
+        line: 'rgb(var(--line) / <alpha-value>)',
+        sheet: 'rgb(var(--card-rgb) / <alpha-value>)',
         background: 'hsl(var(--background))',
         foreground: 'hsl(var(--foreground))',
         card: {

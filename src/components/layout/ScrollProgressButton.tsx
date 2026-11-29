@@ -58,14 +58,10 @@ export const ScrollProgressButton = () => {
       onClick={scrollToTop}
       aria-label="Scroll to top"
       className={cn(
-        'fixed bottom-4 right-4 sm:bottom-8 sm:right-8 z-50 w-12 h-12 sm:w-16 sm:h-16 rounded-full shadow-lg border-border/10 flex items-center justify-center',
-        'hover:scale-110 active:scale-95',
-        'transition-[opacity,transform,background-color] duration-300 ease-out',
+        'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 h-12 w-12 rounded-full border-2 border-ink shadow-ink flex items-center justify-center',
+        'transition-[opacity,transform,background-color] duration-300 ease-out active:translate-x-1 active:translate-y-1 active:shadow-none',
         isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none',
-        {
-          'bg-primary': isAtBottom,
-          'bg-card/80 backdrop-blur-sm border': !isAtBottom,
-        }
+        isAtBottom ? 'bg-trayek' : 'bg-sheet'
       )}
     >
       <div className="relative w-full h-full flex items-center justify-center">
@@ -76,7 +72,7 @@ export const ScrollProgressButton = () => {
           <circle
             cx="22" cy="22" r="20"
             strokeWidth="3"
-            className="stroke-border/30 transition-opacity"
+            className="stroke-ink/15 transition-opacity"
             style={{ opacity: isAtBottom ? 0 : 1 }}
             fill="none"
           />
@@ -84,7 +80,7 @@ export const ScrollProgressButton = () => {
             ref={progressCircleRef}
             cx="22" cy="22" r="20"
             strokeWidth="3"
-            className="stroke-primary"
+            className="stroke-angkot"
             fill="none"
             strokeDasharray={circumference}
             strokeDashoffset={circumference}
@@ -94,11 +90,7 @@ export const ScrollProgressButton = () => {
 
         <ArrowUp
           className={cn(
-            'h-5 w-5 sm:h-8 sm:w-8 transition-colors duration-300',
-            {
-              'text-white': isAtBottom,
-              'text-primary': !isAtBottom,
-            }
+            'h-5 w-5 text-ink'
           )}
         />
       </div>

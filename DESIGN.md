@@ -1,71 +1,77 @@
-# 🎨 DESIGN.md — Visual Direction & Systemic Design Rules
-**Portfolio: Nara Andra Tyaga**  
-**Role: Siswa PPLG SMK Wikrama Bogor & Web Developer**  
-**Tech Stack: Next.js 15 App Router + TypeScript + Tailwind CSS + Framer Motion**
+# DESIGN.md: Arah Visual Portofolio
+
+**Pemilik**: Nara Andra Tyaga, siswa PPLG SMK Wikrama Bogor, web developer.
+**Stack**: Next.js 15 App Router, TypeScript, Tailwind CSS, Framer Motion.
+**Status**: satu tema (light). Semua tema lain dihapus pada 29 November 2026 atas permintaan pemilik.
 
 ---
 
-## 🧭 Core Identity & Personality
-- **Identity**: Student in Software Engineering (PPLG) at SMK Wikrama Bogor who builds web apps with Next.js, TypeScript, and Firebase. Real shipped work (for example FINGO) and Dicoding certificates are the proof, not titles.
-- **Personality**: Honest about level, curious, careful with details. Shows work in progress and what was learned instead of claiming seniority.
-- **Audience**: Internship recruiters, teachers and mentors, and small clients looking for a junior web developer.
-- **Honesty rule**: never describe the owner as "senior", never show a number the owner did not enter in `/admin`, and never present an unmeasured score (Lighthouse, Core Web Vitals) as a result.
+## Design Read
 
----
+Reading this as: portofolio siswa developer untuk perekrut magang, guru, dan klien kecil, dalam gaya poster kota Bogor (angkot hijau, papan trayek kuning, garis tinta tebal), dial **ENERGY 3 / RHYTHM 3 / MOTION 3**.
 
-## 🎛️ Antislop Dials
-- **ENERGY: 3 (High / Impactful)**
-  - Confident typography scales (`clamp(2.75rem, 7vw, 6.5rem)` for primary hero displays).
-  - High-contrast visual anchors, distinctive focal points, and clear hierarchical tension.
-  - Zero sterile flat defaults; rich atmospheric backdrops that match each theme's soul.
+Referensi pemilik: eksis.io (garis hitam tebal, bayangan keras, stiker label miring) dan yusupsupriyadi.com (anotasi tulisan tangan, foto polaroid, teks yang terungkap saat di-scroll). Bahan itu dipakai ulang dengan identitas sendiri, bukan disalin (R-30).
 
-- **RHYTHM: 3 (Dynamic & Varied / Asymmetric Editorial)**
-  - Break free from monotonous templates: no repetitive "centered title + subtitle + 3-card grid" in every section.
-  - No cookie-cutter Bento Grids copy-pasted across themes. Sections alternate between wide editorial spreads, asymmetric splits, and structured data matrices.
-  - Dynamic spacing cadence: generous breathing room between major narrative blocks and compact density in telemetry/specifications.
+## Identitas
 
-- **MOTION: 2 (Subtle & Purposeful)**
-  - All transitions use natural cubic-bezier curves (`cubic-bezier(0.16, 1, 0.3, 1)`).
-  - Micro-interactions on interactive elements only (buttons, cards, links).
-  - Zero CLS (Cumulative Layout Shift = 0.000) and zero unneeded CPU/GPU drag.
+- **Siapa**: siswa PPLG yang membangun aplikasi web nyata (FINGO, Student Workspace Pro). Bukti adalah karya dan sertifikat, bukan gelar.
+- **Kepribadian**: jujur soal level, penasaran, rapi, sedikit jenaka.
+- **Aturan jujur**: tidak menyebut "senior", tidak menampilkan angka yang tidak diisi pemilik, tidak menampilkan `impactStats` proyek (tidak ada sumbernya), tidak menampilkan skor yang tidak diukur.
 
----
+## Motif identitas: angkot Bogor
 
-## 🚫 Forbidden AI-Slop Patterns (Anti-Slop Hard Gates)
-1. **No Robotic Labels**: Strictly avoid prepending or appending arbitrary `// SECTION 01`, `ARCHIVE //`, or `STATUS //` to headings and badges.
-2. **No Em Dashes (`—`)**: Use clean typographic slashes (`/`), colons, or natural sentence structures.
-3. **No Cookie-Cutter Bento Boxes**: Each theme must define its own layout rhythm tailored to its concept.
-4. **No Generic Zig-Zag Alternating Timelines**: Use clean vertical milestone spines or chronological resume indices with aligned reading flow.
-5. **No Fake / Placeholder Metrics**: Only display real, verifiable achievements, skills, and portfolio data from Firestore. No hardcoded fallback numbers: an empty stat is hidden.
-6. **No Rainbow Glows or Trend-Stacking**: Avoid stacking Glassmorphism + Mesh Glow + Cyber Grid + Monospace + Neon borders simultaneously.
+Bogor dijuluki kota sejuta angkot, dan angkot hijau adalah pemandangan harian pemilik dari Cigombong ke Wikrama. Motif ini dipilih karena milik pemilik, bukan kostum.
 
----
+- **Papan trayek**: label seksi ditulis seperti papan trayek angkot (nomor + rute), misalnya `01 · KARYA`.
+- **Rute**: riwayat pendidikan digambar sebagai jalur angkot dengan halte. Angkot kecil berjalan mengikuti scroll.
+- **Stiker**: label penting berupa stiker miring dengan garis tinta dan bayangan keras, seperti stiker di kaca angkot.
+- **Tulisan tangan**: anotasi kecil (Caveat) untuk catatan pribadi, maksimal satu per seksi.
 
-## 🏛️ Theme Architecture Matrix
+## Token
 
-### 1. Theme `light` (Sunlit Coastal Ocean Sanctuary)
-- **Soul**: Daytime sunlit coastal voyage diving smoothly into tranquil cerulean ocean waters, cobalt 3D showcase cards, and coral-rose interactive actions.
-- **Palette**: Daylight coastal sky (`#f4f9fe` / `#ffffff`), maritime navy typography (`#0f1f38` / `#3d5678`), ocean cerulean waters (`#0f5ba8` / `#14478e`), cobalt deck cards (`#2842a8` / `#192970`), and accessible coral-rose interactive accents (`#d13252` / `#c82848`).
-- **Typography**: Commanding geometric display headings paired with crisp, legible sans-serif copy exceeding WCAG 2.2 AA contrast.
-- **Layout**: Full-bleed daytime coastal hero (`light-coastal-hero.webp`) with `useScroll` underwater dive parallax, sunlit cerulean ocean statement & telemetry (`About`/`Stats`/`TechStack` with Anime.js diagonal sunbeams & rising bubbles), continuous gliding horizontal 3-card cobalt carousel (`LightOceanDeckStage` matching the Origin reference), and calm coastal daylight credentials, timeline, and correspondence sections (`#f4f9fe`).
+| Token | Nilai | Pemakaian | Kontras |
+|---|---|---|---|
+| `--paper` | `#f4efe2` | latar halaman | |
+| `--card` | `#fffcf3` | kartu, form | |
+| `--ink` | `#16150f` | teks, garis tinta, bayangan keras | 15.9:1 di paper |
+| `--muted` | `#5c574a` | teks sekunder | 6.3:1 di paper |
+| `--angkot` | `#0e7340` | aksen utama, latar seksi hijau | 5.2:1 di paper, putih di atasnya 5.9:1 |
+| `--trayek` | `#ffcd2e` | stiker, sorotan, papan trayek | tinta di atasnya 12.2:1 |
+| `--rem` | `#c8361f` | titik halte, status error | 4.6:1 di paper |
 
-### 2. Theme `dark` (Nocturnal Twilight Sanctuary)
-- **Soul**: Atmospheric twilight mountain shrine showcase with beveled plum-indigo card decks, rose-amber crystal corner gems, and matte periwinkle info plates.
-- **Palette**: Deep nocturnal obsidian-plum (`#0e0a1a` / `#17112b`), luminous white display typography (`#f7f5fc`), soft lavender-mist copy (`#b5acd1`), matte periwinkle card info plates (`#d7d3f5` with `#160e2e` ink), muted twilight violet bevel frames (`#6d59b8`), rose-magenta (`#b83868`), and warm amber lantern highlights (`#f59e0b`).
-- **Typography**: Commanding uppercase geometric display headings paired with clean readable sans-serif narrative copy.
-- **Layout**: Full-bleed twilight hero backdrop with `useScroll` parallax & Anime.js floating sakura petals/embers, asymmetric narrative + candlelit portrait split, interactive 3-card beveled focal deck (`DarkFocalDeckStage` with true `rotateY` 3D flip reveal, recessed stage shelf, `TwilightCardCrestSVG` flanks, corner crystal gems, and `Previous`/`Next` controls), and scroll-parallax beveled skill summon showcase.
+Dilarang: teks tinta di atas hijau (3.1:1) dan teks kuning kecil di atas hijau (4.0:1, hanya untuk judul besar).
 
-### 3. Theme `bogor` (Nocturnal Bogor Rain Sanctuary)
-- **Soul**: Atmospheric obsidian rainforest showcase inspired by Bogor misty peaks (Gunung Salak, Kebun Raya, Tugu Kujang) featuring a 1:1 top-anchored sliding scenic curtain reveal (`Bogor.`), 5 vertical portrait strip index cards spelling `B O G O R`, and stark mist-white monumental typography.
-- **Palette**: Pitch obsidian forest canvas (`#060907` / `#0d130f`), stark mist-white typography (`#f2f6f3`), soft silver-sage copy (`#9eb2a4`), and crisp canopy emerald accents (`#34d399` / `#6ee7b7`).
-- **Typography**: Crisp geometric sans-serif headings (`Outfit` / `Plus Jakarta Sans`) paired with tabular editorial numerals (`01 / 05`).
-- **Layout**: Dual-state interactive Hero (`BogorHero`) switching with a synchronized downward curtain pull (`height: 124px -> 100%`), riding top-to-bottom counter/social HUD, staggered Anime.js strip reveal, and continuous obsidian architectural sections (`About`, `Stats`, `Portfolio`, `TechStack`, `Certificates`, `Timeline`, `Testimonials`, `Contact`, `Footer`).
+Semua warna lewat token CSS. Komponen tidak boleh berisi hex.
 
----
+## Tipografi
 
-## ♿ Human & Accessibility Gates
-- **Contrast**: WCAG 2.2 AA compliant across all themes (normal text >= 4.5:1, large text >= 3.0:1).
-- **Keyboard Navigation**: Distinct `:focus-visible` ring on all interactive elements, logical DOM tab order.
-- **Touch Targets**: Minimum 44x44px interactive areas for mobile devices.
-- **Localization**: 100% bilingual (`useLanguage()` hook with `id` and `en` support throughout).
+- **Display**: Bricolage Grotesque 800, rapat (`tracking -0.04em`), ukuran `clamp()`.
+- **Teks**: Plus Jakarta Sans (huruf rancangan studio Indonesia, cocok dengan identitas).
+- **Tangan**: Caveat, hanya untuk anotasi.
 
+## Bentuk
+
+- Garis tinta 2px (`--ink`) pada kartu, tombol, input.
+- Bayangan keras `4px 4px 0 var(--ink)` tanpa blur. Saat ditekan bayangan hilang dan elemen turun 4px, terasa seperti tombol fisik.
+- Radius kecil (8px kartu, 999px hanya untuk stiker bulat).
+- Tidak ada glassmorphism, glow, gradien, atau blob (R-01, R-10, R-13).
+
+## Gerak (MOTION 3) dan tujuannya
+
+| Gerak | Tujuan |
+|---|---|
+| Stiker hero jatuh dan menempel bergantian saat halaman dibuka | memperkenalkan pemilik satu per satu, sekali saja |
+| Kata kunci bio terisi warna saat di-scroll | memandu baca ke kata penting |
+| Angkot berjalan di rute mengikuti scroll | menunjukkan urutan waktu riwayat |
+| Kartu karya naik dan bayangannya bertambah saat hover | menandakan kartu bisa diklik |
+| Tombol turun saat ditekan | umpan balik tekan |
+
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif. Hanya `transform` dan `opacity` yang dianimasikan.
+
+## Aksesibilitas
+
+- Kontras WCAG 2.2 AA (tabel token di atas).
+- Fokus terlihat: garis 3px `--angkot` dengan jarak 3px.
+- Target sentuh minimal 44x44px.
+- Dwibahasa ID/EN lewat `useLanguage()`.
+- Tidak ada em dash.

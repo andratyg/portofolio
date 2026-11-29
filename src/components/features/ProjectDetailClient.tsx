@@ -9,7 +9,6 @@ import {
   AlertCircle, 
   CheckCircle2, 
   Terminal, 
-  Zap, 
   Sparkles, 
   Globe, 
   ExternalLink, 
@@ -104,12 +103,7 @@ export function ProjectDetailClient({ project, otherProjects }: ProjectDetailCli
             {language === 'id' ? 'Semua Proyek' : 'All Projects'}
           </Link>
 
-          {project.impactStats && (
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/10 text-primary text-[11px] font-black uppercase tracking-wider">
-              <Zap className="h-3.5 w-3.5" />
-              {project.impactStats}
-            </div>
-          )}
+          {/* impactStats is not shown publicly: no source backs the numbers (DESIGN.md). */}
         </div>
 
         {/* Header / Title */}

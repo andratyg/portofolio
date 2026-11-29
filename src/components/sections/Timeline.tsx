@@ -1,118 +1,121 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { useLanguage } from '../providers/LanguageContext';
+import React, { useMemo, useRef } from 'react';
+import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { useTheme } from '../providers/ThemeContext';
-import { useThemeLayout } from '@/hooks/use-theme-layout';
-import { Experience } from '@/lib/types';
-import { cn } from '@/lib/utils';
-
-// Archetypes
-import { GitCommitTimeline } from '@/components/theme-archetypes/timeline/GitCommitTimeline';
-import { SwissResumeTimeline } from '@/components/theme-archetypes/timeline/SwissResumeTimeline';
-import { SpatialNotificationTimeline } from '@/components/theme-archetypes/timeline/SpatialNotificationTimeline';
-import { JournalRibbonTimeline } from '@/components/theme-archetypes/timeline/JournalRibbonTimeline';
-import { CoastalTideTimeline } from '@/components/theme-archetypes/timeline/CoastalTideTimeline';
-import { PalaceCrescentTimeline } from '@/components/theme-archetypes/timeline/PalaceCrescentTimeline';
-import { ScrollCloudTimeline } from '@/components/theme-archetypes/timeline/ScrollCloudTimeline';
-import { CabinSnowyTimeline } from '@/components/theme-archetypes/timeline/CabinSnowyTimeline';
-import { DossierIncidentTimeline } from '@/components/theme-archetypes/timeline/DossierIncidentTimeline';
-import { BogorSpireTimeline } from '@/components/theme-archetypes/timeline/BogorSpireTimeline';
+import { useLanguage } from '@/components/providers/LanguageContext';
+import { AngkotTop } from '@/components/site/Angkot';
+import { Reveal, SectionHeading, useT } from '@/components/site/ui';
+import type { Experience } from '@/lib/types';
 
 interface TimelineProps {
-  /** Injected by Server Component page for SSR / ISR: makes data visible to crawlers. */
   initialExperiences?: Experience[];
 }
 
+/** First four-digit year in strings like "2021-2024" or "2025-NOW". */
+const startYear = (year: string) => Number(year.match(/\d{4}/)?.[0] ?? 0);
+
 export const Timeline = ({ initialExperiences }: TimelineProps) => {
-  const { t, language } = useLanguage();
-  const { theme } = useTheme();
-  const { layoutFamily } = useThemeLayout();
-  const { experiences: storeExperiences } = useProjectStore();
-  const [mounted, setMounted] = useState(false);
+  const { language } = useLanguage();
+  const t = useT();
+  const reduce = useReducedMotion();
+  const { experiences: storeExperiences, isLoading } = useProjectStore();
+  const routeRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
+  const stops = useMemo(() => {
+    const list = storeExperiences.length > 0 ? storeExperiences : initialExperiences ?? [];
+    return [...list].sort((a, b) => startYear(a.year) - startYear(b.year));
+  }, [storeExperiences, initialExperiences]);
 
-  const currentTheme = mounted ? theme : 'light';
-
-  // Prefer live store data; fall back to SSR-injected initial data.
-  const experiences = storeExperiences.length > 0 ? storeExperiences : (initialExperiences ?? []);
-
-  const renderTimelineArchetype = () => {
-    const props = {
-      layoutFamily,
-      currentTheme,
-      experiences,
-      language: language as 'id' | 'en',
-    };
-
-    switch (currentTheme) {
-      case 'dark':
-        return <GitCommitTimeline {...props} />;
-      case 'light':
-        return <SwissResumeTimeline {...props} />;
-      case 'liquid':
-        return <SpatialNotificationTimeline {...props} />;
-      case 'catppuccin':
-        return <JournalRibbonTimeline {...props} />;
-      case 'sunset':
-        return <CoastalTideTimeline {...props} />;
-      case 'ramadan':
-        return <PalaceCrescentTimeline {...props} />;
-      case 'imlek':
-        return <ScrollCloudTimeline {...props} />;
-      case 'natal':
-        return <CabinSnowyTimeline {...props} />;
-      case 'dossier':
-        return <DossierIncidentTimeline {...props} />;
-      case 'bogor':
-        return <BogorSpireTimeline {...props} />;
-      default:
-        return <SwissResumeTimeline {...props} />;
-    }
-  };
+  // The angkot travels down the road as the route scrolls through the viewport.
+  const { scrollYProgress } = useScroll({ target: routeRef, offset: ['start 0.75', 'end 0.55'] });
+  const eased = useSpring(scrollYProgress, { stiffness: 120, damping: 24, mass: 0.4 });
+  const top = useTransform(eased, [0, 1], ['0%', '100%']);
 
   return (
-    <section 
-      id="journey" 
-      className={cn(
-        "py-20 md:py-32 relative overflow-hidden transition-colors duration-500 min-h-[700px] scroll-mt-16 sm:scroll-mt-20 md:scroll-mt-24",
-        currentTheme === 'dark' && "bg-[#0e0a1a] text-[#f7f5fc]",
-        currentTheme === 'light' && "bg-[#f4f9fe] text-[#0f1f38]",
-        currentTheme === 'liquid' && "bg-slate-50",
-        currentTheme === 'catppuccin' && "bg-[#f5e0dc]/15",
-        currentTheme === 'sunset' && "bg-gradient-to-b from-background via-orange-500/5 to-background",
-        currentTheme === 'ramadan' && "bg-emerald-950/95",
-        currentTheme === 'imlek' && "bg-red-950/95",
-        currentTheme === 'natal' && "bg-slate-950",
-        currentTheme === 'bogor' && "bg-[#060907] text-[#f2f6f3]"
-      )}
-    >
-      {/* Ambient lighting per theme */}
-      {currentTheme === 'dark' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_60%_50%_at_50%_20%,rgba(109,87,168,0.12),transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'liquid' && (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,122,255,0.06)_0%,transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'sunset' && (
-        <div className="absolute inset-0 bg-radial-[circle_at_top,_var(--tw-gradient-stops)] from-orange-500/5 via-rose-500/5 to-transparent pointer-events-none" />
-      )}
-      {currentTheme === 'ramadan' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(234,179,8,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'imlek' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(220,38,38,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
-      {currentTheme === 'natal' && (
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_rgba(6,182,212,0.06)_0%,_transparent_70%)] pointer-events-none" />
-      )}
+    <section id="journey" className="scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
+      <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-28">
+            <SectionHeading
+              number="03"
+              label={t('Rute', 'Route')}
+              title={t('Rute sejauh ini', 'The route so far')}
+              note={t('dari Cigombong ke Wikrama, naik angkot', 'from Cigombong to Wikrama, by angkot')}
+            />
+            <p className="mt-6 max-w-md text-lg text-ink-muted">
+              {t(
+                'Setiap halte adalah satu tahap sekolah atau pengalaman. Halte terakhir masih kosong.',
+                'Each stop is a stage of school or experience. The last stop is still open.',
+              )}
+            </p>
+          </div>
+        </div>
 
-      <div className="container mx-auto px-4 sm:px-6 relative z-10 max-w-6xl">
-        {renderTimelineArchetype()}
+        {/* The ref sits on an always-rendered wrapper so useScroll has a target while loading. */}
+        <div ref={routeRef} className="relative lg:col-span-7">
+          {isLoading && stops.length === 0 ? (
+            <div className="space-y-6" aria-busy="true" aria-label={t('Memuat riwayat', 'Loading history')}>
+              {[0, 1].map((i) => (
+                <div key={i} className="ml-16 h-36 animate-pulse rounded-lg border-2 border-ink/20 bg-paper-soft" />
+              ))}
+            </div>
+          ) : (
+            <ol className="relative space-y-10 pl-16 sm:pl-20">
+              {/* The road */}
+              <li aria-hidden="true" className="absolute bottom-0 left-0 top-0 w-10 rounded-sm border-2 border-ink bg-ink sm:w-12">
+                <span className="absolute inset-y-2 left-1/2 w-[3px] -translate-x-1/2 bg-[repeating-linear-gradient(180deg,rgb(var(--trayek))_0_18px,transparent_18px_34px)]" />
+                {!reduce && (
+                  <motion.span style={{ top }} className="absolute left-1/2 z-10 w-7 -translate-x-1/2 -translate-y-1/2 sm:w-8">
+                    <AngkotTop className="w-full drop-shadow-[2px_2px_0_rgb(var(--ink))]" />
+                  </motion.span>
+                )}
+              </li>
+
+              {stops.map((stop, i) => {
+                const title = language === 'id' ? stop.titleId || stop.titleEn : stop.titleEn || stop.titleId;
+                const description =
+                  language === 'id' ? stop.descriptionId || stop.descriptionEn : stop.descriptionEn || stop.descriptionId;
+                return (
+                  <Reveal as="li" key={stop.id} delay={i * 0.05} className="relative">
+                    <span
+                      aria-hidden="true"
+                      className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-2 border-ink bg-rem sm:-left-[3.55rem]"
+                    />
+                    <div className="ink-box bg-sheet p-5 sm:p-6">
+                      <span className="trayek-plate text-[11px]">{stop.year}</span>
+                      <h3 className="mt-3 font-display text-2xl font-extrabold tracking-[-0.02em] text-ink">{stop.company}</h3>
+                      {title && <p className="font-display font-bold text-angkot">{title}</p>}
+                      {description && <p className="mt-3 text-ink-muted">{description}</p>}
+                    </div>
+                  </Reveal>
+                );
+              })}
+
+              <Reveal as="li" delay={0.1} className="relative">
+                <span
+                  aria-hidden="true"
+                  className="absolute -left-[3.05rem] top-6 h-5 w-5 rounded-full border-2 border-dashed border-ink bg-paper sm:-left-[3.55rem]"
+                />
+                <div className="rounded-lg border-2 border-dashed border-ink/50 p-5 sm:p-6">
+                  <span className="font-display text-xs font-extrabold uppercase tracking-[0.12em] text-ink-muted">
+                    {t('Halte berikutnya', 'Next stop')}
+                  </span>
+                  <p className="mt-2 font-display text-2xl font-extrabold text-ink">{t('Tempat magang', 'An internship')}</p>
+                  <p className="mt-1 font-hand text-2xl text-angkot">
+                    {t('sedang dicari, mungkin di tempatmu?', 'still looking, maybe at your place?')}
+                  </p>
+                  <a
+                    href="#contact"
+                    className="mt-3 inline-flex min-h-[44px] items-center font-display font-extrabold text-ink underline decoration-2 underline-offset-4 hover:text-angkot"
+                  >
+                    {t('Kabari saya', 'Let me know')}
+                  </a>
+                </div>
+              </Reveal>
+            </ol>
+          )}
+        </div>
       </div>
     </section>
   );

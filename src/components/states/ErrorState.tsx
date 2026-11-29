@@ -10,7 +10,6 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { useTheme } from '@/components/providers/ThemeContext';
 import { cn } from '@/lib/utils';
 import type { ErrorStateProps } from '@/types/ui';
 
@@ -105,7 +104,7 @@ const VARIANT_CONFIGS: Record<ErrorStateProps['variant'], VariantConfig> = {
  *
  * - role="alert" for screen reader announcements
  * - Bilingual messages (Indonesian + English) via useLanguage()
- * - Theme-aware styling via useTheme() + cn()
+ * - Styling via cn()
  * - console.error on mount for developer debugging
  * - Optional retry button; hidden when onRetry is not provided
  * - Optional <details> element in dev mode when showDetails=true
@@ -118,7 +117,6 @@ export function ErrorState({
   className,
 }: ErrorStateProps) {
   const { language } = useLanguage();
-  const { theme } = useTheme();
 
   // Log the raw error to console for debugging (Requirement 5.5)
   useEffect(() => {
@@ -150,9 +148,6 @@ export function ErrorState({
         'flex flex-col items-center justify-center gap-5 rounded-2xl p-8 text-center',
         // Theme-adaptive border & background
         'border border-border/40 bg-card/60 backdrop-blur-sm',
-        // Theme-specific overrides
-        theme === 'dark' && 'border-white/10 bg-white/5',
-        theme === 'liquid' && 'border-primary/20 bg-primary/5',
         className,
       )}
     >

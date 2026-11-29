@@ -473,7 +473,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
   const seedDefaultTechSkills = async () => {
     const db = await getSafeDb();
     const { doc, writeBatch } = await import('firebase/firestore');
-    const { defaultTechStack } = await import('@/components/sections/TechStack');
+    const { defaultTechStack } = await import('@/lib/default-tech-stack');
     const batch = writeBatch(db);
     defaultTechStack.forEach(skill => {
       const ref = doc(db, 'techSkills', skill.id);
