@@ -70,7 +70,7 @@ export const About = () => {
   ].filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <section id="about" className="scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
+    <section id="about" className="halftone scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading
           number="01"

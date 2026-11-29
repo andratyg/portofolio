@@ -54,7 +54,9 @@ Semua warna lewat token CSS. Komponen tidak boleh berisi hex.
 - Garis tinta 2px (`--ink`) pada kartu, tombol, input.
 - Bayangan keras `4px 4px 0 var(--ink)` tanpa blur. Saat ditekan bayangan hilang dan elemen turun 4px, terasa seperti tombol fisik.
 - Radius kecil (8px kartu, 999px hanya untuk stiker bulat).
-- Tidak ada glassmorphism, glow, gradien, atau blob (R-01, R-10, R-13).
+- Tekstur: titik halftone tipis (`.halftone`, tinta 8,5%) seperti kertas poster cetak. Di seksi hijau memakai titik putih (`.halftone-light`).
+- Hero selalu setinggi satu layar supaya jalan dan angkot ikut terlihat di layar pertama.
+- Tidak ada glassmorphism, glow, gradien dekoratif, atau blob (R-01, R-10, R-13). Satu-satunya gradien adalah pembagi keras dua warna di belakang pita miring.
 
 ## Gerak (MOTION 3) dan tujuannya
 
@@ -65,6 +67,9 @@ Semua warna lewat token CSS. Komponen tidak boleh berisi hex.
 | Angkot berjalan di rute mengikuti scroll | menunjukkan urutan waktu riwayat |
 | Kartu karya naik dan bayangannya bertambah saat hover | menandakan kartu bisa diklik |
 | Tombol turun saat ditekan | umpan balik tekan |
+| Angkot di hero bisa diklik: klakson "tin tin" (AudioFX, ikut tombol mute), angkot melompat maju, stiker ucapan muncul | satu momen main-main yang memperkuat motif |
+| Stiker dan papan trayek bergoyang sedikit saat disentuh kursor | memberi kesan benda yang ditempel, mengundang interaksi |
+| Pita trayek berjalan di antara seksi (berhenti saat di-hover) | memecah ritme yang berulang, mengulang isi asli seperti papan rute yang lewat |
 
 Semua gerak dimatikan saat `prefers-reduced-motion` aktif. Hanya `transform` dan `opacity` yang dianimasikan.
 

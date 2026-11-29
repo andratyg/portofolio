@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 
-type SoundType = 'click' | 'toggle' | 'hover' | 'success' | 'modal' | 'tab';
+type SoundType = 'click' | 'toggle' | 'hover' | 'success' | 'modal' | 'tab' | 'honk';
 
 interface AudioFXContextType {
   soundEnabled: boolean;
@@ -215,6 +215,31 @@ export const AudioFXProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
           osc.start(now);
           osc.stop(now + 0.09);
+          break;
+        }
+
+        case 'honk': {
+          // Angkot horn, "tin tin": two short blasts of two detuned tones through a lowpass.
+          [0, 0.2].forEach((start) => {
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'lowpass';
+            filter.frequency.setValueAtTime(1400, now + start);
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now + start);
+            gain.gain.exponentialRampToValueAtTime(0.07, now + start + 0.015);
+            gain.gain.setValueAtTime(0.07, now + start + 0.11);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + start + 0.15);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            [415, 523].forEach((freq) => {
+              const osc = ctx.createOscillator();
+              osc.type = 'sawtooth';
+              osc.frequency.setValueAtTime(freq, now + start);
+              osc.connect(filter);
+              osc.start(now + start);
+              osc.stop(now + start + 0.16);
+            });
+          });
           break;
         }
 

@@ -79,18 +79,30 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   const loading = isLoading && certificates.length === 0;
 
   return (
-    <section id="certificates" className="scroll-mt-20 border-t-2 border-ink bg-paper-soft py-24 sm:py-32">
+    <section id="certificates" className="halftone scroll-mt-20 border-t-2 border-ink bg-paper-soft py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading
-          number="04"
-          label={t('Sertifikat', 'Certificates')}
-          title={
-            certificates.length > 0
-              ? t(`${certificates.length} karcis belajar`, `${certificates.length} learning tickets`)
-              : t('Karcis belajar', 'Learning tickets')
-          }
-          note={t('tiap kelas yang selesai, satu karcis', 'one ticket for every course finished')}
-        />
+        {/* Unlike the other sections, the count itself is the headline: one big ticket stub. */}
+        <div className="flex flex-col gap-8 sm:flex-row sm:items-end sm:gap-10">
+          {certificates.length > 0 && (
+            <div
+              style={{ '--rot': '-5deg' } as React.CSSProperties}
+              className="wiggle ink-box flex w-40 shrink-0 flex-col items-center bg-trayek px-4 pb-3 pt-1 text-ink [transform:rotate(var(--rot))]"
+            >
+              <span className="font-display text-[clamp(4.5rem,10vw,6.5rem)] font-extrabold leading-none tabular-nums">
+                {certificates.length}
+              </span>
+              <span className="mt-1 w-full border-t-2 border-dashed border-ink pt-2 text-center font-display text-xs font-extrabold uppercase tracking-[0.14em]">
+                {t('karcis', 'tickets')}
+              </span>
+            </div>
+          )}
+          <SectionHeading
+            number="04"
+            label={t('Sertifikat', 'Certificates')}
+            title={t('Karcis belajar', 'Learning tickets')}
+            note={t('tiap kelas yang selesai, satu karcis', 'one ticket for every course finished')}
+          />
+        </div>
 
         {issuers.length > 1 && (
           <div role="group" aria-label={t('Saring penerbit', 'Filter by issuer')} className="mt-10 flex flex-wrap gap-2">

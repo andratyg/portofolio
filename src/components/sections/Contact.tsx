@@ -76,7 +76,7 @@ export const Contact = () => {
     'mt-2 block w-full rounded-md border-2 border-ink bg-paper px-4 py-3 text-base text-ink placeholder:text-ink-muted/70 focus:bg-sheet focus:outline-none focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-trayek';
 
   return (
-    <section id="contact" className="scroll-mt-20 border-t-2 border-ink bg-angkot py-24 text-white sm:py-32">
+    <section id="contact" className="halftone-light scroll-mt-20 bg-angkot py-24 text-white sm:py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <SectionHeading

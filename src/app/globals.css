@@ -223,3 +223,59 @@ html.pre-hydration-swap body {
   from { transform: translateX(-120vw); }
   to { transform: translateX(0); }
 }
+
+/* Printed-poster texture: a faint halftone dot screen on paper sections. */
+.halftone {
+  background-image: radial-gradient(rgb(var(--ink) / 0.085) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+.halftone-light {
+  background-image: radial-gradient(rgb(255 255 255 / 0.12) 1px, transparent 1.5px);
+  background-size: 16px 16px;
+}
+
+/* Stickers shake a little under the pointer, like something stuck on glass. */
+@media (hover: hover) {
+  .wiggle:hover {
+    animation: wiggle 0.45s ease-in-out;
+  }
+}
+@keyframes wiggle {
+  0%, 100% { transform: rotate(var(--rot, 0deg)); }
+  25% { transform: rotate(calc(var(--rot, 0deg) - 6deg)); }
+  75% { transform: rotate(calc(var(--rot, 0deg) + 5deg)); }
+}
+
+/* Angkot horn: a small hop forward, and a speech sticker that pops then fades. */
+.honk-hop {
+  animation: honk-hop 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+@keyframes honk-hop {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(0, -7px); }
+  45% { transform: translate(16px, 0); }
+  65% { transform: translate(12px, -3px); }
+  100% { transform: translate(0, 0); }
+}
+.honk-bubble {
+  animation: honk-bubble 1.3s ease-out forwards;
+}
+@keyframes honk-bubble {
+  0% { opacity: 0; transform: translateY(6px) scale(0.6) rotate(-8deg); }
+  15% { opacity: 1; transform: translateY(0) scale(1) rotate(-4deg); }
+  75% { opacity: 1; transform: translateY(-4px) scale(1) rotate(-4deg); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.95) rotate(-4deg); }
+}
+
+/* Running route band between sections. Pauses on hover; static with reduced motion. */
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--marquee-duration, 45s) linear infinite;
+}
+.marquee:hover .marquee-track {
+  animation-play-state: paused;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}

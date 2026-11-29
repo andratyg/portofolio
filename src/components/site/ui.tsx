@@ -22,7 +22,7 @@ export const inkButton = {
 /** Section label written like the route plate on an angkot windscreen. */
 export function SectionPlate({ number, label, className }: { number: string; label: string; className?: string }) {
   return (
-    <span className={cn('trayek-plate', className)}>
+    <span className={cn('trayek-plate wiggle', className)}>
       <span className="tabular-nums">{number}</span>
       <span aria-hidden="true" className="h-3 w-[2px] bg-ink" />
       <span>{label}</span>

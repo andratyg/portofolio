@@ -33,7 +33,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
   const top = useTransform(eased, [0, 1], ['0%', '100%']);
 
   return (
-    <section id="journey" className="scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
+    <section id="journey" className="halftone scroll-mt-20 border-t-2 border-ink py-24 sm:py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div className="lg:sticky lg:top-28">

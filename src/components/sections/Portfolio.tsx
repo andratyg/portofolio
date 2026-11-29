@@ -154,7 +154,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const loading = isLoading && projects.length === 0;
 
   return (
-    <section id="portfolio" className="scroll-mt-20 border-t-2 border-ink bg-paper-soft py-24 sm:py-32">
+    <section id="portfolio" className="halftone scroll-mt-20 border-t-2 border-ink bg-paper-soft py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <SectionHeading
