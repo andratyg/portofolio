@@ -135,9 +135,12 @@ export const Hero = ({
         </DeskPointerContext.Provider>
       </DeskScrollContext.Provider>
 
+      {/* From md to xl the desk tray sits in this column, above the pen toolbar at the
+          bottom of the hero; the extra bottom padding keeps the tray clear of it,
+          also while the copy sinks during the scroll-out. */}
       <motion.div
         style={{ y: copyY, opacity: copyOpacity }}
-        className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6"
+        className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6 md:pb-40 xl:pb-16"
       >
         <StickyNote rot={-5} delay={0.05} className="self-start sm:ml-6">
           {t('halo, saya', "hi, I'm")}
