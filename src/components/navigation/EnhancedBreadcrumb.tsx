@@ -40,7 +40,7 @@ export function EnhancedBreadcrumb({
     : allItems;
 
   const defaultSeparator = (
-    <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" aria-hidden="true" />
+    <ChevronRight className="h-3.5 w-3.5 shrink-0 text-brand-soft/70" aria-hidden="true" />
   );
 
   // Schema.org JSON-LD
@@ -61,8 +61,8 @@ export function EnhancedBreadcrumb({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <nav aria-label="breadcrumb" className={cn("text-xs font-mono", className)}>
-        <ol className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
+      <nav aria-label="breadcrumb" className={cn("font-code text-sm", className)}>
+        <ol className="flex flex-wrap items-center gap-1.5 text-brand-soft">
           {visibleItems.map((item, index) => {
             const isLast = index === visibleItems.length - 1;
 
@@ -72,7 +72,7 @@ export function EnhancedBreadcrumb({
                   <button
                     type="button"
                     onClick={() => setExpanded(true)}
-                    className="inline-flex h-5 w-5 items-center justify-center rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded text-brand-soft hover:text-white"
                     aria-label="Show all breadcrumb items"
                   >
                     <MoreHorizontal className="h-3.5 w-3.5" />
@@ -89,7 +89,7 @@ export function EnhancedBreadcrumb({
                 {isLast ? (
                   <span
                     aria-current="page"
-                    className="font-medium text-foreground truncate max-w-[200px]"
+                    className="max-w-[200px] truncate text-white sm:max-w-[360px]"
                   >
                     {item.icon && <span className="mr-1 inline-flex">{item.icon}</span>}
                     {label}
@@ -98,7 +98,7 @@ export function EnhancedBreadcrumb({
                   <>
                     <Link
                       href={item.href}
-                      className="hover:text-foreground inline-flex items-center gap-1 transition-colors"
+                      className="inline-flex min-h-[44px] items-center gap-1 hover:text-white"
                     >
                       {item.icon}
                       <span>{label}</span>

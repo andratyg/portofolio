@@ -37,7 +37,7 @@ export default async function GuestbookPage() {
   return (
     <>
       <Navbar />
-      <main className="min-h-screen bg-background text-foreground transition-colors duration-300">
+      <main id="main" className="min-h-screen bg-brand">
         <GuestbookClient initialEntries={initialEntries} />
       </main>
       <Footer />

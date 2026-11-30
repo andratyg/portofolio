@@ -78,8 +78,12 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Badge achievement terbuka (gembok jadi piala) saat masuk layar, sertifikat terbaru meluncur seperti notifikasi game | motif game, menyorot sertifikat terbaru |
 | Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
 | Keycap turun saat ditekan | umpan balik tekan |
+| Saat hero discroll, frame hero mengecil ke kanvas yang lebih gelap (angka zoom di toolbar ikut turun dari 100% ke 88%), benda meja berpencar ke samping sesuai kedalaman, dan teks turun pelan | rasa menarik mundur kamera di kanvas Figma |
+| Tiap seksi masuk sebagai frame yang mengecil (90%) dengan garis tinta, lalu membesar penuh saat judulnya sampai seperlima atas layar | berpindah dari frame ke frame, seperti zoom ke frame berikutnya |
+| Shortcut ala Figma: P pena, V pilih, Esc berhenti, ? daftar shortcut | alat desain yang terasa asli bagi pengguna keyboard |
+| Membuka proyek: gambar proyek membesar dari kartunya sampai memenuhi layar, lalu memudar memperlihatkan halaman proyek | seperti klik dua kali sebuah frame di Figma |
 
-Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup). Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
 
 ## Aksesibilitas
 

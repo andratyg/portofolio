@@ -11,6 +11,7 @@ import { Certificates } from '@/components/sections/Certificates';
 import { Contact } from '@/components/sections/Contact';
 import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import { FrameCursorProvider } from '@/components/site/frame-cursor';
+import { CanvasFrame } from '@/components/site/canvas-frame';
 import type { ProfileData, Project } from '@/lib/types';
 
 interface HomePageProps {
@@ -21,27 +22,38 @@ interface HomePageProps {
 export const HomePage = ({ featuredProject, initialProfile }: HomePageProps) => (
   <>
     <Navbar />
-    <main id="main" className="min-h-screen bg-brand">
-      {/* The "Nara" cursor follows the reader from the hero to each section heading. */}
+    <main id="main" className="min-h-screen bg-brand-deep">
+      {/* The "Nara" cursor follows the reader from the hero to each section heading.
+          Sections sit on the darker canvas as frames that zoom in while scrolling. */}
       <FrameCursorProvider>
         <SectionErrorBoundary sectionName="Hero">
           <Hero initialFeaturedProject={featuredProject} initialProfile={initialProfile} />
         </SectionErrorBoundary>
-        <SectionErrorBoundary sectionName="About">
-          <About />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary sectionName="Portfolio">
-          <Portfolio />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary sectionName="Timeline">
-          <Timeline />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary sectionName="Certificates">
-          <Certificates />
-        </SectionErrorBoundary>
-        <SectionErrorBoundary sectionName="Contact">
-          <Contact />
-        </SectionErrorBoundary>
+        <CanvasFrame>
+          <SectionErrorBoundary sectionName="About">
+            <About />
+          </SectionErrorBoundary>
+        </CanvasFrame>
+        <CanvasFrame>
+          <SectionErrorBoundary sectionName="Portfolio">
+            <Portfolio />
+          </SectionErrorBoundary>
+        </CanvasFrame>
+        <CanvasFrame>
+          <SectionErrorBoundary sectionName="Timeline">
+            <Timeline />
+          </SectionErrorBoundary>
+        </CanvasFrame>
+        <CanvasFrame>
+          <SectionErrorBoundary sectionName="Certificates">
+            <Certificates />
+          </SectionErrorBoundary>
+        </CanvasFrame>
+        <CanvasFrame>
+          <SectionErrorBoundary sectionName="Contact">
+            <Contact />
+          </SectionErrorBoundary>
+        </CanvasFrame>
       </FrameCursorProvider>
     </main>
     <Footer />

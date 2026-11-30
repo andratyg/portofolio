@@ -68,15 +68,19 @@ export function SectionHeading({
   label,
   title,
   note,
+  as = 'h2',
   className,
 }: {
   number: string;
   label: string;
   title: string;
   note?: string;
+  /** `h1` for a page's own title. It is visible from the first paint (it only slides), since it is usually the largest text on screen. */
+  as?: 'h1' | 'h2';
   className?: string;
 }) {
   const reduce = useReducedMotion();
+  const Heading = as;
   const selected = useActiveFrame() === number;
   const register = useRegisterFrame();
   const headingRef = React.useRef<HTMLHeadingElement>(null);
@@ -89,7 +93,7 @@ export function SectionHeading({
     <div data-frame-root className={cn('max-w-3xl', className)}>
       <FrameLabel number={number} label={label} />
       <div className="mt-3">
-        <h2
+        <Heading
           ref={headingRef}
           data-frame={number}
           data-layer={`T  ${label}`}
@@ -98,6 +102,8 @@ export function SectionHeading({
         >
           {reduce ? (
             title
+          ) : as === 'h1' ? (
+            <span className="enter enter-nudge inline-block">{title}</span>
           ) : (
             <>
               <span className="sr-only">{title}</span>
@@ -122,7 +128,7 @@ export function SectionHeading({
             </>
           )}
           {selected && <FrameSelection />}
-        </h2>
+        </Heading>
       </div>
       {note && (
         <motion.p

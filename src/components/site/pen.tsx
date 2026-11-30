@@ -1,7 +1,9 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
-import { MousePointer2, PenLine } from 'lucide-react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { m as motion, type MotionValue } from 'framer-motion';
+import { Keyboard, MousePointer2, PenLine, X } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
@@ -25,12 +27,76 @@ function toPath(points: Point[]) {
   return `${d} L${lx} ${ly}`;
 }
 
+/** Typing in a field, or inside a dialog, must never trigger a canvas shortcut. */
+function isTyping(target: EventTarget | null) {
+  if (!(target instanceof HTMLElement)) return false;
+  return (
+    target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    target.tagName === 'SELECT' ||
+    target.isContentEditable ||
+    Boolean(target.closest('[role="dialog"]'))
+  );
+}
+
+/** Keys that work on this page, listed like Figma's shortcut panel. */
+function ShortcutSheet({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const t = useT();
+  const rows: [string[], string][] = [
+    [['P'], t('Pena: coret kanvas di atas', 'Pen: draw on the canvas up top')],
+    [['V'], t('Kembali ke alat pilih', 'Back to the select tool')],
+    [['Esc'], t('Berhenti mencoret', 'Stop drawing')],
+    [['M'], t('Suara klik nyala atau mati', 'Click sounds on or off')],
+    [['Ctrl', 'K'], t('Cari halaman dan proyek', 'Search pages and projects')],
+    [['`'], t('Buka terminal', 'Open the terminal')],
+    [['?'], t('Daftar ini', 'This list')],
+  ];
+
+  return (
+    <Dialog.Root open={open} onOpenChange={onOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/60" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[91] w-[min(92vw,26rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-lg border-2 border-ink bg-sheet text-ink shadow-ink">
+          <div className="flex items-center justify-between border-b-2 border-ink bg-ink py-1 pl-4 pr-1 text-white">
+            <Dialog.Title className="font-code text-sm">{t('Shortcut · nara.fig', 'Shortcuts · nara.fig')}</Dialog.Title>
+            <Dialog.Close
+              aria-label={t('Tutup', 'Close')}
+              className="flex h-11 w-11 items-center justify-center rounded-md text-brand-soft hover:text-white"
+            >
+              <X className="h-5 w-5" aria-hidden="true" />
+            </Dialog.Close>
+          </div>
+          <Dialog.Description className="sr-only">
+            {t('Tombol keyboard yang bisa dipakai di halaman ini.', 'Keyboard keys you can use on this page.')}
+          </Dialog.Description>
+          <dl className="divide-y divide-line">
+            {rows.map(([keys, label]) => (
+              <div key={keys.join('+')} className="flex items-center justify-between gap-4 px-4 py-3">
+                <dt className="flex shrink-0 gap-1">
+                  {keys.map((key) => (
+                    <kbd key={key} className="keycap min-w-[2.25rem] bg-white px-2 py-1 text-center font-code text-xs font-bold">
+                      {key}
+                    </kbd>
+                  ))}
+                </dt>
+                <dd className="text-right text-sm">{label}</dd>
+              </div>
+            ))}
+          </dl>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
 /**
  * Figma-style toolbar on the hero canvas with a pen. Visitors can scribble on
  * the blue canvas; each stroke fades away a few seconds after it is drawn.
- * Escape or the pointer tool returns to normal clicking.
+ * Escape, V or the pointer tool returns to normal clicking; P picks the pen
+ * from anywhere on the page, and ? lists every shortcut. `zoom` is the hero
+ * frame's current zoom, shown in the toolbar as Figma does.
  */
-export function Doodle() {
+export function Doodle({ zoom }: { zoom?: MotionValue<string> }) {
   const t = useT();
   const { play } = useAudioFX();
   const [tool, setTool] = useState<'select' | 'pen'>('select');
@@ -40,6 +106,7 @@ export function Doodle() {
   const frame = useRef(0);
   const nextId = useRef(0);
   const svgRef = useRef<SVGSVGElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
   const drawing = tool === 'pen';
 
   const choose = (next: 'select' | 'pen') => {
@@ -59,6 +126,32 @@ export function Doodle() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [drawing]);
+
+  // One-letter tool shortcuts, as in Figma.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || isTyping(e.target)) return;
+      if (e.key === '?') {
+        e.preventDefault();
+        setSheetOpen(true);
+        return;
+      }
+      const key = e.key.toLowerCase();
+      if (key === 'p') {
+        play('click');
+        setTool('pen');
+        // The pen only draws on the hero canvas, so bring it back into view.
+        const box = svgRef.current?.getBoundingClientRect();
+        if (box && box.bottom < 120) window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else if (key === 'v') {
+        play('click');
+        setTool('select');
+        setStrokes([]);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [play]);
 
   const local = (e: React.PointerEvent): Point => {
     const box = svgRef.current?.getBoundingClientRect();
@@ -126,7 +219,7 @@ export function Doodle() {
           type="button"
           onClick={() => choose('select')}
           aria-pressed={!drawing}
-          aria-label={t('Alat pilih', 'Select tool')}
+          aria-label={t('Alat pilih (V)', 'Select tool (V)')}
           className={cn('flex h-11 w-11 items-center justify-center rounded-lg', !drawing ? 'bg-brand text-white' : 'text-brand-soft hover:bg-white/10')}
         >
           <MousePointer2 className="h-5 w-5" aria-hidden="true" />
@@ -135,15 +228,33 @@ export function Doodle() {
           type="button"
           onClick={() => choose('pen')}
           aria-pressed={drawing}
-          aria-label={t('Pena: coret kanvas', 'Pen: draw on the canvas')}
+          aria-label={t('Pena: coret kanvas (P)', 'Pen: draw on the canvas (P)')}
           className={cn('flex h-11 w-11 items-center justify-center rounded-lg', drawing ? 'bg-pop text-ink' : 'text-brand-soft hover:bg-white/10')}
         >
           <PenLine className="h-5 w-5" aria-hidden="true" />
         </button>
         <span role="status" className="px-2 font-code text-xs text-brand-soft">
-          {drawing ? t('coret bebas · Esc selesai', 'draw anywhere · Esc to stop') : t('coba penanya', 'try the pen')}
+          {drawing ? t('coret bebas · Esc selesai', 'draw anywhere · Esc to stop') : t('coba penanya · P', 'try the pen · P')}
         </span>
+        {zoom && (
+          <span title={t('Zoom kanvas', 'Canvas zoom')} className="border-l border-white/20 px-2 font-code text-xs tabular-nums text-white">
+            <motion.span>{zoom}</motion.span>
+          </span>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            play('click');
+            setSheetOpen(true);
+          }}
+          aria-label={t('Daftar shortcut (?)', 'Keyboard shortcuts (?)')}
+          className="flex h-11 w-11 items-center justify-center rounded-lg text-brand-soft hover:bg-white/10 hover:text-white"
+        >
+          <Keyboard className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
+
+      <ShortcutSheet open={sheetOpen} onOpenChange={setSheetOpen} />
     </>
   );
 }

@@ -27,7 +27,7 @@ export function ReadingTime({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1.5 text-xs text-muted-foreground font-mono",
+        "inline-flex items-center gap-1.5 font-code",
         className
       )}
     >

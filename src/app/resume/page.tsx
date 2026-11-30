@@ -34,7 +34,7 @@ export default async function ResumePage() {
   const publicData = await fetchPublicDataFromServer();
 
   return (
-    <main className="min-h-screen bg-muted/30">
+    <main id="main" className="min-h-screen bg-brand print:bg-white">
       <ResumeView
         profile={publicData.profile}
         projects={publicData.projects}

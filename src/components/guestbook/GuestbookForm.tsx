@@ -1,34 +1,37 @@
 "use client";
 
 import React, { useState } from 'react';
-import { useLanguage } from '@/components/providers/LanguageContext';
+import { Check, Loader2, Send } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useToast } from '@/hooks/use-toast';
-import { Send, User, MessageSquare, Loader2, Sparkles, Check } from 'lucide-react';
 import { GuestbookEntry } from '@/lib/types';
+import { field, sheet } from '@/components/site/page';
+import { inkButton, useT } from '@/components/site/ui';
+import { cn } from '@/lib/utils';
 
 interface GuestbookFormProps {
   onEntryAdded: (entry: GuestbookEntry) => void;
 }
 
+const MAX = 280;
+
 export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
+  const t = useT();
+  const { play } = useAudioFX();
+  const { toast } = useToast();
   const [name, setName] = useState('');
   const [message, setMessage] = useState('');
   const [honey, setHoney] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const { language } = useLanguage();
-  const { play } = useAudioFX();
-  const { toast } = useToast();
-
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !message.trim()) {
       toast({
         variant: 'destructive',
-        title: language === 'id' ? 'Formulir Belum Lengkap' : 'Incomplete Form',
-        description: language === 'id' ? 'Nama dan pesan tidak boleh kosong.' : 'Name and message cannot be empty.',
+        title: t('Formulir belum lengkap', 'Form incomplete'),
+        description: t('Nama dan pesan perlu diisi.', 'Please fill in your name and a note.'),
       });
       return;
     }
@@ -40,38 +43,27 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
       const res = await fetch('/api/guestbook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          message: message.trim(),
-          _honey: honey,
-        }),
+        body: JSON.stringify({ name: name.trim(), message: message.trim(), _honey: honey }),
       });
-
       const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit');
-      }
+      if (!res.ok) throw new Error(data.error || 'Failed to submit');
 
       play('success');
       setIsSubmitted(true);
-      if (data.entry) {
-        onEntryAdded(data.entry);
-      }
-
+      if (data.entry) onEntryAdded(data.entry);
       toast({
-        title: language === 'id' ? 'Pesan Terkirim!' : 'Message Sent!',
-        description: language === 'id' ? 'Terima kasih telah meninggalkan jejak di buku tamu.' : 'Thank you for leaving a note in the guestbook.',
+        title: t('Catatan tertempel', 'Note posted'),
+        description: t('Terima kasih sudah menulis di buku tamu.', 'Thanks for writing in the guestbook.'),
       });
-
       setName('');
       setMessage('');
       setTimeout(() => setIsSubmitted(false), 3000);
     } catch (err: any) {
+      // What was typed stays in the form so trying again is one click.
       toast({
         variant: 'destructive',
-        title: language === 'id' ? 'Gagal Mengirim' : 'Submission Failed',
-        description: err.message || (language === 'id' ? 'Terjadi kesalahan sistem.' : 'A system error occurred.'),
+        title: t('Belum terkirim', 'Not sent'),
+        description: err.message || t('Coba lagi sebentar lagi.', 'Please try again in a moment.'),
       });
     } finally {
       setIsSubmitting(false);
@@ -79,106 +71,67 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
   };
 
   return (
-    <div className="p-6 sm:p-8 rounded-3xl bg-card/80 backdrop-blur-xl border border-border/80 shadow-2xl relative overflow-hidden">
-      {/* Decorative gradient top bar */}
-      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-primary via-accent to-primary/60" />
+    <form onSubmit={handleSubmit} className={cn(sheet, 'p-6 sm:p-8')}>
+      <p className="font-hand text-2xl text-brand">{t('tulis catatanmu', 'write your note')}</p>
 
-      <div className="flex items-center justify-between gap-4 mb-6">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-primary/10 flex items-center justify-center text-primary border border-primary/20 shrink-0">
-            <MessageSquare className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-base sm:text-lg font-black tracking-tight text-foreground">
-              {language === 'id' ? 'Tinggalkan Jejak Anda' : 'Leave Your Note'}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {language === 'id' ? 'Tulis pesan, kesan, atau sekadar menyapa' : 'Write a note, feedback, or just say hi'}
-            </p>
-          </div>
-        </div>
+      {/* Bots fill this hidden field, people never see it. */}
+      <input
+        type="text"
+        value={honey}
+        onChange={(e) => setHoney(e.target.value)}
+        className="hidden"
+        tabIndex={-1}
+        autoComplete="off"
+        aria-hidden="true"
+      />
 
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4">
-        {/* Anti-spam honeypot */}
+      <label className="mt-4 block font-display text-sm font-extrabold">
+        {t('Nama atau panggilan', 'Name or nickname')}
         <input
           type="text"
-          value={honey}
-          onChange={(e) => setHoney(e.target.value)}
-          className="hidden"
-          tabIndex={-1}
-          autoComplete="off"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={50}
+          required
+          autoComplete="name"
+          className={cn(field, 'mt-1.5')}
         />
+      </label>
 
-        {/* Name input */}
-        <div className="space-y-1.5">
-          <label className="text-[10px] font-black uppercase tracking-wider text-muted-foreground px-1 flex items-center gap-1.5">
-            <User className="h-3 w-3" />
-            <span>{language === 'id' ? 'Nama / Panggilan' : 'Name / Handle'}</span>
-          </label>
-          <input
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            maxLength={50}
-            required
-            placeholder={language === 'id' ? 'Contoh: Alex, Sarah, Recruiter Tech...' : 'e.g. Alex, Sarah, Tech Recruiter...'}
-            className="w-full h-11 px-4 rounded-xl bg-muted/30 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-          />
-        </div>
+      <label className="mt-4 block font-display text-sm font-extrabold">
+        <span className="flex items-center justify-between">
+          {t('Catatan', 'Note')}
+          <span className={cn('font-code text-xs font-normal tabular-nums', message.length > 250 ? 'text-ink' : 'text-ink-muted')}>
+            {message.length} / {MAX}
+          </span>
+        </span>
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          maxLength={MAX}
+          required
+          rows={3}
+          className={cn(field, 'mt-1.5 resize-none')}
+        />
+      </label>
 
-        {/* Message input */}
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between px-1">
-            <label className="text-[10px] font-black uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-              <MessageSquare className="h-3 w-3" />
-              <span>{language === 'id' ? 'Pesan Singkat' : 'Short Note'}</span>
-            </label>
-            <span className={`text-[10px] font-mono font-semibold ${message.length > 250 ? 'text-amber-500' : 'text-muted-foreground'}`}>
-              {message.length} / 280
-            </span>
-          </div>
-          <textarea
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            maxLength={280}
-            required
-            rows={3}
-            placeholder={language === 'id' ? 'Keren banget portofolionya! Desainnya rapi dan unik...' : 'Awesome portfolio! The design and interactions are super slick...'}
-            className="w-full p-3.5 rounded-xl bg-muted/30 border border-border/70 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all resize-none"
-          />
-        </div>
-
-        {/* Submit button */}
-        <div className="flex items-center justify-between pt-2">
-          <p className="text-[11px] text-muted-foreground/80">
-            {language === 'id' ? 'Pesan akan langsung tampil di linimasa publik.' : 'Your note will be displayed publicly in the timeline.'}
-          </p>
-          <button
-            type="submit"
-            disabled={isSubmitting || !name.trim() || !message.trim()}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-black text-xs uppercase tracking-wider bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:pointer-events-none shadow-lg shadow-primary/20 transition-all hover:scale-[1.02] active:scale-[0.98]"
-          >
-            {isSubmitting ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                <span>{language === 'id' ? 'Mengirim...' : 'Sending...'}</span>
-              </>
-            ) : isSubmitted ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-green-300" />
-                <span>{language === 'id' ? 'Terkirim!' : 'Sent!'}</span>
-              </>
-            ) : (
-              <>
-                <Send className="h-3.5 w-3.5" />
-                <span>{language === 'id' ? 'Kirim Pesan' : 'Post Note'}</span>
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-    </div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+        <p className="text-sm text-ink-muted">{t('Catatan langsung tampil untuk umum.', 'Notes show up publicly right away.')}</p>
+        <button
+          type="submit"
+          disabled={isSubmitting || !name.trim() || !message.trim()}
+          className={cn(inkButton.base, inkButton.brand, 'disabled:pointer-events-none disabled:opacity-60')}
+        >
+          {isSubmitting ? (
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+          ) : isSubmitted ? (
+            <Check className="h-5 w-5" aria-hidden="true" />
+          ) : (
+            <Send className="h-5 w-5" aria-hidden="true" />
+          )}
+          {isSubmitting ? t('Mengirim...', 'Sending...') : isSubmitted ? t('Tertempel', 'Posted') : t('Tempel', 'Post it')}
+        </button>
+      </div>
+    </form>
   );
 }

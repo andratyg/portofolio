@@ -3,6 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { ChevronRight, Home } from 'lucide-react';
+import { useT } from '@/components/site/ui';
 
 export interface BreadcrumbItem {
   label: string;
@@ -13,18 +14,19 @@ interface BreadcrumbsProps {
   items: BreadcrumbItem[];
 }
 
+/** Breadcrumb trail on the blue canvas. */
 export function Breadcrumbs({ items }: BreadcrumbsProps) {
+  const t = useT();
   return (
     <nav aria-label="Breadcrumb" className="mb-6 flex items-center">
-      <ol className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground font-medium">
+      <ol className="flex flex-wrap items-center gap-1.5 font-code text-sm text-brand-soft">
         <li className="flex items-center gap-1">
           <Link
             href="/"
-            className="flex items-center gap-1 hover:text-primary transition-colors"
-            title="Beranda"
+            className="flex min-h-[44px] items-center gap-1 hover:text-white"
           >
-            <Home className="h-3.5 w-3.5" />
-            <span className="sr-only sm:not-sr-only sm:inline-block">Beranda</span>
+            <Home className="h-3.5 w-3.5" aria-hidden="true" />
+            <span className="sr-only sm:not-sr-only sm:inline-block">{t('Beranda', 'Home')}</span>
           </Link>
         </li>
 
@@ -32,15 +34,15 @@ export function Breadcrumbs({ items }: BreadcrumbsProps) {
           const isLast = index === items.length - 1;
           return (
             <li key={index} className="flex items-center gap-1.5">
-              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground/60 shrink-0" />
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-brand-soft/70" aria-hidden="true" />
               {isLast || !item.href ? (
-                <span className="font-semibold text-foreground truncate max-w-[200px] sm:max-w-[350px]">
+                <span aria-current="page" className="max-w-[200px] truncate text-white sm:max-w-[350px]">
                   {item.label}
                 </span>
               ) : (
                 <Link
                   href={item.href}
-                  className="hover:text-primary transition-colors truncate max-w-[150px] sm:max-w-[200px]"
+                  className="inline-flex min-h-[44px] max-w-[150px] items-center truncate hover:text-white sm:max-w-[200px]"
                 >
                   {item.label}
                 </Link>

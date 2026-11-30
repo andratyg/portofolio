@@ -10,6 +10,32 @@ export const SPOTIFY_ORIGIN = 'https://open.spotify.com';
 
 export type SpotifyPlayback = { isPaused: boolean; isBuffering?: boolean; position?: number; duration?: number };
 
+/** Track ids are 22 base-62 characters. */
+const TRACK_ID = /^[A-Za-z0-9]{22}$/;
+
+/**
+ * Read a Spotify track id from what an admin pastes: a share link
+ * (open.spotify.com/track/..., with or without /intl-xx/ and ?si=), a
+ * spotify:track: URI, or the bare id. Anything else returns null.
+ */
+export function parseSpotifyTrackId(input: string | undefined | null): string | null {
+  const value = input?.trim();
+  if (!value) return null;
+  if (TRACK_ID.test(value)) return value;
+  const uri = value.match(/^spotify:track:([A-Za-z0-9]{22})$/);
+  if (uri) return uri[1];
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.hostname !== 'open.spotify.com') return null;
+    const parts = url.pathname.split('/').filter(Boolean);
+    const at = parts.indexOf('track');
+    const id = at >= 0 ? parts[at + 1] : undefined;
+    return id && TRACK_ID.test(id) ? id : null;
+  } catch {
+    return null;
+  }
+}
+
 /** `utm_source=iframe-api` is what makes the embed send playback messages to the page. */
 export const spotifyTrackEmbedUrl = (trackId: string) => `${SPOTIFY_ORIGIN}/embed/track/${trackId}?utm_source=iframe-api`;
 

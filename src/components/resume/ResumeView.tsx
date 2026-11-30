@@ -127,104 +127,90 @@ export function ResumeView({
                   (language === 'id' ? profile.aboutMeId : profile.aboutMeEn) || 
                   'Software engineer passionate about building high-performance, beautiful web applications with Next.js, TypeScript, and modern ecosystem.';
 
+  const tool =
+    'ink-box ink-press inline-flex min-h-[44px] items-center gap-2 bg-sheet px-3 font-display text-sm font-extrabold text-ink';
+
   return (
-    <div className="min-h-screen bg-muted/40 py-8 sm:py-12 px-3 sm:px-6">
-      {/* ─── Screen Controls (Hidden on Print) ────────────────────────── */}
-      <div className="print:hidden max-w-4xl mx-auto mb-8 space-y-4">
-        {/* Top Navigation Row */}
+    <div className="canvas-dots min-h-screen bg-brand px-3 py-8 text-white sm:px-6 sm:py-12 print:bg-white print:p-0">
+      {/* Screen controls, hidden when printing. */}
+      <div className="mx-auto mb-8 max-w-[850px] space-y-6 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
             onClick={() => play('click')}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border/80 text-xs font-bold text-muted-foreground hover:text-foreground hover:bg-muted/80 shadow-sm transition-all group"
+            className="group inline-flex min-h-[44px] items-center gap-2 font-code text-sm text-brand-soft hover:text-white"
           >
-            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" />
-            <span>{language === 'id' ? 'Kembali ke Beranda' : 'Back to Home'}</span>
+            <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+            {language === 'id' ? 'Kembali ke beranda' : 'Back to home'}
           </Link>
 
-          <div className="flex items-center gap-2">
-            {/* Language Switcher */}
+          <div className="flex flex-wrap items-center gap-2">
             <button
+              type="button"
               onClick={() => {
-                const nextLang = language === 'id' ? 'en' : 'id';
-                setLanguage(nextLang);
+                setLanguage(language === 'id' ? 'en' : 'id');
                 play('toggle');
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border/80 text-xs font-bold text-muted-foreground hover:text-foreground shadow-sm transition-all"
-              title={language === 'id' ? 'Ganti ke Bahasa Inggris' : 'Switch to Indonesian'}
+              aria-label={language === 'id' ? 'Ganti ke bahasa Inggris' : 'Switch to Indonesian'}
+              className={tool}
             >
-              <Globe className="h-3.5 w-3.5 text-primary" />
-              <span className="uppercase font-mono">{language === 'id' ? 'EN' : 'ID'}</span>
+              <Globe className="h-4 w-4" aria-hidden="true" />
+              {language === 'id' ? 'EN' : 'ID'}
             </button>
-
-            {/* Download Original PDF Button */}
             {profile.cvUrl && (
-              <button
-                onClick={handleDownloadOriginalPdf}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-card border border-border/80 text-xs font-bold text-foreground hover:bg-muted/80 shadow-sm transition-all"
-                title={language === 'id' ? 'Unduh berkas PDF asli yang diunggah' : 'Download uploaded original PDF'}
-              >
-                <Download className="h-3.5 w-3.5 text-primary" />
-                <span className="hidden sm:inline">{language === 'id' ? 'Unduh PDF Asli' : 'Original PDF'}</span>
+              <button type="button" onClick={handleDownloadOriginalPdf} className={tool}>
+                <Download className="h-4 w-4" aria-hidden="true" />
+                {language === 'id' ? 'PDF asli' : 'Original PDF'}
               </button>
             )}
-
-            {/* Print / Save ATS PDF Button */}
             <button
+              type="button"
               onClick={handlePrint}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-primary text-primary-foreground font-black text-xs uppercase tracking-wider shadow-lg shadow-primary/20 hover:bg-primary/90 hover:scale-[1.02] active:scale-[0.98] transition-all"
+              className="ink-box ink-press inline-flex min-h-[44px] items-center gap-2 bg-pop px-4 font-display text-sm font-extrabold text-ink"
             >
-              <Printer className="h-4 w-4" />
-              <span>{language === 'id' ? 'Cetak / Simpan PDF ATS' : 'Print / Save ATS PDF'}</span>
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              {language === 'id' ? 'Cetak atau simpan PDF' : 'Print or save as PDF'}
             </button>
           </div>
         </div>
 
-        {/* Filter and ATS Banner */}
-        <div className="p-4 rounded-2xl bg-card border border-border/80 shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="text-xs font-bold text-foreground">
-                {language === 'id' ? 'Format Ramah ATS (Applicant Tracking System)' : 'ATS-Optimized Formatting Active'}
-              </p>
-            </div>
-            <p className="text-[11px] text-muted-foreground">
-              {language === 'id'
-                ? 'Klik Cetak di atas untuk mengekspor dokumen hitam-putih A4 bersih bebas hambatan scanner robot HR.'
-                : 'Click Print above to export clean black-and-white A4 paper free of scanner reading errors.'}
-            </p>
-          </div>
+        <div>
+          <p className="font-code text-sm text-brand-soft"># CV</p>
+          <h1 className="mt-2 font-display text-[clamp(2rem,5vw,3.25rem)] font-extrabold leading-tight tracking-[-0.03em]">
+            {language === 'id' ? 'CV, siap dicetak' : 'CV, ready to print'}
+          </h1>
+          <p className="mt-2 max-w-xl text-brand-soft">
+            {language === 'id'
+              ? 'Saat dicetak, halaman ini menjadi kertas A4 hitam putih yang mudah dibaca sistem ATS perekrut.'
+              : 'Printed, this page becomes a plain black and white A4 sheet that recruiters’ ATS software reads easily.'}
+          </p>
+        </div>
 
-          {/* Role Focus Filters */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[10px] font-black uppercase text-muted-foreground mr-1">
-              {language === 'id' ? 'Fokus Peran:' : 'Role Focus:'}
-            </span>
-            {(['all', 'frontend', 'fullstack', 'backend'] as RoleFilter[]).map((filter) => (
-              <button
-                key={filter}
-                onClick={() => {
-                  play('tab');
-                  setActiveFilter(filter);
-                }}
-                className={`px-3 py-1 rounded-lg text-xs font-bold transition-all ${
-                  activeFilter === filter
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : 'bg-muted/60 text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {filter === 'all' ? (language === 'id' ? 'Semua' : 'All') : filter.charAt(0).toUpperCase() + filter.slice(1)}
-              </button>
-            ))}
-          </div>
+        <div role="group" aria-label={language === 'id' ? 'Fokus peran' : 'Role focus'} className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 font-code text-sm text-brand-soft">{language === 'id' ? 'fokus:' : 'focus:'}</span>
+          {(['all', 'frontend', 'fullstack', 'backend'] as RoleFilter[]).map((filter) => (
+            <button
+              key={filter}
+              type="button"
+              aria-pressed={activeFilter === filter}
+              onClick={() => {
+                play('tab');
+                setActiveFilter(filter);
+              }}
+              className={`inline-flex min-h-[44px] items-center rounded-md border-2 border-ink px-3 font-display text-sm font-extrabold text-ink ${
+                activeFilter === filter ? 'bg-pop' : 'bg-sheet hover:-translate-y-0.5'
+              }`}
+            >
+              {filter === 'all' ? (language === 'id' ? 'Semua' : 'All') : filter.charAt(0).toUpperCase() + filter.slice(1)}
+            </button>
+          ))}
         </div>
       </div>
 
-      {/* ─── ATS Paper Canvas (A4 Standard Print Layout) ────────────── */}
-      <div 
+      {/* The A4 sheet itself. */}
+      <div
         id="resume-document"
-        className="max-w-[850px] mx-auto bg-white text-slate-900 shadow-2xl rounded-2xl p-8 sm:p-14 border border-slate-200 print:shadow-none print:border-none print:p-0 print:m-0 print:w-full print:max-w-none print:rounded-none"
+        className="mx-auto max-w-[850px] rounded-lg border-2 border-ink bg-white p-8 text-slate-900 shadow-ink-lg sm:p-14 print:m-0 print:w-full print:max-w-none print:rounded-none print:border-none print:p-0 print:shadow-none"
         style={{ fontFamily: 'Inter, system-ui, -apple-system, sans-serif' }}
       >
         {/* Document Header */}

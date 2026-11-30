@@ -106,7 +106,7 @@ export default async function BlogPage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="min-h-screen selection:bg-primary selection:text-primary-foreground flex flex-col justify-between">
+      <main id="main" className="min-h-screen bg-brand">
         <Navbar />
         <BlogListClient initialBlogs={initialBlogs} />
         <Footer />
