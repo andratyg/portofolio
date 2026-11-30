@@ -1,14 +1,25 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import { m, useMotionValue, useMotionValueEvent, type MotionValue } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const timing = (delay: number, extra: Record<string, string> = {}) =>
   ({ '--d': `${delay}s`, ...extra }) as React.CSSProperties;
 
-/** Design-tool ruler along the top of the canvas. Decorative. */
-export function Ruler({ className }: { className?: string }) {
+/**
+ * Design-tool ruler along the top of the canvas. Decorative. When `marker` is
+ * given (the pointer's x on the canvas), a guide shows where the mouse is, as
+ * Figma's rulers do.
+ */
+export function Ruler({ className, marker }: { className?: string; marker?: { x: MotionValue<number>; visible: MotionValue<number> } }) {
   const marks = Array.from({ length: 25 }, (_, i) => i * 100);
+  const readout = useRef<HTMLSpanElement>(null);
+  const fallback = useMotionValue(0);
+  useMotionValueEvent(marker?.x ?? fallback, 'change', (v) => {
+    if (readout.current) readout.current.textContent = String(Math.round(v));
+  });
+
   return (
     <div
       aria-hidden="true"
@@ -23,6 +34,14 @@ export function Ruler({ className }: { className?: string }) {
           {x}
         </span>
       ))}
+      {marker && (
+        <m.span style={{ x: marker.x, opacity: marker.visible }} className="absolute left-0 top-0 h-full">
+          <span className="absolute left-0 top-0 h-full w-0.5 -translate-x-1/2 bg-pop" />
+          <span ref={readout} className="absolute left-1.5 top-0.5 rounded-sm bg-pop px-1 font-code text-[10px] font-bold leading-4 text-ink">
+            0
+          </span>
+        </m.span>
+      )}
     </div>
   );
 }
@@ -84,6 +103,20 @@ export function SelectionBox({
   );
 }
 
+/** Arrow and name pill of a multiplayer cursor. The arrow tip sits at (2, 2). */
+export function CursorGlyph({ name }: { name: string }) {
+  return (
+    <>
+      <svg width="22" height="24" viewBox="0 0 22 24" className="drop-shadow-[2px_2px_0_rgb(var(--ink))]">
+        <path d="M2 2 L19 12 L11 13.5 L7.5 21.5 Z" fill="rgb(var(--pop))" stroke="rgb(var(--ink))" strokeWidth="2" strokeLinejoin="round" />
+      </svg>
+      <span className="mt-4 rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold text-ink">
+        {name}
+      </span>
+    </>
+  );
+}
+
 /** Multiplayer cursor with a name tag. Flies in from (fromX, fromY). Decorative. */
 export function CursorTag({
   name,
@@ -101,16 +134,45 @@ export function CursorTag({
   return (
     <span
       aria-hidden="true"
+      data-cursor={name}
       style={timing(delay, { '--from-x': `${fromX}px`, '--from-y': `${fromY}px` })}
       className={cn('cursor-fly pointer-events-none absolute z-20 flex items-start', className)}
     >
-      <svg width="22" height="24" viewBox="0 0 22 24" className="drop-shadow-[2px_2px_0_rgb(var(--ink))]">
-        <path d="M2 2 L19 12 L11 13.5 L7.5 21.5 Z" fill="rgb(var(--pop))" stroke="rgb(var(--ink))" strokeWidth="2" strokeLinejoin="round" />
-      </svg>
-      <span className="mt-4 rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold text-ink">
-        {name}
-      </span>
+      <CursorGlyph name={name} />
     </span>
+  );
+}
+
+const INTRO_KEY = 'nara-intro-seen';
+
+/**
+ * First visit in a session: an empty file with one frame, which fills blue and
+ * opens into the canvas. Pure CSS so it plays from the first paint; an inline
+ * script in the root layout adds `intro-seen` to <html> on later loads.
+ */
+export function CanvasIntro() {
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(INTRO_KEY, '1');
+    } catch {
+      // Private mode without storage: the intro simply plays again next time.
+    }
+    // Skip it on client-side returns to the home page, once every hero entrance has finished.
+    // Not cleared on unmount on purpose: leaving the page early should still mark it as seen.
+    window.setTimeout(() => document.documentElement.classList.add('intro-seen'), 4000);
+  }, []);
+
+  return (
+    <div aria-hidden="true" className="canvas-intro pointer-events-none fixed inset-0 z-[70] bg-sheet">
+      <div className="flex h-10 items-center gap-2 bg-ink px-4 font-code text-xs text-white">
+        <span className="h-2.5 w-2.5 rounded-full bg-pop" />
+        nara.fig
+      </div>
+      <div className="intro-frame absolute left-1/2 top-1/2 h-[150px] w-[240px] -translate-x-1/2 -translate-y-1/2 border-2 border-brand">
+        <span className="absolute -top-6 left-0 font-code text-xs text-brand">Frame 1</span>
+      </div>
+      <div className="intro-fill canvas-dots absolute inset-0 bg-brand" />
+    </div>
   );
 }
 

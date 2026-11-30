@@ -18,7 +18,7 @@ import {
   Download, Upload, WifiOff, Edit3, X, Mail, User, CheckCircle2, AlertCircle, 
   Terminal, Image as ImageIcon, Globe, Share2, BarChart3, Zap, FileText, ExternalLink, Star, Edit,
   BookOpen, Tag, Calendar, Clock, Sparkles, Link as LinkIcon, Check, Copy, MousePointerClick,
-  FileCheck, FileUp, ShieldCheck, Radio, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote
+  FileCheck, FileUp, ShieldCheck, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote
 } from 'lucide-react';
 import { HIGHLIGHT_ICONS, HIGHLIGHT_PRESETS, getHighlightIcon } from '@/lib/highlight-icons';
 import { translateContent } from '@/ai/flows/translate-content';
@@ -26,7 +26,7 @@ import { generatePortfolioDescriptionSuggestion } from '@/ai/flows/generate-port
 import { generateCertificateDescription } from '@/ai/flows/generate-certificate-description';
 import { AIAdvisorPanel } from '@/components/admin/AIAdvisorPanel';
 import { useToast } from '@/hooks/use-toast';
-import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, Theme, ADMIN_THEMES_CATALOG, GuestbookEntry } from '@/lib/types';
+import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, GuestbookEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
 import { signOut } from 'firebase/auth';
@@ -43,7 +43,7 @@ function AdminContent() {
     blogs, addBlog, deleteBlog,
     shortLinks, addShortLink, deleteShortLink,
     messages, deleteMessage,
-    profile, updateProfileAndStats, broadcastTheme,
+    profile, updateProfileAndStats,
     stats,
     techSkills, addTechSkill, deleteTechSkill, seedDefaultTechSkills,
     backupData, restoreData,
@@ -89,37 +89,6 @@ function AdminContent() {
   const [isSavingBlog, setIsSavingBlog] = useState(false);
   const [isSavingTestimonial, setIsSavingTestimonial] = useState(false);
   const [isSavingProfile, setIsSavingProfile] = useState(false);
-
-  const [selectedBroadcastTheme, setSelectedBroadcastTheme] = useState<Theme>(profile?.defaultTheme || 'light');
-  const [isBroadcastingTheme, setIsBroadcastingTheme] = useState(false);
-
-  useEffect(() => {
-    if (profile?.defaultTheme) {
-      setSelectedBroadcastTheme(profile.defaultTheme);
-    }
-  }, [profile?.defaultTheme]);
-
-  const handleBroadcastTheme = async () => {
-    if (!selectedBroadcastTheme) return;
-    setIsBroadcastingTheme(true);
-    try {
-      await broadcastTheme(selectedBroadcastTheme);
-      const themeObj = ADMIN_THEMES_CATALOG.find(t => t.id === selectedBroadcastTheme);
-      toast({
-        title: "Tema Berhasil Disiarkan!",
-        description: `Tema "${themeObj?.name || selectedBroadcastTheme}" kini menjadi tema global portofolio untuk seluruh pengunjung.`,
-      });
-    } catch (error) {
-      console.error("Gagal menyiarkan tema:", error);
-      toast({
-        title: "Gagal Menyiarkan Tema",
-        description: "Terjadi kesalahan saat menyimpan pengaturan tema ke Firestore.",
-        variant: "destructive"
-      });
-    } finally {
-      setIsBroadcastingTheme(false);
-    }
-  };
 
   useEffect(() => {
     let ticking = false;
@@ -3525,193 +3494,6 @@ function AdminContent() {
 
           {activeTab === 'system' && (
             <TabsContent value="system" className="max-w-5xl mx-auto space-y-10 sm:space-y-12 animate-in fade-in duration-500">
-              {/* Sistem Siaran Tema Global (Broadcast Theme) */}
-              <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden space-y-6 sm:space-y-8">
-                <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600" />
-                
-                <CardHeader className="px-0 pt-0 pb-2">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <div className="flex items-center gap-2.5">
-                        <span className="p-2 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400">
-                          <Radio className="w-5 h-5 animate-pulse" />
-                        </span>
-                        <CardTitle className="text-xl sm:text-2xl md:text-3xl font-black tracking-normal uppercase">
-                          SISTEM SIARAN TEMA GLOBAL (BROADCAST THEME)
-                        </CardTitle>
-                      </div>
-                      <CardDescription className="mt-2 text-xs sm:text-sm">
-                        Kontrol tema bawaan portofolio dan paksa override preferensi pengunjung jika diperlukan.
-                      </CardDescription>
-                    </div>
-
-                    <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-muted/40 border border-border/50 self-start sm:self-auto">
-                      <div className="text-right">
-                        <span className="text-[10px] font-bold text-muted-foreground uppercase block">Tersiar Saat Ini</span>
-                        <span className="text-xs font-black uppercase text-foreground flex items-center gap-1.5 justify-end">
-                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.emoji}</span>
-                          <span>{ADMIN_THEMES_CATALOG.find(t => t.id === (profile?.defaultTheme || 'light'))?.name || 'Terang (Light)'}</span>
-                        </span>
-                      </div>
-                      <Badge className="bg-emerald-500 text-white font-black text-[9px] uppercase px-2 py-0.5 shadow-sm">
-                        AKTIF
-                      </Badge>
-                    </div>
-                  </div>
-                </CardHeader>
-
-                <CardContent className="px-0 space-y-6 sm:space-y-8">
-                  {/* Grid 9 Katalog Tema */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-                    {ADMIN_THEMES_CATALOG.map((themeItem) => {
-                      const isSelected = selectedBroadcastTheme === themeItem.id;
-                      const isCurrentlyActive = (profile?.defaultTheme || 'light') === themeItem.id;
-                      return (
-                        <div
-                          key={themeItem.id}
-                          onClick={() => setSelectedBroadcastTheme(themeItem.id)}
-                          className={cn(
-                            "group relative rounded-2xl p-4 sm:p-5 text-left flex flex-col justify-between cursor-pointer transition-all duration-200 border",
-                            isSelected 
-                              ? "bg-amber-500/[0.04] dark:bg-amber-500/[0.08] border-amber-500/80 ring-2 ring-amber-500/20 shadow-md" 
-                              : "bg-card/70 hover:bg-card border-border/70 hover:border-border/90 shadow-sm hover:shadow"
-                          )}
-                        >
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <div className="flex items-center gap-2.5">
-                                <span className="text-2xl select-none leading-none">{themeItem.emoji}</span>
-                                <div>
-                                  <h4 className="font-black text-xs sm:text-sm tracking-wide uppercase text-foreground leading-tight">
-                                    {themeItem.name}
-                                  </h4>
-                                  <span className="text-[10px] text-muted-foreground font-mono block leading-tight mt-0.5">
-                                    {themeItem.nameEn}
-                                  </span>
-                                </div>
-                              </div>
-                              {isSelected ? (
-                                <Badge className="bg-amber-500/15 text-amber-700 dark:text-amber-400 border-amber-500/30 text-[9px] font-black uppercase tracking-wider px-2 py-0.5 shadow-none">
-                                  ✓TERPILIH
-                                </Badge>
-                              ) : isCurrentlyActive ? (
-                                <Badge variant="outline" className="text-[9px] font-black uppercase tracking-wider text-emerald-600 dark:text-emerald-400 border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5">
-                                  ● AKTIF
-                                </Badge>
-                              ) : (
-                                <span className="text-[9px] font-bold tracking-wider text-muted-foreground/70 uppercase group-hover:text-foreground transition-colors">
-                                  KLIK PILIH
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="mt-3">
-                              <span className="inline-block px-2.5 py-0.5 rounded-full text-[9px] font-semibold bg-muted text-muted-foreground border border-border/40">
-                                {themeItem.archetype}
-                              </span>
-                            </div>
-
-                            <p className="text-[11px] text-muted-foreground mt-2.5 line-clamp-2 leading-relaxed">
-                              {themeItem.desc}
-                            </p>
-                          </div>
-
-                          <div className="flex items-center justify-between pt-4 mt-4 border-t border-border/40">
-                            <div className="flex items-center gap-1.5">
-                              <span 
-                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
-                                style={{ backgroundColor: themeItem.colors.bg }} 
-                                title={`Latar: ${themeItem.colors.bg}`}
-                              />
-                              <span 
-                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
-                                style={{ backgroundColor: themeItem.colors.primary }} 
-                                title={`Primer: ${themeItem.colors.primary}`}
-                              />
-                              <span 
-                                className="w-3.5 h-3.5 rounded-full shadow-sm border border-black/10 dark:border-white/10" 
-                                style={{ backgroundColor: themeItem.colors.accent }} 
-                                title={`Aksen: ${themeItem.colors.accent}`}
-                              />
-                            </div>
-                            <span className={cn(
-                              "text-[9px] font-bold tracking-wider uppercase transition-colors",
-                              isSelected ? "text-amber-600 dark:text-amber-400 font-black" : "text-muted-foreground/70 group-hover:text-foreground"
-                            )}>
-                              {isSelected ? "TERPILIH" : "KLIK PILIH"}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {/* Penjelasan Cara Kerja Presedensi Tema (Aturan Otomatis) */}
-                  <div className="rounded-2xl sm:rounded-3xl p-5 sm:p-6 bg-muted/30 border border-border/60 space-y-4">
-                    <div className="flex items-center gap-2 text-foreground font-black text-xs sm:text-sm tracking-wide uppercase">
-                      <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
-                      <span>PENJELASAN CARA KERJA PRESEDENSI TEMA (ATURAN OTOMATIS)</span>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
-                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">1. PENGUNJUNG BARU:</h5>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Mendapatkan tema default yang Anda tetapkan di sini tanpa pengaturan manual.
-                        </p>
-                      </div>
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
-                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">2. PENGUNJUNG MENGGANTI MANUAL:</h5>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Pilihan pengunjung tersimpan di browser mereka & diutamakan selama Anda tidak menyiarkan tema baru.
-                        </p>
-                      </div>
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
-                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">3. ANDA MENYIARKAN TEMA BARU (OVERRIDE):</h5>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Menekan tombol di bawah memperbarui stempel waktu siaran. Tema seluruh pengunjung akan di-override ke tema ini!
-                        </p>
-                      </div>
-                      <div className="p-3.5 sm:p-4 rounded-xl bg-card border border-border/50 space-y-1">
-                        <h5 className="text-[11px] font-black uppercase tracking-wider text-foreground">4. PENGUNJUNG MENGGANTI LAGI:</h5>
-                        <p className="text-[11px] text-muted-foreground leading-relaxed">
-                          Jika setelah siaran ini pengunjung memilih tema lain lagi, preferensi baru mereka kembali dihormati.
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Tombol Eksekusi Siaran Tema Global */}
-                  <div className="space-y-3 pt-2">
-                    <Button
-                      type="button"
-                      onClick={handleBroadcastTheme}
-                      disabled={isBroadcastingTheme}
-                      className="w-full h-14 sm:h-16 rounded-2xl bg-[#c25e1a] hover:bg-[#a84e12] text-white font-black text-xs sm:text-sm tracking-wider uppercase shadow-xl transition-all flex items-center justify-center gap-3 disabled:opacity-50 cursor-pointer"
-                    >
-                      {isBroadcastingTheme ? (
-                        <>
-                          <Loader2 className="w-5 h-5 animate-spin" />
-                          <span>MENYIARKAN TEMA KE SELURUH PENGUNJUNG...</span>
-                        </>
-                      ) : (
-                        <>
-                          <Radio className="w-5 h-5 animate-pulse text-amber-200" />
-                          <span>
-                            {selectedBroadcastTheme === (profile?.defaultTheme || 'light')
-                              ? `SIARKAN ULANG TEMA "${selectedBroadcastTheme.toUpperCase()}" (PAKSA OVERRIDE)`
-                              : `SIARKAN TEMA "${selectedBroadcastTheme.toUpperCase()}" (PAKSA OVERRIDE)`
-                            }
-                          </span>
-                        </>
-                      )}
-                    </Button>
-                    <p className="text-center text-[10px] text-muted-foreground font-medium">
-                      Perubahan langsung tersimpan ke Firestore dan disinkronkan secara instan ke seluruh pengunjung.
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-
               {/* Infrastruktur & Maintenance */}
               <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-gray-400 to-gray-600" />

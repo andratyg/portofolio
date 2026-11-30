@@ -3,6 +3,7 @@
 import React from 'react';
 import { m as motion, useReducedMotion } from 'framer-motion';
 import { useLanguage } from '@/components/providers/LanguageContext';
+import { useActiveFrame, useRegisterFrame } from '@/components/site/frame-cursor';
 import { cn } from '@/lib/utils';
 
 /** Pick the Indonesian or English string for the active language. */
@@ -31,7 +32,37 @@ export function FrameLabel({ number, label, className }: { number: string; label
   );
 }
 
-/** Section heading on the blue canvas: frame label, large white title, handwritten note. */
+const HANDLES = ['-left-[7px] -top-[7px]', '-right-[7px] -top-[7px]', '-bottom-[7px] -left-[7px]', '-bottom-[7px] -right-[7px]'];
+
+/** Selection outline drawn around a heading when the "Nara" cursor arrives at it. */
+function FrameSelection() {
+  return (
+    <span
+      aria-hidden="true"
+      style={{ '--d': '0.45s' } as React.CSSProperties}
+      className="select-draw pointer-events-none absolute -inset-3 border-2 border-white"
+    >
+      {HANDLES.map((pos, i) => (
+        <span
+          key={pos}
+          style={{ '--d': `${0.85 + i * 0.05}s` } as React.CSSProperties}
+          className={cn('handle-pop absolute h-3.5 w-3.5 border-2 border-ink bg-white', pos)}
+        />
+      ))}
+    </span>
+  );
+}
+
+const rise = {
+  hidden: { y: '105%', opacity: 0 },
+  shown: { y: '0%', opacity: 1, transition: { type: 'spring' as const, stiffness: 260, damping: 24 } },
+};
+
+/**
+ * Section heading on the blue canvas: frame label, large white title whose
+ * words rise in one by one, and a handwritten note that is "written" left to
+ * right after the title lands.
+ */
 export function SectionHeading({
   number,
   label,
@@ -41,17 +72,69 @@ export function SectionHeading({
 }: {
   number: string;
   label: string;
-  title: React.ReactNode;
+  title: string;
   note?: string;
   className?: string;
 }) {
+  const reduce = useReducedMotion();
+  const selected = useActiveFrame() === number;
+  const register = useRegisterFrame();
+  const headingRef = React.useRef<HTMLHeadingElement>(null);
+  const words = title.split(/\s+/).filter(Boolean);
+
+  // Let the "Nara" cursor know where this heading is.
+  React.useEffect(() => (headingRef.current ? register(headingRef.current) : undefined), [register]);
+
   return (
-    <div className={cn('max-w-3xl', className)}>
+    <div data-frame-root className={cn('max-w-3xl', className)}>
       <FrameLabel number={number} label={label} />
-      <h2 className="mt-3 text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-white">
-        {title}
-      </h2>
-      {note && <p className="mt-3 font-hand text-2xl text-pop">{note}</p>}
+      <div className="mt-3">
+        <h2
+          ref={headingRef}
+          data-frame={number}
+          data-layer={`T  ${label}`}
+          data-selected={selected}
+          className="layer-hover relative inline-block text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-white"
+        >
+          {reduce ? (
+            title
+          ) : (
+            <>
+              <span className="sr-only">{title}</span>
+              <motion.span
+                aria-hidden="true"
+                initial="hidden"
+                whileInView="shown"
+                viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+                variants={{ hidden: {}, shown: { transition: { staggerChildren: 0.07 } } }}
+              >
+                {words.map((word, i) => (
+                  <React.Fragment key={`${word}-${i}`}>
+                    {i > 0 && ' '}
+                    <span className="word-mask inline-block">
+                      <motion.span variants={rise} className="inline-block">
+                        {word}
+                      </motion.span>
+                    </span>
+                  </React.Fragment>
+                ))}
+              </motion.span>
+            </>
+          )}
+          {selected && <FrameSelection />}
+        </h2>
+      </div>
+      {note && (
+        <motion.p
+          initial={reduce ? false : { clipPath: 'inset(-10% 100% -10% 0)' }}
+          whileInView={reduce ? undefined : { clipPath: 'inset(-10% 0% -10% 0)' }}
+          viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+          transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1], delay: 0.2 + words.length * 0.07 }}
+          className="mt-3 font-hand text-2xl text-pop"
+        >
+          {note}
+        </motion.p>
+      )}
     </div>
   );
 }

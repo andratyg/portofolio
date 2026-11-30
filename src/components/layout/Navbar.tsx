@@ -124,7 +124,9 @@ export const Navbar = () => {
                     isActive(item) ? 'text-white' : 'text-brand-soft hover:text-white',
                   )}
                 >
-                  {t(item.id, item.en)}
+                  <span className="roll">
+                    <span data-text={t(item.id, item.en)}>{t(item.id, item.en)}</span>
+                  </span>
                   {isActive(item) && (
                     <motion.span
                       layoutId="nav-underline"

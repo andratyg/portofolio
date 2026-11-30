@@ -49,7 +49,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
     <section id="journey" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <div className="lg:sticky lg:top-28">
+          <div>
             <SectionHeading
               number="03"
               label={t('Rute', 'Route')}
@@ -105,8 +105,9 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
                     return (
                       <li
                         key={track.id}
-                        className={cn('grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line px-5 py-4', playing && 'bg-brand-soft/60')}
+                        className={cn('track relative grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line px-5 py-4', playing && 'bg-brand-soft/60')}
                       >
+                        <span aria-hidden="true" className="track-scrub absolute inset-x-0 bottom-0 h-0.5 bg-brand" />
                         <span className="flex h-6 items-center font-code text-sm text-ink-muted tabular-nums">
                           {playing ? <Equalizer /> : String(i + 1).padStart(2, '0')}
                           {playing && <span className="sr-only">{t('sedang berjalan', 'now playing')}</span>}

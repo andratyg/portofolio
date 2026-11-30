@@ -184,12 +184,49 @@ html.pre-hydration-swap body {
   to { opacity: 1; }
 }
 
+/* First-visit intro: an empty file with one frame, which fills blue and opens
+   into the canvas. The hero's entrances wait for it through --intro. */
+#hero {
+  --intro: 0.85s;
+}
+html.intro-seen #hero {
+  --intro: 0s;
+}
+html.intro-seen .canvas-intro {
+  display: none;
+}
+.canvas-intro {
+  animation: intro-out 0.3s ease 0.85s forwards;
+}
+.intro-frame {
+  animation:
+    select-draw 0.35s cubic-bezier(0.3, 0.7, 0.2, 1) 0.05s both,
+    intro-frame-out 0.15s ease 0.4s forwards;
+}
+.intro-fill {
+  clip-path: inset(calc(50% - 75px) calc(50% - 120px));
+  animation: intro-fill 0.5s cubic-bezier(0.7, 0, 0.2, 1) 0.35s forwards;
+}
+@keyframes intro-fill {
+  to { clip-path: inset(0 0 0 0); }
+}
+@keyframes intro-frame-out {
+  to { opacity: 0; }
+}
+@keyframes intro-out {
+  to { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #hero { --intro: 0s; }
+  .canvas-intro { display: none; }
+}
+
 /* Hero entrance. Plain CSS so it plays from the first HTML paint, without
    waiting for JavaScript. Elements set --d (delay) and, when tilted,
    --rot (resting angle) and --rot-from (starting angle). */
 .enter {
   animation-duration: var(--dur, 0.8s);
-  animation-delay: var(--d, 0s);
+  animation-delay: calc(var(--d, 0s) + var(--intro, 0s));
   animation-fill-mode: both;
   animation-timing-function: cubic-bezier(0.22, 1.25, 0.36, 1);
 }
@@ -197,6 +234,8 @@ html.pre-hydration-swap body {
 .enter-fade { animation-name: enter-fade; }
 .enter-drop { animation-name: enter-drop; transform: rotate(var(--rot, 0deg)); }
 .enter-pop { animation-name: enter-pop; transform: rotate(var(--rot, 0deg)); }
+/* Moves without fading, so the text is painted (and counted for LCP) from the first frame. */
+.enter-nudge { animation-name: enter-nudge; }
 
 @keyframes enter-rise {
   from { transform: translateY(105%); }
@@ -210,6 +249,10 @@ html.pre-hydration-swap body {
   from { opacity: 0; transform: translateY(-70px) rotate(var(--rot-from, -12deg)); }
   to { opacity: 1; transform: translateY(0) rotate(var(--rot, 0deg)); }
 }
+@keyframes enter-nudge {
+  from { transform: translateY(14px); }
+  to { transform: translateY(0); }
+}
 @keyframes enter-pop {
   from { opacity: 0; transform: scale(0.6) rotate(var(--rot-from, -10deg)); }
   to { opacity: 1; transform: scale(1) rotate(var(--rot, 0deg)); }
@@ -218,7 +261,7 @@ html.pre-hydration-swap body {
 /* Canvas choreography: the "Nara" cursor flies in, then a selection box is
    dragged out around the name and its handles pop in. */
 .cursor-fly {
-  animation: cursor-fly 1.1s cubic-bezier(0.22, 1, 0.36, 1) var(--d, 0s) both;
+  animation: cursor-fly 1.1s cubic-bezier(0.22, 1, 0.36, 1) calc(var(--d, 0s) + var(--intro, 0s)) both;
 }
 @keyframes cursor-fly {
   0% { opacity: 0; transform: translate(var(--from-x, 240px), var(--from-y, 160px)); }
@@ -228,14 +271,14 @@ html.pre-hydration-swap body {
   100% { opacity: 1; transform: translate(0, 0) scale(1); }
 }
 .select-draw {
-  animation: select-draw 0.55s cubic-bezier(0.3, 0.7, 0.2, 1) var(--d, 0s) both;
+  animation: select-draw 0.55s cubic-bezier(0.3, 0.7, 0.2, 1) calc(var(--d, 0s) + var(--intro, 0s)) both;
 }
 @keyframes select-draw {
   from { clip-path: inset(0 100% 100% 0); }
   to { clip-path: inset(0 0 0 0); }
 }
 .handle-pop {
-  animation: handle-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) both;
+  animation: handle-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1) calc(var(--d, 0s) + var(--intro, 0s)) both;
 }
 @keyframes handle-pop {
   from { transform: scale(0); }
@@ -325,4 +368,165 @@ html.pre-hydration-swap body {
   0% { transform: scale(0.7); }
   60% { transform: scale(1.12); }
   100% { transform: scale(1); }
+}
+
+/* Desk items breathe slowly while resting, each on its own beat. */
+.desk-float {
+  animation: desk-float 6.5s ease-in-out calc(var(--float-d, 0s) * -1) infinite;
+}
+@keyframes desk-float {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-6px) rotate(0.8deg); }
+}
+
+/* Section title words rise out of their own line. The mask reaches a little
+   below the line so descenders (g, j, p, y) are not cut off at rest. */
+.word-mask {
+  clip-path: inset(-0.4em -0.2em -0.22em -0.2em);
+}
+
+/* ---------- Hover moments: each kind of object reacts in its own way ---------- */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  /* Hero name: a letter squashes and bounces like rubber under the pointer. */
+  .rubber:hover {
+    animation: rubber 0.7s ease-out;
+  }
+
+  /* Section headings: Figma's hover outline, with the layer's type tag. */
+  .layer-hover:hover:not([data-selected='true']) {
+    outline: 1.5px solid rgb(255 255 255 / 0.55);
+    outline-offset: 10px;
+  }
+  .layer-hover:hover:not([data-selected='true'])::before {
+    content: attr(data-layer);
+    /* Empty alt text: screen readers already read the heading itself. */
+    content: attr(data-layer) / '';
+    position: absolute;
+    left: -10px;
+    top: -2.1rem;
+    padding: 0.1rem 0.4rem;
+    border-radius: 0.25rem;
+    background: rgb(var(--brand-deep));
+    color: rgb(var(--brand-soft));
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  /* Nav links: the label rolls up and a fresh copy rolls in from below. */
+  a:hover > .roll > span,
+  .roll:hover > span {
+    transform: translateY(-100%);
+  }
+
+  /* Film cards: the sprocket holes run, like film advancing through a camera. */
+  .group:hover .sprockets {
+    animation: sprocket-roll 0.5s linear infinite;
+  }
+
+  /* Achievement badges: a band of light crosses the badge. */
+  .group:hover .shine::after {
+    animation: shine 0.7s ease-out;
+  }
+
+  /* Playlist rows: a scrub line runs along the row. */
+  .track:hover .track-scrub {
+    transform: scaleX(1);
+  }
+
+  /* Keycaps lift before they are pressed. */
+  .keycap:hover:not(:active):not([data-pressed='true']) {
+    transform: translateY(-2px);
+  }
+}
+
+.roll {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+}
+.roll > span {
+  position: relative;
+  display: inline-block;
+  transition: transform 0.35s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.roll > span::after {
+  content: attr(data-text);
+  content: attr(data-text) / '';
+  position: absolute;
+  left: 0;
+  top: 100%;
+}
+
+.shine {
+  position: relative;
+  overflow: hidden;
+}
+.shine::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: -60%;
+  width: 35%;
+  background: rgb(255 255 255 / 0.65);
+  transform: skewX(-20deg) translateX(0);
+  pointer-events: none;
+}
+
+.track-scrub {
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+/* Text links: an underline is drawn in from the left. */
+.ink-link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 0 2px;
+  transition: background-size 0.3s ease;
+}
+.ink-link:hover {
+  background-size: 100% 2px;
+}
+
+@keyframes rubber {
+  0% { transform: scale3d(1, 1, 1); }
+  30% { transform: scale3d(1.25, 0.75, 1) translateY(-0.04em); }
+  45% { transform: scale3d(0.8, 1.2, 1) translateY(-0.18em); }
+  65% { transform: scale3d(1.08, 0.92, 1); }
+  80% { transform: scale3d(0.97, 1.03, 1); }
+  100% { transform: scale3d(1, 1, 1); }
+}
+@keyframes sprocket-roll {
+  to { background-position-x: 22px; }
+}
+@keyframes shine {
+  to { transform: skewX(-20deg) translateX(520%); }
+}
+
+/* Camera print: pushed out of the slot on top of the camera, settling at a tilt. */
+.print-eject {
+  animation: print-eject 0.9s cubic-bezier(0.2, 0.8, 0.3, 1.1) both;
+}
+@keyframes print-eject {
+  0% { transform: translateY(105px) rotate(0deg); }
+  70% { transform: translateY(-6px) rotate(-5deg); }
+  100% { transform: translateY(0) rotate(-4deg); }
+}
+
+/* Pen strokes on the hero canvas fade out a few seconds after they are drawn.
+   With reduced motion they stay until the pen is put away. */
+@media (prefers-reduced-motion: no-preference) {
+  .doodle-fade {
+    animation: doodle-fade 1.2s ease 2.8s forwards;
+  }
+}
+@keyframes doodle-fade {
+  to { opacity: 0; }
 }

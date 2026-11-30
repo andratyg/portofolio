@@ -21,7 +21,7 @@ Pemilik memilih empat hal yang paling "dia banget": ngoding dan setup meja, game
 | Ngoding & setup meja | laptop yang mengetik kode di hero, alat ditampilkan sebagai keycap yang bisa ditekan |
 | Game | HP dengan layar game di hero (bisa diklik), sertifikat sebagai achievement yang terbuka |
 | Fotografi | kamera di hero (klik = blitz), polaroid foto pemilik, karya ditampilkan sebagai bingkai rol film |
-| Musik | kartu "lagi diputar" di hero (bisa di-play/pause), riwayat sekolah sebagai playlist |
+| Musik | lagu favorit "Sekian, Terima Kasih" (Lealona, The Jeblogs) di kartu musik hero dan footer, diputar lewat embed Spotify resmi; riwayat sekolah sebagai playlist; footer ditutup dengan judul lagunya |
 
 Kontak berbentuk jendela obrolan: pesan yang dikirim muncul sebagai gelembung dengan status mengirim/terkirim, lalu catatan sistem "masuk ke kotak pesan Nara". Navbar meniru toolbar alat desain: tembus pandang di atas hero, hitam tinta setelah scroll atau di halaman lain.
 
@@ -63,15 +63,23 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 |---|---|
 | Nama naik baris per baris, lalu kursor "Nara" terbang dan kotak seleksi muncul di sekitar nama (CSS, jalan tanpa JS) | perkenalan: "orang ini yang membangun halaman ini" |
 | Benda di meja bisa digeser (desktop, pointer mouse) | mengajak bermain, menunjukkan halaman ini dibuat dengan tangan |
-| Laptop mengetik kode, kartu musik dengan equalizer bisa di-pause | menghidupkan minat ngoding dan musik |
-| Klik kamera = blitz dan bunyi rana, klik HP = skor game bertambah | momen kecil yang bisa dimainkan |
-| Foto karya "dicuci": dari abu-abu ke berwarna saat masuk layar | motif fotografi, memandu mata ke karya |
+| Intro sekali per sesi: file kosong "nara.fig" dengan satu frame yang terisi biru lalu membuka jadi kanvas, lalu benda meja dijatuhkan satu per satu | pembukaan seperti membuka file desain |
+| Laptop mengetik kode; equalizer kartu musik hanya bergerak saat lagu Spotify benar-benar diputar | menghidupkan minat ngoding dan musik, jujur soal status lagu |
+| Benda meja bergeser melawan arah mouse sesuai kedalaman dan bernapas pelan saat diam | meja terasa nyata dan hidup |
+| Penggaris menunjukkan posisi x mouse | detail alat desain |
+| Huruf nama memantul seperti karet saat disentuh kursor | mengajak bermain dengan nama |
+| Pena di toolbar hero: pengunjung bisa mencoret kanvas, coretan memudar setelah sekitar 4 detik | momen bermain bebas di kanvas |
+| Kursor "Nara" ikut turun ke judul tiap seksi dan menggambar kotak seleksi di sana | memandu pembaca seperti kolaborator Figma |
+| Judul seksi naik kata per kata, catatan tulisan tangan "ditulis" dari kiri | ritme saat masuk seksi baru |
+| Hover berbeda per jenis benda: garis hover Figma di judul, label navbar bergulir, sproket film berjalan, badge achievement berkilat, garis scrub di baris playlist, keycap terangkat | tiap benda punya reaksi sendiri |
+| Klik kamera = blitz, bunyi rana, dan polaroid salah satu karya keluar dari kamera lalu "dicuci"; klik HP = skor game bertambah | momen kecil yang bisa dimainkan, sekaligus jalan pintas ke karya |
+| Foto karya "dicuci": dari abu-abu ke berwarna saat masuk layar; di desktop rol film menempel dan bergeser ke samping mengikuti scroll | motif fotografi dan film, memandu mata ke karya |
 | Bilah progres playlist terisi mengikuti scroll | menunjukkan urutan waktu riwayat |
 | Badge achievement terbuka (gembok jadi piala) saat masuk layar, sertifikat terbaru meluncur seperti notifikasi game | motif game, menyorot sertifikat terbaru |
 | Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
 | Keycap turun saat ditekan | umpan balik tekan |
 
-Semua gerak dimatikan saat `prefers-reduced-motion` aktif. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup). Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
 
 ## Aksesibilitas
 

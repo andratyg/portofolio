@@ -33,7 +33,7 @@ function Achievement({ cert }: { cert: Certificate }) {
         ref={tileRef}
         aria-hidden="true"
         className={cn(
-          'flex h-14 w-14 shrink-0 items-center justify-center rounded-md border-2 border-ink transition-colors duration-500 group-hover:-rotate-6',
+          'shine flex h-14 w-14 shrink-0 items-center justify-center rounded-md border-2 border-ink transition-[background-color,transform] duration-500 group-hover:-rotate-6',
           unlocked ? 'unlock-pop bg-pop' : 'bg-line',
         )}
       >
@@ -50,9 +50,11 @@ function Achievement({ cert }: { cert: Certificate }) {
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-auto inline-flex min-h-[44px] items-center gap-1 self-start pt-2 font-display text-sm font-extrabold text-brand hover:underline hover:decoration-2 hover:underline-offset-4"
+            className="mt-auto inline-flex min-h-[44px] items-center gap-1 self-start pt-2 font-display text-sm font-extrabold text-brand"
           >
-            {cert.credentialUrl ? t('Cek keasliannya', 'Verify it') : t('Lihat sertifikat', 'View certificate')}
+            <span className="ink-link">
+              {cert.credentialUrl ? t('Cek keasliannya', 'Verify it') : t('Lihat sertifikat', 'View certificate')}
+            </span>
             <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
             <span className="sr-only">{t(`: ${title} (tab baru)`, `: ${title} (new tab)`)}</span>
           </a>

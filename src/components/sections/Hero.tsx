@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, FileText } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { CursorTag, Ruler, SelectionBox, StickyNote } from '@/components/site/canvas';
-import { Camera, DeskItem, GamePhone, Laptop, NowPlaying, Polaroid } from '@/components/site/desk';
+import { CanvasIntro, CursorTag, Ruler, SelectionBox, StickyNote } from '@/components/site/canvas';
+import { Camera, DeskItem, DeskPointerContext, GamePhone, Laptop, NowPlaying, Polaroid } from '@/components/site/desk';
+import { useActiveFrame } from '@/components/site/frame-cursor';
+import { Doodle } from '@/components/site/pen';
 import { inkButton, useT } from '@/components/site/ui';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -43,29 +46,78 @@ export const Hero = ({
   const cvUrl = owner?.cvUrl?.trim();
   const shoot = () => setShots((n) => n + 1);
 
-  return (
-    <section id="hero" className="canvas-dots relative min-h-[100svh] overflow-hidden bg-brand text-white">
-      <Ruler className="absolute inset-x-0 top-16 z-10" />
+  // While the "Nara" cursor is out pointing at section headings, the hero's copy hides.
+  const cursorAway = useActiveFrame() !== null;
 
-      {/* Desk items around the name (wide screens). They can be dragged anywhere inside this frame.
+  // Mouse position over the hero, smoothed, for the desk's depth effect.
+  const reduce = useReducedMotion();
+  const pointerX = useMotionValue(0);
+  const pointerY = useMotionValue(0);
+  const smoothX = useSpring(pointerX, { stiffness: 50, damping: 18, mass: 0.6 });
+  const smoothY = useSpring(pointerY, { stiffness: 50, damping: 18, mass: 0.6 });
+  const pointer = useMemo(() => ({ x: smoothX, y: smoothY }), [smoothX, smoothY]);
+  // Where the mouse is along the ruler, in canvas pixels.
+  const rulerX = useMotionValue(0);
+  const rulerVisible = useMotionValue(0);
+  const marker = useMemo(() => ({ x: rulerX, visible: rulerVisible }), [rulerX, rulerVisible]);
+  const onPointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (e.pointerType !== 'mouse') return;
+    rulerX.set(e.clientX - e.currentTarget.getBoundingClientRect().left);
+    rulerVisible.set(1);
+    if (reduce) return;
+    pointerX.set((e.clientX / window.innerWidth) * 2 - 1);
+    pointerY.set((e.clientY / window.innerHeight) * 2 - 1);
+  };
+  const onPointerLeave = () => {
+    pointerX.set(0);
+    pointerY.set(0);
+    rulerVisible.set(0);
+  };
+
+  // Each camera shot prints the next project.
+  const printable = projects.filter((p) => p.imageUrl);
+  const printed = shots > 0 && printable.length > 0 ? printable[(shots - 1) % printable.length] : null;
+  const print = printed
+    ? {
+        id: printed.id,
+        title: (language === 'id' ? printed.titleId || printed.titleEn : printed.titleEn || printed.titleId) ?? '',
+        image: printed.imageUrl,
+      }
+    : null;
+
+  return (
+    <section
+      id="hero"
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      className="canvas-dots relative min-h-[100svh] overflow-hidden bg-brand text-white"
+    >
+      <CanvasIntro />
+      <Ruler marker={marker} className="absolute inset-x-0 top-16 z-10" />
+      <Doodle />
+
+      {/* Desk items around the name (wide screens). They are dropped onto the desk one by one,
+          drift against the mouse by depth, and can be dragged anywhere inside this frame.
           The layer sits above the text column so items stay clickable where the two overlap. */}
-      <div ref={deskRef} className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-[6] mx-auto hidden max-w-[1440px] xl:block">
-        <DeskItem bounds={deskRef} rot={-7} delay={0.9} className="pointer-events-auto absolute left-[3%] top-[10%]">
-          <GamePhone />
-        </DeskItem>
-        <DeskItem bounds={deskRef} rot={3} delay={1.05} className="pointer-events-auto absolute bottom-[8%] left-[2%]">
-          <Laptop />
-        </DeskItem>
-        <DeskItem bounds={deskRef} rot={5} delay={1.0} className="pointer-events-auto absolute right-[3%] top-[6%]">
-          <NowPlaying />
-        </DeskItem>
-        <DeskItem bounds={deskRef} rot={-4} delay={0.8} className="pointer-events-auto absolute right-[6%] top-[34%]">
-          <Polaroid src={photo} name={name} shake={shots} />
-        </DeskItem>
-        <DeskItem bounds={deskRef} rot={-9} delay={1.15} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
-          <Camera onShoot={shoot} />
-        </DeskItem>
-      </div>
+      <DeskPointerContext.Provider value={pointer}>
+        <div ref={deskRef} className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-[6] mx-auto hidden max-w-[1440px] xl:block">
+          <DeskItem bounds={deskRef} rot={-7} delay={0.95} depth={1} className="pointer-events-auto absolute left-[3%] top-[10%]">
+            <GamePhone />
+          </DeskItem>
+          <DeskItem bounds={deskRef} rot={3} delay={1.25} depth={0.5} className="pointer-events-auto absolute bottom-[8%] left-[2%]">
+            <Laptop />
+          </DeskItem>
+          <DeskItem bounds={deskRef} rot={5} delay={1.1} depth={0.7} className="pointer-events-auto absolute right-[3%] top-[4%]">
+            <NowPlaying />
+          </DeskItem>
+          <DeskItem bounds={deskRef} rot={-4} delay={0.8} depth={1.3} className="pointer-events-auto absolute right-[6%] top-[40%]">
+            <Polaroid src={photo} name={name} shake={shots} />
+          </DeskItem>
+          <DeskItem bounds={deskRef} rot={-9} delay={1.4} depth={0.9} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
+            <Camera onShoot={shoot} print={print} shot={shots} />
+          </DeskItem>
+        </div>
+      </DeskPointerContext.Provider>
 
       <div className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6">
         <StickyNote rot={-5} delay={0.05} className="self-start sm:ml-6">
@@ -75,21 +127,35 @@ export const Hero = ({
         <SelectionBox
           delay={0.9}
           className="mt-6"
-          cursor={<CursorTag name="Nara" delay={0.55} className="-bottom-12 -right-6 sm:-right-16" />}
+          cursor={
+            <span className={cn('transition-opacity duration-200', cursorAway ? 'opacity-0' : 'opacity-100 delay-700')}>
+              <CursorTag name="Nara" delay={0.55} className="-bottom-12 -right-6 sm:-right-16" />
+            </span>
+          }
         >
           <h1 className="font-display text-[clamp(3rem,min(10vw,13vh),7.5rem)] font-extrabold leading-[0.88] tracking-[-0.05em]">
+            <span className="sr-only">{name}</span>
+            {/* Each line rises out of a mask (clipped at the bottom only, so a letter can
+                bounce upward). Every letter reacts to the pointer on its own. */}
             {lines.map((line, i) => (
-              <span key={line + i} className="block overflow-hidden pb-[0.06em]">
+              <span key={line + i} aria-hidden="true" className="block pb-[0.06em] [clip-path:inset(-60%_-10%_0_-10%)]">
                 <span style={timing(0.15 + i * 0.1)} className={cn('enter enter-rise block', i === lines.length - 1 && 'text-pop')}>
-                  {line}
-                  {i === lines.length - 1 && '.'}
+                  {[...line, ...(i === lines.length - 1 ? ['.'] : [])].map((char, j) =>
+                    char === ' ' ? (
+                      ' '
+                    ) : (
+                      <span key={j} className="rubber inline-block">
+                        {char}
+                      </span>
+                    ),
+                  )}
                 </span>
               </span>
             ))}
           </h1>
         </SelectionBox>
 
-        <p style={timing(1.1)} className="enter enter-fade mt-16 max-w-xl text-lg leading-relaxed text-brand-soft sm:text-xl">
+        <p style={timing(1.1)} className="enter enter-nudge mt-16 max-w-xl text-lg leading-relaxed text-brand-soft sm:text-xl">
           {t(
             'Siswa PPLG di SMK Wikrama Bogor. Saya membangun aplikasi web dengan Next.js dan Firebase. Di luar itu: game, foto, dan musik.',
             'PPLG student at SMK Wikrama Bogor. I build web apps with Next.js and Firebase. Outside of that: games, photos and music.',
@@ -142,7 +208,7 @@ export const Hero = ({
               <GamePhone />
             </DeskItem>
             <DeskItem rot={-8} delay={1.6}>
-              <Camera onShoot={shoot} />
+              <Camera onShoot={shoot} print={print} shot={shots} />
             </DeskItem>
           </div>
         </div>

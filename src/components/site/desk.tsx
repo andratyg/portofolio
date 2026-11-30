@@ -1,12 +1,17 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import { m as motion } from 'framer-motion';
-import { Headphones, Pause, Play } from 'lucide-react';
+import Link from 'next/link';
+import { m as motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
+import { ExternalLink, Headphones, Loader2, Pause, Play } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
+import { connectSpotifyEmbed, spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
 import { cn } from '@/lib/utils';
+
+/** Mouse position over the hero, from -1 to 1 on each axis, already smoothed. */
+export const DeskPointerContext = createContext<{ x: MotionValue<number>; y: MotionValue<number> } | null>(null);
 
 // A drag that ends right before a click should not also count as a click.
 let lastDragEnd = 0;
@@ -30,39 +35,54 @@ function useCanDrag() {
 }
 
 /**
- * Something lying on the desk. The outer layer handles dragging, the inner
- * layer plays the CSS entrance and keeps the resting tilt.
+ * Something lying on the desk, in four layers:
+ * 1. drag (mouse only, wide screens),
+ * 2. parallax: shifts against the mouse by `depth`, so near items move more than far ones,
+ * 3. idle float: a slow breath so the desk never looks frozen,
+ * 4. the CSS entrance: dropped onto the desk, then resting at its tilt.
  */
 export function DeskItem({
   children,
   bounds,
   rot = 0,
   delay = 0,
+  depth = 0,
   className,
 }: {
   children: React.ReactNode;
   bounds?: React.RefObject<HTMLElement | null>;
   rot?: number;
   delay?: number;
+  depth?: number;
   className?: string;
 }) {
   const canDrag = useCanDrag() && Boolean(bounds);
+  const pointer = useContext(DeskPointerContext);
+  const still = useMotionValue(0);
+  const x = useTransform(pointer?.x ?? still, (v) => v * depth * -16);
+  const y = useTransform(pointer?.y ?? still, (v) => v * depth * -10);
+
   return (
     <motion.div
       drag={canDrag}
       dragConstraints={bounds}
       dragElastic={0.15}
       dragMomentum={false}
+      whileHover={canDrag ? { scale: 1.03 } : undefined}
       whileDrag={{ scale: 1.05, zIndex: 40 }}
       onDragEnd={() => (lastDragEnd = Date.now())}
       className={cn(canDrag && 'cursor-grab active:cursor-grabbing', className)}
     >
-      <div
-        style={{ '--d': `${delay}s`, '--rot': `${rot}deg`, '--rot-from': `${rot - 12}deg` } as React.CSSProperties}
-        className="enter enter-pop"
-      >
-        {children}
-      </div>
+      <motion.div style={{ x, y }}>
+        <div style={{ '--float-d': `${delay * 2.3}s` } as React.CSSProperties} className="desk-float">
+          <div
+            style={{ '--d': `${delay}s`, '--rot': `${rot}deg`, '--rot-from': `${rot - 12}deg` } as React.CSSProperties}
+            className="enter enter-drop"
+          >
+            {children}
+          </div>
+        </div>
+      </motion.div>
     </motion.div>
   );
 }
@@ -94,15 +114,77 @@ export function Laptop() {
   );
 }
 
-/** "Now playing" card. The play/pause button really pauses the equalizer. */
+/** The owner's favourite song, played through Spotify's official embed. */
+const SONG = {
+  id: '41jLKrK1nJisuz8JJ2t09Y',
+  title: 'Sekian, Terima Kasih',
+  artist: 'Lealona, The Jeblogs',
+};
+
+/**
+ * idle: nothing loaded yet. loading: embed requested. ready: the embed answered,
+ * so the card's button drives it. standalone: the embed never answered, so it
+ * plays from its own controls and the card's button turns into a link.
+ */
+type PlayerPhase = 'idle' | 'loading' | 'ready' | 'standalone';
+
+/**
+ * Favourite-song card. Pressing play loads Spotify's player inside the card;
+ * after that the round button drives the real player, and the equalizer only
+ * moves while the song is actually playing.
+ */
 export function NowPlaying() {
   const t = useT();
-  const { play } = useAudioFX();
-  const [paused, setPaused] = useState(false);
+  const { play: sfx } = useAudioFX();
+  const [phase, setPhase] = useState<PlayerPhase>('idle');
+  const [paused, setPaused] = useState(true);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
+  const playerRef = useRef<ReturnType<typeof connectSpotifyEmbed> | null>(null);
   const bars = [0, 0.15, 0.3, 0.1, 0.25];
+  const playing = phase === 'ready' && !paused;
+
+  const opened = phase !== 'idle';
+
+  // Listen to the embed for as long as it is on the page.
+  useEffect(() => {
+    if (!opened || !iframeRef.current) return;
+    const player = connectSpotifyEmbed(iframeRef.current, {
+      onReady: () => {
+        setPhase('ready');
+        player.play();
+      },
+      onPlayback: (state) => setPaused(state.isPaused),
+    });
+    playerRef.current = player;
+    return () => {
+      player.disconnect();
+      playerRef.current = null;
+    };
+  }, [opened]);
+
+  // If the embed never answers, stop waiting: it still plays from its own controls.
+  useEffect(() => {
+    if (phase !== 'loading') return;
+    const timer = window.setTimeout(() => setPhase((p) => (p === 'loading' ? 'standalone' : p)), 10000);
+    return () => window.clearTimeout(timer);
+  }, [phase]);
+
+  const onButton = () => {
+    if (justDragged()) return;
+    sfx('click');
+    if (phase === 'idle') setPhase('loading');
+    else if (phase === 'ready') playerRef.current?.toggle();
+  };
+
+  const label =
+    phase === 'idle'
+      ? t(`Putar ${SONG.title} dari ${SONG.artist} di Spotify`, `Play ${SONG.title} by ${SONG.artist} on Spotify`)
+      : playing
+        ? t('Jeda lagu', 'Pause the song')
+        : t('Lanjutkan lagu', 'Resume the song');
 
   return (
-    <div className={cn('ink-box w-[260px] bg-sheet p-3 text-ink', paused && 'is-paused')}>
+    <div className={cn('ink-box w-[280px] bg-sheet p-3 text-ink', !playing && 'is-paused')}>
       <div className="flex items-center gap-3">
         <div aria-hidden="true" className="flex h-12 w-12 shrink-0 items-end justify-center gap-[3px] rounded-md border-2 border-ink bg-brand px-1.5 pb-2">
           {bars.map((d, i) => (
@@ -112,56 +194,129 @@ export function NowPlaying() {
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-1 whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.08em] text-ink-muted">
             <Headphones className="h-3 w-3" aria-hidden="true" />
-            {paused ? t('Dijeda', 'Paused') : t('Lagi diputar', 'Now playing')}
+            {playing ? t('Lagi diputar', 'Now playing') : t('Lagu favorit', 'Favourite song')}
           </p>
-          <p className="truncate font-display text-base font-extrabold">{t('Lagu ngoding', 'Coding mix')}</p>
+          <p className="font-display text-base font-extrabold leading-tight">{SONG.title}</p>
+          <p className="truncate text-xs text-ink-muted">{SONG.artist}</p>
         </div>
-        <button
-          type="button"
-          onClick={() => {
-            if (justDragged()) return;
-            play('click');
-            setPaused((p) => !p);
-          }}
-          aria-label={paused ? t('Putar musik', 'Play music') : t('Jeda musik', 'Pause music')}
-          aria-pressed={!paused}
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink"
-        >
-          {paused ? <Play className="h-4 w-4" aria-hidden="true" /> : <Pause className="h-4 w-4" aria-hidden="true" />}
-        </button>
+        {phase === 'standalone' ? (
+          <a
+            href={`https://open.spotify.com/track/${SONG.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t(`Buka ${SONG.title} di Spotify (tab baru)`, `Open ${SONG.title} on Spotify (new tab)`)}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink"
+          >
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
+        ) : (
+          <button
+            type="button"
+            onClick={onButton}
+            disabled={phase === 'loading'}
+            aria-label={label}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink disabled:cursor-wait"
+          >
+            {phase === 'loading' ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : playing ? (
+              <Pause className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Play className="h-4 w-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
+
+      {/* Spotify's own player, shown once opened. Not loaded at all until the first press. */}
+      {phase !== 'idle' && (
+        <div className="relative mt-3 h-20 overflow-hidden rounded-xl bg-line">
+          {phase === 'loading' && (
+            <span className="absolute inset-0 grid place-items-center text-xs font-semibold text-ink-muted">
+              {t('Memuat pemutar Spotify...', 'Loading the Spotify player...')}
+            </span>
+          )}
+          <iframe
+            ref={iframeRef}
+            title={`Spotify: ${SONG.title}, ${SONG.artist}`}
+            src={spotifyTrackEmbedUrl(SONG.id)}
+            width="100%"
+            height="80"
+            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+            className="relative block border-0"
+          />
+        </div>
+      )}
     </div>
   );
 }
 
 /** Camera. Clicking fires the flash over the hero and plays a shutter sound. */
-export function Camera({ onShoot }: { onShoot: () => void }) {
+/** A project to print when the camera fires. */
+export type PrintSubject = { id: string; title: string; image?: string };
+
+/**
+ * Camera. Clicking fires the flash, plays a shutter sound and prints one of the
+ * projects as an instant photo that slides out of the top and develops.
+ */
+export function Camera({ onShoot, print, shot = 0 }: { onShoot: () => void; print?: PrintSubject | null; shot?: number }) {
   const t = useT();
   const { play } = useAudioFX();
   return (
-    <button
-      type="button"
-      onClick={() => {
-        if (justDragged()) return;
-        play('shutter');
-        onShoot();
-      }}
-      aria-label={t('Ambil foto dengan kamera', 'Take a photo with the camera')}
-      className="block rounded-xl transition-transform active:scale-95"
+    <div className="relative">
+      {print && <PrintOut key={shot} subject={print} />}
+      <button
+        type="button"
+        onClick={() => {
+          if (justDragged()) return;
+          play('shutter');
+          onShoot();
+        }}
+        aria-label={t('Ambil foto: kamera mencetak salah satu karya', 'Take a photo: the camera prints one of my projects')}
+        className="relative z-[1] block rounded-xl transition-transform active:scale-95"
+      >
+        <svg viewBox="0 0 150 104" className="w-[150px]" aria-hidden="true">
+          <g stroke="rgb(var(--ink))" strokeWidth="3" strokeLinejoin="round">
+            <rect x="30" y="6" width="34" height="16" rx="3" fill="rgb(var(--sheet))" />
+            <rect x="108" y="10" width="20" height="10" rx="2" fill="rgb(var(--pop))" />
+            <rect x="4" y="18" width="142" height="80" rx="12" fill="rgb(var(--ink))" />
+            <rect x="4" y="34" width="142" height="44" fill="rgb(var(--sheet))" />
+            <circle cx="75" cy="58" r="30" fill="rgb(var(--ink))" />
+            <circle cx="75" cy="58" r="20" fill="rgb(var(--brand))" />
+            <circle cx="75" cy="58" r="9" fill="rgb(var(--ink))" />
+          </g>
+          <circle cx="68" cy="51" r="4" fill="white" opacity="0.8" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
+/** The instant photo: slides out of the camera, then develops from grey to colour. */
+function PrintOut({ subject }: { subject: PrintSubject }) {
+  const t = useT();
+  const [developed, setDeveloped] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDeveloped(true), 650);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return (
+    <Link
+      href={`/projects/${subject.id}`}
+      data-developed={developed}
+      draggable={false}
+      onClick={(e) => justDragged() && e.preventDefault()}
+      className="print-eject develop ink-box absolute bottom-[70px] left-[calc(50%-68px)] z-0 block w-[136px] bg-sheet p-2 pb-9 text-ink"
     >
-      <svg viewBox="0 0 150 104" className="w-[150px]" aria-hidden="true">
-        <g stroke="rgb(var(--ink))" strokeWidth="3" strokeLinejoin="round">
-          <rect x="30" y="6" width="34" height="16" rx="3" fill="rgb(var(--sheet))" />
-          <rect x="108" y="10" width="20" height="10" rx="2" fill="rgb(var(--pop))" />
-          <rect x="4" y="18" width="142" height="80" rx="12" fill="rgb(var(--ink))" />
-          <rect x="4" y="34" width="142" height="44" fill="rgb(var(--sheet))" />
-          <circle cx="75" cy="58" r="30" fill="rgb(var(--ink))" />
-          <circle cx="75" cy="58" r="20" fill="rgb(var(--brand))" />
-          <circle cx="75" cy="58" r="9" fill="rgb(var(--ink))" />
-        </g>
-        <circle cx="68" cy="51" r="4" fill="white" opacity="0.8" />
-      </svg>
-    </button>
+      <span className="relative block aspect-square overflow-hidden rounded-sm border-2 border-ink bg-brand-deep">
+        {subject.image && (
+          <Image src={subject.image} alt="" fill loading="lazy" sizes="136px" className="object-cover object-top" draggable={false} />
+        )}
+      </span>
+      <span className="absolute bottom-1.5 left-2 right-2 truncate font-hand text-lg leading-tight">{subject.title}</span>
+      <span className="sr-only">{t(`: buka proyek ${subject.title}`, `: open the ${subject.title} project`)}</span>
+    </Link>
   );
 }
 

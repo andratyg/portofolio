@@ -2,13 +2,18 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { m as motion, useReducedMotion } from 'framer-motion';
 import { Github, Instagram, Linkedin } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
+import { useLanguage } from '@/components/providers/LanguageContext';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
+import { NowPlaying } from '@/components/site/desk';
 import { useT } from '@/components/site/ui';
 
 export const Footer = () => {
   const t = useT();
+  const { language } = useLanguage();
+  const reduce = useReducedMotion();
   const { profile } = useProjectStore();
 
   const pages = [
@@ -32,10 +37,29 @@ export const Footer = () => {
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
         <div className="grid gap-12 md:grid-cols-[1.3fr_1fr]">
           <div>
-            <p className="font-display text-[clamp(3rem,9vw,6rem)] font-extrabold leading-[0.9] tracking-[-0.05em]">
-              Nara<span className="text-pop">.</span>
-            </p>
+            {/* The sign-off is the title of Nara's favourite song, written out left to right. */}
+            <motion.p
+              lang="id"
+              initial={reduce ? false : { clipPath: 'inset(-20% 100% -20% 0)' }}
+              whileInView={reduce ? undefined : { clipPath: 'inset(-20% 0% -20% 0)' }}
+              // A fully clipped element reports zero visible area, so trigger on any overlap.
+              viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+              transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1] }}
+              className="font-hand text-[clamp(3.25rem,9vw,6.5rem)] leading-[0.95] text-pop"
+            >
+              Sekian, terima kasih.
+            </motion.p>
+            {language === 'en' && <p className="mt-1 font-code text-sm text-white/70">(that&apos;s all, thank you)</p>}
             <p className="mt-4 max-w-sm text-white/75">
+              {t(
+                'Judul lagu favorit saya, sekalian penutup halaman ini. Putar kalau mau.',
+                'The title of my favourite song, and a fitting way to end this page. Give it a play.',
+              )}
+            </p>
+            <div className="mt-6">
+              <NowPlaying />
+            </div>
+            <p className="mt-8 max-w-sm text-white/75">
               {t(
                 'Mampir juga ke buku tamu. Tulis pesan singkat, apa saja.',
                 'Stop by the guestbook too. Leave a short note, anything.',

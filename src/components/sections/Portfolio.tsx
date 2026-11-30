@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { AnimatePresence, m as motion, useInView, useReducedMotion } from 'framer-motion';
+import { AnimatePresence, m as motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
@@ -21,7 +21,7 @@ const TYPE_LABEL: Record<Project['type'], string> = { web: 'Web', ui: 'UI/UX', b
 
 /** A row of film sprocket holes. */
 const Sprockets = () => (
-  <div aria-hidden="true" className="mx-2 my-1.5 h-2.5 rounded-sm bg-[repeating-linear-gradient(90deg,rgb(var(--sheet)/0.85)_0_10px,transparent_10px_22px)]" />
+  <div aria-hidden="true" className="sprockets mx-2 my-1.5 h-2.5 rounded-sm bg-[repeating-linear-gradient(90deg,rgb(var(--sheet)/0.85)_0_10px,transparent_10px_22px)]" />
 );
 
 function FilmCard({ project, index, wide }: { project: Project; index: number; wide: boolean }) {
@@ -99,9 +99,9 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
         <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6">
           <Link
             href={href}
-            className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-brand hover:underline hover:decoration-2 hover:underline-offset-4"
+            className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-brand"
           >
-            {t('Baca ceritanya', 'Read the story')}
+            <span className="ink-link">{t('Baca ceritanya', 'Read the story')}</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
           </Link>
           {project.demoUrl && (
@@ -133,6 +133,103 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
   );
 }
 
+/** Wide, tall-enough screens without reduced motion get the scrolling film roll. */
+function useFilmRollMode() {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia('(min-width: 1024px) and (min-height: 700px) and (prefers-reduced-motion: no-preference)');
+    const update = () => setOn(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return on;
+}
+
+// Where the roll pins: just under the 64px navbar.
+const PIN_TOP = 96;
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max);
+
+/**
+ * The projects as one strip of film. The strip pins under the navbar and
+ * slides sideways as the page scrolls, like winding a roll through a camera.
+ */
+function FilmRoll({ items, projects }: { items: Project[]; projects: Project[] }) {
+  const t = useT();
+  const trackRef = useRef<HTMLDivElement>(null);
+  const pinRef = useRef<HTMLDivElement>(null);
+  const stripRef = useRef<HTMLUListElement>(null);
+  const metrics = useRef({ start: 0, distance: 0 });
+  const [size, setSize] = useState({ pin: 0, distance: 0 });
+  const { scrollY } = useScroll();
+  const x = useTransform(scrollY, (y) => -clamp(y - metrics.current.start, 0, metrics.current.distance));
+  const progress = useTransform(scrollY, (y) =>
+    metrics.current.distance ? clamp((y - metrics.current.start) / metrics.current.distance, 0, 1) : 1,
+  );
+
+  useEffect(() => {
+    const track = trackRef.current;
+    const pin = pinRef.current;
+    const strip = stripRef.current;
+    if (!track || !pin || !strip) return;
+    const measure = () => {
+      const distance = Math.max(0, strip.scrollWidth - document.documentElement.clientWidth);
+      metrics.current = { start: track.getBoundingClientRect().top + window.scrollY - PIN_TOP, distance };
+      setSize((prev) => (prev.pin === pin.offsetHeight && prev.distance === distance ? prev : { pin: pin.offsetHeight, distance }));
+    };
+    measure();
+    // The page above can grow (images, the bio), which moves where the roll starts.
+    const observer = new ResizeObserver(measure);
+    observer.observe(strip);
+    observer.observe(document.body);
+    return () => observer.disconnect();
+  }, [items.length]);
+
+  // Tabbing to a card that is still off to the right scrolls the page until it is in view.
+  const revealFocused = (event: React.FocusEvent<HTMLLIElement>) => {
+    const { start, distance } = metrics.current;
+    const shift = clamp(event.currentTarget.offsetLeft - (stripRef.current?.offsetLeft ?? 0), 0, distance);
+    window.scrollTo({ top: start + shift });
+  };
+
+  return (
+    <div ref={trackRef} style={{ height: size.pin + size.distance }}>
+      <div ref={pinRef} className="sticky" style={{ top: PIN_TOP }}>
+        {/* overflow-hidden containers still scroll to a focused child; keep this one at 0. */}
+        <div className="overflow-hidden" onScroll={(e) => (e.currentTarget.scrollLeft = 0)}>
+          <motion.ul
+            ref={stripRef}
+            style={{ x }}
+            className="flex w-max gap-8 px-[max(1rem,calc((100vw-72rem)/2+1.5rem))] pb-3"
+          >
+            {items.map((project, i) => (
+              <motion.li
+                key={project.id}
+                onFocus={revealFocused}
+                initial={{ opacity: 0, y: 40, rotate: i % 2 ? 2 : -2 }}
+                whileInView={{ opacity: 1, y: 0, rotate: 0 }}
+                viewport={{ once: true, amount: 0.3 }}
+                transition={{ type: 'spring', stiffness: 200, damping: 24, delay: Math.min(i, 3) * 0.08 }}
+                className="w-[400px] shrink-0"
+              >
+                <FilmCard project={project} index={projects.indexOf(project)} wide={false} />
+              </motion.li>
+            ))}
+          </motion.ul>
+        </div>
+        {size.distance > 0 && (
+          <div aria-hidden="true" className="mx-auto mt-5 flex max-w-6xl items-center gap-4 px-6">
+            <span className="font-hand text-xl text-pop">{t('gulung terus', 'keep winding')}</span>
+            <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
+              <motion.span style={{ scaleX: progress }} className="block h-full origin-left rounded-full bg-pop" />
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const t = useT();
   const reduce = useReducedMotion();
@@ -151,11 +248,12 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   );
   const visible = filter === 'all' ? projects : projects.filter((p) => p.type === filter);
   const loading = isLoading && projects.length === 0;
+  const filmRoll = useFilmRollMode() && !loading && visible.length > 1;
 
   return (
     <section id="portfolio" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <div className="flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-8">
           <SectionHeading
             number="02"
             label={t('Karya', 'Work')}
@@ -188,42 +286,50 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
           )}
         </div>
 
-        <div className="mt-14">
-          {loading ? (
-            <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('Memuat proyek', 'Loading projects')}>
-              {[0, 1, 2].map((i) => (
-                <div key={i} className="h-[420px] animate-pulse rounded-lg border-2 border-white/30 bg-brand-deep" />
-              ))}
-            </div>
-          ) : visible.length === 0 ? (
-            <p className="ink-box bg-sheet p-8 text-center font-display text-lg font-bold text-ink-muted">
-              {t('Belum ada proyek di kategori ini.', 'No projects in this category yet.')}
-            </p>
-          ) : (
-            <motion.ul layout={!reduce} className="grid gap-6 lg:grid-cols-3 lg:gap-8">
-              <AnimatePresence mode="popLayout" initial={false}>
-                {visible.map((project, i) => {
-                  const wide = i === 0 && visible.length > 1;
-                  return (
-                    <motion.li
-                      key={project.id}
-                      layout={!reduce}
-                      initial={reduce ? false : { opacity: 0, y: 32, rotate: wide ? 0 : i % 2 ? 1.5 : -1.5 }}
-                      whileInView={reduce ? undefined : { opacity: 1, y: 0, rotate: 0 }}
-                      exit={reduce ? undefined : { opacity: 0, scale: 0.95 }}
-                      viewport={{ once: true, margin: '0px 0px -10% 0px' }}
-                      transition={{ type: 'spring', stiffness: 200, damping: 24, delay: wide ? 0 : (i % 3) * 0.08 }}
-                      className={cn(wide && 'lg:col-span-3')}
-                    >
-                      <FilmCard project={project} index={projects.indexOf(project)} wide={wide} />
-                    </motion.li>
-                  );
-                })}
-              </AnimatePresence>
-            </motion.ul>
-          )}
-        </div>
+        {!filmRoll && (
+          <div className="mt-14">
+            {loading ? (
+              <div className="grid gap-6 lg:grid-cols-3" aria-busy="true" aria-label={t('Memuat proyek', 'Loading projects')}>
+                {[0, 1, 2].map((i) => (
+                  <div key={i} className="h-[420px] animate-pulse rounded-lg border-2 border-white/30 bg-brand-deep" />
+                ))}
+              </div>
+            ) : visible.length === 0 ? (
+              <p className="ink-box bg-sheet p-8 text-center font-display text-lg font-bold text-ink-muted">
+                {t('Belum ada proyek di kategori ini.', 'No projects in this category yet.')}
+              </p>
+            ) : (
+              <motion.ul layout={!reduce} className="grid gap-6 lg:grid-cols-3 lg:gap-8">
+                <AnimatePresence mode="popLayout" initial={false}>
+                  {visible.map((project, i) => {
+                    const wide = i === 0 && visible.length > 1;
+                    return (
+                      <motion.li
+                        key={project.id}
+                        layout={!reduce}
+                        initial={reduce ? false : { opacity: 0, y: 32, rotate: wide ? 0 : i % 2 ? 1.5 : -1.5 }}
+                        whileInView={reduce ? undefined : { opacity: 1, y: 0, rotate: 0 }}
+                        exit={reduce ? undefined : { opacity: 0, scale: 0.95 }}
+                        viewport={{ once: true, margin: '0px 0px -10% 0px' }}
+                        transition={{ type: 'spring', stiffness: 200, damping: 24, delay: wide ? 0 : (i % 3) * 0.08 }}
+                        className={cn(wide && 'lg:col-span-3')}
+                      >
+                        <FilmCard project={project} index={projects.indexOf(project)} wide={wide} />
+                      </motion.li>
+                    );
+                  })}
+                </AnimatePresence>
+              </motion.ul>
+            )}
+          </div>
+        )}
       </div>
+
+      {filmRoll && (
+        <div className="mt-14">
+          <FilmRoll items={visible} projects={projects} />
+        </div>
+      )}
     </section>
   );
 };
