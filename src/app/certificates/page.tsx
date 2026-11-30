@@ -13,6 +13,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchCertificates } from '@/lib/server-firebase';
 import { Footer } from '@/components/layout/Footer';
 import { Certificate } from '@/lib/types';
+import { certificatePath, certificateTitle, certificateYear, isHttpUrl } from '@/lib/certificate';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -83,19 +84,19 @@ function generateCertificatesJsonLd(certificates: Certificate[]) {
       position: index + 1,
       item: {
         '@type': 'EducationalOccupationalCredential',
-        name: c.titleId || c.titleEn,
+        // Same @id as the certificate's own page, so both describe one credential.
+        '@id': `${BASE_URL}${certificatePath(c)}#credential`,
+        name: certificateTitle(c, 'id'),
         description: c.shortDescriptionId || c.shortDescriptionEn || undefined,
-        credentialCategory: 'Certificate',
+        credentialCategory: 'certificate',
         recognizedBy: {
           '@type': 'Organization',
-          name: c.issuer,
+          name: c.issuer?.trim(),
         },
-        dateCreated: c.year,
+        dateCreated: certificateYear(c.year) || undefined,
         validUntil: c.validUntil || undefined,
-        url:
-          typeof c.credentialUrl === 'string' && c.credentialUrl.startsWith('http')
-            ? c.credentialUrl
-            : undefined,
+        url: `${BASE_URL}${certificatePath(c)}`,
+        sameAs: isHttpUrl(c.credentialUrl) ? c.credentialUrl.trim() : undefined,
         image: c.imageUrl || undefined,
       },
     })),

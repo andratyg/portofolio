@@ -27,8 +27,9 @@ export async function revalidatePortfolio(path: string = '/') {
     // SSDLC Security Check: Whitelist validated paths to prevent arbitrary cache purge abuse
     const isAllowed = 
       ALLOWED_STATIC_PATHS.has(cleanPath) || 
-      /^\/blog\/[a-zA-Z0-9_-]+$/.test(cleanPath) || 
-      /^\/projects\/[a-zA-Z0-9_-]+$/.test(cleanPath);
+      /^\/blog\/[a-zA-Z0-9_-]+$/.test(cleanPath) ||
+      /^\/projects\/[a-zA-Z0-9_-]+$/.test(cleanPath) ||
+      /^\/certificates\/[a-zA-Z0-9_-]+$/.test(cleanPath);
 
     if (!isAllowed) {
       return { success: false, error: 'Unauthorized or invalid revalidation path' };
@@ -43,6 +44,11 @@ export async function revalidatePortfolio(path: string = '/') {
       revalidatePath('/blog');
       revalidatePath('/contact');
       revalidatePath('/api/public-data');
+      // Every project and certificate page, and the sitemap that lists them,
+      // so an item saved in /admin is crawlable right away.
+      revalidatePath('/projects/[slug]', 'page');
+      revalidatePath('/certificates/[id]', 'page');
+      revalidatePath('/sitemap.xml');
     } else {
       revalidatePath(cleanPath);
     }

@@ -85,6 +85,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 // ISR: revalidasi background setiap 5 menit
 export const revalidate = 300;
 
+// An empty list still opts the route into ISR: each project is rendered on its
+// first visit and then served from cache. Without it Next renders on every request.
+export function generateStaticParams() {
+  return [];
+}
+
 export default async function ProjectDetailPage({ params }: PageProps) {
   const { slug } = await params;
   const [project, allProjects] = await Promise.all([
