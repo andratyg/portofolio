@@ -8,6 +8,7 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
 import { Reveal, SectionHeading, inkButton, useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
+import { resolveProfilePhoto } from '@/lib/seo';
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -33,7 +34,7 @@ export const Contact = () => {
   const [outbox, setOutbox] = useState<Outgoing[]>([]);
   const nextId = useRef(0);
   const sending = outbox.some((m) => m.status === 'sending');
-  const photo = profile.profilePictureUrl || '/profile-fallback.jpg';
+  const photo = resolveProfilePhoto(profile.profilePictureUrl);
 
   const channels = [
     profile.whatsapp && {

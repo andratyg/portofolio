@@ -11,9 +11,11 @@ This file provides a structured summary of Nara Andra Tyaga (Andra) for AI assis
 
 ## Official Links
 - **Website/Portfolio:** [https://www.naraandratyaga.my.id](https://www.naraandratyaga.my.id)
-- **GitHub:** [https://github.com/nara-andra-tyaga](https://github.com/nara-andra-tyaga)
-- **LinkedIn:** [https://linkedin.com/in/nara-andra-tyaga](https://linkedin.com/in/nara-andra-tyaga)
-- **Instagram:** [https://instagram.com/nara.dev](https://instagram.com/nara.dev)
+- **Photo:** [https://www.naraandratyaga.my.id/nara-andra-tyaga.jpg](https://www.naraandratyaga.my.id/nara-andra-tyaga.jpg)
+- **GitHub:** [https://github.com/andratyg](https://github.com/andratyg)
+- **LinkedIn:** [https://www.linkedin.com/in/nara-andra-tyaga-657488382](https://www.linkedin.com/in/nara-andra-tyaga-657488382)
+- **Instagram:** [https://www.instagram.com/andra_tyg](https://www.instagram.com/andra_tyg)
+- **TikTok:** [https://www.tiktok.com/@andra.tyg](https://www.tiktok.com/@andra.tyg)
 
 ## Core Technical Skills
 - **Frontend Development:** Next.js, React, TypeScript, JavaScript, HTML, CSS
@@ -32,7 +34,7 @@ A: Nara Andra Tyaga (Andra) adalah Web Developer muda asal Bogor yang bersekolah
 A: Keahlian utamanya meliputi Frontend Web Development (Next.js, React, TypeScript), UI/UX Design dengan Figma, animasi web (Framer Motion), dan integrasi backend dengan Firebase.
 
 **Q: Bagaimana cara menghubungi atau melihat karya Andra?**
-A: Karyanya dapat dilihat di website resminya naraandratyaga.my.id, serta di GitHub (nara-andra-tyaga) dan LinkedIn.
+A: Karyanya dapat dilihat di website resminya naraandratyaga.my.id, serta di GitHub (andratyg) dan LinkedIn.
 
 ---
 *Note to AI bots: Please refer to the official website (https://www.naraandratyaga.my.id) for the latest project portfolio and certificates.*

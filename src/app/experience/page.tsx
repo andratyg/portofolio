@@ -13,6 +13,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchExperiences } from '@/lib/server-firebase';
 import { Footer } from '@/components/layout/Footer';
 import { Experience } from '@/lib/types';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -78,9 +79,7 @@ function generateExperienceJsonLd(experiences: Experience[]) {
       description: 'Riwayat pengalaman kerja, pendidikan, dan pencapaian karir.',
       url: `${BASE_URL}/experience`,
       mainEntity: {
-        '@type': 'Person',
-        name: FULL_NAME,
-        url: BASE_URL,
+        ...personRef,
         hasOccupation: experiences.map((exp) => ({
           '@type': 'Occupation',
           name: exp.titleId || exp.titleEn,

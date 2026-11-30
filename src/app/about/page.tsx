@@ -13,11 +13,10 @@ import { Contact } from '@/components/sections/Contact';
 import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProfile, fetchExperiences } from '@/lib/server-firebase';
-import { DEFAULT_PROFILE } from '@/lib/types';
+import { SITE_URL, OWNER_NAME, PERSON_ID, WEBSITE_ID, PHOTO_ID, OWNER_PHOTO, ownerOgImage } from '@/lib/seo';
 
-const BASE_URL = 'https://www.naraandratyaga.my.id';
-const FULL_NAME = 'Nara Andra Tyaga';
-const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Tentang Nara Andra Tyaga')}&type=about&desc=${encodeURIComponent('Profil lengkap, pendidikan di SMK Wikrama Bogor PPLG, keahlian teknis Next.js & UI/UX, serta filosofi rekayasa perangkat lunak.')}`;
+const BASE_URL = SITE_URL;
+const FULL_NAME = OWNER_NAME;
 
 // ─── SEO Metadata ────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
@@ -42,23 +41,16 @@ export const metadata: Metadata = {
       'Kenali Nara Andra Tyaga (Andra) lebih dalam: perjalanan karir, pendidikan di SMK Wikrama Bogor PPLG, dan portofolio teknologi.',
     url: `${BASE_URL}/about`,
     type: 'profile',
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: `Tentang ${FULL_NAME}`,
-      },
-    ],
+    images: [ownerOgImage],
     locale: 'id_ID',
     siteName: `${FULL_NAME} Portfolio`,
   },
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: `Tentang Saya · Profil & Latar Belakang | ${FULL_NAME}`,
     description:
       'Profil lengkap Nara Andra Tyaga: Web Developer, UI/UX Designer, dan siswa SMK Wikrama Bogor.',
-    images: [OG_IMAGE],
+    images: [{ url: OWNER_PHOTO.url, alt: FULL_NAME }],
   },
   other: {
     'geo.region': 'ID-JB',
@@ -75,28 +67,20 @@ export default async function AboutPage() {
     fetchExperiences(),
   ]);
 
-  const effectiveProfile = profile || DEFAULT_PROFILE;
-
+  // Person and photo are defined once in the root layout; here they are referenced by @id.
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ProfilePage',
+    '@id': `${BASE_URL}/about#profilepage`,
     name: `Tentang ${FULL_NAME}`,
-    description: 'Profil lengkap dan latar belakang Nara Andra Tyaga.',
     url: `${BASE_URL}/about`,
+    inLanguage: 'id-ID',
+    isPartOf: { '@id': WEBSITE_ID },
     mainEntity: {
-      '@type': 'Person',
-      name: FULL_NAME,
-      alternateName: ['Andra', 'Andra Tyaga', 'NAT'],
-      jobTitle: effectiveProfile.roleEn || 'Full-Stack Web Developer',
-      description: effectiveProfile.aboutMeId || effectiveProfile.aboutMeEn,
-      url: BASE_URL,
-      image: effectiveProfile.profilePictureUrl || OG_IMAGE,
-      sameAs: [
-        effectiveProfile.github,
-        effectiveProfile.linkedin,
-        effectiveProfile.instagram,
-      ].filter(Boolean),
+      '@id': PERSON_ID,
+      ...(profile?.aboutMeId ? { description: profile.aboutMeId } : {}),
     },
+    primaryImageOfPage: { '@id': PHOTO_ID },
   };
 
   return (

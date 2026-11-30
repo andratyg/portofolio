@@ -11,6 +11,7 @@ import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchBlogs } from '@/lib/server-firebase';
 import { BlogListClient } from '@/components/blog/BlogListClient';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -91,10 +92,9 @@ export default async function BlogPage() {
           url: `${BASE_URL}/blog/${b.slug || b.id}`,
           image: b.coverImage || OG_IMAGE,
           datePublished: b.publishedAt,
-          author: {
-            '@type': 'Person',
-            name: b.author || FULL_NAME,
-          },
+          author: !b.author || b.author === FULL_NAME
+            ? personRef
+            : { '@type': 'Person', name: b.author },
         },
       })),
     },

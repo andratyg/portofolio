@@ -1,6 +1,15 @@
+import type { Metadata } from 'next';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProfile } from '@/lib/server-firebase';
 import { HomePage } from '@/components/layout/HomePage';
+import { SITE_URL, OWNER_NAME, PERSON_ID, WEBSITE_ID, PHOTO_ID } from '@/lib/seo';
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: '/',
+    types: { 'application/rss+xml': '/feed.xml' },
+  },
+};
 
 // Fetch featured project for LCP optimization: tight timeout to not block render
 async function getFeaturedProject() {
@@ -51,26 +60,20 @@ export default async function Home() {
     fetchProfile(),
   ]);
 
+  // The Person and WebSite nodes live in the root layout; this page says it is
+  // the profile of that person and that the portrait is its main image.
   const jsonLd = {
     '@context': 'https://schema.org',
-    '@graph': [
-      {
-        '@type': 'Person',
-        name: 'Nara Andra Tyaga',
-        jobTitle: 'Siswa PPLG & Web Developer',
-        url: 'https://www.naraandratyaga.my.id',
-        sameAs: [
-          'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
-          'https://github.com/andratyg',
-          'https://www.instagram.com/andra_tyg'
-        ]
-      },
-      {
-        '@type': 'WebSite',
-        name: 'Nara Andra Tyaga - Portfolio',
-        url: 'https://www.naraandratyaga.my.id'
-      }
-    ]
+    '@type': 'ProfilePage',
+    '@id': `${SITE_URL}/#profilepage`,
+    url: SITE_URL,
+    name: `${OWNER_NAME} | Web Developer · SMK Wikrama Bogor`,
+    inLanguage: 'id-ID',
+    isPartOf: { '@id': WEBSITE_ID },
+    mainEntity: { '@id': PERSON_ID },
+    about: { '@id': PERSON_ID },
+    primaryImageOfPage: { '@id': PHOTO_ID },
+    image: { '@id': PHOTO_ID },
   };
 
   return (

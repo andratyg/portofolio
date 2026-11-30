@@ -10,6 +10,8 @@ import { Navbar } from '@/components/layout/Navbar';
 import { Contact } from '@/components/sections/Contact';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { Footer } from '@/components/layout/Footer';
+import { DEFAULT_PROFILE } from '@/lib/types';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -74,24 +76,8 @@ const jsonLd = {
     'Halaman kontak resmi Nara Andra Tyaga. Tersedia form pesan langsung dan tautan ke semua kanal sosial.',
   url: `${BASE_URL}/contact`,
   mainEntity: {
-    '@type': 'Person',
-    name: FULL_NAME,
-    url: BASE_URL,
-    email: 'admin@karyapro.app',
-    contactPoint: [
-      {
-        '@type': 'ContactPoint',
-        contactType: 'customer service',
-        availableLanguage: ['Indonesian', 'English'],
-        areaServed: 'ID',
-      },
-    ],
-    sameAs: [
-      'https://github.com/andratyg',
-      'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
-      'https://www.instagram.com/andra_tyg',
-      'https://www.tiktok.com/@andra.tyg',
-    ],
+    ...personRef,
+    email: DEFAULT_PROFILE.email,
   },
 };
 

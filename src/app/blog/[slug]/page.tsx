@@ -12,6 +12,7 @@ import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchBlogBySlug, fetchProfile, fetchBlogs } from '@/lib/server-firebase';
 import { BlogDetailClient } from '@/components/blog/BlogDetailClient';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -107,16 +108,10 @@ export default async function BlogDetailPage({ params }: PageProps) {
     image: [ogImage],
     datePublished: blog.publishedAt || new Date().toISOString(),
     dateModified: blog.updatedAt || blog.publishedAt || new Date().toISOString(),
-    author: {
-      '@type': 'Person',
-      name: blog.author || profile?.name || FULL_NAME,
-      url: BASE_URL,
-    },
-    publisher: {
-      '@type': 'Person',
-      name: FULL_NAME,
-      url: BASE_URL,
-    },
+    author: !blog.author || blog.author === FULL_NAME
+      ? personRef
+      : { '@type': 'Person', name: blog.author },
+    publisher: personRef,
     mainEntityOfPage: {
       '@type': 'WebPage',
       '@id': `${BASE_URL}/blog/${slug}`,

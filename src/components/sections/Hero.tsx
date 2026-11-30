@@ -12,6 +12,7 @@ import { useActiveFrame } from '@/components/site/frame-cursor';
 import { Doodle } from '@/components/site/pen';
 import { inkButton, useT } from '@/components/site/ui';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
+import { resolveProfilePhoto } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
 const timing = (delay: number) => ({ '--d': `${delay}s` }) as React.CSSProperties;
@@ -42,7 +43,7 @@ export const Hero = ({
       ? featured.titleId || featured.titleEn
       : featured.titleEn || featured.titleId
     : '';
-  const photo = owner?.profilePictureUrl || '/profile-fallback.jpg';
+  const photo = resolveProfilePhoto(owner?.profilePictureUrl);
   const cvUrl = owner?.cvUrl?.trim();
   const shoot = () => setShots((n) => n + 1);
 
