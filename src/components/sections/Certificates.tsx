@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
 import Image from 'next/image';
 import * as Dialog from '@radix-ui/react-dialog';
 import { m as motion, useInView, useReducedMotion } from 'framer-motion';
@@ -10,6 +11,14 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, SectionHeading, useT } from '@/components/site/ui';
 import type { Certificate } from '@/lib/types';
+import {
+  certificateDescription,
+  certificateOriginal,
+  certificatePath,
+  certificateTitle as titleOf,
+  certificateYear as yearOf,
+  isHttpUrl as isHttp,
+} from '@/lib/certificate';
 import { cn } from '@/lib/utils';
 
 interface CertificatesProps {
@@ -17,11 +26,6 @@ interface CertificatesProps {
 }
 
 const PAGE = 8;
-const yearOf = (value: string) => value.match(/\d{4}/)?.[0] ?? value;
-const titleOf = (cert: Certificate, language: string) =>
-  language === 'id' ? cert.titleId || cert.titleEn : cert.titleEn || cert.titleId;
-
-const isHttp = (value?: string) => typeof value === 'string' && /^https?:\/\//.test(value.trim());
 
 function Achievement({ cert, onOpen }: { cert: Certificate; onOpen: (cert: Certificate) => void }) {
   const { language } = useLanguage();
@@ -46,15 +50,21 @@ function Achievement({ cert, onOpen }: { cert: Certificate; onOpen: (cert: Certi
       <div className="flex min-w-0 flex-1 flex-col self-stretch">
         <p className="truncate font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{cert.issuer?.trim()}</p>
         <h3 className="mt-1 font-display text-lg font-extrabold leading-snug">
-          {/* The button stretches over the whole card, so the card itself opens the detail. */}
-          <button
-            type="button"
-            onClick={() => onOpen(cert)}
+          {/* The link stretches over the whole card. A plain click opens the pop-up;
+              Ctrl/Cmd or middle click, and search engines, get the certificate's own page. */}
+          <Link
+            href={certificatePath(cert)}
+            prefetch={false}
+            onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+              e.preventDefault();
+              onOpen(cert);
+            }}
             aria-haspopup="dialog"
             className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-pop"
           >
             {title}
-          </button>
+          </Link>
         </h3>
         <p className="mt-1 font-code text-xs text-ink-muted">
           {t('terbuka', 'unlocked')} {yearOf(cert.year)}
@@ -81,15 +91,9 @@ function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose
   const c = cert ?? shown;
 
   const title = c ? titleOf(c, language) : '';
-  const description = c
-    ? (language === 'id' ? c.fullDescriptionId || c.shortDescriptionId : c.fullDescriptionEn || c.shortDescriptionEn) ||
-      c.fullDescriptionId ||
-      c.fullDescriptionEn ||
-      c.shortDescriptionId ||
-      c.shortDescriptionEn
-    : '';
+  const description = c ? certificateDescription(c, language) : '';
   const hasImage = isHttp(c?.imageUrl);
-  const original = isHttp(c?.credentialUrl) ? c?.credentialUrl : hasImage ? c?.imageUrl : undefined;
+  const original = c ? certificateOriginal(c) : undefined;
 
   return (
     <Dialog.Root open={Boolean(cert)} onOpenChange={(open) => !open && onClose()}>
@@ -146,8 +150,8 @@ function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose
                 </Dialog.Description>
               </div>
 
-              {original && (
-                <div className="shrink-0 border-t-2 border-ink bg-sheet p-4 sm:px-6">
+              <div className="flex shrink-0 flex-wrap items-center gap-3 border-t-2 border-ink bg-sheet p-4 sm:px-6">
+                {original && (
                   <a
                     href={original}
                     target="_blank"
@@ -158,8 +162,17 @@ function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose
                     <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     <span className="sr-only">{t('(tab baru)', '(new tab)')}</span>
                   </a>
-                </div>
-              )}
+                )}
+                {/* A link to share: the certificate's own page. */}
+                <Link
+                  href={certificatePath(c)}
+                  prefetch={false}
+                  className="inline-flex min-h-[48px] items-center gap-1 px-2 font-display font-extrabold text-brand"
+                >
+                  <span className="ink-link">{t('Halaman sertifikat', 'Certificate page')}</span>
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </>
           )}
         </Dialog.Content>

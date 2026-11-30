@@ -56,6 +56,18 @@ export async function fetchCertificates(): Promise<Certificate[]> {
   }
 }
 
+/** One certificate by its Firestore id, or null when it does not exist. */
+export async function fetchCertificateById(id: string): Promise<Certificate | null> {
+  try {
+    const db = getServerDb();
+    const snap = await getDoc(doc(db, 'certificates', id));
+    return snap.exists() ? { ...(snap.data() as Certificate), id: snap.id } : null;
+  } catch (error) {
+    console.warn('[server-firebase] fetchCertificateById failed:', error);
+    return null;
+  }
+}
+
 /**
  * Mengambil semua dokumen proyek dari koleksi Firestore.
  * Aman dipanggil di Server Component (async/await, tidak blocking UI).

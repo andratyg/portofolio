@@ -1,10 +1,26 @@
 import { MetadataRoute } from 'next';
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import { getFirestore, collection, getDocs } from 'firebase/firestore';
-import { firebaseConfig } from '@/firebase/config';
-import { OWNER_PHOTO } from '@/lib/seo';
+import { fetchBlogs, fetchCertificates, fetchProjects } from '@/lib/server-firebase';
+import { certificatePath, isHttpUrl } from '@/lib/certificate';
+import { OWNER_PHOTO, SITE_URL } from '@/lib/seo';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.naraandratyaga.my.id';
+const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || SITE_URL;
+
+// Rebuilt at most once an hour, and right after every save in /admin
+// (revalidatePortfolio), so new projects and certificates reach Google
+// without waiting for a deploy.
+export const revalidate = 3600;
+
+// Next writes <image:loc> without escaping, so an "&" in an image URL would break the XML.
+const xmlSafe = (url: string) =>
+  url.trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;');
+
+const imagesOf = (url?: string) => (isHttpUrl(url) ? [xmlSafe(url)] : undefined);
+
+const dateOf = (value?: string) => {
+  if (!value) return undefined;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? undefined : date;
+};
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date();
@@ -69,40 +85,32 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  let dynamicRoutes: MetadataRoute.Sitemap = [];
-  try {
-    const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
-    const db = getFirestore(app);
-    const [blogsSnap, projectsSnap] = await Promise.all([
-      getDocs(collection(db, 'blogs')),
-      getDocs(collection(db, 'projects')),
-    ]);
+  // Each fetcher returns [] when Firestore is unreachable, so the static routes still ship.
+  const [blogs, projects, certificates] = await Promise.all([fetchBlogs(), fetchProjects(), fetchCertificates()]);
 
-    const blogRoutes: MetadataRoute.Sitemap = blogsSnap.docs.map(doc => {
-      const data = doc.data();
-      const slug = data.slug || doc.id;
-      return {
-        url: `${BASE_URL}/blog/${slug}`,
-        lastModified: data.updatedAt ? new Date(data.updatedAt) : (data.publishedAt ? new Date(data.publishedAt) : now),
-        changeFrequency: 'weekly' as const,
-        priority: 0.8,
-      };
-    });
+  const blogRoutes: MetadataRoute.Sitemap = blogs.map((b) => ({
+    url: `${BASE_URL}/blog/${b.slug || b.id}`,
+    lastModified: dateOf(b.updatedAt) ?? dateOf(b.publishedAt) ?? now,
+    changeFrequency: 'weekly',
+    priority: 0.8,
+    images: imagesOf(b.coverImage),
+  }));
 
-    const projectRoutes: MetadataRoute.Sitemap = projectsSnap.docs.map(doc => {
-      const data = doc.data();
-      return {
-        url: `${BASE_URL}/projects/${doc.id}`,
-        lastModified: data.updatedAt ? new Date(data.updatedAt) : now,
-        changeFrequency: 'monthly' as const,
-        priority: 0.8,
-      };
-    });
+  const projectRoutes: MetadataRoute.Sitemap = projects.map((p) => ({
+    url: `${BASE_URL}/projects/${p.id}`,
+    lastModified: dateOf(p.updatedAt) ?? now,
+    changeFrequency: 'monthly',
+    priority: 0.8,
+    images: imagesOf(p.imageUrl),
+  }));
 
-    dynamicRoutes = [...blogRoutes, ...projectRoutes];
-  } catch (e) {
-    // Graceful fallback to static routes if database is unreachable during build
-  }
+  // Certificates carry no edit date, so lastmod is left out rather than faked.
+  const certificateRoutes: MetadataRoute.Sitemap = certificates.map((c) => ({
+    url: `${BASE_URL}${certificatePath(c)}`,
+    changeFrequency: 'yearly',
+    priority: 0.6,
+    images: imagesOf(c.imageUrl),
+  }));
 
-  return [...staticRoutes, ...dynamicRoutes];
+  return [...staticRoutes, ...blogRoutes, ...projectRoutes, ...certificateRoutes];
 }
