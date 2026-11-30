@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
+import Image from 'next/image';
+import * as Dialog from '@radix-ui/react-dialog';
 import { m as motion, useInView, useReducedMotion } from 'framer-motion';
-import { ArrowUpRight, Lock, Trophy } from 'lucide-react';
+import { ArrowUpRight, Lock, Trophy, X } from 'lucide-react';
+import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, SectionHeading, useT } from '@/components/site/ui';
@@ -18,17 +21,18 @@ const yearOf = (value: string) => value.match(/\d{4}/)?.[0] ?? value;
 const titleOf = (cert: Certificate, language: string) =>
   language === 'id' ? cert.titleId || cert.titleEn : cert.titleEn || cert.titleId;
 
-function Achievement({ cert }: { cert: Certificate }) {
+const isHttp = (value?: string) => typeof value === 'string' && /^https?:\/\//.test(value.trim());
+
+function Achievement({ cert, onOpen }: { cert: Certificate; onOpen: (cert: Certificate) => void }) {
   const { language } = useLanguage();
   const t = useT();
   const tileRef = useRef<HTMLSpanElement>(null);
   // The badge unlocks, like a game achievement, the first time it is on screen.
   const unlocked = useInView(tileRef, { once: true, amount: 0.8 });
   const title = titleOf(cert, language);
-  const href = cert.credentialUrl || cert.imageUrl;
 
   return (
-    <article className="group ink-box flex h-full items-start gap-4 bg-sheet p-4 text-ink sm:p-5">
+    <article className="group ink-box relative flex h-full items-start gap-4 bg-sheet p-4 text-ink transition-transform hover:-translate-y-0.5 sm:p-5">
       <span
         ref={tileRef}
         aria-hidden="true"
@@ -41,26 +45,126 @@ function Achievement({ cert }: { cert: Certificate }) {
       </span>
       <div className="flex min-w-0 flex-1 flex-col self-stretch">
         <p className="truncate font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{cert.issuer?.trim()}</p>
-        <h3 className="mt-1 font-display text-lg font-extrabold leading-snug">{title}</h3>
+        <h3 className="mt-1 font-display text-lg font-extrabold leading-snug">
+          {/* The button stretches over the whole card, so the card itself opens the detail. */}
+          <button
+            type="button"
+            onClick={() => onOpen(cert)}
+            aria-haspopup="dialog"
+            className="text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-4 focus-visible:after:ring-pop"
+          >
+            {title}
+          </button>
+        </h3>
         <p className="mt-1 font-code text-xs text-ink-muted">
           {t('terbuka', 'unlocked')} {yearOf(cert.year)}
         </p>
-        {href && (
-          <a
-            href={href}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-auto inline-flex min-h-[44px] items-center gap-1 self-start pt-2 font-display text-sm font-extrabold text-brand"
-          >
-            <span className="ink-link">
-              {cert.credentialUrl ? t('Cek keasliannya', 'Verify it') : t('Lihat sertifikat', 'View certificate')}
-            </span>
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-            <span className="sr-only">{t(`: ${title} (tab baru)`, `: ${title} (new tab)`)}</span>
-          </a>
-        )}
+        <span
+          aria-hidden="true"
+          className="mt-auto inline-flex min-h-[44px] items-center gap-1 self-start pt-2 font-display text-sm font-extrabold text-brand"
+        >
+          <span className="ink-link">{t('Lihat detail', 'See details')}</span>
+          <ArrowUpRight className="h-4 w-4" />
+        </span>
       </div>
     </article>
+  );
+}
+
+/** The certificate opened up: its image, the facts, the description, and a link to the original. */
+function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose: () => void }) {
+  const { language } = useLanguage();
+  const t = useT();
+  // Keep the last certificate while the dialog closes, so its content does not vanish mid-fade.
+  const [shown, setShown] = useState<Certificate | null>(cert);
+  if (cert && cert !== shown) setShown(cert);
+  const c = cert ?? shown;
+
+  const title = c ? titleOf(c, language) : '';
+  const description = c
+    ? (language === 'id' ? c.fullDescriptionId || c.shortDescriptionId : c.fullDescriptionEn || c.shortDescriptionEn) ||
+      c.fullDescriptionId ||
+      c.fullDescriptionEn ||
+      c.shortDescriptionId ||
+      c.shortDescriptionEn
+    : '';
+  const hasImage = isHttp(c?.imageUrl);
+  const original = isHttp(c?.credentialUrl) ? c?.credentialUrl : hasImage ? c?.imageUrl : undefined;
+
+  return (
+    <Dialog.Root open={Boolean(cert)} onOpenChange={(open) => !open && onClose()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[90] bg-ink/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-[91] flex max-h-[92dvh] w-[min(94vw,44rem)] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-lg border-2 border-ink bg-sheet text-ink shadow-ink data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95">
+          {c && (
+            <>
+              <div className="flex shrink-0 items-center justify-between gap-3 border-b-2 border-ink bg-ink py-1 pl-4 pr-1 text-white">
+                <p className="truncate font-code text-sm text-brand-soft">
+                  {t('Sertifikat', 'Certificate')} · {c.issuer?.trim() || t('tanpa penerbit', 'no issuer')}
+                </p>
+                <Dialog.Close
+                  aria-label={t('Tutup', 'Close')}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-brand-soft hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </Dialog.Close>
+              </div>
+
+              <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                <Dialog.Title className="font-display text-2xl font-extrabold leading-tight sm:text-3xl">{title}</Dialog.Title>
+
+                <div className="relative mt-5 aspect-[4/3] overflow-hidden rounded-md border-2 border-ink bg-white sm:aspect-video">
+                  {hasImage ? (
+                    <Image
+                      src={c.imageUrl.trim()}
+                      alt={t(`Sertifikat ${title}`, `${title} certificate`)}
+                      fill
+                      sizes="(max-width: 768px) 92vw, 680px"
+                      className="object-contain"
+                    />
+                  ) : (
+                    <div className="flex h-full flex-col items-center justify-center gap-2 text-ink-muted">
+                      <Trophy className="h-10 w-10" aria-hidden="true" />
+                      <p className="font-code text-sm">{t('Gambar sertifikat belum diunggah.', 'No certificate image uploaded yet.')}</p>
+                    </div>
+                  )}
+                </div>
+
+                <dl className="mt-5 grid grid-cols-2 gap-3">
+                  <div className="rounded-md border-2 border-ink bg-white px-3 py-2">
+                    <dt className="font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{t('Terbit', 'Issued')}</dt>
+                    <dd className="mt-0.5 font-display font-extrabold">{c.year || '-'}</dd>
+                  </div>
+                  <div className="rounded-md border-2 border-ink bg-white px-3 py-2">
+                    <dt className="font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{t('Berlaku sampai', 'Valid until')}</dt>
+                    <dd className="mt-0.5 font-display font-extrabold">{c.validUntil?.trim() || t('Tidak ada batas', 'No expiry')}</dd>
+                  </div>
+                </dl>
+
+                <Dialog.Description className={cn('mt-5 whitespace-pre-wrap leading-relaxed', !description && 'text-ink-muted')}>
+                  {description || t('Belum ada keterangan untuk sertifikat ini.', 'No notes for this certificate yet.')}
+                </Dialog.Description>
+              </div>
+
+              {original && (
+                <div className="shrink-0 border-t-2 border-ink bg-sheet p-4 sm:px-6">
+                  <a
+                    href={original}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="ink-box ink-press inline-flex min-h-[48px] items-center gap-2 bg-pop px-5 font-display font-extrabold text-ink"
+                  >
+                    {isHttp(c.credentialUrl) ? t('Cek keasliannya', 'Verify it') : t('Buka file asli', 'Open the original')}
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    <span className="sr-only">{t('(tab baru)', '(new tab)')}</span>
+                  </a>
+                </div>
+              )}
+            </>
+          )}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }
 
@@ -71,6 +175,12 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   const { certificates: storeCertificates, isLoading } = useProjectStore();
   const [issuer, setIssuer] = useState<string>('all');
   const [expanded, setExpanded] = useState(false);
+  const [opened, setOpened] = useState<Certificate | null>(null);
+  const { play } = useAudioFX();
+  const openCert = (cert: Certificate) => {
+    play('modal');
+    setOpened(cert);
+  };
 
   const certificates = useMemo(() => {
     const list = storeCertificates.length > 0 ? storeCertificates : initialCertificates ?? [];
@@ -173,7 +283,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
             <ul className="grid gap-5 md:grid-cols-2">
               {shown.map((cert, i) => (
                 <Reveal as="li" key={cert.id} delay={(i % 2) * 0.06}>
-                  <Achievement cert={cert} />
+                  <Achievement cert={cert} onOpen={openCert} />
                 </Reveal>
               ))}
             </ul>
@@ -195,6 +305,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
           )}
         </div>
       </div>
+      <CertificateSheet cert={opened} onClose={() => setOpened(null)} />
     </section>
   );
 };
