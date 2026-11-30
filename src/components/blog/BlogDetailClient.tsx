@@ -1,26 +1,22 @@
 ﻿"use client";
 
 import React, { useMemo, useState } from 'react';
-import { useProjectStore } from '@/stores/ProjectStore';
-import { useLanguage } from '@/components/providers/LanguageContext';
-import { 
-  ArrowLeft, Calendar, User, Check, ArrowRight, Sparkles, Copy, 
-  Linkedin, MessageCircle, Twitter, BookOpen
-} from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+import { BookOpen, Calendar, Check, Copy, Linkedin, MessageCircle, Twitter, User } from 'lucide-react';
+import { useProjectStore } from '@/stores/ProjectStore';
+import { useLanguage } from '@/components/providers/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { BlogPost, ProfileData } from '@/lib/types';
-import { NewsletterForm } from '@/components/blog/NewsletterForm';
-
-// Newly created UX/UI components
+import { FollowFeed } from '@/components/blog/FollowFeed';
 import { ScrollProgress } from '@/components/navigation/ScrollProgress';
 import { EnhancedBreadcrumb } from '@/components/navigation/EnhancedBreadcrumb';
 import { ReadingTime } from '@/components/blog/ReadingTime';
 import { TableOfContents } from '@/components/blog/TableOfContents';
 import { RelatedArticles } from '@/components/blog/RelatedArticles';
+import { BackLink, PageCanvas, sheet } from '@/components/site/page';
+import { inkButton, useT } from '@/components/site/ui';
+import { cn } from '@/lib/utils';
 
 interface BlogDetailClientProps {
   initialBlog: BlogPost | null;
@@ -28,37 +24,45 @@ interface BlogDetailClientProps {
   initialProfile?: ProfileData;
 }
 
+const slugify = (text: string) => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+/** Small ink button on a sheet card. */
+const smallButton = 'ink-box ink-press inline-flex min-h-[44px] items-center gap-1.5 bg-white px-3 font-display text-sm font-extrabold text-ink';
+
 export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDetailClientProps) {
   const { language, t } = useLanguage();
+  const tt = useT();
   const { blogs, profile: storeProfile, isLoading: storeLoading } = useProjectStore();
   const { toast } = useToast();
   const [copied, setCopied] = useState(false);
   const [copiedCodeIdx, setCopiedCodeIdx] = useState<number | null>(null);
 
-  const profile = (storeProfile && storeProfile.name) ? storeProfile : (initialProfile || storeProfile);
+  const profile = storeProfile && storeProfile.name ? storeProfile : initialProfile || storeProfile;
 
   const blog = useMemo(() => {
     if (blogs && blogs.length > 0) {
-      const found = blogs.find(b => b.slug === slug || b.id === slug);
+      const found = blogs.find((b) => b.slug === slug || b.id === slug);
       if (found) return found;
     }
     return initialBlog;
   }, [blogs, slug, initialBlog]);
 
-  const title = language === 'id' ? (blog?.titleId || blog?.titleEn) : (blog?.titleEn || blog?.titleId);
-  const summary = language === 'id' ? (blog?.summaryId || blog?.summaryEn) : (blog?.summaryEn || blog?.summaryId);
-  const content = language === 'id' ? (blog?.contentId || blog?.contentEn) : (blog?.contentEn || blog?.contentId);
-  const formattedDate = new Date(blog?.publishedAt || Date.now()).toLocaleDateString(
-    language === 'id' ? 'id-ID' : 'en-US', 
-    { day: 'numeric', month: 'long', year: 'numeric' }
-  );
+  const title = language === 'id' ? blog?.titleId || blog?.titleEn : blog?.titleEn || blog?.titleId;
+  const summary = language === 'id' ? blog?.summaryId || blog?.summaryEn : blog?.summaryEn || blog?.summaryId;
+  const content = language === 'id' ? blog?.contentId || blog?.contentEn : blog?.contentEn || blog?.contentId;
+  const formattedDate = new Date(blog?.publishedAt || Date.now()).toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+  const role = (language === 'id' ? profile.roleId : profile.roleEn) || tt('Siswa PPLG, SMK Wikrama Bogor', 'PPLG student, SMK Wikrama Bogor');
 
   const copyToClipboard = (url: string) => {
     navigator.clipboard.writeText(url);
     setCopied(true);
     toast({
-      title: language === 'id' ? "Tautan Disalin!" : "Link Copied!",
-      description: language === 'id' ? "Tautan artikel berhasil disalin ke papan klip." : "Article link copied to clipboard.",
+      title: tt('Tautan disalin', 'Link copied'),
+      description: tt('Tautan artikel sudah ada di papan klip.', 'The article link is on your clipboard.'),
     });
     setTimeout(() => setCopied(false), 2500);
   };
@@ -66,354 +70,252 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
   const handleCopyCode = (codeText: string, idx: number) => {
     navigator.clipboard.writeText(codeText);
     setCopiedCodeIdx(idx);
-    toast({
-      title: language === 'id' ? "Kode Disalin!" : "Code Copied!",
-      description: language === 'id' ? "Snippet kode disalin ke clipboard." : "Code snippet copied to clipboard.",
-    });
     setTimeout(() => setCopiedCodeIdx(null), 2000);
   };
 
   if (!blog && !storeLoading) {
     return (
-      <div className="container mx-auto px-4 py-32 text-center max-w-md my-auto">
-        <div className="glass-card p-12 rounded-[2.5rem] space-y-6 border border-border">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-destructive/10 flex items-center justify-center text-destructive">
-            <BookOpen className="h-8 w-8" />
-          </div>
-          <div className="space-y-2">
-            <h2 className="text-2xl font-black uppercase">
-              {language === 'id' ? 'Artikel Tidak Ditemukan' : 'Article Not Found'}
-            </h2>
-            <p className="text-sm text-muted-foreground">
-              {language === 'id' 
-                ? 'Artikel yang Anda cari mungkin telah dipindahkan atau dihapus.'
-                : 'The article you are looking for might have been moved or removed.'}
+      <PageCanvas>
+        <div className="mx-auto max-w-md px-4">
+          <div className={cn(sheet, 'p-8 text-center')}>
+            <BookOpen className="mx-auto h-8 w-8 text-brand" aria-hidden="true" />
+            <h1 className="mt-4 font-display text-2xl font-extrabold">{tt('Artikel tidak ditemukan', 'Article not found')}</h1>
+            <p className="mt-2 text-ink-muted">
+              {tt('Mungkin sudah dipindah atau dihapus.', 'It may have been moved or removed.')}
             </p>
+            <Link href="/blog" className={cn(inkButton.base, inkButton.pop, 'mt-6')}>
+              {t.backToBlog}
+            </Link>
           </div>
-          <Link href="/blog">
-            <Button className="rounded-xl font-black uppercase text-xs gap-2">
-              <ArrowLeft className="h-4 w-4" /> {t.backToBlog}
-            </Button>
-          </Link>
         </div>
-      </div>
+      </PageCanvas>
     );
   }
 
   if (!blog) {
     return (
-      <div className="container mx-auto px-4 py-32 max-w-4xl space-y-8 animate-pulse">
-        <div className="h-6 w-32 bg-muted rounded-xl" />
-        <div className="h-12 w-3/4 bg-muted rounded-2xl" />
-        <div className="h-64 w-full bg-muted rounded-3xl" />
-        <div className="space-y-4">
-          <div className="h-4 w-full bg-muted rounded" />
-          <div className="h-4 w-5/6 bg-muted rounded" />
-          <div className="h-4 w-4/6 bg-muted rounded" />
+      <PageCanvas>
+        <div className="mx-auto max-w-4xl space-y-6 px-4" aria-busy="true" aria-label={tt('Memuat artikel', 'Loading the article')}>
+          <div className="h-6 w-32 animate-pulse rounded bg-brand-deep" />
+          <div className="h-14 w-3/4 animate-pulse rounded bg-brand-deep" />
+          <div className="h-72 w-full animate-pulse rounded-lg bg-brand-deep" />
         </div>
-      </div>
+      </PageCanvas>
     );
   }
 
-  const currentUrl = typeof window !== 'undefined' ? window.location.href : `https://www.naraandratyaga.my.id/blog/${slug}`;
+  const currentUrl = typeof window !== 'undefined' ? window.location.href : 'https://www.naraandratyaga.my.id/blog/' + slug;
   const rawContent = content || '';
   const wordCount = rawContent.split(/\s+/).filter(Boolean).length;
 
   return (
-    <>
-      {/* ── Reading Progress Bar ───────────────────────────────────────── */}
+    <PageCanvas>
       <ScrollProgress position="top" height={3} />
 
-      {/* ── Back To Top ────────────────────────────────────────────────── */}
+      <article className="mx-auto max-w-5xl px-4 sm:px-6">
+        <EnhancedBreadcrumb
+          items={[
+            { label: { en: 'Blog', id: 'Blog' }, href: '/blog' },
+            { label: { en: title || 'Article', id: title || 'Artikel' }, href: '/blog/' + slug },
+          ]}
+        />
 
-      {/* Ambient Glow */}
-      <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-        <div className="absolute top-24 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-primary/10 rounded-full blur-[150px]" />
-      </div>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <BackLink href="/blog" label={t.backToBlog} />
+          <button type="button" onClick={() => copyToClipboard(currentUrl)} className={smallButton}>
+            {copied ? <Check className="h-4 w-4" aria-hidden="true" /> : <Copy className="h-4 w-4" aria-hidden="true" />}
+            {copied ? tt('Disalin', 'Copied') : tt('Salin tautan', 'Copy link')}
+          </button>
+        </div>
 
-      <article className="pt-28 pb-16 md:pt-36 md:pb-24 relative z-10">
-        <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
-          
-          {/* Enhanced Breadcrumb Navigation */}
-          <div className="mb-6">
-            <EnhancedBreadcrumb
-              items={[
-                { label: { en: 'Blog', id: 'Blog' }, href: '/blog' },
-                { label: { en: title || 'Article', id: title || 'Artikel' }, href: `/blog/${slug}` },
-              ]}
-            />
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
-            <Link 
-              href="/blog" 
-              className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors group"
-            >
-              <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-              {t.backToBlog}
-            </Link>
-
-            <div className="flex items-center gap-2">
-              <Button 
-                variant="outline" 
-                size="sm" 
-                onClick={() => copyToClipboard(currentUrl)}
-                className="rounded-xl font-black uppercase text-[11px] tracking-wider gap-2 glass-card hover:border-primary/40"
-              >
-                {copied ? <Check className="h-3.5 w-3.5 text-green-500" /> : <Copy className="h-3.5 w-3.5" />}
-                <span>{copied ? (language === 'id' ? 'Disalin' : 'Copied') : (language === 'id' ? 'Salin Tautan' : 'Copy Link')}</span>
-              </Button>
-            </div>
-          </div>
-
-          {/* Tags */}
-          <div className="flex flex-wrap items-center gap-2 mb-6">
-            {blog.tags?.map(tag => (
-              <Badge 
-                key={tag} 
-                className="bg-primary/10 text-primary border border-primary/20 text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-xl"
-              >
-                #{tag}
-              </Badge>
-            ))}
+        {(blog.tags?.length || blog.featured) && (
+          <ul className="mt-8 flex flex-wrap gap-2">
             {blog.featured && (
-              <Badge className="bg-primary text-primary-foreground text-[11px] font-black uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
-                <Sparkles className="h-3 w-3" /> FEATURED
-              </Badge>
+              <li className="rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-code text-xs font-bold text-ink">
+                {tt('pilihan', 'featured')}
+              </li>
             )}
+            {blog.tags?.map((tag) => (
+              <li key={tag} className="rounded-md border-2 border-ink bg-sheet px-2 py-0.5 font-code text-xs font-bold text-ink">
+                #{tag}
+              </li>
+            ))}
+          </ul>
+        )}
+
+        <h1 className="enter enter-nudge mt-5 font-display text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[1] tracking-[-0.04em] text-white">
+          {title}
+        </h1>
+
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-5 border-y-2 border-white/20 py-5">
+          <div className="flex items-center gap-3">
+            <span className="relative flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-ink bg-brand-soft text-ink">
+              {profile.profilePictureUrl ? (
+                <Image src={profile.profilePictureUrl} alt="" fill sizes="44px" className="object-cover" />
+              ) : (
+                <User className="h-5 w-5" aria-hidden="true" />
+              )}
+            </span>
+            <span>
+              <span className="block font-display font-extrabold text-white">{blog.author || profile.name}</span>
+              <span className="block text-sm text-brand-soft">{role}</span>
+            </span>
           </div>
+          <p className="flex flex-wrap items-center gap-x-4 gap-y-1 font-code text-sm text-brand-soft">
+            <span className="inline-flex items-center gap-1.5">
+              <Calendar className="h-4 w-4" aria-hidden="true" />
+              {formattedDate}
+            </span>
+            <ReadingTime content={rawContent} />
+          </p>
+        </div>
 
-          {/* Title */}
-          <h1 className="text-3xl sm:text-4xl md:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-tight mb-8">
-            {title}
-          </h1>
-
-          {/* Author & Meta bar with ReadingTime */}
-          <div className="flex flex-wrap items-center justify-between gap-6 py-6 border-y border-border/60 mb-10 text-xs text-muted-foreground">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-primary/10 flex items-center justify-center text-primary font-black">
-                {profile.profilePictureUrl ? (
-                  <Image src={profile.profilePictureUrl} alt={blog.author || profile.name} width={40} height={40} className="w-full h-full object-cover" />
-                ) : (
-                  <User className="h-5 w-5" />
-                )}
-              </div>
-              <div>
-                <p className="font-black text-foreground uppercase tracking-wide">{blog.author || profile.name}</p>
-                <p className="text-[11px] uppercase font-bold text-muted-foreground">{profile.roleEn || 'Full-Stack Developer'}</p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4 text-[11px] font-bold">
-              <span className="flex items-center gap-1.5">
-                <Calendar className="h-4 w-4 text-primary" />
-                {formattedDate}
-              </span>
-              <span>•</span>
-              <ReadingTime content={rawContent} />
-            </div>
+        {blog.coverImage && (
+          <div className="ink-box relative mt-10 aspect-video overflow-hidden bg-brand-deep">
+            <Image src={blog.coverImage} alt={title || ''} fill sizes="(max-width: 1024px) 100vw, 1024px" priority className="object-cover" />
           </div>
+        )}
 
-          {/* Cover Image */}
-          {blog.coverImage && (
-            <div className="rounded-[2.5rem] overflow-hidden bg-muted aspect-video mb-12 border border-border/80 shadow-2xl relative">
-              <Image 
-                src={blog.coverImage} 
-                alt={title || 'Cover image'} 
-                fill 
-                sizes="(max-width: 1024px) 100vw, 896px" 
-                priority 
-                className="object-cover" 
-              />
-            </div>
-          )}
+        <div className="mt-10 grid items-start gap-8 lg:grid-cols-[1fr_260px]">
+          {/* The article itself, on a sheet of paper. */}
+          <div className={cn(sheet, 'min-w-0 p-6 text-lg leading-relaxed sm:p-10')}>
+            {summary && <p className="mb-8 border-l-4 border-brand pl-4 text-xl font-semibold text-ink">{summary}</p>}
 
-          {/* Summary Lead */}
-          {summary && (
-            <div className="p-6 sm:p-8 rounded-[2rem] bg-primary/5 border border-primary/15 mb-10">
-              <p className="text-base sm:text-lg font-semibold text-foreground/90 leading-relaxed italic">
-                &ldquo;{summary}&rdquo;
-              </p>
-            </div>
-          )}
-
-          {/* Two-column layout with TableOfContents sidebar */}
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_260px] gap-10 items-start">
-            {/* Main Content */}
-            <div className="prose prose-invert max-w-none space-y-6 text-foreground/90 leading-relaxed text-base sm:text-lg">
+            <div className="space-y-5">
               {rawContent.split('\n\n').map((paragraph, index) => {
                 const trimmed = paragraph.trim();
                 if (!trimmed) return null;
 
-                // Headings with IDs for TOC linking
                 if (trimmed.startsWith('### ')) {
-                  const hText = trimmed.replace('### ', '');
-                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                  return <h3 key={index} id={hId} className="text-xl sm:text-2xl font-black uppercase text-foreground mt-8 mb-4 tracking-tight scroll-mt-24">{hText}</h3>;
+                  const text = trimmed.replace('### ', '');
+                  return (
+                    <h4 key={index} id={slugify(text)} className="scroll-mt-28 pt-4 font-display text-xl font-extrabold">
+                      {text}
+                    </h4>
+                  );
                 }
                 if (trimmed.startsWith('## ')) {
-                  const hText = trimmed.replace('## ', '');
-                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                  return <h2 key={index} id={hId} className="text-2xl sm:text-3xl font-black uppercase text-foreground mt-10 mb-4 tracking-tight border-b border-border/40 pb-2 scroll-mt-24">{hText}</h2>;
+                  const text = trimmed.replace('## ', '');
+                  return (
+                    <h3 key={index} id={slugify(text)} className="scroll-mt-28 border-b-2 border-line pb-2 pt-6 font-display text-2xl font-extrabold">
+                      {text}
+                    </h3>
+                  );
                 }
                 if (trimmed.startsWith('# ')) {
-                  const hText = trimmed.replace('# ', '');
-                  const hId = hText.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-                  return <h1 key={index} id={hId} className="text-3xl sm:text-4xl font-black uppercase text-foreground mt-12 mb-6 tracking-tight scroll-mt-24">{hText}</h1>;
+                  const text = trimmed.replace('# ', '');
+                  return (
+                    <h2 key={index} id={slugify(text)} className="scroll-mt-28 pt-8 font-display text-3xl font-extrabold tracking-[-0.03em]">
+                      {text}
+                    </h2>
+                  );
                 }
 
-                // Interactive Code Block with Copy Button
+                // Fenced code block with a copy button.
                 if (trimmed.startsWith('```') && trimmed.endsWith('```')) {
                   const firstLineBreak = trimmed.indexOf('\n');
-                  const langMatch = trimmed.slice(3, firstLineBreak > 0 ? firstLineBreak : undefined).trim();
-                  const codeBody = trimmed.replace(/^```[a-zA-Z0-9_-]*\n?/, '').replace(/```$/, '').trim();
-
+                  const lang = trimmed.slice(3, firstLineBreak > 0 ? firstLineBreak : undefined).trim();
+                  const code = trimmed.replace(/^```[a-zA-Z0-9_-]*\n?/, '').replace(/```$/, '').trim();
                   return (
-                    <div key={index} className="my-6 rounded-2xl overflow-hidden border border-border/80 bg-[#0d1117] shadow-xl">
-                      <div className="flex items-center justify-between px-4 py-2.5 bg-black/40 border-b border-border/40 text-xs text-muted-foreground font-mono">
-                        <div className="flex items-center gap-2">
-                          <span className="w-2.5 h-2.5 rounded-full bg-red-500/80 inline-block" />
-                          <span className="w-2.5 h-2.5 rounded-full bg-yellow-500/80 inline-block" />
-                          <span className="w-2.5 h-2.5 rounded-full bg-green-500/80 inline-block" />
-                          <span className="ml-2 font-bold uppercase tracking-wider text-[11px] text-cyan-400">
-                            {langMatch || 'CODE'}
-                          </span>
-                        </div>
+                    <div key={index} className="overflow-hidden rounded-lg border-2 border-ink bg-ink text-white">
+                      <div className="flex items-center justify-between border-b border-white/15 py-1 pl-4 pr-1">
+                        <span className="font-code text-xs font-bold text-pop">{lang || 'code'}</span>
                         <button
-                          onClick={() => handleCopyCode(codeBody, index)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-[11px] font-mono text-muted-foreground hover:text-white transition-colors"
-                          title="Salin Kode"
+                          type="button"
+                          onClick={() => handleCopyCode(code, index)}
+                          className="inline-flex min-h-[44px] items-center gap-1.5 px-3 font-code text-xs text-brand-soft hover:text-white"
                         >
-                          {copiedCodeIdx === index ? (
-                            <>
-                              <Check className="h-3 w-3 text-green-400" />
-                              <span className="text-green-400 font-bold">Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-3 w-3" />
-                              <span>Copy</span>
-                            </>
-                          )}
+                          {copiedCodeIdx === index ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+                          <span aria-live="polite">{copiedCodeIdx === index ? tt('disalin', 'copied') : tt('salin', 'copy')}</span>
                         </button>
                       </div>
-                      <pre className="p-5 overflow-x-auto text-xs sm:text-sm font-mono text-cyan-300 leading-relaxed">
-                        <code>{codeBody}</code>
+                      <pre className="overflow-x-auto p-5 font-code text-sm leading-relaxed">
+                        <code>{code}</code>
                       </pre>
                     </div>
                   );
                 }
 
-                // Bullet points
                 if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-                  const items = trimmed.split('\n').map(l => l.replace(/^[-*]\s*/, '').trim()).filter(Boolean);
+                  const items = trimmed
+                    .split('\n')
+                    .map((line) => line.replace(/^[-*]\s*/, '').trim())
+                    .filter(Boolean);
                   return (
-                    <ul key={index} className="list-disc list-inside space-y-2 pl-2 my-4">
+                    <ul key={index} className="list-disc space-y-2 pl-6 marker:text-brand">
                       {items.map((item, i) => (
-                        <li key={i} className="text-foreground/90">{item}</li>
+                        <li key={i}>{item}</li>
                       ))}
                     </ul>
                   );
                 }
 
-                return (
-                  <p key={index} className="text-foreground/80 leading-relaxed font-normal">
-                    {trimmed}
-                  </p>
-                );
+                return <p key={index}>{trimmed}</p>;
               })}
             </div>
-
-            {/* Sticky Table of Contents */}
-            <aside className="hidden lg:block">
-              <TableOfContents html={rawContent} wordCount={wordCount} minWordCount={100} />
-            </aside>
           </div>
 
-          {/* Social Media Share Section */}
-          <div className="mt-12 p-6 rounded-2xl bg-card border border-border/80 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
-            <div>
-              <p className="text-xs font-black uppercase tracking-widest text-primary">
-                {language === 'id' ? 'Suka dengan artikel ini?' : 'Enjoyed this article?'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {language === 'id' ? 'Bagikan ke jejaring sosial Anda' : 'Share it with your network'}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <a
-                href={`https://api.whatsapp.com/send?text=${encodeURIComponent(`${title} - ${currentUrl}`)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-9 px-3 rounded-xl bg-green-500/10 hover:bg-green-500/20 text-green-500 border border-green-500/20 text-xs font-bold flex items-center gap-1.5 transition-all"
-                title="Bagikan ke WhatsApp"
-              >
-                <MessageCircle className="h-4 w-4" /> WhatsApp
-              </a>
-              <a
-                href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(currentUrl)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-9 px-3 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 text-blue-500 border border-blue-600/20 text-xs font-bold flex items-center gap-1.5 transition-all"
-                title="Bagikan ke LinkedIn"
-              >
-                <Linkedin className="h-4 w-4" /> LinkedIn
-              </a>
-              <a
-                href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(`${title}`)}&url=${encodeURIComponent(currentUrl)}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="h-9 px-3 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/20 text-xs font-bold flex items-center gap-1.5 transition-all"
-                title="Bagikan ke X"
-              >
-                <Twitter className="h-4 w-4" /> X
-              </a>
-            </div>
-          </div>
-
-          {/* Author Footer Card */}
-          <div className="mt-12 p-8 rounded-[2.5rem] bg-card border border-border shadow-xl flex flex-col sm:flex-row items-center gap-6">
-            <div className="w-20 h-20 rounded-2xl overflow-hidden bg-primary/10 shrink-0 border-2 border-primary/20">
-              {profile.profilePictureUrl ? (
-                <Image src={profile.profilePictureUrl} alt={profile.name} width={80} height={80} className="w-full h-full object-cover" />
-              ) : (
-                <User className="h-10 w-10 text-primary m-auto mt-5" />
-              )}
-            </div>
-            <div className="space-y-2 text-center sm:text-left flex-1">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <div>
-                  <h3 className="font-black text-lg uppercase">{profile.name}</h3>
-                  <p className="text-xs font-bold text-primary uppercase">{language === 'id' ? profile.roleId : profile.roleEn}</p>
-                </div>
-                <Link href="/contact">
-                  <Button size="sm" className="rounded-xl font-black uppercase text-[11px] tracking-wider">
-                    {language === 'id' ? 'Hubungi Saya' : 'Get in Touch'}
-                  </Button>
-                </Link>
-              </div>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {language === 'id' ? profile.aboutMeId : profile.aboutMeEn}
-              </p>
-            </div>
-          </div>
-
-          {/* Newsletter Subscription */}
-          <NewsletterForm />
-
-          {/* Related Articles with algorithm scoring */}
-          <RelatedArticles
-            currentArticleId={blog.id}
-            tags={blog.tags}
-            category={blog.category}
-            candidates={blogs}
-            maxItems={3}
-            layout="grid"
-          />
-
+          <aside className="hidden lg:block">
+            <TableOfContents html={rawContent} wordCount={wordCount} minWordCount={100} />
+          </aside>
         </div>
+
+        {/* Share */}
+        <div className={cn(sheet, 'mt-10 flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6')}>
+          <p className="font-hand text-2xl text-brand">{tt('suka tulisannya? bagikan', 'liked it? pass it on')}</p>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href={'https://api.whatsapp.com/send?text=' + encodeURIComponent((title || '') + ' - ' + currentUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={smallButton}
+            >
+              <MessageCircle className="h-4 w-4" aria-hidden="true" /> WhatsApp
+            </a>
+            <a
+              href={'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(currentUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={smallButton}
+            >
+              <Linkedin className="h-4 w-4" aria-hidden="true" /> LinkedIn
+            </a>
+            <a
+              href={'https://twitter.com/intent/tweet?text=' + encodeURIComponent(title || '') + '&url=' + encodeURIComponent(currentUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={smallButton}
+            >
+              <Twitter className="h-4 w-4" aria-hidden="true" /> X
+            </a>
+          </div>
+        </div>
+
+        {/* Author */}
+        <div className={cn(sheet, 'mt-6 flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:p-8')}>
+          <span className="relative flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-ink bg-brand-soft">
+            {profile.profilePictureUrl ? (
+              <Image src={profile.profilePictureUrl} alt="" fill sizes="80px" className="object-cover" />
+            ) : (
+              <User className="h-10 w-10 text-ink" aria-hidden="true" />
+            )}
+          </span>
+          <div className="flex-1">
+            <p className="font-code text-xs text-ink-muted">{tt('ditulis oleh', 'written by')}</p>
+            <p className="font-display text-xl font-extrabold">{profile.name}</p>
+            <p className="text-sm text-ink-muted">{role}</p>
+            <p className="mt-3 line-clamp-3 text-ink-muted">{language === 'id' ? profile.aboutMeId : profile.aboutMeEn}</p>
+          </div>
+          <Link href="/contact" className={cn(inkButton.base, inkButton.brand, 'shrink-0')}>
+            {tt('Hubungi saya', 'Get in touch')}
+          </Link>
+        </div>
+
+        <FollowFeed className="mt-6" />
+
+        <RelatedArticles currentArticleId={blog.id} tags={blog.tags} category={blog.category} candidates={blogs} maxItems={3} layout="grid" />
       </article>
-    </>
+    </PageCanvas>
   );
 }
 

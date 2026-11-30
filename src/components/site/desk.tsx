@@ -2,16 +2,21 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { m as motion, useMotionValue, useTransform, type MotionValue } from 'framer-motion';
 import { ExternalLink, Headphones, Loader2, Pause, Play } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
-import { connectSpotifyEmbed, spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
+import { ZoomLink } from '@/components/site/zoom-link';
+import { useProjectStore } from '@/stores/ProjectStore';
+import { connectSpotifyEmbed, parseSpotifyTrackId, spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
+import { DEFAULT_PROFILE } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /** Mouse position over the hero, from -1 to 1 on each axis, already smoothed. */
 export const DeskPointerContext = createContext<{ x: MotionValue<number>; y: MotionValue<number> } | null>(null);
+
+/** How far the hero has scrolled out of view, 0 to 1. Desk items scatter outward with it. */
+export const DeskScrollContext = createContext<MotionValue<number> | null>(null);
 
 // A drag that ends right before a click should not also count as a click.
 let lastDragEnd = 0;
@@ -38,6 +43,7 @@ function useCanDrag() {
  * Something lying on the desk, in four layers:
  * 1. drag (mouse only, wide screens),
  * 2. parallax: shifts against the mouse by `depth`, so near items move more than far ones,
+ *    and, as the hero scrolls away, drifts out toward its `side` (near items faster),
  * 3. idle float: a slow breath so the desk never looks frozen,
  * 4. the CSS entrance: dropped onto the desk, then resting at its tilt.
  */
@@ -47,6 +53,7 @@ export function DeskItem({
   rot = 0,
   delay = 0,
   depth = 0,
+  side = 0,
   className,
 }: {
   children: React.ReactNode;
@@ -54,13 +61,17 @@ export function DeskItem({
   rot?: number;
   delay?: number;
   depth?: number;
+  /** Which way the item leaves when the hero scrolls away: -1 left, 1 right. */
+  side?: -1 | 0 | 1;
   className?: string;
 }) {
   const canDrag = useCanDrag() && Boolean(bounds);
   const pointer = useContext(DeskPointerContext);
+  const scroll = useContext(DeskScrollContext);
   const still = useMotionValue(0);
-  const x = useTransform(pointer?.x ?? still, (v) => v * depth * -16);
-  const y = useTransform(pointer?.y ?? still, (v) => v * depth * -10);
+  const x = useTransform([pointer?.x ?? still, scroll ?? still], ([px, sp]: number[]) => px * depth * -16 + sp * side * depth * 140);
+  const y = useTransform([pointer?.y ?? still, scroll ?? still], ([py, sp]: number[]) => py * depth * -10 - sp * depth * 90);
+  const rotate = useTransform(scroll ?? still, (sp) => sp * side * depth * 10);
 
   return (
     <motion.div
@@ -73,7 +84,7 @@ export function DeskItem({
       onDragEnd={() => (lastDragEnd = Date.now())}
       className={cn(canDrag && 'cursor-grab active:cursor-grabbing', className)}
     >
-      <motion.div style={{ x, y }}>
+      <motion.div style={{ x, y, rotate }}>
         <div style={{ '--float-d': `${delay * 2.3}s` } as React.CSSProperties} className="desk-float">
           <div
             style={{ '--d': `${delay}s`, '--rot': `${rot}deg`, '--rot-from': `${rot - 12}deg` } as React.CSSProperties}
@@ -114,12 +125,28 @@ export function Laptop() {
   );
 }
 
-/** The owner's favourite song, played through Spotify's official embed. */
-const SONG = {
-  id: '41jLKrK1nJisuz8JJ2t09Y',
-  title: 'Sekian, Terima Kasih',
-  artist: 'Lealona, The Jeblogs',
-};
+export type Song = { id: string; title: string; artist: string; isDefault: boolean };
+
+const DEFAULT_SONG_ID = parseSpotifyTrackId(DEFAULT_PROFILE.songUrl) as string;
+
+/**
+ * The owner's favourite song, as set in the admin dashboard. A link that is not
+ * a Spotify track falls back to the default song so the card never breaks.
+ */
+export function useFavouriteSong(): Song {
+  const { profile } = useProjectStore();
+  const id = parseSpotifyTrackId(profile?.songUrl);
+  if (!id) {
+    return { id: DEFAULT_SONG_ID, title: DEFAULT_PROFILE.songTitle!, artist: DEFAULT_PROFILE.songArtist!, isDefault: true };
+  }
+  const isDefault = id === DEFAULT_SONG_ID;
+  return {
+    id,
+    title: profile.songTitle?.trim() || (isDefault ? DEFAULT_PROFILE.songTitle! : 'Spotify'),
+    artist: profile.songArtist?.trim() || (isDefault ? DEFAULT_PROFILE.songArtist! : ''),
+    isDefault,
+  };
+}
 
 /**
  * idle: nothing loaded yet. loading: embed requested. ready: the embed answered,
@@ -134,6 +161,12 @@ type PlayerPhase = 'idle' | 'loading' | 'ready' | 'standalone';
  * moves while the song is actually playing.
  */
 export function NowPlaying() {
+  const song = useFavouriteSong();
+  // A new song starts from a fresh, unloaded player.
+  return <NowPlayingCard key={song.id} song={song} />;
+}
+
+function NowPlayingCard({ song }: { song: Song }) {
   const t = useT();
   const { play: sfx } = useAudioFX();
   const [phase, setPhase] = useState<PlayerPhase>('idle');
@@ -178,7 +211,7 @@ export function NowPlaying() {
 
   const label =
     phase === 'idle'
-      ? t(`Putar ${SONG.title} dari ${SONG.artist} di Spotify`, `Play ${SONG.title} by ${SONG.artist} on Spotify`)
+      ? t(`Putar ${song.title} dari ${song.artist} di Spotify`, `Play ${song.title} by ${song.artist} on Spotify`)
       : playing
         ? t('Jeda lagu', 'Pause the song')
         : t('Lanjutkan lagu', 'Resume the song');
@@ -196,15 +229,15 @@ export function NowPlaying() {
             <Headphones className="h-3 w-3" aria-hidden="true" />
             {playing ? t('Lagi diputar', 'Now playing') : t('Lagu favorit', 'Favourite song')}
           </p>
-          <p className="font-display text-base font-extrabold leading-tight">{SONG.title}</p>
-          <p className="truncate text-xs text-ink-muted">{SONG.artist}</p>
+          <p className="font-display text-base font-extrabold leading-tight">{song.title}</p>
+          <p className="truncate text-xs text-ink-muted">{song.artist}</p>
         </div>
         {phase === 'standalone' ? (
           <a
-            href={`https://open.spotify.com/track/${SONG.id}`}
+            href={`https://open.spotify.com/track/${song.id}`}
             target="_blank"
             rel="noopener noreferrer"
-            aria-label={t(`Buka ${SONG.title} di Spotify (tab baru)`, `Open ${SONG.title} on Spotify (new tab)`)}
+            aria-label={t(`Buka ${song.title} di Spotify (tab baru)`, `Open ${song.title} on Spotify (new tab)`)}
             className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink"
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
@@ -238,8 +271,8 @@ export function NowPlaying() {
           )}
           <iframe
             ref={iframeRef}
-            title={`Spotify: ${SONG.title}, ${SONG.artist}`}
-            src={spotifyTrackEmbedUrl(SONG.id)}
+            title={`Spotify: ${song.title}, ${song.artist}`}
+            src={spotifyTrackEmbedUrl(song.id)}
             width="100%"
             height="80"
             allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
@@ -302,21 +335,23 @@ function PrintOut({ subject }: { subject: PrintSubject }) {
   }, []);
 
   return (
-    <Link
+    <ZoomLink
       href={`/projects/${subject.id}`}
+      image={subject.image}
+      data-zoom-root
       data-developed={developed}
       draggable={false}
       onClick={(e) => justDragged() && e.preventDefault()}
       className="print-eject develop ink-box absolute bottom-[70px] left-[calc(50%-68px)] z-0 block w-[136px] bg-sheet p-2 pb-9 text-ink"
     >
-      <span className="relative block aspect-square overflow-hidden rounded-sm border-2 border-ink bg-brand-deep">
+      <span data-zoom-source className="relative block aspect-square overflow-hidden rounded-sm border-2 border-ink bg-brand-deep">
         {subject.image && (
           <Image src={subject.image} alt="" fill loading="lazy" sizes="136px" className="object-cover object-top" draggable={false} />
         )}
       </span>
       <span className="absolute bottom-1.5 left-2 right-2 truncate font-hand text-lg leading-tight">{subject.title}</span>
       <span className="sr-only">{t(`: buka proyek ${subject.title}`, `: open the ${subject.title} project`)}</span>
-    </Link>
+    </ZoomLink>
   );
 }
 

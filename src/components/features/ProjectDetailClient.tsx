@@ -3,31 +3,19 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { 
-  ArrowLeft, 
-  ArrowRight, 
-  AlertCircle, 
-  CheckCircle2, 
-  Terminal, 
-  Sparkles, 
-  Globe, 
-  ExternalLink, 
-  ZoomIn, 
-  Monitor, 
-  ImageIcon, 
-  X 
-} from 'lucide-react';
+import { AlertCircle, ArrowRight, CheckCircle2, ExternalLink, ImageIcon, Monitor, X, ZoomIn } from 'lucide-react';
 import { Project } from '@/lib/types';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Breadcrumbs } from '@/components/ui/Breadcrumb';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { BackLink, PageCanvas, sheet } from '@/components/site/page';
+import { inkButton, useT } from '@/components/site/ui';
+import { ZoomLink } from '@/components/site/zoom-link';
+import { cn } from '@/lib/utils';
 
 function GitHubIcon({ className }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z"/>
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12Z" />
     </svg>
   );
 }
@@ -39,21 +27,20 @@ interface ProjectDetailClientProps {
 
 export function ProjectDetailClient({ project, otherProjects }: ProjectDetailClientProps) {
   const { language, t } = useLanguage();
+  const tt = useT();
 
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [demoMode, setDemoMode] = useState<'image' | 'embed'>('image');
   const [iframeLoaded, setIframeLoaded] = useState(false);
 
-  // Lock body scroll and listen to Escape key when lightbox is open
+  // Lock page scroll and close on Escape while the lightbox is open.
   useEffect(() => {
     if (!lightboxOpen) return;
     const originalOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLightboxOpen(false);
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       document.body.style.overflow = originalOverflow;
@@ -61,337 +48,227 @@ export function ProjectDetailClient({ project, otherProjects }: ProjectDetailCli
     };
   }, [lightboxOpen]);
 
-  // Dynamic localized project fields
-  const title = language === 'id' 
-    ? (project.titleId || project.titleEn || 'Proyek Portofolio') 
-    : (project.titleEn || project.titleId || 'Portfolio Project');
-
-  const description = language === 'id'
-    ? (project.shortDescriptionId || project.shortDescriptionEn || '')
-    : (project.shortDescriptionEn || project.shortDescriptionId || '');
-
-  const problem = language === 'id'
-    ? (project.problemId || project.problemEn)
-    : (project.problemEn || project.problemId);
-
-  const solution = language === 'id'
-    ? (project.solutionId || project.solutionEn)
-    : (project.solutionEn || project.solutionId);
+  const title =
+    language === 'id' ? project.titleId || project.titleEn || 'Proyek' : project.titleEn || project.titleId || 'Project';
+  const description =
+    language === 'id' ? project.shortDescriptionId || project.shortDescriptionEn || '' : project.shortDescriptionEn || project.shortDescriptionId || '';
+  const problem = language === 'id' ? project.problemId || project.problemEn : project.problemEn || project.problemId;
+  const solution = language === 'id' ? project.solutionId || project.solutionEn : project.solutionEn || project.solutionId;
 
   const hasDemoUrl = typeof project.demoUrl === 'string' && project.demoUrl.trim().startsWith('http');
-  const fallbackImage = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80';
-  const src = project.imageUrl || fallbackImage;
+  const src = project.imageUrl;
+  const segment = (active: boolean) =>
+    cn(
+      'inline-flex min-h-[44px] items-center gap-1.5 rounded-md px-3 font-display text-sm font-extrabold',
+      active ? 'bg-pop text-ink' : 'text-brand-soft hover:text-white',
+    );
 
   return (
-    <article className="pt-28 pb-20 md:pt-36 md:pb-28 relative z-10">
-      <div className="container mx-auto px-4 sm:px-6 max-w-5xl">
-        
-        {/* Localized Breadcrumbs */}
-        <Breadcrumbs
-          items={[
-            { label: language === 'id' ? 'Proyek' : 'Projects', href: '/projects' },
-            { label: title || t.caseStudy },
-          ]}
-        />
+    <PageCanvas>
+      <article className="mx-auto max-w-5xl px-4 sm:px-6">
+        <Breadcrumbs items={[{ label: tt('Karya', 'Work'), href: '/projects' }, { label: title }]} />
+        <BackLink href="/projects" label={tt('Semua karya', 'All work')} className="mt-2" />
 
-        <div className="flex items-center justify-between mb-8">
-          <Link
-            href="/projects"
-            className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors group"
-          >
-            <ArrowLeft className="h-4 w-4 group-hover:-translate-x-1 transition-transform" />
-            {language === 'id' ? 'Semua Proyek' : 'All Projects'}
-          </Link>
+        <ul className="mt-8 flex flex-wrap gap-2">
+          <li className="rounded-md border-2 border-ink bg-sheet px-2 py-0.5 font-code text-xs font-bold text-ink">{project.type}</li>
+          {project.featured && (
+            <li className="rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-code text-xs font-bold text-ink">{tt('unggulan', 'featured')}</li>
+          )}
+        </ul>
 
-          {/* impactStats is not shown publicly: no source backs the numbers (DESIGN.md). */}
-        </div>
+        <h1 className="enter enter-nudge mt-5 font-display text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.98] tracking-[-0.04em] text-white">
+          {title}
+        </h1>
+        {description && <p className="mt-6 max-w-3xl text-lg leading-relaxed text-brand-soft sm:text-xl">{description}</p>}
 
-        {/* Header / Title */}
-        <div className="space-y-4 mb-8">
-          <div className="flex flex-wrap items-center gap-2">
-            <Badge className="bg-primary text-primary-foreground font-black text-[11px] uppercase tracking-widest px-3 py-1 rounded-xl">
-              {project.type.toUpperCase()} APP
-            </Badge>
-            {project.featured && (
-              <Badge variant="outline" className="border-primary/40 text-primary font-black text-[11px] uppercase tracking-widest px-3 py-1 rounded-xl flex items-center gap-1">
-                <Sparkles className="h-3 w-3" /> FEATURED
-              </Badge>
+        {/* The project's picture, or its live demo, in an ink frame. */}
+        <div className="mt-10 overflow-hidden rounded-lg border-2 border-ink bg-ink shadow-ink-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
+            {hasDemoUrl ? (
+              <div role="group" aria-label={tt('Tampilan', 'View')} className="flex gap-1">
+                <button type="button" aria-pressed={demoMode === 'image'} onClick={() => setDemoMode('image')} className={segment(demoMode === 'image')}>
+                  <ImageIcon className="h-4 w-4" aria-hidden="true" />
+                  {t.preview}
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={demoMode === 'embed'}
+                  onClick={() => {
+                    setDemoMode('embed');
+                    setIframeLoaded(false);
+                  }}
+                  className={segment(demoMode === 'embed')}
+                >
+                  <Monitor className="h-4 w-4" aria-hidden="true" />
+                  {t.liveDemo}
+                </button>
+              </div>
+            ) : (
+              <span className="px-2 font-code text-xs text-brand-soft">{tt('tangkapan layar', 'screenshot')}</span>
             )}
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-tight leading-tight">
-            {title}
-          </h1>
-
-          {description && (
-            <p className="text-muted-foreground text-base sm:text-xl max-w-3xl leading-relaxed font-medium">
-              {description}
-            </p>
-          )}
-        </div>
-
-        {/* Main Project Hero Media with Lightbox & Embed */}
-        <div className="relative aspect-[16/9] sm:aspect-[21/9] rounded-[2.5rem] overflow-hidden bg-muted border border-border/80 shadow-2xl mb-12 group">
-          
-          {/* Toggle bar — only show if demo URL exists */}
-          {hasDemoUrl && (
-            <div className="absolute top-4 left-1/2 -translate-x-1/2 z-20 flex items-center gap-1 p-1 rounded-full bg-black/60 backdrop-blur-md border border-white/10 shadow-2xl">
-              <button
-                type="button"
-                onClick={() => setDemoMode('image')}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black uppercase transition-all ${
-                  demoMode === 'image'
-                    ? 'bg-white text-black shadow'
-                    : 'text-white/70 hover:text-white'
-                }`}
-              >
-                <ImageIcon className="h-3 w-3" />
-                {t.preview}
-              </button>
-              <button
-                type="button"
-                onClick={() => { setDemoMode('embed'); setIframeLoaded(false); }}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-black uppercase transition-all ${
-                  demoMode === 'embed'
-                    ? 'bg-primary text-primary-foreground shadow'
-                    : 'text-white/70 hover:text-white'
-                }`}
-              >
-                <Monitor className="h-3 w-3" />
-                {t.liveDemo}
-              </button>
-            </div>
-          )}
-
-          {demoMode === 'image' || !hasDemoUrl ? (
-            /* Screenshot / image mode */
-            <>
-              <Image
-                src={src}
-                alt={title}
-                fill
-                priority
-                className="object-cover transition-opacity duration-300"
-                sizes="(max-width: 1024px) 95vw, 1000px"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-              {/* Zoom button */}
+            {demoMode === 'image' && src && (
               <button
                 type="button"
                 onClick={() => setLightboxOpen(true)}
-                className="absolute top-4 right-4 z-20 p-2.5 rounded-full bg-black/50 text-white hover:bg-black/70 transition-all"
-                title={t.zoomImage}
                 aria-label={t.zoomImage}
+                className="inline-flex h-11 w-11 items-center justify-center rounded-md text-brand-soft hover:text-white"
               >
-                <ZoomIn className="h-4 w-4" />
+                <ZoomIn className="h-5 w-5" aria-hidden="true" />
               </button>
+            )}
+          </div>
 
-              {/* Live Demo & GitHub button overlay */}
-              <div className="absolute bottom-6 right-6 z-10 flex items-center gap-2">
-                {project.githubUrl && (
-                  <a
-                    href={project.githubUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    title={t.sourceCode}
-                  >
-                    <Button variant="secondary" className="rounded-full font-black uppercase text-xs tracking-wider gap-2 px-5 h-12 shadow-2xl bg-black/60 text-white border border-white/20 hover:bg-black hover:border-white/40 backdrop-blur-md transition-all">
-                      <GitHubIcon className="h-4 w-4" /> {t.sourceCode}
-                    </Button>
-                  </a>
+          <div className="relative aspect-[16/9] bg-brand-deep">
+            {demoMode === 'image' || !hasDemoUrl ? (
+              src ? (
+                <Image src={src} alt={title} fill priority sizes="(max-width: 1024px) 95vw, 1000px" className="object-cover object-top" />
+              ) : (
+                <span className="absolute inset-0 grid place-items-center font-display text-7xl font-extrabold text-white/40">{title.slice(0, 2)}</span>
+              )
+            ) : (
+              <>
+                {!iframeLoaded && (
+                  <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-brand-deep p-6 text-center text-white">
+                    <span className="h-8 w-8 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" />
+                    <p className="font-code text-sm text-brand-soft">{t.loadingDemo}</p>
+                    <a href={project.demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-white underline">
+                      {t.openInNewTab} <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  </div>
                 )}
-                {hasDemoUrl && (
-                  <a href={project.demoUrl} target="_blank" rel="noopener noreferrer">
-                    <Button className="rounded-2xl font-black uppercase text-xs tracking-wider gap-2 px-6 h-12 shadow-2xl bg-white text-black hover:bg-primary hover:text-primary-foreground transition-all">
-                      <Globe className="h-4 w-4" /> {t.visitLiveDemo} <ExternalLink className="h-3.5 w-3.5" />
-                    </Button>
-                  </a>
-                )}
-              </div>
-            </>
-          ) : (
-            /* Embedded iframe mode */
-            <div className="w-full h-full relative">
-              {!iframeLoaded && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-muted z-10 p-6 text-center">
-                  <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
-                  <p className="text-xs font-bold text-muted-foreground uppercase tracking-widest">{t.loadingDemo}</p>
-                  <a
-                    href={project.demoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-primary hover:underline"
-                  >
-                    {t.openInNewTab} <ExternalLink className="h-3.5 w-3.5" />
-                  </a>
-                </div>
-              )}
-              <iframe
-                src={project.demoUrl}
-                title={`Live Demo: ${title}`}
-                className="w-full h-full border-0"
-                onLoad={() => setIframeLoaded(true)}
-                sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
-              />
-              {/* Bottom status bar with demo URL and external link button */}
-              <div className="absolute bottom-3 left-4 right-4 z-20 flex items-center justify-between p-2 px-4 rounded-xl bg-black/75 backdrop-blur-md border border-white/10 text-xs text-white/80 pointer-events-auto">
-                <span className="truncate max-w-[200px] sm:max-w-md font-mono text-[11px] text-white/70">
-                  {project.demoUrl}
-                </span>
-                <a
-                  href={project.demoUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 text-primary hover:text-primary-foreground font-bold transition-colors ml-2 shrink-0 bg-primary/20 hover:bg-primary px-3 py-1 rounded-lg"
-                >
-                  <span>{t.openInNewTab}</span>
-                  <ExternalLink className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          )}
+                <iframe
+                  src={project.demoUrl}
+                  title={'Demo: ' + title}
+                  className="h-full w-full border-0 bg-white"
+                  onLoad={() => setIframeLoaded(true)}
+                  sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                />
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Lightbox Modal */}
-        {lightboxOpen && (
-          <div
-            className="fixed inset-0 z-[100] flex items-center justify-center bg-black/90 backdrop-blur-md p-4 animate-in fade-in duration-200"
-            onClick={() => setLightboxOpen(false)}
-          >
-            <button
-              type="button"
-              onClick={() => setLightboxOpen(false)}
-              className="absolute top-6 right-6 p-3 rounded-full bg-white/10 text-white hover:bg-white/20 transition-all z-10"
-              aria-label={t.close}
-            >
-              <X className="h-6 w-6" />
-            </button>
-            <div
-              className="relative max-w-5xl w-full max-h-[88vh] rounded-2xl overflow-hidden shadow-2xl"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Image
-                src={src}
-                alt={title}
-                width={1200}
-                height={630}
-                className="w-full h-auto object-contain"
-                priority
-              />
-            </div>
+        {(hasDemoUrl || project.githubUrl) && (
+          <div className="mt-6 flex flex-wrap gap-4">
+            {hasDemoUrl && (
+              <a href={project.demoUrl} target="_blank" rel="noopener noreferrer" className={cn(inkButton.base, inkButton.pop)}>
+                {t.visitLiveDemo}
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+              </a>
+            )}
+            {project.githubUrl && (
+              <a href={project.githubUrl} target="_blank" rel="noopener noreferrer" className={cn(inkButton.base, inkButton.sheet)}>
+                <GitHubIcon className="h-4 w-4" />
+                {t.sourceCode}
+              </a>
+            )}
           </div>
         )}
 
-        {/* Deep-Dive Case Study Grid */}
-        <div className="grid md:grid-cols-2 gap-8 mb-12">
-          {/* Technical Challenge */}
-          <div className="p-8 sm:p-10 rounded-[2.5rem] bg-card border border-border shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-destructive/10 text-destructive flex items-center justify-center">
-              <AlertCircle className="h-6 w-6" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight">
-              {t.technicalChallengeProblems}
-            </h2>
-            <p className="text-muted-foreground text-sm sm:text-base leading-relaxed font-medium">
-              {problem || t.challengeFallback}
-            </p>
-          </div>
-
-          {/* Strategic Solution */}
-          <div className="p-8 sm:p-10 rounded-[2.5rem] bg-card border border-border shadow-xl space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-primary/10 text-primary flex items-center justify-center">
-              <CheckCircle2 className="h-6 w-6" />
-            </div>
-            <h2 className="text-xl sm:text-2xl font-black uppercase tracking-tight">
-              {t.solutionArchitecture}
-            </h2>
-            <p className="text-muted-foreground text-sm sm:text-base leading-relaxed font-medium">
-              {solution || t.solutionFallback}
-            </p>
-          </div>
+        {/* Problem and solution */}
+        <div className="mt-14 grid gap-6 md:grid-cols-2">
+          <section className={cn(sheet, 'p-6 sm:p-8')}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-md border-2 border-ink bg-pop" aria-hidden="true">
+              <AlertCircle className="h-5 w-5" />
+            </span>
+            <h2 className="mt-4 font-display text-2xl font-extrabold">{t.technicalChallengeProblems}</h2>
+            <p className="mt-3 leading-relaxed text-ink-muted">{problem || t.challengeFallback}</p>
+          </section>
+          <section className={cn(sheet, 'p-6 sm:p-8')}>
+            <span className="flex h-11 w-11 items-center justify-center rounded-md border-2 border-ink bg-brand text-white" aria-hidden="true">
+              <CheckCircle2 className="h-5 w-5" />
+            </span>
+            <h2 className="mt-4 font-display text-2xl font-extrabold">{t.solutionArchitecture}</h2>
+            <p className="mt-3 leading-relaxed text-ink-muted">{solution || t.solutionFallback}</p>
+          </section>
         </div>
 
-        {/* System Stack */}
-        <div className="p-8 sm:p-10 rounded-[2.5rem] bg-card border border-border shadow-xl space-y-6 mb-16">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Terminal className="h-5 w-5" />
-            </div>
-            <div>
-              <h3 className="font-black text-lg uppercase tracking-tight">{t.systemStack}</h3>
-              <p className="text-xs text-muted-foreground">{t.systemStackDesc}</p>
-            </div>
-          </div>
+        {/* Tools, as keycaps like on the home page */}
+        {(project.technologies?.length ?? 0) > 0 && (
+          <section className="mt-12">
+            <h2 className="font-code text-sm text-brand-soft"># {t.systemStack}</h2>
+            <p className="mt-1 text-brand-soft">{t.systemStackDesc}</p>
+            <ul className="mt-4 flex flex-wrap gap-3">
+              {(project.technologies || []).map((tech) => (
+                <li key={tech} className="keycap flex min-h-[48px] items-center bg-sheet px-3.5 font-display text-sm font-extrabold text-ink">
+                  {tech}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
-          <div className="flex flex-wrap gap-2.5">
-            {(project.technologies || []).map((tech) => (
-              <Badge
-                key={tech}
-                variant="outline"
-                className="px-4 py-2 rounded-xl border-primary/20 text-xs font-bold bg-primary/5 text-foreground hover:border-primary/40 transition-colors"
-              >
-                {tech}
-              </Badge>
-            ))}
+        {/* Call to action */}
+        <div className={cn(sheet, 'mt-14 flex flex-col gap-5 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8')}>
+          <div className="max-w-md">
+            <p className="font-hand text-2xl text-brand">{tt('mau dibuatkan yang mirip?', 'want something like this?')}</p>
+            <h2 className="font-display text-2xl font-extrabold">{t.interestedInSimilar}</h2>
+            <p className="mt-1 text-ink-muted">{t.interestedInSimilarDesc}</p>
           </div>
-        </div>
-
-        {/* Bottom CTA / Collaborate */}
-        <div className="p-8 sm:p-12 rounded-[2.5rem] bg-gradient-to-br from-primary/15 via-card to-card border border-primary/20 shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-6 mb-20 text-center sm:text-left">
-          <div className="space-y-2">
-            <h3 className="text-2xl sm:text-3xl font-black uppercase tracking-tight">{t.interestedInSimilar}</h3>
-            <p className="text-sm text-muted-foreground max-w-md">
-              {t.interestedInSimilarDesc}
-            </p>
-          </div>
-          <Link href="/contact">
-            <Button className="rounded-2xl font-black uppercase text-xs tracking-wider px-8 h-14 shadow-xl shadow-primary/20">
-              {t.contactNow} <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
+          <Link href="/contact" className={cn(inkButton.base, inkButton.brand, 'shrink-0')}>
+            {t.contactNow}
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
 
-        {/* Other Projects */}
         {otherProjects.length > 0 && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between">
-              <h3 className="text-xl font-black uppercase tracking-tight">{t.otherProjectsTitle}</h3>
-              <Link href="/projects" className="text-xs font-black uppercase text-primary hover:underline flex items-center gap-1">
-                {t.viewAllProjects} <ArrowRight className="h-3.5 w-3.5" />
+          <section className="mt-16">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <h2 className="font-display text-3xl font-extrabold text-white">{t.otherProjectsTitle}</h2>
+              <Link href="/projects" className="inline-flex min-h-[44px] items-center gap-1 font-display font-extrabold text-white hover:text-pop">
+                <span className="ink-link">{t.viewAllProjects}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
-
-            <div className="grid sm:grid-cols-2 gap-6">
+            <ul className="mt-6 grid gap-6 sm:grid-cols-2">
               {otherProjects.map((op) => {
-                const opTitle = language === 'id' 
-                  ? (op.titleId || op.titleEn) 
-                  : (op.titleEn || op.titleId);
-                const opDesc = language === 'id'
-                  ? (op.shortDescriptionId || op.shortDescriptionEn)
-                  : (op.shortDescriptionEn || op.shortDescriptionId);
-
+                const opTitle = language === 'id' ? op.titleId || op.titleEn : op.titleEn || op.titleId;
+                const opDesc = language === 'id' ? op.shortDescriptionId || op.shortDescriptionEn : op.shortDescriptionEn || op.shortDescriptionId;
                 return (
-                  <Card key={op.id} className="rounded-2xl bg-card border border-border hover:border-primary/40 transition-all group overflow-hidden">
-                    <Link href={`/projects/${op.id}`} className="block p-6 space-y-3">
-                      <span className="text-[11px] font-black uppercase text-primary tracking-wider">
-                        {op.type} App
+                  <li key={op.id}>
+                    <article data-zoom-root className="group ink-box relative flex h-full overflow-hidden bg-sheet text-ink transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-ink-lg">
+                      <span data-zoom-source className="relative w-32 shrink-0 border-r-2 border-ink bg-brand-deep sm:w-40">
+                        {op.imageUrl && <Image src={op.imageUrl} alt="" fill loading="lazy" sizes="160px" className="object-cover object-top" />}
                       </span>
-                      <h4 className="font-black uppercase text-base group-hover:text-primary transition-colors line-clamp-1">
-                        {opTitle}
-                      </h4>
-                      <p className="text-xs text-muted-foreground line-clamp-2">
-                        {opDesc}
-                      </p>
-                    </Link>
-                  </Card>
+                      <div className="flex min-w-0 flex-col p-5">
+                        <p className="font-code text-xs text-ink-muted">{op.type}</p>
+                        <h3 className="mt-1 line-clamp-2 font-display text-lg font-extrabold leading-snug">
+                          <ZoomLink href={'/projects/' + op.id} image={op.imageUrl} className="after:absolute after:inset-0 hover:text-brand">
+                            {opTitle}
+                          </ZoomLink>
+                        </h3>
+                        <p className="mt-1 line-clamp-2 text-sm text-ink-muted">{opDesc}</p>
+                      </div>
+                    </article>
+                  </li>
                 );
               })}
-            </div>
-          </div>
+            </ul>
+          </section>
         )}
+      </article>
 
-      </div>
-    </article>
+      {lightboxOpen && src && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={title}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/90 p-4"
+          onClick={() => setLightboxOpen(false)}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label={t.close}
+            className="absolute right-4 top-4 flex h-12 w-12 items-center justify-center rounded-md border-2 border-ink bg-sheet text-ink"
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <div className="relative max-h-[88vh] w-full max-w-5xl overflow-hidden rounded-lg border-2 border-sheet" onClick={(e) => e.stopPropagation()}>
+            <Image src={src} alt={title} width={1200} height={630} className="h-auto w-full object-contain" />
+          </div>
+        </div>
+      )}
+    </PageCanvas>
   );
 }

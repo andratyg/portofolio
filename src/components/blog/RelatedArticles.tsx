@@ -48,11 +48,11 @@ export function RelatedArticles({
   return (
     <section
       aria-label={title}
-      className={cn("mt-16 border-t border-border/40 pt-12", className)}
+      className={cn("mt-16", className)}
     >
-      <div className="flex items-center gap-2 mb-6">
-        <BookOpen className="h-4 w-4 text-primary" aria-hidden="true" />
-        <h3 className="text-lg font-bold tracking-tight text-foreground">{title}</h3>
+      <div className="mb-6 flex items-center gap-2">
+        <BookOpen className="h-5 w-5 text-brand-soft" aria-hidden="true" />
+        <h2 className="font-display text-2xl font-extrabold text-white">{title}</h2>
       </div>
 
       <div
@@ -78,29 +78,29 @@ export function RelatedArticles({
               key={post.id}
               href={`/blog/${post.slug}`}
               className={cn(
-                "group relative flex flex-col justify-between rounded-xl border border-border/40 bg-card/60 p-5",
-                "backdrop-blur-sm transition-all duration-200 hover:-translate-y-1 hover:border-primary/40 hover:shadow-md",
+                "group ink-box relative flex flex-col justify-between bg-sheet p-5 text-ink",
+                "transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-ink-lg",
                 layout === "carousel" && "min-w-[280px] snap-start"
               )}
             >
               <div className="space-y-2">
                 {post.tags && post.tags.length > 0 && (
-                  <span className="inline-block rounded-full bg-primary/10 px-2.5 py-0.5 text-[10px] font-mono font-medium text-primary">
-                    {post.tags[0]}
+                  <span className="inline-block rounded border-2 border-ink/15 px-2 py-0.5 text-xs font-semibold">
+                    #{post.tags[0]}
                   </span>
                 )}
-                <h4 className="text-sm font-semibold text-foreground line-clamp-2 group-hover:text-primary transition-colors">
+                <h3 className="line-clamp-2 font-display text-lg font-extrabold leading-snug group-hover:text-brand">
                   {postTitle}
-                </h4>
+                </h3>
                 {postExcerpt && (
-                  <p className="text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                  <p className="line-clamp-2 text-sm text-ink-muted">
                     {postExcerpt}
                   </p>
                 )}
               </div>
 
-              <div className="mt-4 flex items-center gap-1 text-xs font-mono text-primary group-hover:underline">
-                <span>{language === "id" ? "Baca Artikel" : "Read Article"}</span>
+              <div className="mt-4 flex items-center gap-1 font-display text-sm font-extrabold text-brand">
+                <span className="ink-link">{language === "id" ? "Baca Artikel" : "Read Article"}</span>
                 <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
               </div>
             </Link>

@@ -122,13 +122,8 @@ export default async function ProjectDetailPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <main className="min-h-screen selection:bg-primary selection:text-primary-foreground flex flex-col justify-between">
+      <main id="main" className="min-h-screen bg-brand">
         <Navbar />
-
-        {/* Ambient background blur */}
-        <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
-          <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[350px] bg-primary/10 rounded-full blur-[160px]" />
-        </div>
 
         <ProjectDetailClient project={project} otherProjects={otherProjects} />
 

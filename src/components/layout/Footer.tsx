@@ -7,14 +7,19 @@ import { Github, Instagram, Linkedin } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
-import { NowPlaying } from '@/components/site/desk';
+import { NowPlaying, useFavouriteSong } from '@/components/site/desk';
 import { useT } from '@/components/site/ui';
+import { cn } from '@/lib/utils';
 
 export const Footer = () => {
   const t = useT();
   const { language } = useLanguage();
   const reduce = useReducedMotion();
   const { profile } = useProjectStore();
+  const song = useFavouriteSong();
+  // The page signs off with the favourite song's title. The default song's title
+  // already reads as a sentence, so it gets sentence case and a full stop.
+  const signOff = song.isDefault ? 'Sekian, terima kasih.' : song.title;
 
   const pages = [
     { href: '/projects', label: t('Karya', 'Work') },
@@ -39,17 +44,21 @@ export const Footer = () => {
           <div>
             {/* The sign-off is the title of Nara's favourite song, written out left to right. */}
             <motion.p
-              lang="id"
+              key={signOff}
+              lang={song.isDefault ? 'id' : undefined}
               initial={reduce ? false : { clipPath: 'inset(-20% 100% -20% 0)' }}
               whileInView={reduce ? undefined : { clipPath: 'inset(-20% 0% -20% 0)' }}
               // A fully clipped element reports zero visible area, so trigger on any overlap.
               viewport={{ once: true, margin: '0px 0px -10% 0px' }}
               transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1] }}
-              className="font-hand text-[clamp(3.25rem,9vw,6.5rem)] leading-[0.95] text-pop"
+              className={cn(
+                'break-words font-hand leading-[0.95] text-pop',
+                signOff.length > 24 ? 'text-[clamp(2.5rem,6vw,4.5rem)]' : 'text-[clamp(3.25rem,9vw,6.5rem)]',
+              )}
             >
-              Sekian, terima kasih.
+              {signOff}
             </motion.p>
-            {language === 'en' && <p className="mt-1 font-code text-sm text-white/70">(that&apos;s all, thank you)</p>}
+            {language === 'en' && song.isDefault && <p className="mt-1 font-code text-sm text-white/70">(that&apos;s all, thank you)</p>}
             <p className="mt-4 max-w-sm text-white/75">
               {t(
                 'Judul lagu favorit saya, sekalian penutup halaman ini. Putar kalau mau.',

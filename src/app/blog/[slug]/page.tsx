@@ -125,7 +125,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(articleJsonLd) }}
       />
-      <main className="min-h-screen selection:bg-primary selection:text-primary-foreground flex flex-col justify-between">
+      <main id="main" className="min-h-screen bg-brand">
         <Navbar />
         <BlogDetailClient 
           initialBlog={blog} 

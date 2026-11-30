@@ -105,6 +105,10 @@ export interface ProfileData {
   cvUrl?: string;
   cvFileName?: string;
   greetingEmoji?: string;
+  /** Favourite song: a Spotify track link (or id), its title and its artist. */
+  songUrl?: string;
+  songTitle?: string;
+  songArtist?: string;
   greetingHeadlineId?: string;
   greetingHeadlineEn?: string;
   greetingPrefixId?: string;
@@ -362,6 +366,9 @@ export const DEFAULT_PROFILE: ProfileData = {
   cvUrl: '',
   cvFileName: '',
   greetingEmoji: '',
+  songUrl: 'https://open.spotify.com/track/41jLKrK1nJisuz8JJ2t09Y',
+  songTitle: 'Sekian, Terima Kasih',
+  songArtist: 'Lealona, The Jeblogs',
   greetingHeadlineId: 'Halo! Saya Nara Andra Tyaga',
   greetingHeadlineEn: "Hello! I'm Nara Andra Tyaga",
   greetingPrefixId: 'Halo! Saya',

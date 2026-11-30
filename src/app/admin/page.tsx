@@ -18,8 +18,9 @@ import {
   Download, Upload, WifiOff, Edit3, X, Mail, User, CheckCircle2, AlertCircle, 
   Terminal, Image as ImageIcon, Globe, Share2, BarChart3, Zap, FileText, ExternalLink, Star, Edit,
   BookOpen, Tag, Calendar, Clock, Sparkles, Link as LinkIcon, Check, Copy, MousePointerClick,
-  FileCheck, FileUp, ShieldCheck, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote
+  FileCheck, FileUp, ShieldCheck, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote, Music
 } from 'lucide-react';
+import { parseSpotifyTrackId } from '@/lib/spotify-embed';
 import { HIGHLIGHT_ICONS, HIGHLIGHT_PRESETS, getHighlightIcon } from '@/lib/highlight-icons';
 import { translateContent } from '@/ai/flows/translate-content';
 import { generatePortfolioDescriptionSuggestion } from '@/ai/flows/generate-portfolio-description-suggestion';
@@ -463,6 +464,16 @@ function AdminContent() {
   const handleProfileSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSavingProfile(true);
+    if (profileFormData.songUrl?.trim() && !parseSpotifyTrackId(profileFormData.songUrl)) {
+      setIsSavingProfile(false);
+      toast({ variant: "destructive", title: "Link lagu tidak dikenali", description: "Tempel link lagu dari Spotify, misalnya https://open.spotify.com/track/..." });
+      return;
+    }
+    if (parseSpotifyTrackId(profileFormData.songUrl) && (!profileFormData.songTitle?.trim() || !profileFormData.songArtist?.trim())) {
+      setIsSavingProfile(false);
+      toast({ variant: "destructive", title: "Lengkapi data lagu", description: "Isi judul lagu dan penyanyinya juga." });
+      return;
+    }
     try {
       const rolesIdArray = typewriterIdInput.split(',').map(s => s.trim()).filter(Boolean);
       const rolesEnArray = typewriterEnInput.split(',').map(s => s.trim()).filter(Boolean);
@@ -1336,6 +1347,57 @@ function AdminContent() {
                           <FileUp className="h-3.5 w-3.5" />
                           <span>Kelola di Tab Resume</span>
                         </Button>
+                      </Card>
+
+                      {/* Favourite song: plays in the hero and footer cards, and its title closes the page. */}
+                      <Card className="rounded-[2.5rem] border-none bg-muted/30 p-8 space-y-5">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <Music className="h-5 w-5 text-primary" />
+                            <h3 className="font-black text-xs uppercase tracking-widest">Lagu Favorit</h3>
+                          </div>
+                          {profileFormData.songUrl?.trim() && (
+                            <Badge className={cn(
+                              "text-[8px] font-black uppercase px-2 py-0.5",
+                              parseSpotifyTrackId(profileFormData.songUrl) ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-destructive/15 text-destructive"
+                            )}>
+                              {parseSpotifyTrackId(profileFormData.songUrl) ? "Link valid" : "Bukan link lagu"}
+                            </Badge>
+                          )}
+                        </div>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Diputar di kartu musik pada Hero dan footer. Judulnya juga dipakai sebagai kalimat penutup di footer.
+                        </p>
+                        <div className="space-y-1">
+                          <label htmlFor="song-url" className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Link lagu Spotify</label>
+                          <Input
+                            id="song-url"
+                            value={profileFormData.songUrl || ''}
+                            onChange={e => setProfileFormData({...profileFormData, songUrl: e.target.value})}
+                            className="rounded-xl border-none bg-background/50 h-12"
+                            placeholder="https://open.spotify.com/track/..."
+                            aria-invalid={Boolean(profileFormData.songUrl?.trim()) && !parseSpotifyTrackId(profileFormData.songUrl)}
+                          />
+                          <p className="text-[10px] text-muted-foreground ml-1">Di Spotify: titik tiga pada lagu, Bagikan, Salin link lagu.</p>
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="song-title" className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Judul lagu</label>
+                          <Input id="song-title" value={profileFormData.songTitle || ''} onChange={e => setProfileFormData({...profileFormData, songTitle: e.target.value})} className="rounded-xl border-none bg-background/50 h-12" placeholder="Sekian, Terima Kasih" />
+                        </div>
+                        <div className="space-y-1">
+                          <label htmlFor="song-artist" className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Penyanyi</label>
+                          <Input id="song-artist" value={profileFormData.songArtist || ''} onChange={e => setProfileFormData({...profileFormData, songArtist: e.target.value})} className="rounded-xl border-none bg-background/50 h-12" placeholder="Lealona, The Jeblogs" />
+                        </div>
+                        {parseSpotifyTrackId(profileFormData.songUrl) && (
+                          <a
+                            href={`https://open.spotify.com/track/${parseSpotifyTrackId(profileFormData.songUrl)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-primary hover:underline"
+                          >
+                            <ExternalLink className="h-3 w-3" /> Cek lagunya di Spotify
+                          </a>
+                        )}
                       </Card>
                    </div>
 

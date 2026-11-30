@@ -69,16 +69,16 @@ export function TableOfContents({
     <nav
       aria-label="Table of contents"
       className={cn(
-        "rounded-2xl border border-border/40 bg-card/40 p-4 backdrop-blur-sm",
+        "ink-box bg-sheet p-4 text-ink",
         "sticky top-24 max-h-[calc(100vh-8rem)] overflow-y-auto",
         className
       )}
     >
-      <div className="flex items-center gap-2 mb-3 text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-        <List className="h-3.5 w-3.5 text-primary" aria-hidden="true" />
+      <div className="mb-3 flex items-center gap-2 font-code text-xs text-ink-muted">
+        <List className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
         <span>{title}</span>
       </div>
-      <ul className="space-y-1.5 text-xs font-sans">
+      <ul className="space-y-0.5 text-sm">
         {headings.map((item: TOCItem) => {
           const isActive = activeId === item.id;
           return (
@@ -90,10 +90,10 @@ export function TableOfContents({
                 href={`#${item.id}`}
                 onClick={(e) => handleHeadingClick(e, item.id)}
                 className={cn(
-                  "block py-1 transition-colors duration-150 line-clamp-1",
+                  "line-clamp-1 block border-l-2 py-1.5 pl-2",
                   isActive
-                    ? "font-semibold text-primary"
-                    : "text-muted-foreground hover:text-foreground"
+                    ? "border-brand font-semibold text-brand"
+                    : "border-transparent text-ink-muted hover:text-ink"
                 )}
               >
                 {item.text}

@@ -2,12 +2,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
 import { AnimatePresence, m as motion, useInView, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { SectionHeading, useT } from '@/components/site/ui';
+import { ZoomLink } from '@/components/site/zoom-link';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -41,6 +41,7 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
 
   return (
     <article
+      data-zoom-root
       className={cn(
         'group ink-box flex h-full flex-col overflow-hidden bg-sheet text-ink transition-[transform,box-shadow] duration-200 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-ink-lg',
         wide && 'lg:flex-row',
@@ -48,10 +49,12 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
     >
       <div ref={frameRef} className={cn('shrink-0 bg-ink', wide && 'lg:w-[58%]')}>
         <Sprockets />
-        <Link
+        <ZoomLink
           href={href}
+          image={project.imageUrl}
           tabIndex={-1}
           aria-hidden="true"
+          data-zoom-source
           data-developed={developed}
           className={cn('develop relative mx-2 block aspect-[16/10] overflow-hidden rounded-sm bg-brand-deep', wide && 'lg:aspect-[16/11]')}
         >
@@ -69,7 +72,7 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
               {title.slice(0, 2)}
             </span>
           )}
-        </Link>
+        </ZoomLink>
         <div className="flex items-center justify-between px-3 pt-1.5 font-code text-xs font-bold text-pop">
           <span>{frameNo}</span>
           <span aria-hidden="true">▶</span>
@@ -80,9 +83,9 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
 
       <div className={cn('flex flex-1 flex-col p-5 sm:p-6', wide && 'lg:p-8')}>
         <h3 className={cn('font-display font-extrabold leading-tight tracking-[-0.03em]', wide ? 'text-3xl sm:text-4xl' : 'text-2xl')}>
-          <Link href={href} className="hover:text-brand">
+          <ZoomLink href={href} image={project.imageUrl} className="hover:text-brand">
             {title}
-          </Link>
+          </ZoomLink>
         </h3>
         {description && <p className={cn('mt-3 text-ink-muted', wide ? 'line-clamp-4 text-lg' : 'line-clamp-3')}>{description}</p>}
 
@@ -97,13 +100,14 @@ function FilmCard({ project, index, wide }: { project: Project; index: number; w
         )}
 
         <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-2 pt-6">
-          <Link
+          <ZoomLink
             href={href}
+            image={project.imageUrl}
             className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-brand"
           >
             <span className="ink-link">{t('Baca ceritanya', 'Read the story')}</span>
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
+          </ZoomLink>
           {project.demoUrl && (
             <a
               href={project.demoUrl}
@@ -154,6 +158,16 @@ const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min)
  * The projects as one strip of film. The strip pins under the navbar and
  * slides sideways as the page scrolls, like winding a roll through a camera.
  */
+/**
+ * Distance from the top of the document, from layout alone. The section is
+ * scaled while it zooms in, and a measured rect would be off by that scale.
+ */
+function pageTop(el: HTMLElement) {
+  let top = 0;
+  for (let node: HTMLElement | null = el; node; node = node.offsetParent as HTMLElement | null) top += node.offsetTop;
+  return top;
+}
+
 function FilmRoll({ items, projects }: { items: Project[]; projects: Project[] }) {
   const t = useT();
   const trackRef = useRef<HTMLDivElement>(null);
@@ -174,7 +188,7 @@ function FilmRoll({ items, projects }: { items: Project[]; projects: Project[] }
     if (!track || !pin || !strip) return;
     const measure = () => {
       const distance = Math.max(0, strip.scrollWidth - document.documentElement.clientWidth);
-      metrics.current = { start: track.getBoundingClientRect().top + window.scrollY - PIN_TOP, distance };
+      metrics.current = { start: pageTop(track) - PIN_TOP, distance };
       setSize((prev) => (prev.pin === pin.offsetHeight && prev.distance === distance ? prev : { pin: pin.offsetHeight, distance }));
     };
     measure();

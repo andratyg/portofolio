@@ -1,14 +1,13 @@
-
-"use client"
+"use client";
 
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardHeader, CardTitle, CardContent, CardFooter } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
-import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import Link from 'next/link';
-import { LogIn, ArrowLeft, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2, Lock, LogIn } from 'lucide-react';
+import { field } from '@/components/site/page';
+import { inkButton, useT } from '@/components/site/ui';
+import { cn } from '@/lib/utils';
 import { useAuth, useUser } from '@/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 
@@ -20,6 +19,7 @@ export default function AdminLogin() {
   const { toast } = useToast();
   const auth = useAuth();
   const { user, isUserLoading } = useUser();
+  const t = useT();
 
   const [lockoutTime, setLockoutTime] = useState<number | null>(null);
   const [attempts, setAttempts] = useState(0);
@@ -107,64 +107,75 @@ export default function AdminLogin() {
     }
   };
 
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4 relative overflow-hidden">
-      <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] bg-primary/10 rounded-full blur-[120px]"></div>
-      <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] bg-accent/10 rounded-full blur-[120px]"></div>
+  const minutesLeft = lockoutTime ? Math.max(1, Math.ceil((lockoutTime - Date.now()) / 60000)) : 0;
 
-      <Link href="/" className="absolute top-8 left-8 flex items-center gap-2 text-sm font-medium hover:text-primary transition-colors z-20">
-        <ArrowLeft className="h-4 w-4" /> Kembali ke Situs
-      </Link>
-      
-      <Card className="w-full max-w-md shadow-2xl rounded-[2.5rem] overflow-hidden border border-border bg-card/50 backdrop-blur-sm relative z-10">
-        <CardHeader className="bg-primary text-primary-foreground py-8 text-center">
-          <div className="mx-auto w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-4">
-             <LogIn className="h-6 w-6" />
+  return (
+    <main id="main" className="canvas-dots flex min-h-screen flex-col items-center justify-center bg-brand px-4 py-16 text-white">
+      <div className="w-full max-w-md">
+        <Link href="/" className="group inline-flex min-h-[44px] items-center gap-2 font-code text-sm text-brand-soft hover:text-white">
+          <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-1" aria-hidden="true" />
+          {t('Kembali ke situs', 'Back to the site')}
+        </Link>
+
+        <div className="ink-box mt-4 overflow-hidden bg-sheet text-ink">
+          <div className="flex items-center gap-3 border-b-2 border-ink bg-ink px-5 py-3 text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-md bg-pop text-ink" aria-hidden="true">
+              <Lock className="h-4 w-4" />
+            </span>
+            <span className="font-code text-sm">admin · nara.fig</span>
           </div>
-          <CardTitle className="text-2xl  font-bold">PORTAL ADMIN</CardTitle>
-          <p className="text-primary-foreground/70 text-xs mt-1">Masuk untuk mengelola infrastruktur portofolio</p>
-        </CardHeader>
-        <CardContent className="pt-8 px-8">
-          <form id="login-form" onSubmit={handleLogin} className="space-y-4">
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-1">Email Administrator</label>
-              <Input 
-                type="email" 
-                placeholder="admin@nara-andra.app" 
-                className="h-12 rounded-xl bg-background/50"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                autoFocus
-              />
-            </div>
-            <div className="space-y-2">
-              <label className="text-[10px] font-black text-muted-foreground uppercase tracking-widest px-1">Kata Sandi</label>
-              <Input 
-                type="password" 
-                placeholder="••••••••" 
-                className="h-12 rounded-xl bg-background/50"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-          </form>
-        </CardContent>
-        <CardFooter className="px-8 pb-10">
-          <Button 
-            form="login-form" 
-            className="w-full h-12 rounded-xl text-sm font-black uppercase tracking-widest shadow-xl shadow-primary/20"
-            disabled={isLoggingIn || lockoutTime !== null}
-          >
-            {isLoggingIn ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> MENGOTENTIKASI...</>
-            ) : lockoutTime ? (
-              <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> TERKUNCI ({Math.ceil((lockoutTime - Date.now()) / 60000)}m)</>
-            ) : (
-              'OTORISASI AKSES'
+
+          <form onSubmit={handleLogin} className="p-6 sm:p-8">
+            <h1 className="font-display text-3xl font-extrabold tracking-[-0.03em]">{t('Masuk admin', 'Admin sign in')}</h1>
+            <p className="mt-1 text-ink-muted">{t('Untuk mengelola isi portofolio.', 'To manage the portfolio content.')}</p>
+
+            <label htmlFor="admin-email" className="mt-6 block font-display text-sm font-extrabold">
+              Email
+            </label>
+            <input
+              id="admin-email"
+              type="email"
+              autoComplete="username"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoFocus
+              className={cn(field, 'mt-1.5')}
+            />
+
+            <label htmlFor="admin-password" className="mt-4 block font-display text-sm font-extrabold">
+              {t('Kata sandi', 'Password')}
+            </label>
+            <input
+              id="admin-password"
+              type="password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className={cn(field, 'mt-1.5')}
+            />
+
+            {lockoutTime && (
+              <p role="alert" className="mt-4 rounded-md border-2 border-ink bg-pop px-3 py-2 text-sm font-semibold">
+                {t(
+                  `Terlalu banyak percobaan gagal. Coba lagi dalam ${minutesLeft} menit.`,
+                  `Too many failed attempts. Try again in ${minutesLeft} min.`,
+                )}
+              </p>
             )}
-          </Button>
-        </CardFooter>
-      </Card>
-    </div>
+
+            <button
+              type="submit"
+              disabled={isLoggingIn || lockoutTime !== null}
+              className={cn(inkButton.base, inkButton.brand, 'mt-6 w-full disabled:pointer-events-none disabled:opacity-60')}
+            >
+              {isLoggingIn ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <LogIn className="h-5 w-5" aria-hidden="true" />}
+              {isLoggingIn ? t('Memeriksa...', 'Checking...') : t('Masuk', 'Sign in')}
+            </button>
+          </form>
+        </div>
+      </div>
+    </main>
   );
 }

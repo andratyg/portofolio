@@ -1,15 +1,15 @@
 "use client";
 
 import React, { useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
+import { m as motion, useMotionValue, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, FileText } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { CanvasIntro, CursorTag, Ruler, SelectionBox, StickyNote } from '@/components/site/canvas';
-import { Camera, DeskItem, DeskPointerContext, GamePhone, Laptop, NowPlaying, Polaroid } from '@/components/site/desk';
+import { Camera, DeskItem, DeskPointerContext, DeskScrollContext, GamePhone, Laptop, NowPlaying, Polaroid } from '@/components/site/desk';
 import { useActiveFrame } from '@/components/site/frame-cursor';
 import { Doodle } from '@/components/site/pen';
+import { ZoomLink } from '@/components/site/zoom-link';
 import { inkButton, useT } from '@/components/site/ui';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 import { resolveProfilePhoto } from '@/lib/seo';
@@ -28,6 +28,7 @@ export const Hero = ({
   const t = useT();
   const { projects, profile } = useProjectStore();
   const deskRef = useRef<HTMLDivElement>(null);
+  const heroRef = useRef<HTMLElement>(null);
   // Each camera shot bumps this key, replaying the flash and the polaroid wiggle.
   const [shots, setShots] = useState(0);
 
@@ -75,6 +76,16 @@ export const Hero = ({
     rulerVisible.set(0);
   };
 
+  // Scrolling away zooms out of the hero frame, as if pulling back on a Figma canvas:
+  // the frame shrinks onto the darker canvas, the desk scatters and the copy sinks.
+  const { scrollYProgress: leave } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
+  const still = useMotionValue(0);
+  const away = reduce ? still : leave;
+  const frameScale = useTransform(away, [0, 1], [1, 0.88]);
+  const copyY = useTransform(away, [0, 1], [0, 60]);
+  const copyOpacity = useTransform(away, [0, 0.8], [1, 0.25]);
+  const zoom = useTransform(frameScale, (v) => `${Math.round(v * 100)}%`);
+
   // Each camera shot prints the next project.
   const printable = projects.filter((p) => p.imageUrl);
   const printed = shots > 0 && printable.length > 0 ? printable[(shots - 1) % printable.length] : null;
@@ -87,40 +98,47 @@ export const Hero = ({
     : null;
 
   return (
-    <section
+    <motion.section
+      ref={heroRef}
       id="hero"
       onPointerMove={onPointerMove}
       onPointerLeave={onPointerLeave}
+      style={{ scale: frameScale, transformOrigin: '50% 100%' }}
       className="canvas-dots relative min-h-[100svh] overflow-hidden bg-brand text-white"
     >
       <CanvasIntro />
       <Ruler marker={marker} className="absolute inset-x-0 top-16 z-10" />
-      <Doodle />
+      <Doodle zoom={zoom} />
 
       {/* Desk items around the name (wide screens). They are dropped onto the desk one by one,
           drift against the mouse by depth, and can be dragged anywhere inside this frame.
           The layer sits above the text column so items stay clickable where the two overlap. */}
-      <DeskPointerContext.Provider value={pointer}>
-        <div ref={deskRef} className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-[6] mx-auto hidden max-w-[1440px] xl:block">
-          <DeskItem bounds={deskRef} rot={-7} delay={0.95} depth={1} className="pointer-events-auto absolute left-[3%] top-[10%]">
-            <GamePhone />
-          </DeskItem>
-          <DeskItem bounds={deskRef} rot={3} delay={1.25} depth={0.5} className="pointer-events-auto absolute bottom-[8%] left-[2%]">
-            <Laptop />
-          </DeskItem>
-          <DeskItem bounds={deskRef} rot={5} delay={1.1} depth={0.7} className="pointer-events-auto absolute right-[3%] top-[4%]">
-            <NowPlaying />
-          </DeskItem>
-          <DeskItem bounds={deskRef} rot={-4} delay={0.8} depth={1.3} className="pointer-events-auto absolute right-[6%] top-[40%]">
-            <Polaroid src={photo} name={name} shake={shots} />
-          </DeskItem>
-          <DeskItem bounds={deskRef} rot={-9} delay={1.4} depth={0.9} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
-            <Camera onShoot={shoot} print={print} shot={shots} />
-          </DeskItem>
-        </div>
-      </DeskPointerContext.Provider>
+      <DeskScrollContext.Provider value={reduce ? null : leave}>
+        <DeskPointerContext.Provider value={pointer}>
+          <div ref={deskRef} className="pointer-events-none absolute inset-x-0 bottom-0 top-24 z-[6] mx-auto hidden max-w-[1440px] xl:block">
+            <DeskItem bounds={deskRef} rot={-7} delay={0.95} depth={1} side={-1} className="pointer-events-auto absolute left-[3%] top-[10%]">
+              <GamePhone />
+            </DeskItem>
+            <DeskItem bounds={deskRef} rot={3} delay={1.25} depth={0.5} side={-1} className="pointer-events-auto absolute bottom-[8%] left-[2%]">
+              <Laptop />
+            </DeskItem>
+            <DeskItem bounds={deskRef} rot={5} delay={1.1} depth={0.7} side={1} className="pointer-events-auto absolute right-[3%] top-[4%]">
+              <NowPlaying />
+            </DeskItem>
+            <DeskItem bounds={deskRef} rot={-4} delay={0.8} depth={1.3} side={1} className="pointer-events-auto absolute right-[6%] top-[40%]">
+              <Polaroid src={photo} name={name} shake={shots} />
+            </DeskItem>
+            <DeskItem bounds={deskRef} rot={-9} delay={1.4} depth={0.9} side={1} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
+              <Camera onShoot={shoot} print={print} shot={shots} />
+            </DeskItem>
+          </div>
+        </DeskPointerContext.Provider>
+      </DeskScrollContext.Provider>
 
-      <div className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6">
+      <motion.div
+        style={{ y: copyY, opacity: copyOpacity }}
+        className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6"
+      >
         <StickyNote rot={-5} delay={0.05} className="self-start sm:ml-6">
           {t('halo, saya', "hi, I'm")}
         </StickyNote>
@@ -185,15 +203,16 @@ export const Hero = ({
         </div>
 
         {featured && (
-          <Link
+          <ZoomLink
             href={`/projects/${featured.id}`}
+            image={featured.imageUrl}
             style={timing(1.3)}
             className="enter enter-fade group mt-8 inline-flex min-h-[44px] items-center gap-2 font-display text-sm font-bold text-brand-soft hover:text-white"
           >
             <span className="font-hand text-xl text-pop">{t('lagi dibanggakan:', 'currently proud of:')}</span>
             <span className="underline decoration-2 underline-offset-4">{featuredTitle}</span>
             <ArrowUpRight className="h-4 w-4 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
-          </Link>
+          </ZoomLink>
         )}
 
         {/* Narrower screens: the same desk, laid out as a tray under the intro. Not draggable. */}
@@ -213,9 +232,9 @@ export const Hero = ({
             </DeskItem>
           </div>
         </div>
-      </div>
+      </motion.div>
 
       {shots > 0 && <div key={shots} aria-hidden="true" className="camera-flash pointer-events-none absolute inset-0 z-30 bg-white" />}
-    </section>
+    </motion.section>
   );
 };

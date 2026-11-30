@@ -40,6 +40,7 @@ const CommandPalette = safeDynamic(
   () => import('@/components/features/CommandPalette').then(m => ({ default: m.CommandPalette }))
 );
 import { DynamicIslandNotification } from '@/components/features/DynamicIslandNotification';
+import { ZoomOverlay } from '@/components/site/zoom-link';
 
 const ScrollProgressButton = safeDynamic(
   () => import('@/components/layout/ScrollProgressButton').then(m => ({ default: m.ScrollProgressButton }))
@@ -114,6 +115,7 @@ export function ClientShell() {
       <DeveloperTerminal />
       <AchievementModal />
       <ScrollProgressButton />
+      <ZoomOverlay />
       {isIdle && (
         <>
           <WebVitalsReporter />
