@@ -348,7 +348,7 @@ export const DEFAULT_PROFILE: ProfileData = {
   roleEn: 'PPLG Student & Web Developer',
   aboutMeId: 'Saya siswa jurusan Pengembangan Perangkat Lunak & Gim di SMK Wikrama Bogor dengan fokus membangun aplikasi web modern dan interaktif.',
   aboutMeEn: 'I am a Software Engineering student at SMK Wikrama Bogor focused on building modern and interactive web applications.',
-  profilePictureUrl: '/profile-fallback.jpg',
+  profilePictureUrl: '/nara-andra-tyaga.jpg',
   heroTitleId: 'Membangun Web Masa Depan',
   heroTitleEn: 'Building The Future Web',
   heroSubtitleId: 'Saya senang mengeksplorasi teknologi web modern, mendesain UI/UX yang intuitif, dan membangun sistem yang handal menggunakan Next.js dan Firebase.',

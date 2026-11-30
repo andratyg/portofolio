@@ -16,6 +16,16 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { ClientShell } from '@/components/providers/ClientShell';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import {
+  SITE_URL,
+  OWNER_NAME,
+  PERSON_ID,
+  WEBSITE_ID,
+  OWNER_PHOTO,
+  OWNER_SAME_AS,
+  ownerOgImage,
+  ownerPhotoSchema,
+} from '@/lib/seo';
 
 // ─── Fonts ───────────────────────────────────────────────────────────────────
 const plusJakarta = Plus_Jakarta_Sans({
@@ -47,16 +57,14 @@ export const viewport: Viewport = {
 };
 
 // ─── SEO Constants ───────────────────────────────────────────────────────────
-const BASE_URL   = 'https://www.naraandratyaga.my.id';
-const FULL_NAME  = 'Nara Andra Tyaga';
-const NICKNAME   = 'Andra';
+const BASE_URL   = SITE_URL;
+const FULL_NAME  = OWNER_NAME;
 const ROLE       = 'Web Developer & Student';
 const SCHOOL     = 'SMK Wikrama Bogor';
 const PROGRAM    = 'PPLG';
 
 const TITLE       = `${FULL_NAME} | Web Developer · ${SCHOOL}`;
-const DESCRIPTION = `Portofolio resmi Nara Andra Tyaga (Andra), siswa ${PROGRAM} di ${SCHOOL}. Spesialis pengembangan web modern menggunakan Next.js, React, TypeScript, dan Firebase. Lihat proyek, sertifikat, dan perjalanan karir saya.`;
-const OG_IMAGE    = `${BASE_URL}/api/og`;
+const DESCRIPTION = `Portofolio Nara Andra Tyaga (Andra), siswa ${PROGRAM} ${SCHOOL} yang membangun web dengan Next.js, React, TypeScript, dan Firebase. Lihat proyek, sertifikat, dan perjalanan saya.`;
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
@@ -95,45 +103,35 @@ export const metadata: Metadata = {
     },
   },
 
+  // No canonical here: a layout canonical is inherited by every page that
+  // forgets its own, which tells Google those pages are copies of the homepage.
   alternates: {
-    canonical: '/',
-    languages: {
-      'id-ID': BASE_URL,
-      'en-US': `${BASE_URL}?lang=en`,
-    },
     types: {
       'application/rss+xml': '/feed.xml',
     },
   },
 
   // ── Open Graph (WhatsApp, Discord, Facebook, LINE, dll)
+  // The real portrait, so link previews and Google both see the face next to the name.
   openGraph: {
     type: 'profile',
     firstName: 'Nara Andra',
     lastName: 'Tyaga',
-    username: 'nara-andra-tyaga',
+    username: 'andratyg',
     title: TITLE,
     description: DESCRIPTION,
     url: BASE_URL,
-    siteName: `${FULL_NAME} Portfolio`,
-    images: [
-      {
-        url: OG_IMAGE,
-        width: 1200,
-        height: 630,
-        alt: `${FULL_NAME} | ${ROLE} · ${SCHOOL}`,
-        type: 'image/png',
-      },
-    ],
+    siteName: FULL_NAME,
+    images: [ownerOgImage],
     locale: 'id_ID',
   },
 
-  // ── Twitter / X Card
+  // ── Twitter / X Card: "summary" keeps a portrait photo uncropped
   twitter: {
-    card: 'summary_large_image',
+    card: 'summary',
     title: TITLE,
     description: DESCRIPTION,
-    images: [OG_IMAGE],
+    images: [{ url: OWNER_PHOTO.url, alt: FULL_NAME }],
   },
 
   verification: {
@@ -156,95 +154,62 @@ export const metadata: Metadata = {
   },
 };
 
-// ─── JSON-LD Structured Data (Massively expanded for AI Search/SGE) ───────────
-const jsonLd = [
-  {
-    '@context': 'https://schema.org',
-    '@type': 'Person',
-    name: 'Nara Andra Tyaga',
-    alternateName: ['Andra', 'Andra Tyaga', 'Nara Andra', 'NAT', 'Tyaga'],
-    description: DESCRIPTION,
-    url: BASE_URL,
-    sameAs: [
-      'https://github.com/andratyg',
-      'https://www.linkedin.com/in/nara-andra-tyaga-657488382',
-      'https://www.instagram.com/andra_tyg'
-    ],
-    jobTitle: ROLE,
-    worksFor: {
-      '@type': 'EducationalOrganization',
-      name: SCHOOL,
+// ─── JSON-LD: one connected graph ────────────────────────────────────────────
+// Person and WebSite carry fixed @ids, so every page's schema (ProfilePage,
+// BlogPosting author, ContactPage) points back to this same person and photo.
+// No FAQPage: Google requires FAQ markup to match questions visible on the page.
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'Person',
+      '@id': PERSON_ID,
+      name: FULL_NAME,
+      givenName: 'Nara Andra',
+      familyName: 'Tyaga',
+      alternateName: ['Andra', 'Andra Tyaga', 'Nara Andra'],
+      description: `Siswa ${PROGRAM} di ${SCHOOL} dan web developer dari Bogor.`,
+      url: BASE_URL,
+      image: ownerPhotoSchema,
+      sameAs: OWNER_SAME_AS,
+      jobTitle: ROLE,
+      affiliation: {
+        '@type': 'EducationalOrganization',
+        name: SCHOOL,
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'Bogor',
+          addressRegion: 'Jawa Barat',
+          addressCountry: 'ID',
+        },
+      },
       address: {
         '@type': 'PostalAddress',
         addressLocality: 'Bogor',
         addressRegion: 'Jawa Barat',
         addressCountry: 'ID',
       },
+      nationality: { '@type': 'Country', name: 'Indonesia' },
+      knowsAbout: [
+        'Next.js', 'React', 'TypeScript', 'JavaScript', 'Firebase',
+        'Tailwind CSS', 'Framer Motion', 'HTML', 'CSS', 'Node.js',
+        'Git', 'Figma', 'Web Development', 'UI/UX Design',
+      ],
     },
-    alumniOf: {
-      '@type': 'EducationalOrganization',
-      name: `${SCHOOL} · ${PROGRAM}`,
+    {
+      '@type': 'WebSite',
+      '@id': WEBSITE_ID,
+      name: FULL_NAME,
+      alternateName: ['Portofolio Andra', 'Nara Andra Tyaga Portfolio'],
+      url: BASE_URL,
+      description: DESCRIPTION,
+      inLanguage: 'id-ID',
+      publisher: { '@id': PERSON_ID },
     },
-    knowsAbout: [
-      'Next.js', 'React', 'TypeScript', 'Firebase', 'Tailwind CSS', 
-      'Web Development', 'Frontend Development', 'UI/UX Design', 
-      'JavaScript', 'HTML', 'CSS', 'Node.js', 'Git', 'Vercel', 
-      'Figma', 'SEO', 'Responsive Web Design', 'PPLG', 'Software Engineering',
-      'Framer Motion', 'Web Animations'
-    ],
-    nationality: { '@type': 'Country', name: 'Indonesia' },
-    image: OG_IMAGE,
-    mainEntityOfPage: {
-      '@type': 'ProfilePage',
-      '@id': BASE_URL,
-    },
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    name: `${FULL_NAME} Portfolio`,
-    alternateName: ['Portofolio Andra', 'Nara Andra Tyaga Web'],
-    url: BASE_URL,
-    description: DESCRIPTION,
-    publisher: {
-      '@type': 'Person',
-      name: FULL_NAME
-    }
-  },
-  {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Siapakah Nara Andra Tyaga?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Nara Andra Tyaga (biasa dipanggil Andra) adalah seorang Web Developer muda dan berbakat asal Bogor, Indonesia. Saat ini, ia sedang menempuh pendidikan di SMK Wikrama Bogor dengan jurusan Pengembangan Perangkat Lunak dan Gim (PPLG). Ia memiliki spesialisasi dalam membangun aplikasi web modern menggunakan Next.js, React, TypeScript, dan Firebase.'
-        }
-      },
-      {
-        '@type': 'Question',
-        name: 'Di mana Nara Andra Tyaga sekolah?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Nara Andra Tyaga bersekolah di SMK Wikrama Bogor, mengambil jurusan PPLG (Pengembangan Perangkat Lunak dan Gim).'
-        }
-      },
-      {
-        '@type': 'Question',
-        name: 'Apa keahlian Nara Andra Tyaga?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Keahlian utama Nara Andra Tyaga meliputi Frontend Web Development dengan Next.js dan React, UI/UX Design menggunakan Figma, animasi web dengan Framer Motion, serta integrasi backend menggunakan Firebase.'
-        }
-      }
-    ]
-  }
-];
+  ],
+};
 
-// ─── Layout ────────────────────────────────────────────────────���─────────────
-// ─── Layout ─────────────────���─────────────────────────────────────────────────
+// ─── Layout ─────────────────────────────────────────────────────────────────
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="id" suppressHydrationWarning>

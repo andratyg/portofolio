@@ -13,6 +13,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProjects } from '@/lib/server-firebase';
 import { Footer } from '@/components/layout/Footer';
 import { Project } from '@/lib/types';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -95,11 +96,7 @@ function generateProjectsJsonLd(projects: Project[]) {
           applicationCategory: p.type === 'web' ? 'WebApplication' : p.type === 'ui' ? 'DesignApplication' : 'DeveloperApplication',
           operatingSystem: 'Web',
           keywords: (p.technologies || []).join(', '),
-          author: {
-            '@type': 'Person',
-            name: FULL_NAME,
-            url: BASE_URL,
-          },
+          author: personRef,
         },
       })),
     },

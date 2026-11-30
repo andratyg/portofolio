@@ -2,6 +2,7 @@ import { MetadataRoute } from 'next';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, collection, getDocs } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
+import { OWNER_PHOTO } from '@/lib/seo';
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.naraandratyaga.my.id';
 
@@ -14,6 +15,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: 'weekly',
       priority: 1.0,
+      // Image sitemap entry: tells Google the portrait belongs to this page.
+      images: [OWNER_PHOTO.url],
     },
     {
       url: `${BASE_URL}/projects`,
@@ -26,6 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: now,
       changeFrequency: 'monthly',
       priority: 0.8,
+      images: [OWNER_PHOTO.url],
     },
     {
       url: `${BASE_URL}/experience`,

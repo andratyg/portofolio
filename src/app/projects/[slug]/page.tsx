@@ -13,6 +13,7 @@ import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProjectByIdOrSlug, fetchProjects } from '@/lib/server-firebase';
 import { ProjectDetailClient } from '@/components/features/ProjectDetailClient';
+import { personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -112,11 +113,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
     applicationCategory: project.type === 'web' ? 'WebApplication' : 'DeveloperApplication',
     operatingSystem: 'Web Browser',
     keywords: (project.technologies || []).join(', '),
-    author: {
-      '@type': 'Person',
-      name: FULL_NAME,
-      url: BASE_URL,
-    },
+    author: personRef,
   };
 
   return (
