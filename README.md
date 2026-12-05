@@ -158,4 +158,10 @@ Lihat [`AGENTS.md`](./AGENTS.md) untuk panduan lengkap agent dan log perubahan h
 
 ---
 
+## 📜 Lisensi
+
+Hak cipta © 2026 Nara Andra Tyaga. Seluruh hak dilindungi. Repositori ini **bukan open source**: kodenya boleh dibaca dan dipelajari, tapi tidak boleh disalin, di-hosting ulang, dijual, atau dipakai sebagai portofolio/template orang lain tanpa izin tertulis. Nama, foto, dan isi pribadi juga tidak boleh dipakai. Lihat [`LICENSE`](./LICENSE).
+
+---
+
 *Built with ❤️ by Nara Andra Tyaga — Engineering Digital Impact.*

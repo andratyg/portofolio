@@ -1,0 +1,80 @@
+Copyright (c) 2026 Nara Andra Tyaga. All rights reserved.
+
+This repository contains the source code, design, text, images, and other
+content of the personal portfolio website of Nara Andra Tyaga, published at
+https://www.naraandratyaga.my.id (the "Work").
+
+The Work is NOT open source. It is published publicly so that people can see
+how it was built. No license or right is granted except as written below.
+
+1. WHAT YOU MAY DO
+
+   a. View and read the Work on GitHub and on the live website.
+   b. Use what you learn from reading it (ideas, techniques, patterns) in your
+      own work, as long as you write your own code and do not copy the Work.
+   c. Quote short excerpts of the code in articles, reviews, or discussions,
+      with a link back to this repository.
+
+2. WHAT YOU MAY NOT DO WITHOUT WRITTEN PERMISSION
+
+   a. Copy, reproduce, or download the Work in whole or in substantial part
+      to use it, except for the fork that GitHub's Terms of Service allow
+      inside GitHub.
+   b. Modify the Work or create derivative works from it.
+   c. Deploy, host, publish, or distribute the Work or a modified version of
+      it, including as your own portfolio, template, theme, or product.
+   d. Sell, sublicense, or use the Work for any commercial purpose.
+   e. Use the visual design of the site (the "Meja Nara" theme, layout,
+      illustrations, and animations) in another website or product.
+   f. Use the name, photographs, biography, certificates, project
+      descriptions, blog articles, or any other personal content of
+      Nara Andra Tyaga, or present them as your own.
+   g. Use the Work, or any part of it, to train or fine-tune machine learning
+      or AI models.
+
+3. THIRD-PARTY COMPONENTS
+
+   Libraries and components made by others (for example the packages listed
+   in package.json, and fonts or icons) remain under their own licenses. This
+   license covers only the parts written or created by Nara Andra Tyaga.
+
+4. PERMISSION REQUESTS
+
+   To ask for permission to use any part of the Work, use the contact form at
+   https://www.naraandratyaga.my.id/contact. Permission is only valid if it
+   is given in writing.
+
+5. NO WARRANTY
+
+   The Work is provided "as is", without warranty of any kind, express or
+   implied. In no event shall the author be liable for any claim, damages, or
+   other liability arising from the Work or its use.
+
+6. TERMINATION
+
+   Any use of the Work that breaks these terms ends every right you have
+   under this license, immediately and without notice.
+
+-------------------------------------------------------------------------------
+
+RINGKASAN DALAM BAHASA INDONESIA
+
+Hak cipta (c) 2026 Nara Andra Tyaga. Seluruh hak dilindungi.
+
+Repositori ini bukan open source. Kodenya dibuka agar orang bisa melihat cara
+situs ini dibuat.
+
+Boleh: melihat dan membaca kodenya, belajar dari ide dan tekniknya lalu
+menulis kode sendiri, dan mengutip potongan pendek dengan tautan ke repositori
+ini.
+
+Tidak boleh tanpa izin tertulis: menyalin untuk dipakai, mengubah,
+memasang/meng-hosting ulang (termasuk sebagai portofolio sendiri atau
+template), menjual, memakai desain tema "Meja Nara", memakai nama, foto,
+biodata, sertifikat, deskripsi proyek, atau artikel milik Nara Andra Tyaga,
+dan memakai kode ini untuk melatih model AI.
+
+Library dan komponen pihak ketiga tetap mengikuti lisensinya masing-masing.
+Permintaan izin lewat https://www.naraandratyaga.my.id/contact.
+
+Jika ada perbedaan arti, teks bahasa Inggris di atas yang berlaku.
