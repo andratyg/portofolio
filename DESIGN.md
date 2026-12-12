@@ -183,6 +183,10 @@ Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di di
 | `--brand-deep` | `#0a0a0a` | latar sel riwayat |
 | `--brand-soft` | `#c8c4bc` | 10,6:1 di atas `--brand` |
 | `--pop` | `#ff4d3d` (lampu aman merah) | 5,6:1 di atas `--brand`, tinta di atasnya 5,8:1 |
+| `--tray` | `#ffb547` (lampu baki amber, baru) | 10,5:1 di atas `--brand` |
+| `--fixer` | `#2dd4bf` (cairan pengembang, baru) | 9,9:1 di atas `--brand` |
+
+Tiga lampu ini dipakai bergantian: tiap seksi, karya, fakta, riwayat, dan baris sertifikat mengisi `--accent` dengan salah satunya (lewat `toneStyle` di `darkroom/ui.tsx`). Seksi Karya memakai amber, Tentang memakai hijau kebiruan, Sertifikat memakai merah.
 
 `--ink`, `--sheet`, `--line` dan token shadcn tidak berubah, karena kartu dan lembar cetak tetap kertas. Garis fokus berubah ke `--pop` karena garis tinta hilang di ruang gelap.
 
@@ -190,8 +194,8 @@ Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di di
 
 Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara dengan warna gelap. Beranda punya tata letak sendiri (`src/themes/kamar-gelap/`), dimuat terpisah lewat `next/dynamic` supaya pengunjung Meja Nara tidak mengunduhnya:
 
-1. Hero: nama dan satu baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri (peran dari admin tidak dipakai, lihat aturan jujur), satu lembar cetak karya unggulan di kanan.
-2. Dinding cetak: karya berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
+1. Hero: tiga lampu dan satu baris tetap "Siswa PPLG · SMK Wikrama Bogor" (peran dari admin tidak dipakai, lihat aturan jujur), nama yang muncul per huruf, satu lembar cetak karya unggulan di kanan, dan pita film berisi gambar karya yang bergeser di belakang.
+2. Dinding cetak: karya dijepit di tali, berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
 3. Lembar kontak: tentang, fakta singkat, dan riwayat dalam grid.
 4. Log sertifikat: 8 terbaru sebagai baris, lalu tautan ke semua.
 5. Kontak dan footer bersama.
@@ -201,9 +205,14 @@ Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara denga
 | Gerak | Tujuan |
 | --- | --- |
 | Gambar hero muncul dari pucat ke abu-abu ke berwarna (2,8 detik) | rasa foto yang sedang dicetak; gambar sudah terlihat sejak awal supaya LCP tidak tertunda |
+| Huruf nama muncul satu per satu, dari warna lampunya dan buram ke putih | nama ikut "dicetak", dan memperkenalkan tiga warna sejak awal |
+| Tiga lampu di atas peran meredup bergantian | ruangan terasa hidup tanpa mengganggu bacaan |
+| Pita film bergeser pelan di belakang hero (satu putaran per menit) | gerak latar yang tenang, sekaligus cuplikan semua karya |
+| Lembar cetak bergoyang di jepitannya: didorong kecepatan scroll lalu kembali pelan, ditambah ayunan kecil sendiri | dinding karya terasa seperti benda nyata yang disentuh |
+| Balok warna menyapu judul seksi lalu memperlihatkan teksnya, garis warna yang sama tertinggal di bawah | penanda pindah seksi, tiap seksi dengan warnanya |
+| Pita warna di tiap kotak riwayat melebar saat disorot | umpan balik kotak aktif |
 | Karya di dinding berwarna saat sampai di tengah (memakai `.develop`) | memberi tahu karya mana yang sedang dilihat |
 | Lembar cetak naik sedikit saat disorot | umpan balik bahwa bisa diklik |
-| Garis merah tumbuh di bawah judul seksi saat masuk layar | penanda pindah seksi, pengganti zoom frame |
-| Garis merah menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
+| Garis warna menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
 
-Semua gerak ini mati saat `prefers-reduced-motion` aktif; garis judul langsung tampil penuh.
+Semua gerak ini mati saat `prefers-reduced-motion` aktif: nama dan judul langsung tampil, pita film dan lembar cetak diam, dan garis judul langsung penuh.

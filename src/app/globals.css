@@ -12,6 +12,8 @@
     --brand-deep: 31 53 214;  /* #1f35d6 */
     --brand-soft: 223 228 255;/* #dfe4ff, 4.7:1 on brand */
     --pop: 255 210 63;        /* #ffd23f, ink on it 13.2:1 */
+    --tray: 255 181 71;       /* #ffb547 amber tray light, Ruang gelap only: 10.5:1 on #141414 */
+    --fixer: 45 212 191;      /* #2dd4bf developer green-blue, Ruang gelap only: 9.9:1 on #141414 */
     --ink: 15 15 20;          /* #0f0f14 */
     --sheet: 251 250 245;     /* #fbfaf5 */
     --ink-muted: 85 85 95;    /* #55555f, 7.1:1 on sheet */
@@ -598,6 +600,10 @@ html.intro-seen .canvas-intro {
 
 /* ---------- Ruang gelap ---------- */
 
+/* Three room lights: safelight red (--pop), amber tray light (--tray) and the
+   green-blue of the developer (--fixer). Sections, prints and rows set
+   --accent to one of them, so the room is not only black and red. */
+
 /* The hero print comes up on the paper: blank and pale first, grey, then in
    colour. Starts visible (no opacity change) so it still counts for LCP. */
 .emerge img {
@@ -607,6 +613,40 @@ html.intro-seen .canvas-intro {
   0% { filter: grayscale(1) contrast(0.25) brightness(1.9); }
   55% { filter: grayscale(1) contrast(0.9) brightness(1.05); }
   100% { filter: none; }
+}
+
+/* The name comes up letter by letter: each starts in its light's colour,
+   blurred and low, then settles to white. */
+.dev-letter {
+  animation: dev-letter 0.9s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(0.15s + var(--i, 0) * 0.045s);
+}
+@keyframes dev-letter {
+  0% { opacity: 0; transform: translateY(0.25em); filter: blur(6px); color: rgb(var(--accent)); }
+  60% { opacity: 1; filter: blur(0); color: rgb(var(--accent)); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+
+/* The three room lights above the role take turns, slowly. */
+.room-lamp {
+  animation: room-lamp 3.6s ease-in-out infinite;
+  animation-delay: calc(var(--i, 0) * 1.2s);
+}
+@keyframes room-lamp {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+
+/* A strip of negatives slides behind the hero, one loop per minute. */
+.film-track {
+  animation: film-slide 60s linear infinite;
+}
+@keyframes film-slide {
+  to { transform: translateX(-50%); }
+}
+.film-frame img {
+  filter: grayscale(1) contrast(1.1);
+  opacity: 0.75;
 }
 
 /* Prints lift a little off the wall under the pointer. */
@@ -620,24 +660,96 @@ html.intro-seen .canvas-intro {
   }
 }
 
-/* A thin safelight rule grows under each section title the first time it is on screen. */
+/* Each section title: a block of its light sweeps across and uncovers the
+   words, then a short rule of the same colour stays under it. */
 .room-rule {
-  background: linear-gradient(rgb(var(--pop)), rgb(var(--pop))) 0 100% / 0 3px no-repeat;
+  background: linear-gradient(rgb(var(--accent, var(--pop))), rgb(var(--accent, var(--pop)))) 0 100% / 0 4px no-repeat;
   padding-bottom: 0.35em;
-  animation: room-rule linear both;
-  animation-timeline: view();
-  animation-range: entry 40% cover 35%;
+  transition: background-size 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.7s;
 }
-@keyframes room-rule {
-  to { background-size: 3.5rem 3px; }
+.room-heading[data-shown='true'] .room-rule {
+  background-size: 3.5rem 4px;
 }
-@supports not (animation-timeline: view()) {
-  .room-rule { background-size: 3.5rem 3px; }
+.room-sweep {
+  position: relative;
+  display: inline-block;
+}
+.room-sweep::after {
+  content: '';
+  position: absolute;
+  inset: -0.05em -0.15em;
+  background: rgb(var(--accent, var(--pop)));
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.room-heading[data-shown='false'] .room-sweep {
+  color: transparent;
+}
+.room-heading[data-shown='false'] .room-sub {
+  opacity: 0;
+}
+.room-heading[data-shown='true'] .room-sweep {
+  animation: room-uncover 0.9s steps(1, end) both;
+}
+.room-heading[data-shown='true'] .room-sweep::after {
+  animation: room-sweep 0.9s cubic-bezier(0.7, 0, 0.3, 1) both;
+}
+.room-heading[data-shown='true'] .room-sub {
+  transition: opacity 0.6s ease 0.6s;
+}
+@keyframes room-sweep {
+  0% { transform: scaleX(0); transform-origin: left; }
+  50% { transform: scaleX(1); transform-origin: left; }
+  50.1% { transform: scaleX(1); transform-origin: right; }
+  100% { transform: scaleX(0); transform-origin: right; }
+}
+@keyframes room-uncover {
+  0%, 49.9% { color: transparent; }
+  50%, 100% { color: rgb(255 255 255); }
 }
 
-/* Certificate rows: a safelight line sweeps under the row on hover and focus. */
+/* The print wall: a line runs along it, and every print hangs from two pegs.
+   --swing comes from scroll speed (gallery.tsx); each print has its own
+   weight (--k) and also drifts a little on its own. */
+.print-wall {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--tray)) transparent;
+  background: linear-gradient(rgb(255 255 255 / 0.35), rgb(255 255 255 / 0.35)) 0 0.85rem / 100% 2px no-repeat local;
+}
+.hang {
+  transform-origin: 50% -1.75rem;
+  rotate: calc(var(--swing, 0) * var(--k, 1) * 1deg);
+  animation: hang-drift 7s ease-in-out infinite alternate;
+  animation-delay: calc(var(--n, 0) * -1.3s);
+}
+@keyframes hang-drift {
+  from { transform: rotate(-0.6deg); }
+  to { transform: rotate(0.6deg); }
+}
+.peg {
+  position: absolute;
+  top: -1.4rem;
+  z-index: 1;
+  width: 0.7rem;
+  height: 2.2rem;
+  border-radius: 2px;
+  background: rgb(var(--accent, var(--pop)));
+  box-shadow: inset -3px 0 0 rgb(0 0 0 / 0.25);
+}
+
+/* Contact sheet frames: the colour tab under the year widens on hover. */
+.sheet-tab {
+  transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) {
+  .sheet-frame:hover .sheet-tab {
+    width: 100%;
+  }
+}
+
+/* Certificate rows: a line in the row's light sweeps under it on hover and focus. */
 .log-row {
-  background: linear-gradient(rgb(var(--pop)), rgb(var(--pop))) 0 100% / 0 2px no-repeat;
+  background: linear-gradient(rgb(var(--accent, var(--pop))), rgb(var(--accent, var(--pop)))) 0 100% / 0 2px no-repeat;
   transition: background-size 0.45s ease;
 }
 .log-row:hover,
@@ -645,27 +757,27 @@ html.intro-seen .canvas-intro {
   background-size: 100% 2px;
 }
 
-/* The sideways gallery: a thin scrollbar in the safelight colour. */
-.print-wall {
-  scrollbar-width: thin;
-  scrollbar-color: rgb(var(--pop)) transparent;
-}
-
-/* Switching themes cross-fades (browsers with view transitions). */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
-}
-
 @media (prefers-reduced-motion: reduce) {
   .emerge img,
-  .room-rule {
+  .dev-letter,
+  .room-lamp,
+  .film-track,
+  .hang,
+  .room-heading .room-sweep,
+  .room-heading .room-sweep::after {
     animation: none;
   }
+  .hang {
+    rotate: none;
+  }
   .room-rule {
-    background-size: 3.5rem 3px;
+    background-size: 3.5rem 4px;
+    transition: none;
   }
   .print-lift:hover {
     transform: none;
+  }
+  .sheet-tab {
+    transition: none;
   }
 }
