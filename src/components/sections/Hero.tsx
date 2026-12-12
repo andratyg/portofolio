@@ -20,9 +20,18 @@ const timing = (delay: number) => ({ '--d': `${delay}s` }) as React.CSSPropertie
 export const Hero = ({
   initialFeaturedProject,
   initialProfile,
+  greeting = ['halo, saya', "hi, I'm"],
+  deskExtra,
+  trayExtra,
 }: {
   initialFeaturedProject?: Project | null;
   initialProfile?: ProfileData;
+  /** The sticky note above the name, [Indonesian, English]. */
+  greeting?: [string, string];
+  /** A theme's own item on the draggable desk (wide screens). */
+  deskExtra?: (desk: React.RefObject<HTMLDivElement | null>) => React.ReactNode;
+  /** A theme's own item in the desk tray (narrower screens). */
+  trayExtra?: React.ReactNode;
 }) => {
   const { language } = useLanguage();
   const t = useT();
@@ -131,6 +140,7 @@ export const Hero = ({
             <DeskItem bounds={deskRef} rot={-9} delay={1.4} depth={0.9} side={1} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
               <Camera onShoot={shoot} print={print} shot={shots} />
             </DeskItem>
+            {deskExtra?.(deskRef)}
           </div>
         </DeskPointerContext.Provider>
       </DeskScrollContext.Provider>
@@ -143,7 +153,7 @@ export const Hero = ({
         className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6 md:pb-40 xl:pb-16"
       >
         <StickyNote rot={-5} delay={0.05} className="self-start sm:ml-6">
-          {t('halo, saya', "hi, I'm")}
+          {t(greeting[0], greeting[1])}
         </StickyNote>
 
         <SelectionBox
@@ -218,21 +228,25 @@ export const Hero = ({
           </ZoomLink>
         )}
 
-        {/* Narrower screens: the same desk, laid out as a tray under the intro. Not draggable. */}
-        <div className="mt-14 grid w-full grid-cols-1 justify-items-center gap-8 sm:grid-cols-2 xl:hidden">
-          <DeskItem rot={-4} delay={1.3}>
+        {/* Narrower screens: the same desk as a tray under the intro. Not draggable.
+            On phones it is one row to swipe through, so the intro is not followed by
+            a full screen of stacked objects; from 640px it is a two-column grid. */}
+        <p className="mt-10 font-hand text-xl text-pop sm:hidden">{t('geser mejanya →', 'swipe the desk →')}</p>
+        <div className="-mx-4 mt-2 flex w-[calc(100%+2rem)] snap-x snap-mandatory items-center gap-6 overflow-x-auto px-6 py-8 sm:mx-0 sm:mt-14 sm:grid sm:w-full sm:grid-cols-2 sm:justify-items-center sm:gap-8 sm:overflow-visible sm:p-0 xl:hidden">
+          <DeskItem rot={-4} delay={1.3} className="shrink-0 snap-center">
             <Polaroid src={photo} name={name} shake={shots} />
           </DeskItem>
-          <div className="flex flex-col items-center gap-8">
-            <DeskItem rot={4} delay={1.4}>
+          <div className="contents sm:flex sm:flex-col sm:items-center sm:gap-8">
+            <DeskItem rot={4} delay={1.4} className="shrink-0 snap-center">
               <NowPlaying />
             </DeskItem>
-            <DeskItem rot={-3} delay={1.5}>
+            <DeskItem rot={-3} delay={1.5} className="shrink-0 snap-center">
               <GamePhone />
             </DeskItem>
-            <DeskItem rot={-8} delay={1.6}>
+            <DeskItem rot={-8} delay={1.6} className="shrink-0 snap-center">
               <Camera onShoot={shoot} print={print} shot={shots} />
             </DeskItem>
+            {trayExtra}
           </div>
         </div>
       </motion.div>

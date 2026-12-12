@@ -1,13 +1,22 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
 import { Menu, Search, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
+import { READY_THEME_IDS } from '@/themes/registry';
 import { cn } from '@/lib/utils';
+
+// Its own chunk, and none at all while Meja Nara is the only ready theme, so the
+// dropdown code is not sent with every page before there is anything to pick.
+const ThemePicker =
+  READY_THEME_IDS.length > 1
+    ? dynamic(() => import('@/components/site/theme-picker').then((m) => m.ThemePicker))
+    : () => null;
 
 const NAV = [
   { anchor: 'portfolio', route: '/projects', id: 'Karya', en: 'Work' },
@@ -148,6 +157,7 @@ export const Navbar = () => {
             >
               <Search className="h-5 w-5" aria-hidden="true" />
             </button>
+            <ThemePicker />
             <button
               type="button"
               onClick={toggleLanguage}

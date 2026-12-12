@@ -98,7 +98,7 @@ export const Contact = () => {
     'mt-1.5 block w-full rounded-md border-2 border-ink bg-white px-4 py-3 text-base text-ink placeholder:text-ink-muted';
 
   return (
-    <section id="contact" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 text-white sm:py-32">
+    <section id="contact" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 text-white sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <SectionHeading

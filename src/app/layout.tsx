@@ -16,6 +16,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { ClientShell } from '@/components/providers/ClientShell';
 import { Analytics } from '@vercel/analytics/next';
 import { SpeedInsights } from '@vercel/speed-insights/next';
+import { DEFAULT_THEME, READY_THEME_IDS, THEME_COOKIE } from '@/themes/registry';
 import {
   SITE_URL,
   OWNER_NAME,
@@ -216,7 +217,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `!function(){try{var d=document.documentElement;d.setAttribute('data-theme','light');var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}try{if(sessionStorage.getItem('nara-intro-seen'))document.documentElement.classList.add('intro-seen');}catch(e){}}();`
+            __html: `!function(){try{var d=document.documentElement;d.setAttribute('data-theme','light');var tm=document.cookie.match(/(?:^|; )${THEME_COOKIE}=([^;]*)/),tv=tm?decodeURIComponent(tm[1]):'';d.setAttribute('data-tema',${JSON.stringify(READY_THEME_IDS)}.indexOf(tv)>-1?tv:'${DEFAULT_THEME}');var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}try{if(sessionStorage.getItem('nara-intro-seen'))document.documentElement.classList.add('intro-seen');}catch(e){}}();`
           }}
         />
         <script

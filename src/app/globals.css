@@ -70,6 +70,28 @@
     outline: 3px solid rgb(var(--ink));
     outline-offset: 2px;
   }
+
+  /* "Meja Nara malam": the same desk at night. Set on <html> from the theme cookie
+     before first paint, so every page follows the visitor's choice. Contrast
+     ratios are in DESIGN.md. */
+  [data-tema='malam'] {
+    --brand: 28 42 107;        /* #1c2a6b, white on it 13.2:1 */
+    --brand-deep: 11 15 42;    /* #0b0f2a */
+    --brand-soft: 201 210 255; /* #c9d2ff, 8.9:1 on brand */
+    --sheet: 244 240 228;      /* #f4f0e4, paper under the lamp */
+    --line: 210 206 192;       /* #d2cec0 */
+  }
+
+  /* Ink is nearly invisible on the night canvas, so focus gets a lamp-yellow ring
+     with an ink ring inside it: one of the two always shows. */
+  [data-tema='malam'] :focus-visible {
+    outline-color: rgb(var(--pop));
+    box-shadow: 0 0 0 2px rgb(var(--ink));
+  }
+  [data-tema='malam'] ::selection {
+    background: rgb(var(--pop));
+    color: rgb(var(--ink));
+  }
 }
 
 @layer components {
@@ -286,6 +308,11 @@ html.intro-seen .canvas-intro {
 }
 
 /* Laptop screen: each code line types out, holds, then clears and repeats. */
+/* At night the laptop screen is the brightest thing on the desk. */
+[data-tema='malam'] .laptop-screen {
+  background: rgb(var(--brand) / 0.55);
+}
+
 .type-line {
   display: block;
   overflow: hidden;

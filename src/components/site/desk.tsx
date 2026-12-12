@@ -20,7 +20,7 @@ export const DeskScrollContext = createContext<MotionValue<number> | null>(null)
 
 // A drag that ends right before a click should not also count as a click.
 let lastDragEnd = 0;
-const justDragged = () => Date.now() - lastDragEnd < 200;
+export const justDragged = () => Date.now() - lastDragEnd < 200;
 
 /**
  * Only mouse/trackpad users can drag desk items; on touch they stay put so scrolling works.
@@ -105,7 +105,7 @@ export function Laptop() {
   return (
     <div aria-hidden="true" className="w-[250px] select-none">
       <div className="rounded-t-xl border-2 border-ink bg-ink p-2 shadow-ink">
-        <div className="rounded-md bg-white/[0.06] px-3 py-2.5 font-code text-[11px] leading-[1.55]">
+        <div className="laptop-screen rounded-md bg-white/[0.06] px-3 py-2.5 font-code text-[11px] leading-[1.55]">
           {CODE.map((line, i) => (
             <span
               key={line}

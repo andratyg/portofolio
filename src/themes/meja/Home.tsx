@@ -14,20 +14,22 @@ import { FrameCursorProvider } from '@/components/site/frame-cursor';
 import { CanvasFrame } from '@/components/site/canvas-frame';
 import type { ProfileData, Project } from '@/lib/types';
 
-interface HomePageProps {
+interface MejaHomeProps {
   featuredProject: Project | null;
   initialProfile?: ProfileData;
+  /** Lets a variant of this desk (the night theme) add to the hero. */
+  hero?: Pick<React.ComponentProps<typeof Hero>, 'greeting' | 'deskExtra' | 'trayExtra'>;
 }
 
-export const HomePage = ({ featuredProject, initialProfile }: HomePageProps) => (
+export const MejaHome = ({ featuredProject, initialProfile, hero }: MejaHomeProps) => (
   <>
     <Navbar />
-    <main id="main" className="min-h-screen bg-brand-deep">
+    <main id="main" className="min-h-screen bg-brand-deep pb-8 sm:pb-12">
       {/* The "Nara" cursor follows the reader from the hero to each section heading.
           Sections sit on the darker canvas as frames that zoom in while scrolling. */}
       <FrameCursorProvider>
         <SectionErrorBoundary sectionName="Hero">
-          <Hero initialFeaturedProject={featuredProject} initialProfile={initialProfile} />
+          <Hero initialFeaturedProject={featuredProject} initialProfile={initialProfile} {...hero} />
         </SectionErrorBoundary>
         <CanvasFrame>
           <SectionErrorBoundary sectionName="About">

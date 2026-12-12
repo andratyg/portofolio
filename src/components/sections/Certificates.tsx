@@ -188,6 +188,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
   const { certificates: storeCertificates, isLoading } = useProjectStore();
   const [issuer, setIssuer] = useState<string>('all');
   const [expanded, setExpanded] = useState(false);
+  const [allIssuers, setAllIssuers] = useState(false);
   const [opened, setOpened] = useState<Certificate | null>(null);
   const { play } = useAudioFX();
   const openCert = (cert: Certificate) => {
@@ -209,13 +210,21 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
     return [...counts.entries()].sort((a, b) => b[1] - a[1]);
   }, [certificates]);
 
+  // Only the issuers with the most certificates show up front, so the filter stays one row.
+  const TOP_ISSUERS = 4;
+  const hiddenIssuers = Math.max(0, issuers.length - TOP_ISSUERS);
+  const visibleIssuers =
+    allIssuers || hiddenIssuers === 0
+      ? issuers
+      : issuers.filter(([name], i) => i < TOP_ISSUERS || name === issuer);
+
   const latest = certificates[0];
   const filtered = issuer === 'all' ? certificates : certificates.filter((c) => c.issuer?.trim() === issuer);
   const shown = expanded ? filtered : filtered.slice(0, PAGE);
   const loading = isLoading && certificates.length === 0;
 
   return (
-    <section id="certificates" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
+    <section id="certificates" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <div>
@@ -257,7 +266,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
 
         {issuers.length > 1 && (
           <div role="group" aria-label={t('Saring penerbit', 'Filter by issuer')} className="mt-12 flex flex-wrap gap-2">
-            {[['all', certificates.length] as [string, number], ...issuers].map(([name, count]) => {
+            {[['all', certificates.length] as [string, number], ...visibleIssuers].map(([name, count]) => {
               const selected = issuer === name;
               return (
                 <button
@@ -278,6 +287,16 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
                 </button>
               );
             })}
+            {hiddenIssuers > 0 && (
+              <button
+                type="button"
+                aria-expanded={allIssuers}
+                onClick={() => setAllIssuers((v) => !v)}
+                className="inline-flex min-h-[44px] items-center rounded-md border-2 border-dashed border-white px-3 font-display text-sm font-extrabold text-white transition-colors hover:bg-brand-deep"
+              >
+                {allIssuers ? t('Lebih sedikit', 'Fewer') : t(`+${hiddenIssuers} penerbit lain`, `+${hiddenIssuers} more issuers`)}
+              </button>
+            )}
           </div>
         )}
 
