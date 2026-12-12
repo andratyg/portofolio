@@ -17,11 +17,9 @@ import type { ProfileData, Project } from '@/lib/types';
 interface MejaHomeProps {
   featuredProject: Project | null;
   initialProfile?: ProfileData;
-  /** Lets a variant of this desk (the night theme) add to the hero. */
-  hero?: Pick<React.ComponentProps<typeof Hero>, 'greeting' | 'deskExtra' | 'trayExtra'>;
 }
 
-export const MejaHome = ({ featuredProject, initialProfile, hero }: MejaHomeProps) => (
+export const MejaHome = ({ featuredProject, initialProfile }: MejaHomeProps) => (
   <>
     <Navbar />
     <main id="main" className="min-h-screen bg-brand-deep pb-8 sm:pb-12">
@@ -29,7 +27,7 @@ export const MejaHome = ({ featuredProject, initialProfile, hero }: MejaHomeProp
           Sections sit on the darker canvas as frames that zoom in while scrolling. */}
       <FrameCursorProvider>
         <SectionErrorBoundary sectionName="Hero">
-          <Hero initialFeaturedProject={featuredProject} initialProfile={initialProfile} {...hero} />
+          <Hero initialFeaturedProject={featuredProject} initialProfile={initialProfile} />
         </SectionErrorBoundary>
         <CanvasFrame>
           <SectionErrorBoundary sectionName="About">

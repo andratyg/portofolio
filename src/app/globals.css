@@ -323,9 +323,15 @@ html.intro-seen .canvas-intro {
 }
 
 /* Laptop screen: each code line types out, holds, then clears and repeats. */
-/* At night the laptop screen is the brightest thing on the desk. */
-[data-tema='malam'] .laptop-screen {
-  background: rgb(var(--brand) / 0.55);
+/* Kamar malam: the caption card under the torch fades in when the torch moves. */
+.night-swap {
+  animation: night-swap 260ms ease-out both;
+}
+@keyframes night-swap {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-swap { animation: none; }
 }
 
 .type-line {

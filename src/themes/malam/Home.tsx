@@ -1,33 +1,42 @@
 "use client";
 
 import React from 'react';
-import { DeskItem } from '@/components/site/desk';
-import { MejaHome } from '@/themes/meja/Home';
+import { Navbar } from '@/components/layout/Navbar';
+import { Footer } from '@/components/layout/Footer';
+import { Contact } from '@/components/sections/Contact';
+import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import type { ThemeHomeProps } from '@/themes/home-page';
-import { Lamp } from './lamp';
+import { RoomTour } from './room';
+import { CalendarWall, CertificateCabinet, WorkShelf } from './sections';
 
 /**
- * "Meja Nara malam": the same desk after dark. The night colours come from the
- * tokens under [data-tema='malam'] in globals.css; this adds the desk lamp and
- * an evening greeting.
+ * Home page for the Kamar malam theme (see DESIGN.md): Nara's room at night,
+ * toured with a torch, then the shelf, the calendar and the certificate
+ * cabinet. Contact and footer are shared and take the night tokens from
+ * [data-tema='malam'].
  */
-export default function MalamHome(props: ThemeHomeProps) {
+export default function MalamHome({ featuredProject, initialProfile }: ThemeHomeProps) {
   return (
-    <MejaHome
-      {...props}
-      hero={{
-        greeting: ['malam, saya', "evening, I'm"],
-        deskExtra: (desk) => (
-          <DeskItem bounds={desk} rot={3} delay={0.7} depth={0.6} side={1} className="pointer-events-auto absolute right-[26%] top-[1%]">
-            <Lamp flip />
-          </DeskItem>
-        ),
-        trayExtra: (
-          <DeskItem rot={3} delay={1.7} className="shrink-0 snap-center">
-            <Lamp cone={false} />
-          </DeskItem>
-        ),
-      }}
-    />
+    <>
+      <Navbar />
+      <main id="main" className="min-h-screen bg-brand-deep">
+        <SectionErrorBoundary sectionName="Hero">
+          <RoomTour featuredProject={featuredProject} initialProfile={initialProfile} />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary sectionName="Portfolio">
+          <WorkShelf />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary sectionName="Timeline">
+          <CalendarWall />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary sectionName="Certificates">
+          <CertificateCabinet />
+        </SectionErrorBoundary>
+        <SectionErrorBoundary sectionName="Contact">
+          <Contact />
+        </SectionErrorBoundary>
+      </main>
+      <Footer />
+    </>
   );
 }

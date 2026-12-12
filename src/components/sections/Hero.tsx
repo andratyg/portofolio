@@ -20,18 +20,9 @@ const timing = (delay: number) => ({ '--d': `${delay}s` }) as React.CSSPropertie
 export const Hero = ({
   initialFeaturedProject,
   initialProfile,
-  greeting = ['halo, saya', "hi, I'm"],
-  deskExtra,
-  trayExtra,
 }: {
   initialFeaturedProject?: Project | null;
   initialProfile?: ProfileData;
-  /** The sticky note above the name, [Indonesian, English]. */
-  greeting?: [string, string];
-  /** A theme's own item on the draggable desk (wide screens). */
-  deskExtra?: (desk: React.RefObject<HTMLDivElement | null>) => React.ReactNode;
-  /** A theme's own item in the desk tray (narrower screens). */
-  trayExtra?: React.ReactNode;
 }) => {
   const { language } = useLanguage();
   const t = useT();
@@ -140,7 +131,6 @@ export const Hero = ({
             <DeskItem bounds={deskRef} rot={-9} delay={1.4} depth={0.9} side={1} className="pointer-events-auto absolute bottom-[7%] right-[17%]">
               <Camera onShoot={shoot} print={print} shot={shots} />
             </DeskItem>
-            {deskExtra?.(deskRef)}
           </div>
         </DeskPointerContext.Provider>
       </DeskScrollContext.Provider>
@@ -153,7 +143,7 @@ export const Hero = ({
         className="relative z-[5] mx-auto flex min-h-[100svh] max-w-3xl flex-col items-center justify-center px-4 pb-16 pt-32 text-center sm:px-6 md:pb-40 xl:pb-16"
       >
         <StickyNote rot={-5} delay={0.05} className="self-start sm:ml-6">
-          {t(greeting[0], greeting[1])}
+          {t('halo, saya', "hi, I'm")}
         </StickyNote>
 
         <SelectionBox
@@ -246,7 +236,6 @@ export const Hero = ({
             <DeskItem rot={-8} delay={1.6} className="shrink-0 snap-center">
               <Camera onShoot={shoot} print={print} shot={shots} />
             </DeskItem>
-            {trayExtra}
           </div>
         </div>
       </motion.div>

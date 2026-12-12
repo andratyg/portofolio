@@ -52,7 +52,7 @@ function ScrollFillText({ text }: { text: string }) {
 }
 
 /** Splits off the first sentence to set large, unless the whole bio is short enough for that. */
-function splitLead(text: string): [string, string] {
+export function splitLead(text: string): [string, string] {
   if (text.length <= 160) return [text, ''];
   const end = text.search(/[.!?](\s|$)/);
   // No short first sentence: the whole bio reads at body size.

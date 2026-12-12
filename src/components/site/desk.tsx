@@ -20,7 +20,7 @@ export const DeskScrollContext = createContext<MotionValue<number> | null>(null)
 
 // A drag that ends right before a click should not also count as a click.
 let lastDragEnd = 0;
-export const justDragged = () => Date.now() - lastDragEnd < 200;
+const justDragged = () => Date.now() - lastDragEnd < 200;
 
 /**
  * Only mouse/trackpad users can drag desk items; on touch they stay put so scrolling works.

@@ -34,10 +34,10 @@ export const THEMES: readonly ThemeInfo[] = [
   },
   {
     id: 'malam',
-    nameId: 'Meja Nara malam',
-    nameEn: "Nara's desk at night",
-    noteId: 'Meja yang sama, lampu meja menyala.',
-    noteEn: 'The same desk, with the desk lamp on.',
+    nameId: 'Kamar malam',
+    nameEn: 'Night room',
+    noteId: 'Kamar saya malam hari, disorot senter.',
+    noteEn: 'My room at night, under a torch.',
     ready: true,
   },
   {
