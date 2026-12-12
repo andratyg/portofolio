@@ -19,6 +19,17 @@ const SKIP_PATTERNS = [
   /\.(png|jpg|jpeg|svg|webp|avif|ico|txt|xml|json)$/i,
 ];
 
+/**
+ * `/` sends a different homepage for each theme cookie, so a browser must not
+ * reuse one it kept from before the cookie changed (it would show the old theme
+ * after a /tema/<id> link). Shared caches key on the rewritten path instead.
+ */
+function homeHeaders(response: NextResponse) {
+  response.headers.set('Cache-Control', 'private, no-cache, must-revalidate');
+  response.headers.append('Vary', 'Cookie');
+  return response;
+}
+
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
 
@@ -39,7 +50,7 @@ export function middleware(request: NextRequest) {
   if (themed?.kind === 'rewrite') {
     const url = request.nextUrl.clone();
     url.pathname = themed.path;
-    return NextResponse.rewrite(url);
+    return homeHeaders(NextResponse.rewrite(url));
   }
   if (themed?.kind === 'redirect') {
     const response = NextResponse.redirect(new URL(themed.path, request.url), 307);
@@ -49,7 +60,7 @@ export function middleware(request: NextRequest) {
     return response;
   }
 
-  return NextResponse.next();
+  return pathname === '/' ? homeHeaders(NextResponse.next()) : NextResponse.next();
 }
 
 export const config = {

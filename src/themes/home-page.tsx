@@ -17,6 +17,7 @@ export interface ThemeHomeProps {
 const HOMES: Partial<Record<ThemeId, ComponentType<ThemeHomeProps>>> = {
   meja: MejaHome,
   malam: dynamic(() => import('./malam/Home')),
+  kaset: dynamic(() => import('./kaset/Home')),
   'kamar-gelap': dynamic(() => import('./kamar-gelap/DarkroomHome').then((m) => m.DarkroomHome)),
 };
 

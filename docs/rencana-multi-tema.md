@@ -32,6 +32,8 @@ Sistem 10 tema lama gagal karena: semua tema dimuat di satu bundel, tema dipilih
 - Pemilih (`src/components/site/theme-picker.tsx`) baru dimuat navbar saat ada dua tema siap atau lebih, sebagai chunk sendiri. Memilih tema menyimpan cookie setahun lalu memuat ulang halaman.
 - Menambah tema: buat `src/themes/<id>/Home.tsx`, daftarkan di `home-page.tsx`, ubah `ready` jadi `true`.
 
+Beranda `/` dikirim dengan `Cache-Control: private, no-cache, must-revalidate` dari middleware. Tanpa itu browser bisa memakai beranda tema lama setelah tautan `/tema/<id>` mengganti cookie (ditemukan di fase 6: cookie sudah `malam`, tampilan masih kaset sampai dimuat ulang). Cache server tetap per jalur hasil rewrite (`/tema/<id>`).
+
 Catatan: sebelum fase ini `middleware.ts` ada di akar proyek, padahal aplikasi memakai folder `src`, sehingga Next.js tidak pernah menjalankannya (cabang `/en` dan pengalihan `/id` tidak pernah aktif). File dipindah ke `src/middleware.ts`; cabang `/en` dibuang karena bahasa adalah pengaturan pengunjung, bukan URL, dan tidak ada rute `/en`.
 
 ## Urutan kerja
@@ -43,7 +45,7 @@ Catatan: sebelum fase ini `middleware.ts` ada di akar proyek, padahal aplikasi m
 | 3 (selesai, dibangun ulang) | Kamar malam | versi pertama hanya Meja Nara bertoken gelap, jadi dibangun ulang dengan tata letak sendiri: tur kamar dengan senter, rak karya, kalender, lemari sertifikat; dicek desktop dan 375px |
 | 4 (selesai, dibuat di sesi lain sebagai "Ruang gelap") | Kamar gelap foto, id `kamar-gelap`, file di `src/themes/kamar-gelap/` | versi pertamanya memakai `localStorage`; dipindah ke kerangka cookie, pengunjung lama dipindah sekali oleh skrip `<head>` |
 | 5 | Arkade piksel (gaya orisinal, bukan tiruan game tertentu) | |
-| 6 | Rak kaset & vinyl | |
+| 6 (selesai) | Rak kaset & vinyl, id `kaset`, file di `src/themes/kaset/` | pemutar piringan memutar lagu favorit dari admin (Spotify baru dimuat setelah ditekan), peti album, sampul belakang sisi A/B, rak kaset; dicek desktop dan 375px |
 | 7 | Tema pemandangan (adegan dipilih pemilik di awal fase) | |
 
 Tiap tema baru diawali satu bagian baru di `DESIGN.md` (identitas, token dengan kontras terukur, tipografi, gerak dan tujuannya) sebelum kode ditulis, dan ditutup dengan typecheck, lint, test, build, dan cek browser desktop + 375px.

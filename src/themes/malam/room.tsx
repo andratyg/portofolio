@@ -52,7 +52,7 @@ function Books({ count }: { count: number }) {
   for (const plankY of planks) {
     let x = 192;
     const perPlank = plankY === 72 ? Math.ceil(count / 2) : count - Math.ceil(count / 2);
-    for (let n = 0; n < perPlank && x < 282; n++, i++) {
+    for (let n = 0; n < perPlank && x < 244; n++, i++) {
       const w = BOOK_W[i % BOOK_W.length];
       const h = BOOK_H[i % BOOK_H.length];
       // The last book on a plank leans on the one before it.
@@ -135,6 +135,20 @@ function RoomDrawing({ books, trophies, year, lampOn }: { books: number; trophie
 
       {/* Shelf of projects. */}
       <Books count={books} />
+      {/* Things that live on the shelf next to the books: a camera, a plant, tapes and a game. */}
+      <rect x="254" y="57" width="30" height="15" rx="2" className="fill-ink stroke-ink" strokeWidth="2" />
+      <rect x="258" y="52" width="9" height="5" className="fill-brand-soft stroke-ink" strokeWidth="1.5" />
+      <circle cx="270" cy="64.5" r="5.5" className="fill-sheet stroke-ink" strokeWidth="2" />
+      <circle cx="270" cy="64.5" r="2" className="fill-ink" />
+      <path d="M248 72 L246 62 H238 L236 72 Z" className="fill-pop stroke-ink" strokeWidth="1.5" />
+      <path d="M241 62 C238 55 234 54 233 50 M242 62 C243 54 247 52 249 49 M241.5 62 V52" className="fill-none stroke-brand-soft" strokeWidth="2" strokeLinecap="round" />
+      {[0, 1, 2].map((k) => (
+        <g key={`tape${k}`}>
+          <rect x={250 + (k % 2) * 3} y={106 - k * 7} width="24" height="7" rx="1" className={cn(k === 1 ? 'fill-pop' : 'fill-sheet', 'stroke-ink')} strokeWidth="1.5" />
+        </g>
+      ))}
+      <rect x="278" y="100" width="12" height="14" rx="2" className="fill-brand-soft stroke-ink" strokeWidth="1.5" />
+      <rect x="280" y="102" width="8" height="5" className="fill-ink" />
       <rect x="186" y="72" width="108" height="6" className="fill-sheet stroke-ink" strokeWidth="2" />
       <rect x="186" y="114" width="108" height="6" className="fill-sheet stroke-ink" strokeWidth="2" />
 
@@ -282,7 +296,7 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
   const objectLabel = (s: Stop) => t(`Sorot ${card[s].label.toLowerCase()}`, `Light up ${card[s].label.toLowerCase()}`);
 
   return (
-    <section id="hero" ref={ref} className="relative h-[340svh] bg-brand-deep">
+    <section id="hero" ref={ref} className="relative h-[260svh] bg-brand-deep lg:h-[340svh]">
       <div className="sticky top-0 flex h-[100svh] items-center overflow-hidden">
         <div className="mx-auto grid w-full max-w-6xl gap-5 px-4 pb-6 pt-20 sm:px-6 lg:grid-cols-12 lg:gap-x-12 lg:gap-y-6 lg:pt-16">
           <div className="lg:col-span-5 lg:row-start-1 lg:self-end">
@@ -295,7 +309,7 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
           {/* The room: drawing, lamp, torch, then the clickable objects on top. */}
           <div className="lg:col-span-7 lg:col-start-6 lg:row-span-2 lg:row-start-1 lg:self-center">
             <div className="relative mx-auto aspect-[4/3] w-full max-w-[min(100%,calc((100svh-25rem)*4/3))] overflow-hidden rounded-lg border-[3px] border-sheet lg:max-w-[min(100%,calc((100svh-8rem)*4/3))]">
-              <RoomDrawing books={Math.min(projects.length, 14)} trophies={certificates.length} year={lastYear ? String(lastYear) : ''} lampOn={lampOn} />
+              <RoomDrawing books={Math.min(projects.length, 10)} trophies={certificates.length} year={lastYear ? String(lastYear) : ''} lampOn={lampOn} />
               {/* Scene units 30..90 x 121..196: the base stands on the desk top at y 196. */}
               <Lamp
                 on={lampOn}

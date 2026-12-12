@@ -60,9 +60,9 @@ export const THEMES: readonly ThemeInfo[] = [
     id: 'kaset',
     nameId: 'Rak kaset & vinyl',
     nameEn: 'Tapes & vinyl',
-    noteId: 'Proyek sebagai sampul album.',
-    noteEn: 'Projects as album covers.',
-    ready: false,
+    noteId: 'Pemutar piringan dan karya sebagai album.',
+    noteEn: 'A record player, and the work as albums.',
+    ready: true,
   },
   {
     id: 'pemandangan',

@@ -96,7 +96,7 @@ Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid bi
 
 ## Memilih tema
 
-Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, dan Ruang gelap. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
+Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, Ruang gelap, dan Rak kaset & vinyl. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
 
 ## Tema: Kamar malam (id `malam`)
 
@@ -122,7 +122,7 @@ Tinta di atas biru malam hanya 1,44:1, jadi tinta dipakai sebagai garis benda di
 4. **Lemari sertifikat** (`#certificates`): 8 terbaru di dalam lemari bergaris papan, tiap sertifikat dengan medali kuning berisi tahunnya, lalu tautan ke semua.
 5. Kontak dan footer bersama.
 
-Jumlah buku di rak dan piala di lemari pada adegan mengikuti jumlah karya dan sertifikat dari admin. Tahun di kalender adalah tahun riwayat terbaru.
+Jumlah buku di rak (paling banyak 10) dan piala di lemari pada adegan mengikuti jumlah karya dan sertifikat dari admin; di samping buku ada kamera, tanaman, tumpukan kaset, dan konsol game supaya rak tidak kosong. Tahun di kalender adalah tahun riwayat terbaru. Tur menempel sepanjang 340svh di desktop dan 260svh di HP, supaya lima perhentian tidak memakan lima layar penuh di HP.
 
 ### Gerak dan tujuannya
 
@@ -134,6 +134,42 @@ Jumlah buku di rak dan piala di lemari pada adegan mengikuti jumlah karya dan se
 | Karya terangkat sedikit dari rak saat disorot, medali sertifikat miring | umpan balik bahwa bisa diklik |
 
 Cahaya lampu dan senter berupa bentuk datar bersudut tegas, tanpa blur, glow, atau gradien. Saat `prefers-reduced-motion` aktif, senter dan kartu berpindah tanpa transisi.
+
+## Tema: Rak kaset & vinyl (id `kaset`)
+
+Ide: toko rekaman kecil. Beranda dibuka dengan pemutar piringan yang memutar lagu favorit dari admin, lalu karya dijajarkan sebagai sampul album di peti, tentang dan riwayat ditulis sebagai sampul belakang piringan (sisi A dan sisi B), dan sertifikat disusun sebagai kaset. Bukan tiruan toko atau label rekaman mana pun.
+
+### Token (menimpa token Meja Nara di `[data-tema='kaset']`)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#14453a` (laken hijau alas piringan) | teks putih 10,8:1, `--pop` 5,5:1 |
+| `--brand-deep` | `#0b2a23` | teks putih 15,3:1 |
+| `--brand-soft` | `#cfe7da` | 8,3:1 di atas `--brand` |
+| `--pop` | `#ffa62b` (label piringan) | tinta di atasnya 9,8:1 |
+| `--sheet` | `#f5ecd7` (kertas sampul) | tinta di atasnya 16,3:1, `--ink-muted` 6,3:1 |
+| `--line` | `#ddd2b8` | |
+
+Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda di atas kertas atau piringan, tidak sebagai teks di atas hijau. Garis fokus memakai `--pop`.
+
+### Tata letak beranda (`src/themes/kaset/`)
+
+1. **Pemutar** (`#hero`): nama dan baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri, pemutar piringan di kanan. Label piringan memuat judul lagu favorit. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di bawahnya; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama.
+2. **Peti album** (`#portfolio`): tiap karya sebagai sampul album persegi dengan nomor lagu (A1, A2, ...). Piringan mengintip dari balik sampul dan bergeser keluar saat disorot.
+3. **Sampul belakang** (`#journey`): satu lembar kertas sampul. Sisi A berisi bio (kalimat pertama besar) dan fakta dari admin; sisi B berisi riwayat sebagai daftar lagu, dengan periode di tempat durasi, yang terbaru dulu.
+4. **Rak kaset** (`#certificates`): 8 sertifikat terbaru sebagai kaset dengan label kertas (judul, penerbit) dan pita kuning berisi tahun, lalu tautan ke semua.
+5. Kontak dan footer bersama.
+
+### Gerak dan tujuannya
+
+| Gerak | Tujuan |
+| --- | --- |
+| Lengan jarum turun ke piringan, 600ms | menunjukkan tombol putar sudah ditekan sebelum Spotify siap |
+| Piringan berputar (1,8 detik per putaran) hanya saat lagu benar-benar diputar | status lagu yang jujur |
+| Piringan keluar dari sampul saat sampul disorot | umpan balik bahwa sampul bisa diklik |
+| Gulungan kaset berputar saat kaset disorot | sama |
+
+Tanpa blur, glow, atau gradien. Saat `prefers-reduced-motion` aktif, piringan dan gulungan tidak berputar, dan lengan serta sampul berpindah tanpa transisi.
 
 ## Tema: Ruang gelap
 
