@@ -1,4 +1,5 @@
 ﻿"use client";
+import { jsonLdHtml } from '@/lib/json-ld';
 
 import React, { useState } from "react";
 import Link from "next/link";
@@ -59,7 +60,7 @@ export function EnhancedBreadcrumb({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <nav aria-label="breadcrumb" className={cn("font-code text-sm", className)}>
         <ol className="flex flex-wrap items-center gap-1.5 text-brand-soft">

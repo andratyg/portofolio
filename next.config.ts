@@ -108,11 +108,10 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     // 1 year cache for optimized images — huge performance win on repeat visits
     minimumCacheTTL: 31536000,
+    // https only. Images from any https host stay allowed because projects and
+    // certificates link images from many hosts; keep Next.js patched, since the
+    // image optimizer is reachable by anyone.
     remotePatterns: [
-      {
-        protocol: 'http',
-        hostname: '**',
-      },
       {
         protocol: 'https',
         hostname: '**',

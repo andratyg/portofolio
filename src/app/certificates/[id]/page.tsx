@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 /**
  * /certificates/[id]: one page per certificate added in /admin, so each one can
  * show up in Google on its own (title, issuer, year, scan) instead of only as
@@ -141,7 +142,7 @@ export default async function CertificateDetailPage({ params }: PageProps) {
       {/* "<" is escaped so text typed in /admin cannot close the script tag. */}
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <main id="main" className="min-h-screen bg-brand">
         <Navbar />

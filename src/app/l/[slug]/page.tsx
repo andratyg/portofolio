@@ -56,7 +56,8 @@ export default async function ShortLinkPage({ params }: ShortLinkPageProps) {
   const shortLink = await getShortLinkData(slug);
 
   // 2. Jika shortLink tidak ditemukan sama sekali di database -> 404
-  if (!shortLink) {
+  // Only http(s) targets: a javascript: or data: URL would run script on this site.
+  if (!shortLink || !/^https?:\/\//i.test(shortLink.originalUrl || '')) {
     notFound();
   }
 
