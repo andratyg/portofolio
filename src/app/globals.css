@@ -472,6 +472,15 @@ html.intro-seen .canvas-intro {
   transform-origin: 0% 50%;
 }
 
+/* Phone theme button: right after a switch, the new theme's icon pops in. */
+.theme-icon-pop {
+  animation: theme-icon-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes theme-icon-pop {
+  from { transform: scale(0.4) rotate(-90deg); opacity: 0; }
+  to { transform: scale(1) rotate(0deg); opacity: 1; }
+}
+
 /* Section title words rise out of their own line. The mask reaches a little
    below the line so descenders (g, j, p, y) are not cut off at rest. */
 .word-mask {
