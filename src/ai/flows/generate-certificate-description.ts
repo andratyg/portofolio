@@ -8,6 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { requireAdmin } from '@/lib/require-admin';
 import {z} from 'genkit';
 
 const GenerateCertificateDescriptionInputSchema = z.object({
@@ -49,8 +50,10 @@ export type GenerateCertificateDescriptionOutput = z.infer<
 >;
 
 export async function generateCertificateDescription(
-  input: GenerateCertificateDescriptionInput
+  input: GenerateCertificateDescriptionInput,
+  idToken: string
 ): Promise<GenerateCertificateDescriptionOutput> {
+  await requireAdmin(idToken);
   const hasKey = !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY);
   if (!hasKey) {
     return {

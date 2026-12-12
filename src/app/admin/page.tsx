@@ -34,6 +34,7 @@ import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
+import { adminIdToken } from '@/lib/admin-id-token';
 
 function AdminContent() {
   const { 
@@ -224,15 +225,13 @@ function AdminContent() {
   const handleDeleteGuestbook = async (id: string) => {
     if (!confirm('Hapus pesan buku tamu ini dari database?')) return;
     try {
-      const res = await fetch(`/api/guestbook?id=${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
-        toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
-      } else {
-        toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Tidak dapat menghapus pesan.' });
-      }
+      if (!db) throw new Error('Firestore not ready');
+      const { deleteDoc } = await import('firebase/firestore');
+      await deleteDoc(doc(db, 'guestbook', id));
+      setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
+      toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
     } catch {
-      toast({ variant: 'destructive', title: 'Error', description: 'Terjadi kesalahan sistem.' });
+      toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Tidak dapat menghapus pesan.' });
     }
   };
 
@@ -341,7 +340,7 @@ function AdminContent() {
           const targetField = sourceField.replace(sourceSuffix, targetSuffix);
           if (updated[sourceField] && typeof updated[sourceField] === 'string' && updated[sourceField].trim() !== '') {
             try {
-              const res = await translateContent({ text: updated[sourceField], targetLang });
+              const res = await translateContent({ text: updated[sourceField], targetLang }, await adminIdToken());
               return { field: targetField, text: res.translatedText };
             } catch (err) {
               console.error(`Gagal menerjemahkan kolom ${sourceField}:`, err);
@@ -392,7 +391,7 @@ function AdminContent() {
         keyFeatures: projectForm.solutionId || undefined,
         existingProjectsContext: existingSummary,
         developerProfileContext: profileSummary,
-      });
+      }, await adminIdToken());
 
       if (res) {
         setProjectForm(prev => ({
@@ -438,7 +437,7 @@ function AdminContent() {
         shortDescription: certForm.shortDescriptionId || undefined,
         existingCertificatesContext: existingCertsSummary,
         developerProfileContext: profileSummary,
-      });
+      }, await adminIdToken());
 
       if (res) {
         setCertForm(prev => ({
@@ -702,7 +701,7 @@ function AdminContent() {
       }
 
       // Step D: On-demand ISR revalidation for homepage
-      await revalidatePortfolio('/');
+      await revalidatePortfolio('/', await adminIdToken());
 
       toast({
         title: "CV Berhasil Diunggah",
@@ -766,7 +765,7 @@ function AdminContent() {
       }
 
       // Trigger instant on-demand revalidation for homepage
-      await revalidatePortfolio('/');
+      await revalidatePortfolio('/', await adminIdToken());
 
       toast({
         title: "Tautan CV Berhasil Disimpan",
@@ -819,7 +818,7 @@ function AdminContent() {
       setCvFileNameInput('');
 
       // Step 3: On-demand ISR revalidation for homepage
-      await revalidatePortfolio('/');
+      await revalidatePortfolio('/', await adminIdToken());
 
       toast({
         title: "CV Berhasil Dihapus",

@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 /**
  * /blog - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
@@ -104,7 +105,7 @@ export default async function BlogPage() {
     <ProjectStoreProvider>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <main id="main" className="min-h-screen bg-brand">
         <Navbar />

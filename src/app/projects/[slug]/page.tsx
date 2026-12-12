@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 /**
  * /projects/[slug] - Server Component untuk Deep-Dive Studi Kasus Proyek Mandiri.
  *
@@ -126,7 +127,7 @@ export default async function ProjectDetailPage({ params }: PageProps) {
     <ProjectStoreProvider>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <main id="main" className="min-h-screen bg-brand">
         <Navbar />

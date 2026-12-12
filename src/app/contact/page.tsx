@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 /**
  * /contact - Server Component untuk halaman kontak.
  *
@@ -87,7 +88,7 @@ export default function ContactPage() {
     <ProjectStoreProvider>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
       />
       <main className="min-h-screen bg-brand">
         <Navbar />

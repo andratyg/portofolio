@@ -19,6 +19,7 @@ import {
 import { Project, Certificate, Experience, TechSkill, BlogPost, ProfileData, PortfolioStats } from '@/lib/types';
 import { useFirestore } from '@/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { adminIdToken } from '@/lib/admin-id-token';
 import { cn } from '@/lib/utils';
 
 interface AIAdvisorPanelProps {
@@ -159,7 +160,7 @@ export function AIAdvisorPanel({
           tags: b.tags || [],
           slug: b.slug || '',
         })),
-      });
+      }, await adminIdToken());
 
       setRecommendations(result.recommendations || []);
       setHealthScore(result.healthScore);

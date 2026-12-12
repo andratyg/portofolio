@@ -301,8 +301,11 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
 
   const triggerRevalidate = async () => {
     try {
-      const { revalidatePortfolio } = await import('@/app/actions/revalidate');
-      await revalidatePortfolio('/');
+      const [{ revalidatePortfolio }, { adminIdToken }] = await Promise.all([
+        import('@/app/actions/revalidate'),
+        import('@/lib/admin-id-token'),
+      ]);
+      await revalidatePortfolio('/', await adminIdToken());
     } catch (e) {
       console.warn('[ProjectStore] Revalidate error:', e);
     }

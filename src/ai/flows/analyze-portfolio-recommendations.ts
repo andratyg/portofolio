@@ -4,6 +4,7 @@
  */
 
 import { ai } from '@/ai/genkit';
+import { requireAdmin } from '@/lib/require-admin';
 import { z } from 'genkit';
 
 const RecommendationItemSchema = z.object({
@@ -263,8 +264,10 @@ function runHeuristicAudit(input: AnalyzePortfolioRecommendationsInput): Analyze
 }
 
 export async function analyzePortfolioRecommendations(
-  input: AnalyzePortfolioRecommendationsInput
+  input: AnalyzePortfolioRecommendationsInput,
+  idToken: string
 ): Promise<AnalyzePortfolioRecommendationsOutput> {
+  await requireAdmin(idToken);
   try {
     const hasKey = !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY);
     if (!hasKey) {
