@@ -59,11 +59,10 @@ export function RequestLine() {
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <ShopHeading
-            note={t('jalur permintaan', 'the request line')}
-            title={t('Kirim kartu permintaan', 'Send a request card')}
+            title={t('Kontak', 'Contact')}
             sub={t(
-              'Ada proyek atau lowongan magang? Tulis di kartunya, pesannya masuk ke kotak pesan saya dan saya balas lewat email.',
-              'A project or an internship opening? Write it on the card. It lands in my inbox and I reply by email.',
+              'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
+              'A project or an internship opening? Send a message and I will reply by email.',
             )}
           />
 
@@ -98,29 +97,26 @@ export function RequestLine() {
         </div>
 
         <div className="min-w-0 lg:col-span-7">
-          <form onSubmit={onSubmit} className="ink-box relative bg-sheet text-ink sm:rotate-[0.6deg]">
+          <form onSubmit={onSubmit} className="ink-box relative bg-sheet text-ink">
             <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
             {/* Top of the card, torn along the dashes */}
             <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink px-6 py-4 sm:px-8">
-              <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em]">{t('Kartu permintaan', 'Request card')}</p>
-              <span aria-hidden="true" className="-rotate-6 rounded-sm border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold">
-                REQ
-              </span>
+              <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em]">{t('Kirim pesan', 'Send a message')}</p>
             </div>
 
             <div className="grid gap-6 px-6 py-6 sm:px-8 sm:py-8">
               <div className="grid gap-6 sm:grid-cols-2">
                 <label className="block text-sm font-bold text-ink-muted">
-                  {t('Dari', 'From')}
+                  {t('Nama', 'Name')}
                   <input name="name" required minLength={2} maxLength={100} autoComplete="name" placeholder={t('Nama kamu', 'Your name')} className={field} />
                 </label>
                 <label className="block text-sm font-bold text-ink-muted">
-                  {t('Balas ke email', 'Reply to')}
+                  {t('Email', 'Email')}
                   <input name="email" type="email" required maxLength={150} autoComplete="email" placeholder="nama@email.com" className={field} />
                 </label>
               </div>
               <label className="block text-sm font-bold text-ink-muted">
-                {t('Permintaannya', 'The request')}
+                {t('Pesan', 'Message')}
                 <textarea
                   name="message"
                   required
@@ -134,7 +130,7 @@ export function RequestLine() {
 
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p aria-live="polite" className={cn('text-sm font-semibold', status === 'error' ? 'text-ink' : 'text-ink-muted')}>
-                  {status === 'sending' && t('Kartunya sedang dikirim...', 'Sending the card...')}
+                  {status === 'sending' && t('Mengirim...', 'Sending...')}
                   {status === 'sent' && (
                     <span className="inline-flex items-center gap-1.5 text-ink">
                       <Check className="h-4 w-4" aria-hidden="true" />
@@ -149,7 +145,7 @@ export function RequestLine() {
                   className="ink-press inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-ink bg-pop px-6 font-display font-extrabold text-ink disabled:cursor-wait disabled:opacity-70"
                 >
                   {status === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
-                  {t('Kirim kartunya', 'Send the card')}
+                  {t('Kirim pesan', 'Send message')}
                 </button>
               </div>
             </div>

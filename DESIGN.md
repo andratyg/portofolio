@@ -142,28 +142,30 @@ Cahaya lampu dan senter berupa bentuk datar bersudut tegas, tanpa blur, glow, at
 
 ## Tema: Rak kaset & vinyl (id `kaset`)
 
-Ide: toko rekaman kecil. Beranda dibuka dengan pemutar piringan yang memutar lagu favorit dari admin, lalu karya dijajarkan sebagai sampul album di peti, tentang dan riwayat ditulis sebagai sampul belakang piringan (sisi A dan sisi B), dan sertifikat disusun sebagai kaset. Bukan tiruan toko atau label rekaman mana pun.
+Ide: toko rekaman kecil, tetapi isinya ditulis polos. Warna dan bendanya (pemutar piringan, sampul dengan piringan yang mengintip, kaset) yang memberi suasana; label dan judul tetap bahasa biasa (Karya, Tentang saya, Riwayat, Sertifikat, Kontak), bukan istilah musik seperti sisi A, kredit, atau kartu permintaan. Bukan tiruan toko atau label rekaman mana pun.
 
 ### Token (menimpa token Meja Nara di `[data-tema='kaset']`)
 
+Pada 12 Desember 2026 pemilik merasa hijau laken dan oranye kurang cocok, jadi warnanya diganti merah anggur dan kuning mustard.
+
 | Token | Nilai | Kontras |
 | --- | --- | --- |
-| `--brand` | `#14453a` (laken hijau alas piringan) | teks putih 10,8:1, `--pop` 5,5:1 |
-| `--brand-deep` | `#0b2a23` | teks putih 15,3:1 |
-| `--brand-soft` | `#cfe7da` | 8,3:1 di atas `--brand` |
-| `--pop` | `#ffa62b` (label piringan) | tinta di atasnya 9,8:1 |
-| `--sheet` | `#f5ecd7` (kertas sampul) | tinta di atasnya 16,3:1, `--ink-muted` 6,3:1 |
-| `--line` | `#ddd2b8` | |
+| `--brand` | `#4a1d2f` (merah anggur) | teks putih 13,9:1, `--pop` 7,4:1 |
+| `--brand-deep` | `#2b0f1b` | teks putih 17,7:1 |
+| `--brand-soft` | `#f2d4dc` | 10,1:1 di atas `--brand` |
+| `--pop` | `#f2b134` (label piringan, mustard) | tinta di atasnya 10,1:1 |
+| `--sheet` | `#f7efe2` (kertas sampul) | tinta di atasnya sekitar 16:1 |
+| `--line` | `#e3d6c3` | |
 
-Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda di atas kertas atau piringan, tidak sebagai teks di atas hijau. Garis fokus memakai `--pop`.
+Tinta di atas merah anggur hanya 1,4:1, jadi tinta hanya dipakai sebagai garis benda di atas kertas atau piringan, tidak sebagai teks di atas latar. Garis fokus memakai `--pop`.
 
 ### Tata letak beranda (`src/themes/kaset/`)
 
-1. **Pemutar** (`#hero`): nama dan baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri, pemutar piringan di kanan. Label piringan memuat judul lagu favorit. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di bawahnya; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama. Di bawah kartu lagu ada daftar lagu sisi A (A1 peti album, A2 sampul belakang, A3 rak kaset, A4 kartu permintaan) dengan jumlah isi tiap seksi; tiap baris melompat ke seksinya. Di dasar hero berjajar punggung piringan seperti dinding toko (hiasan, `aria-hidden`).
-2. **Peti album** (`#portfolio`): satu album dipegang di tangan. Kiri: sampulnya, dengan piringan yang meluncur keluar ke kanan. Kanan: catatan sampul (nomor A1..An, jenis, deskripsi, masalah dan jawaban dari admin, teknologi sebagai "kredit", tautan ke cerita, demo, dan kode, tombol album sebelum dan berikutnya). Di bawahnya peti berisi semua sampul berdiri; sampul yang dipegang terangkat. Pilih dengan klik atau panah kiri dan kanan; pergantian diumumkan ke pembaca layar. Karya andalan di depan. Di HP, peti digeser ke samping.
-3. **Sampul belakang** (`#journey`): satu lembar sampul dengan pita label (logo "Nara Records", nama, "direkam di Bogor"). Sisi A: bio (kalimat pertama besar, sisanya dipotong 5 baris dengan tombol "baca catatan lengkapnya" bila panjang) dan fakta dari admin. Sisi B: riwayat sebagai daftar lagu B1.., yang terbaru dulu, lalu "Instrumen": 12 teknologi yang paling sering dipakai di karya, dengan jumlah karya yang memakainya. Pita bawah: ringkasan jumlah dan kode batang yang digambar dari huruf nama.
-4. **Rak kaset** (`#certificates`): 8 sertifikat terbaru menghadap depan di dua papan rak sebagai kaset (pita kuning berisi tahun, label kertas berisi judul dan penerbit, jendela pita dengan dua gulungan). Sisanya berdiri di bawah sebagai daftar punggung kaset. Semua kaset membuka lembar detail sertifikat yang sama dengan Meja Nara, lalu ada tautan ke halaman semua sertifikat.
-5. **Kartu permintaan** (`#contact`): kartu kertas dengan tepi putus-putus dan cap "REQ" berisi formulir (dari, balas ke email, permintaannya). Pesan masuk ke koleksi `messages` yang sama dengan tema lain lewat `src/lib/send-message.ts`, dengan jebakan bot yang sama. Di kiri, kanal langsung dari admin (WhatsApp, email, dan seterusnya, daftar dari `contactChannels`). Status kirim, terkirim, dan gagal ditulis di kartu; bila gagal, isi tetap ada.
+1. **Pembuka** (`#hero`): kiri berisi nama, baris "Siswa PPLG · SMK Wikrama Bogor", dua tombol (Lihat karya, Hubungi saya), lalu kartu lagu favorit dengan tombol putar. Kanan berisi pemutar piringan; label piringan memuat judul lagu. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di kartu lagu; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama.
+2. **Karya** (`#portfolio`): kiri gambar karya sebagai sampul dengan piringan yang mengintip ke kanan; kanan kartu detail (jenis, deskripsi, masalah dan jawaban, teknologi, tautan detail, demo, dan kode, tombol karya sebelum dan berikutnya). Di bawahnya deretan gambar kecil semua karya; yang sedang tampil bergaris kuning. Pilih dengan klik atau panah kiri dan kanan; pergantian diumumkan ke pembaca layar. Karya andalan di depan.
+3. **Tentang dan riwayat** (`#journey`): satu kartu kertas dua kolom. Kiri "Tentang saya": bio (kalimat pertama besar, sisanya dipotong 5 baris dengan tombol baca selengkapnya bila panjang) dan fakta dari admin. Kanan "Riwayat" (yang terbaru dulu, dengan tahun di kanan) lalu 12 teknologi yang paling sering dipakai di karya beserta jumlah karyanya.
+4. **Sertifikat** (`#certificates`): 8 sertifikat terbaru sebagai kaset di dua papan rak (pita kuning berisi tahun, label kertas berisi judul dan penerbit, jendela pita dengan dua gulungan). Sisanya di daftar di bawahnya. Semua membuka lembar detail sertifikat yang sama dengan Meja Nara, lalu ada tautan ke halaman semua sertifikat.
+5. **Kontak** (`#contact`): formulir di kartu kertas (nama, email, pesan). Pesan masuk ke koleksi `messages` yang sama dengan tema lain lewat `src/lib/send-message.ts`, dengan jebakan bot yang sama. Di kiri, kanal langsung dari admin (daftar dari `contactChannels`). Status kirim, terkirim, dan gagal ditulis di kartu; bila gagal, isi tetap ada.
 6. Footer bersama.
 
 ### Gerak dan tujuannya
@@ -172,9 +174,9 @@ Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda d
 | --- | --- |
 | Lengan jarum turun ke piringan, 600ms | menunjukkan tombol putar sudah ditekan sebelum Spotify siap |
 | Piringan berputar (1,8 detik per putaran) hanya saat lagu benar-benar diputar | status lagu yang jujur |
-| Sampul yang dipilih terangkat dari peti, sampul di tangan naik dan piringannya meluncur keluar (700ms) | menunjukkan album mana yang sedang dibaca catatannya |
+| Gambar kecil yang dipilih naik sedikit dan bergaris kuning, sampul besar naik dan piringannya meluncur keluar (700ms) | menunjukkan karya mana yang sedang dibaca |
 | Gulungan kaset berputar setengah putaran saat kaset disorot | umpan balik bahwa kaset bisa dibuka |
-| Punggung kaset di daftar bawah bergeser sedikit saat disorot | sama |
+| Baris sertifikat di daftar bawah bergeser sedikit saat disorot | sama |
 
 ## Tema: Ruang gelap
 
