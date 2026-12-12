@@ -13,22 +13,31 @@ const BADGE_MAP: Record<string, string> = {
   contact: '✦ HUBUNGI SAYA',
 };
 
+// Anyone can call this route, so keep each text short enough that it can
+// only render a normal-looking card.
+function clip(value: string | null, max: number): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  return trimmed.length > max ? `${trimmed.slice(0, max - 1)}…` : trimmed;
+}
+
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
 
-    const title = searchParams.get('title') || 'Nara Andra Tyaga';
+    const title = clip(searchParams.get('title'), 120) || 'Nara Andra Tyaga';
     const desc =
-      searchParams.get('desc') ||
+      clip(searchParams.get('desc'), 220) ||
       'Web Developer & UI/UX Designer spesialis Next.js, React, TypeScript, dan arsitektur cloud Firebase.';
-    const type = (searchParams.get('type') || 'portfolio').toLowerCase();
+    const type = (clip(searchParams.get('type'), 20) || 'portfolio').toLowerCase();
     const tagsParam = searchParams.get('tags');
-    const badgeText = searchParams.get('badge') || BADGE_MAP[type] || '✦ PORTOFOLIO RESMI';
-    const dateParam = searchParams.get('date');
-    const readingTimeParam = searchParams.get('readingTime') || searchParams.get('readTime');
+    const badgeText = clip(searchParams.get('badge'), 40) || BADGE_MAP[type] || '✦ PORTOFOLIO RESMI';
+    const dateParam = clip(searchParams.get('date'), 40);
+    const readingTimeParam = clip(searchParams.get('readingTime') || searchParams.get('readTime'), 30);
 
     const tags = tagsParam
-      ? tagsParam.split(',').map(t => t.trim()).filter(Boolean).slice(0, 4)
+      ? tagsParam.slice(0, 200).split(',').map(t => clip(t, 30)).filter((t): t is string => !!t).slice(0, 4)
       : ['Next.js', 'React', 'TypeScript', 'Firebase'];
 
     return new ImageResponse(
