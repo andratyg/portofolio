@@ -1,0 +1,60 @@
+name: Deploy Firebase Rules
+
+# Publishes firestore.rules and storage.rules to Firebase whenever they change on
+# main, so the rules in the repo are the rules that protect the live site.
+# Run it by hand from the Actions tab (Run workflow) to publish the current rules.
+#
+# Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a Google
+# Cloud service account with the roles Firebase Rules Admin, Firebase Viewer and
+# Service Usage Consumer on project studio-6743233958-ba96d (nothing more).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - firestore.rules
+      - storage.rules
+      - firebase.json
+      - .firebaserc
+      - .github/workflows/deploy-firebase-rules.yml
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-firebase-rules
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-rules:
+    name: Deploy Firestore & Storage rules
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_PROJECT: studio-6743233958-ba96d
+
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Check the secret is set
+        env:
+          HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          if [ "$HAS_KEY" != "true" ]; then
+            echo "::error::Repository secret FIREBASE_SERVICE_ACCOUNT is missing. Add the service account JSON key in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Setup Node.js Environment
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Deploy rules
+        run: npx --yes firebase-tools@15 deploy --only firestore:rules,storage --project "$FIREBASE_PROJECT" --non-interactive
