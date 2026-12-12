@@ -70,7 +70,7 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Huruf nama memantul seperti karet saat disentuh kursor | mengajak bermain dengan nama |
 | Pena di toolbar hero: pengunjung bisa mencoret kanvas, coretan memudar setelah sekitar 4 detik | momen bermain bebas di kanvas |
 | Kursor "Nara" ikut turun ke judul tiap seksi dan menggambar kotak seleksi di sana | memandu pembaca seperti kolaborator Figma |
-| Judul seksi naik kata per kata, catatan tulisan tangan "ditulis" dari kiri | ritme saat masuk seksi baru |
+| Judul seksi naik kata per kata, lalu garis penanda kuning tergambar dari kiri di bawahnya | ritme saat masuk seksi baru, tanpa teks penjelas tambahan |
 | Hover berbeda per jenis benda: garis hover Figma di judul, label navbar bergulir, sproket film berjalan, badge achievement berkilat, garis scrub di baris playlist, keycap terangkat | tiap benda punya reaksi sendiri |
 | Klik kamera = blitz, bunyi rana, dan polaroid salah satu karya keluar dari kamera lalu "dicuci"; klik HP = skor game bertambah | momen kecil yang bisa dimainkan, sekaligus jalan pintas ke karya |
 | Foto karya "dicuci": dari abu-abu ke berwarna saat masuk layar; di desktop rol film menempel dan bergeser ke samping mengikuti scroll | motif fotografi dan film, memandu mata ke karya |
@@ -79,15 +79,20 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
 | Keycap turun saat ditekan | umpan balik tekan |
 | Saat hero discroll, frame hero mengecil ke kanvas yang lebih gelap (angka zoom di toolbar ikut turun dari 100% ke 88%), benda meja berpencar ke samping sesuai kedalaman, dan teks turun pelan | rasa menarik mundur kamera di kanvas Figma |
-| Tiap seksi adalah frame terpisah bergaris tinta di kanvas gelap, dengan celah kanvas di antaranya; frame masuk dari 92% lalu membesar penuh saat judulnya sampai seperlima atas layar | berpindah dari frame ke frame, seperti zoom ke frame berikutnya |
+| Tiap seksi adalah frame terpisah bergaris tinta di kanvas gelap, dengan celah kanvas di antaranya; frame yang masih di bawah layar menunggu sedikit mengecil (93%), lalu sekali saja membesar penuh saat masuk layar sementara gagang seleksi Figma berkedip di keempat sudutnya. Hanya transisi CSS pada transform, tidak dihitung ulang tiap scroll | berpindah dari frame ke frame, seperti klik ke frame berikutnya, tetap ringan |
 | Shortcut ala Figma: P pena, V pilih, Esc berhenti, ? daftar shortcut | alat desain yang terasa asli bagi pengguna keyboard |
 | Membuka proyek: gambar proyek membesar dari kartunya sampai memenuhi layar, lalu memudar memperlihatkan halaman proyek | seperti klik dua kali sebuah frame di Figma |
 
 Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Di HP (di bawah 640px) benda meja menjadi satu baris yang digeser ke samping, supaya seksi Tentang tidak terdorong satu layar ke bawah. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
 
+## Teks
+
+Judul dan keterangan seksi di semua tema ditulis polos dan langsung ("Karya", "Sertifikat", "Sekolah dan pengalaman"). Tidak ada kalimat yang menjelaskan metafora tema, seperti "tiap karya dijepit di tali" atau "satu sekolah, satu lagu": temanya cukup terlihat dari tampilan, dan kalimat seperti itu membuat halaman terasa seperti portofolio buatan AI.
+
 ## Aksesibilitas
 
 - Kontras WCAG 2.2 AA (tabel token di atas).
+- Tautan "Lewati ke konten" hanya muncul saat fokus dari keyboard (`focus-visible`), karena Next.js memindahkan fokus ke awal halaman setelah navigasi, misalnya saat logo NAT diklik.
 - Fokus terlihat: garis tinta 3px dengan jarak 2px (3,3:1 di atas biru, 18:1 di atas kartu).
 - Target sentuh minimal 44x44px.
 - Benda meja yang hanya hiasan diberi `aria-hidden`; yang bisa diklik adalah `<button>` berlabel.

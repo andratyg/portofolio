@@ -446,6 +446,32 @@ html.intro-seen .canvas-intro {
   50% { transform: translateY(-6px) rotate(0.8deg); }
 }
 
+/* Meja Nara frames: a frame below the screen waits a little zoomed out, then
+   zooms to full size once when it scrolls in, and Figma's selection handles
+   flash on its corners. Transform and opacity only, so it stays smooth. */
+.canvas-frame {
+  transform-origin: 50% 0%;
+  transition: transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.canvas-frame[data-state='wait'] {
+  transform: translateY(48px) scale(0.93);
+}
+.frame-handle {
+  animation: frame-handle 1.6s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) both;
+}
+@keyframes frame-handle {
+  0% { transform: scale(0); opacity: 1; }
+  20% { transform: scale(1); opacity: 1; }
+  75% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Under each section title a yellow marker stroke draws from the left once
+   the words have landed. */
+.title-mark {
+  transform-origin: 0% 50%;
+}
+
 /* Section title words rise out of their own line. The mask reaches a little
    below the line so descenders (g, j, p, y) are not cut off at rest. */
 .word-mask {

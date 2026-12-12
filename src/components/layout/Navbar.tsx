@@ -98,7 +98,7 @@ export const Navbar = () => {
     <>
       <a
         href="#main"
-        className="sr-only z-[60] focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:bg-pop focus:px-4 focus:py-2 focus:font-bold focus:text-ink"
+        className="sr-only z-[60] focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:bg-pop focus-visible:px-4 focus-visible:py-2 focus-visible:font-bold focus-visible:text-ink"
       >
         {t('Lewati ke konten', 'Skip to content')}
       </a>

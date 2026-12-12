@@ -104,14 +104,14 @@ type Counts = { projects: number; route: number; tapes: number };
 /** The rest of the page as side A of the record: each track jumps to its section. */
 function Tracklist({ t, counts }: { t: ReturnType<typeof useT>; counts: Counts }) {
   const tracks = [
-    { href: '#portfolio', name: t('Peti album', 'The album crate'), note: t(`${counts.projects} album`, `${counts.projects} albums`) },
-    { href: '#journey', name: t('Sampul belakang', 'The back cover'), note: t(`${counts.route} perhentian`, `${counts.route} stops`) },
-    { href: '#certificates', name: t('Rak kaset', 'The tape rack'), note: t(`${counts.tapes} kaset`, `${counts.tapes} tapes`) },
-    { href: '#contact', name: t('Kartu permintaan', 'Request card'), note: t('tulis pesan', 'write to me') },
+    { href: '#portfolio', name: t('Karya', 'Work'), note: t(`${counts.projects} karya`, `${counts.projects} projects`) },
+    { href: '#journey', name: t('Tentang dan riwayat', 'About and route'), note: t(`${counts.route} riwayat`, `${counts.route} entries`) },
+    { href: '#certificates', name: t('Sertifikat', 'Certificates'), note: t(`${counts.tapes} sertifikat`, `${counts.tapes} certificates`) },
+    { href: '#contact', name: t('Kontak', 'Contact'), note: t('tulis pesan', 'write to me') },
   ];
   return (
     <nav aria-label={t('Isi halaman', 'On this page')} className="mt-6 max-w-md">
-      <p className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-brand-soft">{t('Daftar lagu sisi A', 'Side A tracklist')}</p>
+      <p className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-brand-soft">{t('Isi halaman', 'On this page')}</p>
       <ol className="mt-2 border-t-2 border-brand-soft/30">
         {tracks.map((tr, i) => (
           <li key={tr.href} className="border-b-2 border-brand-soft/30">
@@ -166,17 +166,10 @@ function Deck({ song, words, last, t, sfx, counts }: DeckProps) {
       <RecordWall />
       <div className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-10 px-4 sm:px-6 lg:grid-cols-2 lg:grid-rows-[auto_auto]">
         <div className="lg:self-end">
-          <p className="font-hand text-2xl text-pop">{t('sisi A, lagu pertama', 'side A, track one')}</p>
-          <h1 className="mt-1 text-[clamp(2.5rem,6.4vw,5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-white">
+          <h1 className="text-[clamp(2.5rem,6.4vw,5rem)] font-extrabold leading-[0.95] tracking-[-0.045em] text-white">
             {words.join(' ')} {last && <span className="text-pop">{last}</span>}
           </h1>
           <p className="mt-5 text-lg font-semibold text-brand-soft">{t('Siswa PPLG · SMK Wikrama Bogor', 'PPLG student · SMK Wikrama Bogor')}</p>
-          <p className="mt-3 max-w-md text-lg leading-relaxed text-brand-soft">
-            {t(
-              'Putar lagu favorit saya, lalu bongkar peti albumnya. Tiap sampul satu karya.',
-              'Play my favourite song, then dig through the crate. Every sleeve is one project.',
-            )}
-          </p>
         </div>
 
         {/* The record player. The drawing is a second play button for pointer users. */}

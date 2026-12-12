@@ -231,12 +231,11 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
             <SectionHeading
               number="04"
               label={t('Sertifikat', 'Certificates')}
-              title={t('Achievement yang sudah terbuka', 'Achievements unlocked')}
-              note={t('tiap kelas selesai, satu achievement', 'one achievement per finished course')}
+              title={t('Kursus yang sudah saya selesaikan', 'Courses I have finished')}
             />
             {certificates.length > 0 && (
               <p className="mt-5 font-code text-sm text-brand-soft">
-                {t(`${certificates.length} terbuka`, `${certificates.length} unlocked`)}
+                {t(`${certificates.length} sertifikat`, `${certificates.length} certificates`)}
                 {issuers.length > 0 && t(` · dari ${issuers.length} penerbit`, ` · from ${issuers.length} issuers`)}
               </p>
             )}

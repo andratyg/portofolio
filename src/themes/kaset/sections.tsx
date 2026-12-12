@@ -20,11 +20,11 @@ import { cn } from '@/lib/utils';
 const startYear = (value?: string) => Number(value?.match(/\d{4}/)?.[0] ?? 0);
 
 /** Section heading for the record shop: a handwritten note in label amber over a large title. */
-export function ShopHeading({ note, title, sub }: { note: string; title: string; sub?: string }) {
+export function ShopHeading({ note, title, sub }: { note?: string; title: string; sub?: string }) {
   return (
     <div className="max-w-3xl">
-      <p className="font-hand text-2xl text-pop">{note}</p>
-      <h2 className="mt-1 text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white">
+      {note && <p className="font-hand text-2xl text-pop">{note}</p>}
+      <h2 className={`${note ? 'mt-1 ' : ''}text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white`}>
         {title}
       </h2>
       {sub && <p className="mt-4 max-w-xl text-lg text-brand-soft">{sub}</p>}
@@ -225,14 +225,7 @@ export function AlbumCrate() {
   return (
     <section id="portfolio" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading
-          note={t('dari peti', 'from the crate')}
-          title={t('Peti album', 'The album crate')}
-          sub={t(
-            `${items.length} album. Ambil satu dari peti untuk membaca catatan sampulnya.`,
-            `${items.length} albums. Pull one out of the crate to read its liner notes.`,
-          )}
-        />
+        <ShopHeading title={t('Karya', 'Work')} sub={t(`${items.length} karya.`, `${items.length} projects.`)} />
 
         <p className="sr-only" aria-live="polite">
           {t(`Album ${current + 1} dari ${items.length}: ${title}`, `Album ${current + 1} of ${items.length}: ${title}`)}
@@ -255,9 +248,6 @@ export function AlbumCrate() {
         {/* The crate: every sleeve stands in it, the one in hand is lifted out. */}
         {items.length > 1 && (
           <div className="mt-16">
-            <p className="mb-3 text-sm font-semibold text-brand-soft">
-              {t('Isi peti. Pilih sampulnya, atau pakai panah kiri dan kanan.', 'In the crate. Pick a sleeve, or use the left and right arrows.')}
-            </p>
             <div className="relative">
               <ul
                 ref={crateRef}
@@ -378,7 +368,7 @@ export function BackCover() {
   return (
     <section id="journey" className="scroll-mt-20 bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading note={t('dibalik sampulnya', 'flip the sleeve over')} title={t('Sampul belakang', 'The back cover')} />
+        <ShopHeading title={t('Tentang dan riwayat', 'About and route')} />
 
         <div className="ink-box mt-12 bg-sheet text-ink">
           {/* Label strip */}
@@ -392,7 +382,7 @@ export function BackCover() {
                 <p className="text-sm text-ink-muted">{name}</p>
               </div>
             </div>
-            <p className="text-sm font-semibold text-ink-muted">{t('Direkam di Bogor, Jawa Barat', 'Recorded in Bogor, West Java')}</p>
+            <p className="text-sm font-semibold text-ink-muted">{t('Bogor, Jawa Barat', 'Bogor, West Java')}</p>
           </div>
 
           <div className="grid lg:grid-cols-2">
@@ -456,12 +446,17 @@ export function BackCover() {
               {instruments.length > 0 && (
                 <div className="mt-10">
                   <p className={sideLabel}>{t('Instrumen', 'Instruments')}</p>
-                  <p className="mt-1 text-sm text-ink-muted">{t('Angka di samping: dipakai di berapa karya.', 'The number: how many projects use it.')}</p>
-                  <ul className="mt-4 flex flex-wrap gap-2">
+                                    <ul className="mt-4 flex flex-wrap gap-2">
                     {instruments.map(([tech, n]) => (
                       <li key={tech} className="inline-flex items-center gap-2 rounded-full border-2 border-ink py-0.5 pl-3 pr-1 text-sm font-semibold">
                         {tech}
-                        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-extrabold tabular-nums text-sheet">{n}</span>
+                        <span
+                          title={t(`Dipakai di ${n} karya`, `Used in ${n} project${n > 1 ? 's' : ''}`)}
+                          className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-extrabold tabular-nums text-sheet"
+                        >
+                          {n}
+                          <span className="sr-only">{t(' karya', ' projects')}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -474,8 +469,8 @@ export function BackCover() {
           <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-ink px-6 py-4 sm:px-10">
             <p className="max-w-sm text-sm text-ink-muted">
               {t(
-                `${projects.length} karya di sisi depan, ${tracks.length} perhentian di sisi B. Putar keras-keras.`,
-                `${projects.length} projects on the front, ${tracks.length} stops on side B. Play it loud.`,
+                `${projects.length} karya, ${tracks.length} riwayat sekolah dan pengalaman.`,
+                `${projects.length} projects, ${tracks.length} school and work entries.`,
               )}
             </p>
             <Barcode text={name} />
@@ -553,12 +548,8 @@ export function CassetteRack() {
     <section id="certificates" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <ShopHeading
-          note={t('dari rak kaset', 'off the tape rack')}
-          title={t('Rak kaset', 'The tape rack')}
-          sub={t(
-            `${rows.length} sertifikat. Yang terbaru menghadap depan, sisanya berdiri di bawah. Ambil satu untuk membukanya.`,
-            `${rows.length} certificates. The newest face out, the rest stand below. Take one to open it.`,
-          )}
+          title={t('Sertifikat', 'Certificates')}
+          sub={t(`${rows.length} sertifikat, yang terbaru lebih dulu.`, `${rows.length} certificates, newest first.`)}
         />
 
         <div className="mt-12 space-y-10">
@@ -579,7 +570,7 @@ export function CassetteRack() {
         {spines.length > 0 && (
           <div className="mt-14">
             <p className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-brand-soft">
-              {t(`Berdiri di bawah · ${spines.length} kaset`, `Standing below · ${spines.length} tapes`)}
+              {t(`Lainnya · ${spines.length} sertifikat`, `More · ${spines.length} certificates`)}
             </p>
             <ul className="mt-4 border-2 border-ink">
               {spines.map((cert, i) => (

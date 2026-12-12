@@ -15,11 +15,11 @@ import { cn } from '@/lib/utils';
 import { startYear } from './room';
 
 /** Section heading for the night room: a handwritten note in lamp yellow over a large title. */
-function NightHeading({ note, title, sub }: { note: string; title: string; sub?: string }) {
+function NightHeading({ note, title, sub }: { note?: string; title: string; sub?: string }) {
   return (
     <div className="max-w-3xl">
-      <p className="font-hand text-2xl text-pop">{note}</p>
-      <h2 className="mt-1 text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white">
+      {note && <p className="font-hand text-2xl text-pop">{note}</p>}
+      <h2 className={`${note ? 'mt-1 ' : ''}text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white`}>
         {title}
       </h2>
       {sub && <p className="mt-4 max-w-xl text-lg text-brand-soft">{sub}</p>}
@@ -97,9 +97,8 @@ export function WorkShelf() {
     <section id="portfolio" className="scroll-mt-20 bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <NightHeading
-          note={t('dari rak', 'off the shelf')}
-          title={t('Rak karya', 'The work shelf')}
-          sub={t(`${items.length} karya. Ambil satu untuk membaca ceritanya.`, `${items.length} projects. Take one down to read its story.`)}
+          title={t('Karya', 'Work')}
+          sub={t(`${items.length} karya.`, `${items.length} projects.`)}
         />
         <ul className="mt-14 grid gap-y-14 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((p, i) => (
@@ -134,7 +133,7 @@ export function CalendarWall() {
   return (
     <section id="journey" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <NightHeading note={t('disobek dari kalender', 'torn off the calendar')} title={t('Tentang dan perjalanan', 'About and route')} />
+        <NightHeading title={t('Tentang dan riwayat', 'About and route')} />
 
         <div className="mt-12 grid gap-14 lg:grid-cols-12">
           <div className="lg:col-span-5">
@@ -195,9 +194,8 @@ export function CertificateCabinet() {
     <section id="certificates" className="scroll-mt-20 bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <NightHeading
-          note={t('dari lemari', 'from the cabinet')}
-          title={t('Lemari sertifikat', 'Certificate cabinet')}
-          sub={t(`${rows.length} sertifikat, yang terbaru di depan.`, `${rows.length} certificates, the newest at the front.`)}
+          title={t('Sertifikat', 'Certificates')}
+          sub={t(`${rows.length} sertifikat, yang terbaru lebih dulu.`, `${rows.length} certificates, newest first.`)}
         />
         <div className="mt-12 rounded-lg border-[3px] border-sheet bg-brand-deep px-3 sm:px-5">
           <ul className="grid sm:grid-cols-2 lg:grid-cols-4">

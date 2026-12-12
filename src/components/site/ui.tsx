@@ -125,6 +125,14 @@ export function SectionHeading({
                   </React.Fragment>
                 ))}
               </motion.span>
+              <motion.span
+                aria-hidden="true"
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true, margin: '0px 0px -8% 0px' }}
+                transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1], delay: 0.25 + words.length * 0.07 }}
+                className="title-mark pointer-events-none absolute -bottom-2 left-0 h-[0.14em] w-full max-w-[4em] bg-pop"
+              />
             </>
           )}
           {selected && <FrameSelection />}

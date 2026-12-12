@@ -250,41 +250,41 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
       label: t('Rak', 'The shelf'),
       body:
         projects.length === 0
-          ? t('Raknya masih kosong.', 'The shelf is still empty.')
-          : t(`${projects.length} karya ada di rak ini.`, `${projects.length} projects sit on this shelf.`) +
+          ? t('Belum ada karya.', 'No work yet.')
+          : t(`${projects.length} karya.`, `${projects.length} projects.`) +
             (featured ? t(` Yang paling saya banggakan: ${title(featured)}.`, ` The one I'm proudest of: ${title(featured)}.`) : ''),
       href: '#portfolio',
-      action: t('Buka raknya', 'Open the shelf'),
+      action: t('Lihat karya', 'See the work'),
     },
     kalender: {
       label: t('Kalender', 'The calendar'),
       body:
         experiences.length === 0
-          ? t('Kalendernya belum diisi.', 'Nothing on the calendar yet.')
-          : t(`${experiences.length} catatan perjalanan`, `${experiences.length} entries on the route`) +
+          ? t('Belum ada riwayat.', 'No entries yet.')
+          : t(`${experiences.length} riwayat sekolah dan pengalaman`, `${experiences.length} school and work entries`) +
             (first && first !== lastYear
               ? t(`, dari ${first} sampai ${lastYear}.`, `, from ${first} to ${lastYear}.`)
               : first
                 ? t(`, tahun ${first}.`, `, in ${first}.`)
                 : '.'),
       href: '#journey',
-      action: t('Lihat perjalanannya', 'See the route'),
+      action: t('Lihat riwayat', 'See the history'),
     },
     lemari: {
       label: t('Lemari', 'The cabinet'),
       body:
         certificates.length === 0
-          ? t('Lemarinya masih kosong.', 'The cabinet is still empty.')
-          : t(`${certificates.length} sertifikat di lemari.`, `${certificates.length} certificates in the cabinet.`) +
+          ? t('Belum ada sertifikat.', 'No certificates yet.')
+          : t(`${certificates.length} sertifikat.`, `${certificates.length} certificates.`) +
             (latestCert ? t(` Yang terbaru: ${certificateTitle(latestCert, language)}.`, ` The newest: ${certificateTitle(latestCert, language)}.`) : ''),
       href: '#certificates',
-      action: t('Buka lemarinya', 'Open the cabinet'),
+      action: t('Lihat sertifikat', 'See the certificates'),
     },
     jendela: {
       label: t('Jendela', 'The window'),
       body: t(
-        'Di luar: Bogor dan Gunung Salak. Kalau mau ngobrol soal magang atau proyek, kirim pesan dari sini.',
-        'Outside: Bogor and Mount Salak. To talk about an internship or a project, send a message from here.',
+        'Saya tinggal di Bogor. Kalau mau ngobrol soal magang atau proyek, kirim pesan.',
+        'I live in Bogor. To talk about an internship or a project, send a message.',
       ),
       href: '#contact',
       action: t('Kirim pesan', 'Send a message'),
@@ -396,7 +396,6 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
                   </li>
                 ))}
               </ol>
-              {stop === 0 && <p className="font-hand text-lg text-brand-soft">{t('gulir, senternya pindah', 'scroll to move the torch')}</p>}
             </div>
           </div>
         </div>
