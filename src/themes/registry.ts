@@ -42,11 +42,11 @@ export const THEMES: readonly ThemeInfo[] = [
   },
   {
     id: 'kamar-gelap',
-    nameId: 'Kamar gelap',
+    nameId: 'Ruang gelap',
     nameEn: 'Darkroom',
-    noteId: 'Ruang cuci foto berlampu merah.',
-    noteEn: 'A photo darkroom under a red safelight.',
-    ready: false,
+    noteId: 'Karya digantung sebagai cetakan foto.',
+    noteEn: 'The work hung up as photo prints.',
+    ready: true,
   },
   {
     id: 'arkade',

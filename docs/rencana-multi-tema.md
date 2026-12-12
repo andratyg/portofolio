@@ -40,8 +40,8 @@ Catatan: sebelum fase ini `middleware.ts` ada di akar proyek, padahal aplikasi m
 |---|---|---|
 | 1 (putaran pertama selesai) | Audit Meja Nara di browser (desktop, 375px, performa), lalu perbaikan: visual, seksi bawah, HP, kecepatan | tiap temuan diperbaiki atau dicatat alasannya, LCP/CLS/INP diukur sebelum dan sesudah |
 | 2 (selesai) | Kerangka tema: folder `src/themes`, cookie, rewrite middleware, `/tema/<id>`, pemilih di navbar, Meja Nara dipindah jadi tema pertama | beranda identik dengan sebelum fase ini, ganti tema tanpa kedipan, build tetap 23+ halaman statis |
-| 3 | Meja Nara malam | |
-| 4 | Kamar gelap foto | |
+| 3 (selesai) | Meja Nara malam | token malam, lampu meja, sapaan malam; dicek desktop dan 375px |
+| 4 (selesai, dibuat di sesi lain sebagai "Ruang gelap") | Kamar gelap foto, id `kamar-gelap`, file di `src/themes/kamar-gelap/` | versi pertamanya memakai `localStorage`; dipindah ke kerangka cookie, pengunjung lama dipindah sekali oleh skrip `<head>` |
 | 5 | Arkade piksel (gaya orisinal, bukan tiruan game tertentu) | |
 | 6 | Rak kaset & vinyl | |
 | 7 | Tema pemandangan (adegan dipilih pemilik di awal fase) | |

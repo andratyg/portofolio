@@ -18,7 +18,7 @@ export default function MalamHome(props: ThemeHomeProps) {
       hero={{
         greeting: ['malam, saya', "evening, I'm"],
         deskExtra: (desk) => (
-          <DeskItem bounds={desk} rot={3} delay={0.7} depth={0.6} side={1} className="pointer-events-auto absolute right-[24%] top-[1%]">
+          <DeskItem bounds={desk} rot={3} delay={0.7} depth={0.6} side={1} className="pointer-events-auto absolute right-[26%] top-[1%]">
             <Lamp flip />
           </DeskItem>
         ),

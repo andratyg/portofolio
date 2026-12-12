@@ -93,3 +93,64 @@ Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid bi
 - Benda meja yang hanya hiasan diberi `aria-hidden`; yang bisa diklik adalah `<button>` berlabel.
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.
+
+## Memilih tema
+
+Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Meja Nara malam, dan Ruang gelap. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
+
+## Tema: Meja Nara malam
+
+Meja yang sama setelah gelap. Tata letak, benda, dan gerak Meja Nara tetap; yang berubah warna kanvas, sapaan "malam, saya", dan satu benda baru: lampu meja.
+
+### Token (menimpa token Meja Nara di `[data-tema='malam']`)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#1c2a6b` | teks putih 13,2:1, kuning `--pop` 9,1:1 |
+| `--brand-deep` | `#0b0f2a` | celah kanvas di antara frame |
+| `--brand-soft` | `#c9d2ff` | 8,9:1 di atas `--brand` |
+| `--sheet` | `#f4f0e4` | kertas di bawah lampu |
+| `--line` | `#d2cec0` | garis di atas kertas |
+
+Tinta di atas biru malam hanya 1,44:1, jadi garis fokus memakai `--pop` dengan cincin tinta, dan seleksi teks memakai `--pop`. Layar laptop dibuat lebih redup supaya tidak lebih terang dari lampu.
+
+### Lampu meja
+
+Lampu duduk di kanan nama dan cahayanya berupa irisan datar `--pop` transparan 20% yang jatuh ke nama, bersudut tegas, tanpa blur, glow, atau gradien. Klik lampu mematikan dan menyalakannya (bunyi `toggle`, `aria-pressed`), cahaya memudar 300ms; saat digeser lampu tidak ikut menyala atau mati. Di bawah 1280px lampu masuk baki tanpa irisan cahaya.
+
+## Tema: Ruang gelap
+
+Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di dinding, dan tiap gambar muncul pelan seperti foto yang baru dicelup cairan pengembang. Suasananya tenang, interaktif, dengan gerak sedang. Tidak ada teks kostum atau dunia fiksi.
+
+### Token (menimpa token Meja Nara)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#141414` | teks putih 18,4:1 |
+| `--brand-deep` | `#0a0a0a` | latar sel riwayat |
+| `--brand-soft` | `#c8c4bc` | 10,6:1 di atas `--brand` |
+| `--pop` | `#ff4d3d` (lampu aman merah) | 5,6:1 di atas `--brand`, tinta di atasnya 5,8:1 |
+
+`--ink`, `--sheet`, `--line` dan token shadcn tidak berubah, karena kartu dan lembar cetak tetap kertas. Garis fokus berubah ke `--pop` karena garis tinta hilang di ruang gelap.
+
+### Tata letak beranda
+
+Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara dengan warna gelap. Beranda punya tata letak sendiri (`src/themes/kamar-gelap/`), dimuat terpisah lewat `next/dynamic` supaya pengunjung Meja Nara tidak mengunduhnya:
+
+1. Hero: nama dan satu baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri (peran dari admin tidak dipakai, lihat aturan jujur), satu lembar cetak karya unggulan di kanan.
+2. Dinding cetak: karya berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
+3. Lembar kontak: tentang, fakta singkat, dan riwayat dalam grid.
+4. Log sertifikat: 8 terbaru sebagai baris, lalu tautan ke semua.
+5. Kontak dan footer bersama.
+
+### Gerak dan tujuannya
+
+| Gerak | Tujuan |
+| --- | --- |
+| Gambar hero muncul dari pucat ke abu-abu ke berwarna (2,8 detik) | rasa foto yang sedang dicetak; gambar sudah terlihat sejak awal supaya LCP tidak tertunda |
+| Karya di dinding berwarna saat sampai di tengah (memakai `.develop`) | memberi tahu karya mana yang sedang dilihat |
+| Lembar cetak naik sedikit saat disorot | umpan balik bahwa bisa diklik |
+| Garis merah tumbuh di bawah judul seksi saat masuk layar | penanda pindah seksi, pengganti zoom frame |
+| Garis merah menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
+
+Semua gerak ini mati saat `prefers-reduced-motion` aktif; garis judul langsung tampil penuh.

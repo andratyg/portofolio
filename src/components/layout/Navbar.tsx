@@ -119,7 +119,8 @@ export const Navbar = () => {
               NAT
             </span>
             <span className="hidden font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
-            <span className="hidden font-code text-xs text-brand-soft lg:inline">/ nara.fig</span>
+            {/* The design-file name belongs to the desk themes, not the darkroom. */}
+            <span className="hidden font-code text-xs text-brand-soft lg:inline [[data-tema=kamar-gelap]_&]:!hidden">/ nara.fig</span>
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">
