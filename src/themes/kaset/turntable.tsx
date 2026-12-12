@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { ArrowDown, ExternalLink, Headphones, Loader2, Pause, Play } from 'lucide-react';
+import { ExternalLink, Headphones, Loader2, Pause, Play } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { useFavouriteSong, useSpotifyPlayer, type Song } from '@/components/site/use-spotify-player';
@@ -83,8 +83,11 @@ export function TurntableHero({ initialProfile }: { initialProfile?: ProfileData
   const words = name.split(' ');
   const last = words.pop();
 
+  const { projects, experiences, certificates } = useProjectStore();
+  const counts = { projects: projects.length, route: experiences.length, tapes: certificates.length };
+
   const song = useFavouriteSong();
-  return <Deck key={song.id} song={song} words={words} last={last} t={t} sfx={sfx} />;
+  return <Deck key={song.id} song={song} words={words} last={last} t={t} sfx={sfx} counts={counts} />;
 }
 
 type DeckProps = {
@@ -93,10 +96,56 @@ type DeckProps = {
   last?: string;
   t: ReturnType<typeof useT>;
   sfx: ReturnType<typeof useAudioFX>['play'];
+  counts: Counts;
 };
 
+type Counts = { projects: number; route: number; tapes: number };
+
+/** The rest of the page as side A of the record: each track jumps to its section. */
+function Tracklist({ t, counts }: { t: ReturnType<typeof useT>; counts: Counts }) {
+  const tracks = [
+    { href: '#portfolio', name: t('Peti album', 'The album crate'), note: t(`${counts.projects} album`, `${counts.projects} albums`) },
+    { href: '#journey', name: t('Sampul belakang', 'The back cover'), note: t(`${counts.route} perhentian`, `${counts.route} stops`) },
+    { href: '#certificates', name: t('Rak kaset', 'The tape rack'), note: t(`${counts.tapes} kaset`, `${counts.tapes} tapes`) },
+    { href: '#contact', name: t('Kartu permintaan', 'Request card'), note: t('tulis pesan', 'write to me') },
+  ];
+  return (
+    <nav aria-label={t('Isi halaman', 'On this page')} className="mt-6 max-w-md">
+      <p className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-brand-soft">{t('Daftar lagu sisi A', 'Side A tracklist')}</p>
+      <ol className="mt-2 border-t-2 border-brand-soft/30">
+        {tracks.map((tr, i) => (
+          <li key={tr.href} className="border-b-2 border-brand-soft/30">
+            <a href={tr.href} className="group flex min-h-[44px] items-center gap-3 text-white">
+              <span className="w-7 font-display text-sm font-extrabold tabular-nums text-pop">A{i + 1}</span>
+              <span className="flex-1 font-semibold group-hover:underline group-hover:decoration-pop group-hover:decoration-2 group-hover:underline-offset-4">{tr.name}</span>
+              <span className="text-sm tabular-nums text-brand-soft">{tr.note}</span>
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}
+
+/** Record sleeves standing spine-out along the bottom of the hero, like a shop wall. */
+const SPINES = Array.from({ length: 48 }, (_, i) => ({
+  w: 10 + ((i * 7) % 4) * 4,
+  h: 52 + ((i * 13) % 5) * 9,
+  tone: ['bg-sheet', 'bg-brand-deep', 'bg-pop', 'bg-brand-soft', 'bg-ink'][(i * 3) % 5],
+}));
+
+function RecordWall() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 flex h-24 items-end gap-[3px] overflow-hidden border-b-[6px] border-ink px-2 opacity-90">
+      {SPINES.map((s, i) => (
+        <span key={i} className={cn('shrink-0 rounded-t-[2px] border-2 border-b-0 border-ink', s.tone)} style={{ width: s.w, height: s.h }} />
+      ))}
+    </div>
+  );
+}
+
 /** Keyed by song, so a new song from admin starts from an unloaded player. */
-function Deck({ song, words, last, t, sfx }: DeckProps) {
+function Deck({ song, words, last, t, sfx, counts }: DeckProps) {
   const { phase, playing, iframeRef, press } = useSpotifyPlayer();
   const armDown = phase === 'loading' || phase === 'standalone' || playing;
 
@@ -113,7 +162,8 @@ function Deck({ song, words, last, t, sfx }: DeckProps) {
         : t('Lanjutkan lagu', 'Resume the song');
 
   return (
-    <section id="hero" className="relative overflow-hidden bg-brand pb-20 pt-28 sm:pt-32">
+    <section id="hero" className="relative overflow-hidden bg-brand pb-36 pt-28 sm:pt-32">
+      <RecordWall />
       <div className="mx-auto grid max-w-6xl items-center gap-x-14 gap-y-10 px-4 sm:px-6 lg:grid-cols-2 lg:grid-rows-[auto_auto]">
         <div className="lg:self-end">
           <p className="font-hand text-2xl text-pop">{t('sisi A, lagu pertama', 'side A, track one')}</p>
@@ -207,16 +257,7 @@ function Deck({ song, words, last, t, sfx }: DeckProps) {
             )}
           </div>
 
-          <div className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
-            <a href="#portfolio" className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-white">
-              <span className="underline decoration-pop decoration-2 underline-offset-4">{t('Bongkar peti album', 'Dig through the crate')}</span>
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
-            </a>
-            <a href="#journey" className="inline-flex min-h-[44px] items-center gap-1.5 font-display font-extrabold text-white">
-              <span className="underline decoration-pop decoration-2 underline-offset-4">{t('Baca sampul belakang', 'Read the back cover')}</span>
-              <ArrowDown className="h-4 w-4" aria-hidden="true" />
-            </a>
-          </div>
+          <Tracklist t={t} counts={counts} />
         </div>
       </div>
     </section>

@@ -154,11 +154,12 @@ Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda d
 
 ### Tata letak beranda (`src/themes/kaset/`)
 
-1. **Pemutar** (`#hero`): nama dan baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri, pemutar piringan di kanan. Label piringan memuat judul lagu favorit. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di bawahnya; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama.
-2. **Peti album** (`#portfolio`): tiap karya sebagai sampul album persegi dengan nomor lagu (A1, A2, ...). Piringan mengintip dari balik sampul dan bergeser keluar saat disorot.
-3. **Sampul belakang** (`#journey`): satu lembar kertas sampul. Sisi A berisi bio (kalimat pertama besar) dan fakta dari admin; sisi B berisi riwayat sebagai daftar lagu, dengan periode di tempat durasi, yang terbaru dulu.
-4. **Rak kaset** (`#certificates`): 8 sertifikat terbaru sebagai kaset dengan label kertas (judul, penerbit) dan pita kuning berisi tahun, lalu tautan ke semua.
-5. Kontak dan footer bersama.
+1. **Pemutar** (`#hero`): nama dan baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri, pemutar piringan di kanan. Label piringan memuat judul lagu favorit. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di bawahnya; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama. Di bawah kartu lagu ada daftar lagu sisi A (A1 peti album, A2 sampul belakang, A3 rak kaset, A4 kartu permintaan) dengan jumlah isi tiap seksi; tiap baris melompat ke seksinya. Di dasar hero berjajar punggung piringan seperti dinding toko (hiasan, `aria-hidden`).
+2. **Peti album** (`#portfolio`): satu album dipegang di tangan. Kiri: sampulnya, dengan piringan yang meluncur keluar ke kanan. Kanan: catatan sampul (nomor A1..An, jenis, deskripsi, masalah dan jawaban dari admin, teknologi sebagai "kredit", tautan ke cerita, demo, dan kode, tombol album sebelum dan berikutnya). Di bawahnya peti berisi semua sampul berdiri; sampul yang dipegang terangkat. Pilih dengan klik atau panah kiri dan kanan; pergantian diumumkan ke pembaca layar. Karya andalan di depan. Di HP, peti digeser ke samping.
+3. **Sampul belakang** (`#journey`): satu lembar sampul dengan pita label (logo "Nara Records", nama, "direkam di Bogor"). Sisi A: bio (kalimat pertama besar, sisanya dipotong 5 baris dengan tombol "baca catatan lengkapnya" bila panjang) dan fakta dari admin. Sisi B: riwayat sebagai daftar lagu B1.., yang terbaru dulu, lalu "Instrumen": 12 teknologi yang paling sering dipakai di karya, dengan jumlah karya yang memakainya. Pita bawah: ringkasan jumlah dan kode batang yang digambar dari huruf nama.
+4. **Rak kaset** (`#certificates`): 8 sertifikat terbaru menghadap depan di dua papan rak sebagai kaset (pita kuning berisi tahun, label kertas berisi judul dan penerbit, jendela pita dengan dua gulungan). Sisanya berdiri di bawah sebagai daftar punggung kaset. Semua kaset membuka lembar detail sertifikat yang sama dengan Meja Nara, lalu ada tautan ke halaman semua sertifikat.
+5. **Kartu permintaan** (`#contact`): kartu kertas dengan tepi putus-putus dan cap "REQ" berisi formulir (dari, balas ke email, permintaannya). Pesan masuk ke koleksi `messages` yang sama dengan tema lain lewat `src/lib/send-message.ts`, dengan jebakan bot yang sama. Di kiri, kanal langsung dari admin (WhatsApp, email, dan seterusnya, daftar dari `contactChannels`). Status kirim, terkirim, dan gagal ditulis di kartu; bila gagal, isi tetap ada.
+6. Footer bersama.
 
 ### Gerak dan tujuannya
 
@@ -166,10 +167,9 @@ Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda d
 | --- | --- |
 | Lengan jarum turun ke piringan, 600ms | menunjukkan tombol putar sudah ditekan sebelum Spotify siap |
 | Piringan berputar (1,8 detik per putaran) hanya saat lagu benar-benar diputar | status lagu yang jujur |
-| Piringan keluar dari sampul saat sampul disorot | umpan balik bahwa sampul bisa diklik |
-| Gulungan kaset berputar saat kaset disorot | sama |
-
-Tanpa blur, glow, atau gradien. Saat `prefers-reduced-motion` aktif, piringan dan gulungan tidak berputar, dan lengan serta sampul berpindah tanpa transisi.
+| Sampul yang dipilih terangkat dari peti, sampul di tangan naik dan piringannya meluncur keluar (700ms) | menunjukkan album mana yang sedang dibaca catatannya |
+| Gulungan kaset berputar setengah putaran saat kaset disorot | umpan balik bahwa kaset bisa dibuka |
+| Punggung kaset di daftar bawah bergeser sedikit saat disorot | sama |
 
 ## Tema: Ruang gelap
 

@@ -82,7 +82,7 @@ function Achievement({ cert, onOpen }: { cert: Certificate; onOpen: (cert: Certi
 }
 
 /** The certificate opened up: its image, the facts, the description, and a link to the original. */
-function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose: () => void }) {
+export function CertificateSheet({ cert, onClose }: { cert: Certificate | null; onClose: () => void }) {
   const { language } = useLanguage();
   const t = useT();
   // Keep the last certificate while the dialog closes, so its content does not vanish mid-fade.
