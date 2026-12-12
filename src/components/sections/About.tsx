@@ -51,6 +51,15 @@ function ScrollFillText({ text }: { text: string }) {
   );
 }
 
+/** Splits off the first sentence to set large, unless the whole bio is short enough for that. */
+export function splitLead(text: string): [string, string] {
+  if (text.length <= 160) return [text, ''];
+  const end = text.search(/[.!?](\s|$)/);
+  // No short first sentence: the whole bio reads at body size.
+  if (end < 0 || end > 220) return ['', text];
+  return [text.slice(0, end + 1), text.slice(end + 1).trim()];
+}
+
 export const About = () => {
   const { language } = useLanguage();
   const t = useT();
@@ -66,6 +75,8 @@ export const About = () => {
   const pressedCount = pressed ? usedIn(pressed) : 0;
 
   const bio = (language === 'id' ? profile.aboutMeId || profile.aboutMeEn : profile.aboutMeEn || profile.aboutMeId) ?? '';
+  // The first sentence is set large; the rest of a long bio reads at body size.
+  const [lead, rest] = splitLead(bio.trim());
 
   // Figma-style properties panel, filled with real data only.
   const properties = [
@@ -77,13 +88,20 @@ export const About = () => {
   ].filter(Boolean) as { label: string; value: string }[];
 
   return (
-    <section id="about" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
+    <section id="about" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <SectionHeading number="01" label={t('Tentang', 'About')} title={t('Sedikit tentang saya', 'A bit about me')} />
 
         <div className="mt-12 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            {bio ? <ScrollFillText text={bio} /> : <p className="text-brand-soft">{t('Bio belum diisi.', 'No bio yet.')}</p>}
+            {bio ? (
+              <>
+                {lead && <ScrollFillText text={lead} />}
+                {rest && <p className="mt-8 first:mt-0 max-w-prose text-lg leading-relaxed text-white">{rest}</p>}
+              </>
+            ) : (
+              <p className="text-brand-soft">{t('Bio belum diisi.', 'No bio yet.')}</p>
+            )}
           </div>
 
           <div className="space-y-10 lg:col-span-5">

@@ -1,14 +1,22 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
-import { Aperture, Menu, PenTool, Search, X } from 'lucide-react';
+import { Menu, Search, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { useTheme } from '@/components/providers/ThemeContext';
 import { useT } from '@/components/site/ui';
+import { READY_THEME_IDS } from '@/themes/registry';
 import { cn } from '@/lib/utils';
+
+// Its own chunk, and none at all while Meja Nara is the only ready theme, so the
+// dropdown code is not sent with every page before there is anything to pick.
+const ThemePicker =
+  READY_THEME_IDS.length > 1
+    ? dynamic(() => import('@/components/site/theme-picker').then((m) => m.ThemePicker))
+    : () => null;
 
 const NAV = [
   { anchor: 'portfolio', route: '/projects', id: 'Karya', en: 'Work' },
@@ -22,10 +30,6 @@ export const Navbar = () => {
   const router = useRouter();
   const { language, setLanguage } = useLanguage();
   const t = useT();
-  const { siteTheme, setSiteTheme } = useTheme();
-  const nextTheme = siteTheme === 'gelap' ? 'meja' : 'gelap';
-  const nextThemeName = nextTheme === 'gelap' ? t('Ruang gelap', 'Darkroom') : t('Meja Nara', 'Nara’s desk');
-  const ThemeIcon = nextTheme === 'gelap' ? Aperture : PenTool;
   const reduce = useReducedMotion();
   const isHome = pathname === '/';
 
@@ -115,7 +119,8 @@ export const Navbar = () => {
               NAT
             </span>
             <span className="hidden font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
-            {siteTheme === 'meja' && <span className="hidden font-code text-xs text-brand-soft lg:inline">/ nara.fig</span>}
+            {/* The design-file name belongs to the desk themes, not the darkroom. */}
+            <span className="hidden font-code text-xs text-brand-soft lg:inline [[data-tema=kamar-gelap]_&]:!hidden">/ nara.fig</span>
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">
@@ -153,15 +158,7 @@ export const Navbar = () => {
             >
               <Search className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              onClick={() => setSiteTheme(nextTheme)}
-              aria-label={t(`Ganti tema ke ${nextThemeName}`, `Switch theme to ${nextThemeName}`)}
-              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-md border-2 border-transparent px-2.5 font-display text-sm font-extrabold text-white transition-colors hover:border-white/40 hover:bg-white/10"
-            >
-              <ThemeIcon className="h-5 w-5" aria-hidden="true" />
-              <span className="hidden lg:inline" aria-hidden="true">{nextThemeName}</span>
-            </button>
+            <ThemePicker />
             <button
               type="button"
               onClick={toggleLanguage}

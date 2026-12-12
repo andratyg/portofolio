@@ -8,7 +8,10 @@ import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { ZoomLink } from '@/components/site/zoom-link';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { connectSpotifyEmbed, parseSpotifyTrackId, spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
+import { spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
+import { useFavouriteSong, useSpotifyPlayer, type Song } from '@/components/site/use-spotify-player';
+
+export { useFavouriteSong, type Song };
 import { DEFAULT_PROFILE } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -105,7 +108,7 @@ export function Laptop() {
   return (
     <div aria-hidden="true" className="w-[250px] select-none">
       <div className="rounded-t-xl border-2 border-ink bg-ink p-2 shadow-ink">
-        <div className="rounded-md bg-white/[0.06] px-3 py-2.5 font-code text-[11px] leading-[1.55]">
+        <div className="laptop-screen rounded-md bg-white/[0.06] px-3 py-2.5 font-code text-[11px] leading-[1.55]">
           {CODE.map((line, i) => (
             <span
               key={line}
@@ -125,36 +128,6 @@ export function Laptop() {
   );
 }
 
-export type Song = { id: string; title: string; artist: string; isDefault: boolean };
-
-const DEFAULT_SONG_ID = parseSpotifyTrackId(DEFAULT_PROFILE.songUrl) as string;
-
-/**
- * The owner's favourite song, as set in the admin dashboard. A link that is not
- * a Spotify track falls back to the default song so the card never breaks.
- */
-export function useFavouriteSong(): Song {
-  const { profile } = useProjectStore();
-  const id = parseSpotifyTrackId(profile?.songUrl);
-  if (!id) {
-    return { id: DEFAULT_SONG_ID, title: DEFAULT_PROFILE.songTitle!, artist: DEFAULT_PROFILE.songArtist!, isDefault: true };
-  }
-  const isDefault = id === DEFAULT_SONG_ID;
-  return {
-    id,
-    title: profile.songTitle?.trim() || (isDefault ? DEFAULT_PROFILE.songTitle! : 'Spotify'),
-    artist: profile.songArtist?.trim() || (isDefault ? DEFAULT_PROFILE.songArtist! : ''),
-    isDefault,
-  };
-}
-
-/**
- * idle: nothing loaded yet. loading: embed requested. ready: the embed answered,
- * so the card's button drives it. standalone: the embed never answered, so it
- * plays from its own controls and the card's button turns into a link.
- */
-type PlayerPhase = 'idle' | 'loading' | 'ready' | 'standalone';
-
 /**
  * Favourite-song card. Pressing play loads Spotify's player inside the card;
  * after that the round button drives the real player, and the equalizer only
@@ -169,44 +142,13 @@ export function NowPlaying() {
 function NowPlayingCard({ song }: { song: Song }) {
   const t = useT();
   const { play: sfx } = useAudioFX();
-  const [phase, setPhase] = useState<PlayerPhase>('idle');
-  const [paused, setPaused] = useState(true);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
-  const playerRef = useRef<ReturnType<typeof connectSpotifyEmbed> | null>(null);
+  const { phase, playing, iframeRef, press } = useSpotifyPlayer();
   const bars = [0, 0.15, 0.3, 0.1, 0.25];
-  const playing = phase === 'ready' && !paused;
-
-  const opened = phase !== 'idle';
-
-  // Listen to the embed for as long as it is on the page.
-  useEffect(() => {
-    if (!opened || !iframeRef.current) return;
-    const player = connectSpotifyEmbed(iframeRef.current, {
-      onReady: () => {
-        setPhase('ready');
-        player.play();
-      },
-      onPlayback: (state) => setPaused(state.isPaused),
-    });
-    playerRef.current = player;
-    return () => {
-      player.disconnect();
-      playerRef.current = null;
-    };
-  }, [opened]);
-
-  // If the embed never answers, stop waiting: it still plays from its own controls.
-  useEffect(() => {
-    if (phase !== 'loading') return;
-    const timer = window.setTimeout(() => setPhase((p) => (p === 'loading' ? 'standalone' : p)), 10000);
-    return () => window.clearTimeout(timer);
-  }, [phase]);
 
   const onButton = () => {
     if (justDragged()) return;
     sfx('click');
-    if (phase === 'idle') setPhase('loading');
-    else if (phase === 'ready') playerRef.current?.toggle();
+    press();
   };
 
   const label =

@@ -1,7 +1,6 @@
 "use client";
 
 import React from 'react';
-import dynamic from 'next/dynamic';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { Hero } from '@/components/sections/Hero';
@@ -13,30 +12,17 @@ import { Contact } from '@/components/sections/Contact';
 import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import { FrameCursorProvider } from '@/components/site/frame-cursor';
 import { CanvasFrame } from '@/components/site/canvas-frame';
-import { useTheme } from '@/components/providers/ThemeContext';
 import type { ProfileData, Project } from '@/lib/types';
 
-// Loaded only for visitors who pick Ruang gelap, so Meja Nara ships no extra code.
-const DarkroomHome = dynamic(() => import('@/components/darkroom/DarkroomHome').then((m) => m.DarkroomHome), {
-  loading: () => <div className="min-h-screen bg-brand" />,
-});
-
-interface HomePageProps {
+interface MejaHomeProps {
   featuredProject: Project | null;
   initialProfile?: ProfileData;
 }
 
-export const HomePage = ({ featuredProject, initialProfile }: HomePageProps) => {
-  const { siteTheme } = useTheme();
-  if (siteTheme === 'gelap') return <DarkroomHome featuredProject={featuredProject} initialProfile={initialProfile} />;
-  return <DeskHome featuredProject={featuredProject} initialProfile={initialProfile} />;
-};
-
-/** Meja Nara: the design canvas with Nara's desk. */
-const DeskHome = ({ featuredProject, initialProfile }: HomePageProps) => (
+export const MejaHome = ({ featuredProject, initialProfile }: MejaHomeProps) => (
   <>
     <Navbar />
-    <main id="main" className="min-h-screen bg-brand-deep">
+    <main id="main" className="min-h-screen bg-brand-deep pb-8 sm:pb-12">
       {/* The "Nara" cursor follows the reader from the hero to each section heading.
           Sections sit on the darker canvas as frames that zoom in while scrolling. */}
       <FrameCursorProvider>

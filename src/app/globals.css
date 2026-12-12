@@ -48,7 +48,7 @@
   /* Ruang gelap: the same tokens at darkroom values (see DESIGN.md). Every
      page keeps its layout and turns dark; the home page also swaps to its
      own layout. Ink and sheet stay: prints and cards are still paper. */
-  [data-site-theme='gelap'] {
+  [data-tema='kamar-gelap'] {
     --brand: 20 20 20;         /* #141414, white on it 18.4:1 */
     --brand-deep: 10 10 10;    /* #0a0a0a */
     --brand-soft: 200 196 188; /* #c8c4bc, 10.6:1 on brand */
@@ -56,7 +56,7 @@
   }
 
   /* An ink outline disappears on the dark room; the safelight does not (5.6:1). */
-  [data-site-theme='gelap'] :focus-visible {
+  [data-tema='kamar-gelap'] :focus-visible {
     outline-color: rgb(var(--pop));
   }
 
@@ -86,6 +86,45 @@
   :focus-visible {
     outline: 3px solid rgb(var(--ink));
     outline-offset: 2px;
+  }
+
+  /* "Meja Nara malam": the same desk at night. Set on <html> from the theme cookie
+     before first paint, so every page follows the visitor's choice. Contrast
+     ratios are in DESIGN.md. */
+  [data-tema='malam'] {
+    --brand: 28 42 107;        /* #1c2a6b, white on it 13.2:1 */
+    --brand-deep: 11 15 42;    /* #0b0f2a */
+    --brand-soft: 201 210 255; /* #c9d2ff, 8.9:1 on brand */
+    --sheet: 244 240 228;      /* #f4f0e4, paper under the lamp */
+    --line: 210 206 192;       /* #d2cec0 */
+  }
+
+  /* Ink is nearly invisible on the night canvas, so focus gets a lamp-yellow ring
+     with an ink ring inside it: one of the two always shows. */
+  [data-tema='malam'] :focus-visible {
+    outline-color: rgb(var(--pop));
+    box-shadow: 0 0 0 2px rgb(var(--ink));
+  }
+  [data-tema='malam'] ::selection {
+    background: rgb(var(--pop));
+    color: rgb(var(--ink));
+  }
+
+  /* Rak kaset & vinyl: a small record shop, felt-green with amber record labels.
+     Contrast ratios are in DESIGN.md. */
+  [data-tema='kaset'] {
+    --brand: 20 69 58;         /* #14453a, white on it 10.8:1 */
+    --brand-deep: 11 42 35;    /* #0b2a23 */
+    --brand-soft: 207 231 218; /* #cfe7da, 8.3:1 on brand */
+    --pop: 255 166 43;         /* #ffa62b, ink on it 9.8:1 */
+    --sheet: 245 236 215;      /* #f5ecd7, sleeve paper */
+    --line: 221 210 184;       /* #ddd2b8 */
+  }
+
+  /* Ink on felt green is 1.77:1, so focus is amber with an ink ring inside it. */
+  [data-tema='kaset'] :focus-visible {
+    outline-color: rgb(var(--pop));
+    box-shadow: 0 0 0 2px rgb(var(--ink));
   }
 }
 
@@ -303,6 +342,17 @@ html.intro-seen .canvas-intro {
 }
 
 /* Laptop screen: each code line types out, holds, then clears and repeats. */
+/* Kamar malam: the caption card under the torch fades in when the torch moves. */
+.night-swap {
+  animation: night-swap 260ms ease-out both;
+}
+@keyframes night-swap {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .night-swap { animation: none; }
+}
+
 .type-line {
   display: block;
   overflow: hidden;
@@ -705,12 +755,6 @@ html.intro-seen .canvas-intro {
 .log-row:hover,
 .log-row:focus-visible {
   background-size: 100% 2px;
-}
-
-/* Switching themes cross-fades (browsers with view transitions). */
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: 0.45s;
 }
 
 @media (prefers-reduced-motion: reduce) {

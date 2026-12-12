@@ -8,7 +8,7 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
 import { ZoomLink } from '@/components/site/zoom-link';
-import { RoomHeading, TONES, toneStyle } from '@/components/darkroom/ui';
+import { RoomHeading, TONES, toneStyle } from '@/themes/kamar-gelap/ui';
 import type { Project } from '@/lib/types';
 
 const TYPE_LABEL: Record<Project['type'], string> = { web: 'Web', ui: 'UI/UX', backend: 'Backend' };

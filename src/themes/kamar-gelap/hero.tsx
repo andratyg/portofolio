@@ -7,7 +7,7 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
 import { ZoomLink } from '@/components/site/zoom-link';
-import { TONES, toneStyle } from '@/components/darkroom/ui';
+import { TONES, toneStyle } from '@/themes/kamar-gelap/ui';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 
 /** The name, one letter at a time, each coming up like a print in the tray. */
@@ -86,7 +86,6 @@ export function DarkroomHero({
   const { profile: storeProfile, projects } = useProjectStore();
   const profile = storeProfile ?? initialProfile;
   const name = resolveOwnerName(profile?.name);
-  const role = language === 'id' ? profile?.roleId : profile?.roleEn;
   const about = language === 'id' ? profile?.aboutMeId : profile?.aboutMeEn;
 
   const featured = featuredProject ?? projects.find((p) => p.featured) ?? projects[0] ?? null;
@@ -115,7 +114,8 @@ export function DarkroomHero({
                 />
               ))}
             </span>
-            {role && <p className="text-lg font-semibold text-tray">{role}</p>}
+            {/* A fixed, true line: the role saved in admin says "Full-Stack", which AGENTS.md keeps out of the hero. */}
+            <p className="text-lg font-semibold text-tray">{t('Siswa PPLG · SMK Wikrama Bogor', 'PPLG student · SMK Wikrama Bogor')}</p>
           </div>
           <DevelopingName name={name} />
           {about && <p style={{ '--d': '0.15s' } as React.CSSProperties} className="enter enter-fade mt-7 max-w-lg text-lg text-brand-soft">{about}</p>}

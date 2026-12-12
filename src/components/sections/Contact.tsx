@@ -9,6 +9,8 @@ import { TikTokIcon } from '@/components/icons/TikTokIcon';
 import { Reveal, SectionHeading, inkButton, useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 import { resolveProfilePhoto } from '@/lib/seo';
+import { sendMessage } from '@/lib/send-message';
+import type { ProfileData } from '@/lib/types';
 
 const WhatsAppIcon = ({ className }: { className?: string }) => (
   <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -27,16 +29,11 @@ const Incoming = ({ children, delay }: { children: React.ReactNode; delay: numbe
   </Reveal>
 );
 
-export const Contact = () => {
-  const t = useT();
-  const reduce = useReducedMotion();
-  const { profile } = useProjectStore();
-  const [outbox, setOutbox] = useState<Outgoing[]>([]);
-  const nextId = useRef(0);
-  const sending = outbox.some((m) => m.status === 'sending');
-  const photo = resolveProfilePhoto(profile.profilePictureUrl);
+export type ContactChannel = { label: string; value: string; href: string; icon: React.ComponentType<{ className?: string }> };
 
-  const channels = [
+/** The ways to reach Nara that are filled in on the admin profile, in a fixed order. */
+export function contactChannels(profile: ProfileData): ContactChannel[] {
+  return [
     profile.whatsapp && {
       label: 'WhatsApp',
       value: `+${profile.whatsapp}`,
@@ -48,7 +45,19 @@ export const Contact = () => {
     profile.github && { label: 'GitHub', value: `@${handle(profile.github)}`, href: profile.github, icon: Github },
     profile.instagram && { label: 'Instagram', value: `@${handle(profile.instagram)}`, href: profile.instagram, icon: Instagram },
     profile.tiktok && { label: 'TikTok', value: handle(profile.tiktok), href: profile.tiktok, icon: TikTokIcon },
-  ].filter(Boolean) as { label: string; value: string; href: string; icon: React.ComponentType<{ className?: string }> }[];
+  ].filter(Boolean) as ContactChannel[];
+}
+
+export const Contact = () => {
+  const t = useT();
+  const reduce = useReducedMotion();
+  const { profile } = useProjectStore();
+  const [outbox, setOutbox] = useState<Outgoing[]>([]);
+  const nextId = useRef(0);
+  const sending = outbox.some((m) => m.status === 'sending');
+  const photo = resolveProfilePhoto(profile.profilePictureUrl);
+
+  const channels = contactChannels(profile);
 
   const setStatus = (id: number, status: Outgoing['status']) =>
     setOutbox((list) => list.map((m) => (m.id === id ? { ...m, status } : m)));
@@ -71,20 +80,10 @@ export const Contact = () => {
     }
 
     try {
-      const { collection, addDoc, initializeFirestore, getFirestore } = await import('firebase/firestore');
-      const { initializeFirebase } = await import('@/firebase');
-      const services = initializeFirebase();
-      let db;
-      try {
-        db = initializeFirestore(services.firebaseApp, { experimentalAutoDetectLongPolling: true });
-      } catch {
-        db = getFirestore(services.firebaseApp);
-      }
-      await addDoc(collection(db, 'messages'), {
+      await sendMessage({
         name: String(data.get('name') ?? '').trim(),
         email: String(data.get('email') ?? '').trim(),
         message: text,
-        createdAt: new Date().toISOString(),
       });
       setStatus(id, 'sent');
       form.reset();
@@ -98,7 +97,7 @@ export const Contact = () => {
     'mt-1.5 block w-full rounded-md border-2 border-ink bg-white px-4 py-3 text-base text-ink placeholder:text-ink-muted';
 
   return (
-    <section id="contact" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 text-white sm:py-32">
+    <section id="contact" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 text-white sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <SectionHeading

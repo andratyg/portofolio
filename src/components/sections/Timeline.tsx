@@ -46,7 +46,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
   const scaleX = useTransform(eased, [0, 1], [0.02, 1]);
 
   return (
-    <section id="journey" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
+    <section id="journey" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 sm:py-24">
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="lg:col-span-5">
           <div>

@@ -6,7 +6,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, useT } from '@/components/site/ui';
-import { RoomHeading, TONES, startYear, toneStyle } from '@/components/darkroom/ui';
+import { RoomHeading, TONES, startYear, toneStyle } from '@/themes/kamar-gelap/ui';
 import { certificatePath, certificateTitle, certificateYear } from '@/lib/certificate';
 
 /**

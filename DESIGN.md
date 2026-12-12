@@ -2,7 +2,7 @@
 
 **Pemilik**: Nara Andra Tyaga, siswa PPLG SMK Wikrama Bogor, web developer.
 **Stack**: Next.js 15 App Router, TypeScript, Tailwind CSS, Framer Motion.
-**Status**: satu tema, "Meja Nara". Dipilih pemilik pada 29 November 2026, menggantikan tema angkot.
+**Status**: tema utama "Meja Nara", dipilih pemilik pada 29 November 2026 menggantikan tema angkot. Pada 11 Desember 2026 pemilik meminta 5 tema tambahan bertata letak sendiri (lihat `docs/rencana-multi-tema.md`). Kerangkanya sudah ada; tiap tema baru mendapat bagian sendiri di dokumen ini sebelum kodenya ditulis, dan Meja Nara tetap tampilan pertama setiap pengunjung baru.
 
 ---
 
@@ -79,11 +79,11 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
 | Keycap turun saat ditekan | umpan balik tekan |
 | Saat hero discroll, frame hero mengecil ke kanvas yang lebih gelap (angka zoom di toolbar ikut turun dari 100% ke 88%), benda meja berpencar ke samping sesuai kedalaman, dan teks turun pelan | rasa menarik mundur kamera di kanvas Figma |
-| Tiap seksi masuk sebagai frame yang mengecil (90%) dengan garis tinta, lalu membesar penuh saat judulnya sampai seperlima atas layar | berpindah dari frame ke frame, seperti zoom ke frame berikutnya |
+| Tiap seksi adalah frame terpisah bergaris tinta di kanvas gelap, dengan celah kanvas di antaranya; frame masuk dari 92% lalu membesar penuh saat judulnya sampai seperlima atas layar | berpindah dari frame ke frame, seperti zoom ke frame berikutnya |
 | Shortcut ala Figma: P pena, V pilih, Esc berhenti, ? daftar shortcut | alat desain yang terasa asli bagi pengguna keyboard |
 | Membuka proyek: gambar proyek membesar dari kartunya sampai memenuhi layar, lalu memudar memperlihatkan halaman proyek | seperti klik dua kali sebuah frame di Figma |
 
-Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Di HP (di bawah 640px) benda meja menjadi satu baris yang digeser ke samping, supaya seksi Tentang tidak terdorong satu layar ke bawah. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
 
 ## Aksesibilitas
 
@@ -94,9 +94,84 @@ Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid bi
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.
 
-## Tema kedua: Ruang gelap
+## Memilih tema
 
-Tombol tema di navbar (ikon pena atau aperture) mengganti seluruh situs antara Meja Nara dan Ruang gelap. Pilihan disimpan di `localStorage` (`nara-tema`) dan dipasang sebagai `data-site-theme` di `<html>` sebelum halaman tampil, jadi tidak ada kedip tema yang salah.
+Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, Ruang gelap, dan Rak kaset & vinyl. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
+
+## Tema: Kamar malam (id `malam`)
+
+Bukan meja Meja Nara yang digelapkan: beranda ini satu adegan kamar Nara di malam hari, dilihat dari depan. Ada jendela ke Bogor dan Gunung Salak, rak, kalender dinding, lemari sertifikat, dan meja dengan lampu. Saat digulir, senter menyorot satu benda per kali, dan tiap benda membuka seksinya.
+
+### Token (menimpa token Meja Nara di `[data-tema='malam']`)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#1c2a6b` (dinding) | teks putih 13,2:1, kuning `--pop` 9,1:1 |
+| `--brand-deep` | `#0b0f2a` (langit, lantai) | |
+| `--brand-soft` | `#c9d2ff` | 8,9:1 di atas `--brand` |
+| `--sheet` | `#f4f0e4` (kertas, kusen, rak) | tinta di atasnya 16:1 |
+| `--line` | `#d2cec0` | |
+
+Tinta di atas biru malam hanya 1,44:1, jadi tinta dipakai sebagai garis benda di atas kertas atau di dalam adegan, tidak sebagai teks di atas biru. Garis fokus memakai `--pop` dengan cincin tinta.
+
+### Tata letak beranda (`src/themes/malam/`)
+
+1. **Tur kamar** (`#hero`): adegan menempel di layar selama lima perhentian gulir: meja, rak, kalender, lemari, jendela. Di desktop nama dan kartu keterangan di kiri, adegan di kanan; di HP nama, adegan, lalu kartu. Benda di adegan dan titik perhentian di bawah kartu adalah tombol yang memindahkan senter. Nama (`h1`) selalu tampil sejak cat pertama.
+2. **Rak karya** (`#portfolio`): karya berdiri di atas papan rak, tiga per papan di desktop; judul dan tautan di bawah papan.
+3. **Tentang dan perjalanan** (`#journey`): bio dengan kalimat pertama besar, fakta sebagai catatan berselotip, lalu tiap riwayat sebagai lembar kalender (pita kuning dengan dua lubang, tahun besar), yang terbaru dulu.
+4. **Lemari sertifikat** (`#certificates`): 8 terbaru di dalam lemari bergaris papan, tiap sertifikat dengan medali kuning berisi tahunnya, lalu tautan ke semua.
+5. Kontak dan footer bersama.
+
+Jumlah buku di rak (paling banyak 10) dan piala di lemari pada adegan mengikuti jumlah karya dan sertifikat dari admin; di samping buku ada kamera, tanaman, tumpukan kaset, dan konsol game supaya rak tidak kosong. Tahun di kalender adalah tahun riwayat terbaru. Tur menempel sepanjang 340svh di desktop dan 260svh di HP, supaya lima perhentian tidak memakan lima layar penuh di HP.
+
+### Gerak dan tujuannya
+
+| Gerak | Tujuan |
+| --- | --- |
+| Senter (lingkaran terang di tengah gelap tinta 62%) pindah ke benda berikutnya, 700ms | menunjukkan seksi mana yang sedang dibicarakan kartu |
+| Kartu keterangan memudar masuk 260ms saat senter pindah | isi kartu berganti tanpa terasa melompat |
+| Lampu meja bisa dimatikan; irisan cahayanya hilang dan kamar di luar senter jadi lebih gelap (80%) | satu benda yang bisa dimainkan di adegan |
+| Karya terangkat sedikit dari rak saat disorot, medali sertifikat miring | umpan balik bahwa bisa diklik |
+
+Cahaya lampu dan senter berupa bentuk datar bersudut tegas, tanpa blur, glow, atau gradien. Saat `prefers-reduced-motion` aktif, senter dan kartu berpindah tanpa transisi.
+
+## Tema: Rak kaset & vinyl (id `kaset`)
+
+Ide: toko rekaman kecil. Beranda dibuka dengan pemutar piringan yang memutar lagu favorit dari admin, lalu karya dijajarkan sebagai sampul album di peti, tentang dan riwayat ditulis sebagai sampul belakang piringan (sisi A dan sisi B), dan sertifikat disusun sebagai kaset. Bukan tiruan toko atau label rekaman mana pun.
+
+### Token (menimpa token Meja Nara di `[data-tema='kaset']`)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#14453a` (laken hijau alas piringan) | teks putih 10,8:1, `--pop` 5,5:1 |
+| `--brand-deep` | `#0b2a23` | teks putih 15,3:1 |
+| `--brand-soft` | `#cfe7da` | 8,3:1 di atas `--brand` |
+| `--pop` | `#ffa62b` (label piringan) | tinta di atasnya 9,8:1 |
+| `--sheet` | `#f5ecd7` (kertas sampul) | tinta di atasnya 16,3:1, `--ink-muted` 6,3:1 |
+| `--line` | `#ddd2b8` | |
+
+Tinta di atas hijau hanya 1,77:1, jadi tinta hanya dipakai sebagai garis benda di atas kertas atau piringan, tidak sebagai teks di atas hijau. Garis fokus memakai `--pop`.
+
+### Tata letak beranda (`src/themes/kaset/`)
+
+1. **Pemutar** (`#hero`): nama dan baris tetap "Siswa PPLG · SMK Wikrama Bogor" di kiri, pemutar piringan di kanan. Label piringan memuat judul lagu favorit. Tombol putar (dan piringan itu sendiri) menurunkan lengan jarum lalu memuat pemutar Spotify di bawahnya; piringan berputar hanya saat Spotify melaporkan lagu sedang diputar. Embed tidak dimuat sebelum tombol ditekan. Nama (`h1`) terlihat sejak cat pertama. Di bawah kartu lagu ada daftar lagu sisi A (A1 peti album, A2 sampul belakang, A3 rak kaset, A4 kartu permintaan) dengan jumlah isi tiap seksi; tiap baris melompat ke seksinya. Di dasar hero berjajar punggung piringan seperti dinding toko (hiasan, `aria-hidden`).
+2. **Peti album** (`#portfolio`): satu album dipegang di tangan. Kiri: sampulnya, dengan piringan yang meluncur keluar ke kanan. Kanan: catatan sampul (nomor A1..An, jenis, deskripsi, masalah dan jawaban dari admin, teknologi sebagai "kredit", tautan ke cerita, demo, dan kode, tombol album sebelum dan berikutnya). Di bawahnya peti berisi semua sampul berdiri; sampul yang dipegang terangkat. Pilih dengan klik atau panah kiri dan kanan; pergantian diumumkan ke pembaca layar. Karya andalan di depan. Di HP, peti digeser ke samping.
+3. **Sampul belakang** (`#journey`): satu lembar sampul dengan pita label (logo "Nara Records", nama, "direkam di Bogor"). Sisi A: bio (kalimat pertama besar, sisanya dipotong 5 baris dengan tombol "baca catatan lengkapnya" bila panjang) dan fakta dari admin. Sisi B: riwayat sebagai daftar lagu B1.., yang terbaru dulu, lalu "Instrumen": 12 teknologi yang paling sering dipakai di karya, dengan jumlah karya yang memakainya. Pita bawah: ringkasan jumlah dan kode batang yang digambar dari huruf nama.
+4. **Rak kaset** (`#certificates`): 8 sertifikat terbaru menghadap depan di dua papan rak sebagai kaset (pita kuning berisi tahun, label kertas berisi judul dan penerbit, jendela pita dengan dua gulungan). Sisanya berdiri di bawah sebagai daftar punggung kaset. Semua kaset membuka lembar detail sertifikat yang sama dengan Meja Nara, lalu ada tautan ke halaman semua sertifikat.
+5. **Kartu permintaan** (`#contact`): kartu kertas dengan tepi putus-putus dan cap "REQ" berisi formulir (dari, balas ke email, permintaannya). Pesan masuk ke koleksi `messages` yang sama dengan tema lain lewat `src/lib/send-message.ts`, dengan jebakan bot yang sama. Di kiri, kanal langsung dari admin (WhatsApp, email, dan seterusnya, daftar dari `contactChannels`). Status kirim, terkirim, dan gagal ditulis di kartu; bila gagal, isi tetap ada.
+6. Footer bersama.
+
+### Gerak dan tujuannya
+
+| Gerak | Tujuan |
+| --- | --- |
+| Lengan jarum turun ke piringan, 600ms | menunjukkan tombol putar sudah ditekan sebelum Spotify siap |
+| Piringan berputar (1,8 detik per putaran) hanya saat lagu benar-benar diputar | status lagu yang jujur |
+| Sampul yang dipilih terangkat dari peti, sampul di tangan naik dan piringannya meluncur keluar (700ms) | menunjukkan album mana yang sedang dibaca catatannya |
+| Gulungan kaset berputar setengah putaran saat kaset disorot | umpan balik bahwa kaset bisa dibuka |
+| Punggung kaset di daftar bawah bergeser sedikit saat disorot | sama |
+
+## Tema: Ruang gelap
 
 Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di dinding, dan tiap gambar muncul pelan seperti foto yang baru dicelup cairan pengembang. Suasananya tenang, interaktif, dengan gerak sedang. Tidak ada teks kostum atau dunia fiksi.
 
@@ -117,9 +192,9 @@ Tiga lampu ini dipakai bergantian: tiap seksi, karya, fakta, riwayat, dan baris 
 
 ### Tata letak beranda
 
-Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara dengan warna gelap. Beranda punya tata letak sendiri (`src/components/darkroom/`), dimuat terpisah lewat `next/dynamic` supaya pengunjung Meja Nara tidak mengunduhnya:
+Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara dengan warna gelap. Beranda punya tata letak sendiri (`src/themes/kamar-gelap/`), dimuat terpisah lewat `next/dynamic` supaya pengunjung Meja Nara tidak mengunduhnya:
 
-1. Hero: tiga lampu dan peran, nama yang muncul per huruf, satu lembar cetak karya unggulan di kanan, dan pita film berisi gambar karya yang bergeser di belakang.
+1. Hero: tiga lampu dan satu baris tetap "Siswa PPLG · SMK Wikrama Bogor" (peran dari admin tidak dipakai, lihat aturan jujur), nama yang muncul per huruf, satu lembar cetak karya unggulan di kanan, dan pita film berisi gambar karya yang bergeser di belakang.
 2. Dinding cetak: karya dijepit di tali, berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
 3. Lembar kontak: tentang, fakta singkat, dan riwayat dalam grid.
 4. Log sertifikat: 8 terbaru sebagai baris, lalu tautan ke semua.
@@ -139,6 +214,5 @@ Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara denga
 | Karya di dinding berwarna saat sampai di tengah (memakai `.develop`) | memberi tahu karya mana yang sedang dilihat |
 | Lembar cetak naik sedikit saat disorot | umpan balik bahwa bisa diklik |
 | Garis warna menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
-| Ganti tema memudar silang (View Transition) | perpindahan tema tidak terasa melompat |
 
-Semua gerak ini mati saat `prefers-reduced-motion` aktif: nama dan judul langsung tampil, pita film dan lembar cetak diam, garis judul langsung penuh, dan ganti tema terjadi tanpa transisi.
+Semua gerak ini mati saat `prefers-reduced-motion` aktif: nama dan judul langsung tampil, pita film dan lembar cetak diam, dan garis judul langsung penuh.

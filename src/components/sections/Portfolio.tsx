@@ -265,7 +265,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
   const filmRoll = useFilmRollMode() && !loading && visible.length > 1;
 
   return (
-    <section id="portfolio" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-24 sm:py-32">
+    <section id="portfolio" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-8">
           <SectionHeading
