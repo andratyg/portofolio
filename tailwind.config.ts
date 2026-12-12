@@ -34,6 +34,8 @@ export default {
           soft: 'rgb(var(--brand-soft) / <alpha-value>)',
         },
         pop: 'rgb(var(--pop) / <alpha-value>)',
+        tray: 'rgb(var(--tray) / <alpha-value>)',
+        fixer: 'rgb(var(--fixer) / <alpha-value>)',
         ink: 'rgb(var(--ink) / <alpha-value>)',
         'ink-muted': 'rgb(var(--ink-muted) / <alpha-value>)',
         sheet: 'rgb(var(--sheet) / <alpha-value>)',
