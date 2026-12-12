@@ -21,12 +21,14 @@ service firebase.storage {
       allow delete: if isAdmin();
     }
 
+    // Images: raster formats only. SVG can carry scripts, so it is not accepted.
+
     // 2. Profile Images: Public read, Admin write (Images only, max 2MB)
     match /profile/{allPaths=**} {
       allow read: if true;
       allow create, update: if isAdmin()
                             && request.resource.size <= 2 * 1024 * 1024
-                            && request.resource.contentType.matches('image/.*');
+                            && request.resource.contentType.matches('image/(png|jpeg|webp|avif|gif)');
       allow delete: if isAdmin();
     }
 
@@ -35,7 +37,7 @@ service firebase.storage {
       allow read: if true;
       allow create, update: if isAdmin()
                             && request.resource.size <= 5 * 1024 * 1024
-                            && request.resource.contentType.matches('image/.*|application/pdf');
+                            && request.resource.contentType.matches('image/(png|jpeg|webp|avif|gif)|application/pdf');
       allow delete: if isAdmin();
     }
 
@@ -44,7 +46,7 @@ service firebase.storage {
       allow read: if true;
       allow create, update: if isAdmin()
                             && request.resource.size <= 5 * 1024 * 1024
-                            && request.resource.contentType.matches('image/.*');
+                            && request.resource.contentType.matches('image/(png|jpeg|webp|avif|gif)');
       allow delete: if isAdmin();
     }
 
@@ -53,7 +55,7 @@ service firebase.storage {
       allow read: if true;
       allow create, update: if isAdmin()
                             && request.resource.size <= 5 * 1024 * 1024
-                            && request.resource.contentType.matches('image/.*');
+                            && request.resource.contentType.matches('image/(png|jpeg|webp|avif|gif)');
       allow delete: if isAdmin();
     }
 
@@ -62,7 +64,7 @@ service firebase.storage {
       allow read: if true;
       allow create, update: if isAdmin()
                             && request.resource.size <= 2 * 1024 * 1024
-                            && request.resource.contentType.matches('image/.*');
+                            && request.resource.contentType.matches('image/(png|jpeg|webp|avif|gif)');
       allow delete: if isAdmin();
     }
   }

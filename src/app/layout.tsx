@@ -1,3 +1,4 @@
+import { jsonLdHtml } from '@/lib/json-ld';
 import type { Metadata, Viewport } from 'next';
 import { Plus_Jakarta_Sans, Bricolage_Grotesque, Caveat } from 'next/font/google';
 import './globals.css';
@@ -227,7 +228,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
         />
       </head>
       <body className={`${plusJakarta.variable} ${bricolage.variable} ${caveat.variable} font-body antialiased`} suppressHydrationWarning>

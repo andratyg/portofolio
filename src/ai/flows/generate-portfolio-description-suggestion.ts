@@ -8,6 +8,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { requireAdmin } from '@/lib/require-admin';
 import {z} from 'genkit';
 
 const GeneratePortfolioDescriptionSuggestionInputSchema = z.object({
@@ -81,8 +82,10 @@ export type GeneratePortfolioDescriptionSuggestionOutput = z.infer<
 >;
 
 export async function generatePortfolioDescriptionSuggestion(
-  input: GeneratePortfolioDescriptionSuggestionInput
+  input: GeneratePortfolioDescriptionSuggestionInput,
+  idToken: string
 ): Promise<GeneratePortfolioDescriptionSuggestionOutput> {
+  await requireAdmin(idToken);
   const hasKey = !!(process.env.GEMINI_API_KEY || process.env.GOOGLE_GENAI_API_KEY || process.env.GOOGLE_API_KEY);
   if (!hasKey) {
     const techStr = input.technologiesUsed.join(', ');

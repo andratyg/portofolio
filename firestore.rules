@@ -16,63 +16,110 @@ service cloud.firestore {
       return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super';
     }
 
+    function isShortString(field, maxLen) {
+      return request.resource.data[field] is string && request.resource.data[field].size() <= maxLen;
+    }
+
+    // Collections anyone may read. Firestore grants access when ANY matching rule
+    // allows it, so the catch-all at the bottom must not say `allow read: if true`:
+    // that also matched admins/, messages/ and adminSettings/ and let anyone on the
+    // internet read every contact-form message. Add a new public collection here.
+    function isPublicCollection(collectionName) {
+      return collectionName in [
+        'projects',
+        'certificates',
+        'blogs',
+        'careerTimelineEntries',
+        'techSkills',
+        'testimonials',
+        'dossier',
+        'dossier_projects',
+        'dossier_skills',
+        'dossier_certificates',
+        'dossier_interests'
+      ];
+    }
+
     // Admins can be managed only by super admins
     match /admins/{adminId} {
       allow get: if isSignedIn() && request.auth.uid == adminId;
       allow list, create, update, delete: if isSuperAdmin();
     }
 
-    // Portfolio owner profile can be updated by admins
+    // Portfolio owner profile: public read, admins write
     match /portfolioOwner/{docId} {
       allow read: if true;
-      allow get, list, create, update, delete: if isAdmin();
+      allow create, update, delete: if isAdmin();
     }
 
-    // Messages can be created by anyone, but only managed by admins.
-    // Strict SSDLC schema, data type, and character length bounds to prevent DoS/payload bloat.
+    // Contact messages: anyone can send one, only admins can read or manage them.
+    // Strict schema, data type, and length bounds to prevent payload bloat.
     match /messages/{messageId} {
-      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message', 'createdAt']) 
+      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message', 'createdAt'])
                     && request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt', 'subject', 'urgency', 'source', 'timestamp'])
                     && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 100
-                    && request.resource.data.email is string && request.resource.data.email.size() <= 150 && request.resource.data.email.matches('^[^@]+@[^@]+\\.[a-zA-Z]{2,}$')
+                    && request.resource.data.email is string && request.resource.data.email.size() <= 150 && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[a-zA-Z]{2,}$')
                     && request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 5000
-                    && (!('subject' in request.resource.data) || (request.resource.data.subject is string && request.resource.data.subject.size() <= 200))
-                    && (!('urgency' in request.resource.data) || (request.resource.data.urgency is string && request.resource.data.urgency.size() <= 30))
-                    && (!('source' in request.resource.data) || (request.resource.data.source is string && request.resource.data.source.size() <= 50));
-      allow read, list, update, delete: if isAdmin();
+                    && isShortString('createdAt', 40)
+                    && (!('subject' in request.resource.data) || isShortString('subject', 200))
+                    && (!('urgency' in request.resource.data) || request.resource.data.urgency in ['ROUTINE', 'PRIORITY', 'URGENT'])
+                    && (!('source' in request.resource.data) || isShortString('source', 50))
+                    && (!('timestamp' in request.resource.data) || request.resource.data.timestamp == request.time);
+      allow read, update, delete: if isAdmin();
     }
 
-    // Short links rules
+    // Short links: public read (the /l/<slug> page), admins manage.
+    // Visitors may only add 1 to the click counter.
     match /shortLinks/{slug} {
       allow read: if true;
       allow create, delete: if isAdmin();
-      allow update: if isAdmin() || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clickCount', 'lastClickedAt']));
+      allow update: if isAdmin()
+                    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clickCount', 'lastClickedAt'])
+                        && request.resource.data.clickCount == resource.data.get('clickCount', 0) + 1
+                        && isShortString('lastClickedAt', 40));
 
+      // Click log (device, city, referrer): written by the site, read only by admins.
       match /clicks/{clickId} {
         allow create: if request.resource.data.keys().hasAll(['timestamp', 'deviceType', 'browser', 'os', 'country', 'city', 'referer', 'userAgent', 'isBot'])
-                      && request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 500;
-        allow read, list, update, delete: if isAdmin();
+                      && request.resource.data.keys().hasOnly(['timestamp', 'deviceType', 'browser', 'os', 'country', 'city', 'referer', 'userAgent', 'isBot', 'createdAt'])
+                      && isShortString('timestamp', 40)
+                      && isShortString('deviceType', 40)
+                      && isShortString('browser', 60)
+                      && isShortString('os', 60)
+                      && isShortString('country', 80)
+                      && isShortString('city', 120)
+                      && isShortString('referer', 500)
+                      && isShortString('userAgent', 500)
+                      && request.resource.data.isBot is bool
+                      && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+        allow read, update, delete: if isAdmin();
       }
     }
 
-    // Guestbook entries: public can read, create with strict limits, update claps, admin manages
+    // Guestbook: public read, anyone can post within strict limits, a clap adds
+    // exactly 1, admins manage everything.
     match /guestbook/{entryId} {
       allow read: if true;
       allow create: if request.resource.data.keys().hasAll(['name', 'message', 'createdAt'])
+                    && request.resource.data.keys().hasOnly(['name', 'message', 'createdAt', 'senderTheme', 'claps', 'isApproved'])
                     && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 50
                     && request.resource.data.message is string && request.resource.data.message.size() >= 2 && request.resource.data.message.size() <= 280
-                    && (!('senderTheme' in request.resource.data) || (request.resource.data.senderTheme is string && request.resource.data.senderTheme.size() <= 30))
-                    && (!('claps' in request.resource.data) || request.resource.data.claps is number)
+                    && isShortString('createdAt', 40)
+                    && (!('senderTheme' in request.resource.data) || isShortString('senderTheme', 30))
+                    && (!('claps' in request.resource.data) || request.resource.data.claps == 0)
                     && (!('isApproved' in request.resource.data) || request.resource.data.isApproved is bool);
-      allow update: if (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps']))
-                    || isAdmin();
+      allow update: if isAdmin()
+                    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
+                        && request.resource.data.claps == resource.data.get('claps', 0) + 1);
       allow delete: if isAdmin();
     }
 
-    // All other collections (projects, certificates, etc.) can be managed by admins
+    // Everything else (projects, certificates, adminSettings, ...): admins manage,
+    // and only the collections listed in isPublicCollection are readable by anyone.
     match /{collection}/{docId} {
-      allow read: if true;
-      allow get, list, create, update, delete: if isAdmin() && (collection != 'admins' && collection != 'portfolioOwner' && collection != 'messages' && collection != 'shortLinks' && collection != 'guestbook');
+      allow read: if isPublicCollection(collection) || isAdmin();
+      allow create, update, delete: if isAdmin()
+                    && !(collection in ['admins', 'portfolioOwner', 'messages', 'shortLinks', 'guestbook']);
     }
   }
 }

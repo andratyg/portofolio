@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerDb, fetchGuestbookEntries } from '@/lib/server-firebase';
-import { collection, addDoc, doc, updateDoc, increment, deleteDoc, getDoc } from 'firebase/firestore';
-import { verifyAdminSession } from '@/lib/serverAuth';
+import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
 
 // In-memory rate limiting map: ip -> timestamps[]
 const postRateLimitMap = new Map<string, number[]>();
 const POST_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
 const MAX_POSTS_PER_WINDOW = 3;
+
+// Claps: at most 30 a minute per IP, so one visitor cannot inflate the counters.
+const clapRateLimitMap = new Map<string, number[]>();
+const CLAP_WINDOW_MS = 60 * 1000;
+const MAX_CLAPS_PER_WINDOW = 30;
+
+function clientIp(req: NextRequest) {
+  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'anonymous';
+}
 
 // Clean up stale rate limits every 5 minutes
 if (typeof setInterval !== 'undefined') {
@@ -16,6 +24,11 @@ if (typeof setInterval !== 'undefined') {
       const valid = timestamps.filter((t) => now - t < POST_WINDOW_MS);
       if (valid.length === 0) postRateLimitMap.delete(ip);
       else postRateLimitMap.set(ip, valid);
+    }
+    for (const [ip, timestamps] of clapRateLimitMap.entries()) {
+      const valid = timestamps.filter((t) => now - t < CLAP_WINDOW_MS);
+      if (valid.length === 0) clapRateLimitMap.delete(ip);
+      else clapRateLimitMap.set(ip, valid);
     }
   }, 5 * 60 * 1000);
 }
@@ -109,10 +122,19 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
+    const ip = clientIp(req);
+    const now = Date.now();
+    const recent = (clapRateLimitMap.get(ip) || []).filter((t) => now - t < CLAP_WINDOW_MS);
+    if (recent.length >= MAX_CLAPS_PER_WINDOW) {
+      return NextResponse.json({ error: 'Terlalu banyak reaksi. Coba lagi sebentar lagi.' }, { status: 429 });
+    }
+    recent.push(now);
+    clapRateLimitMap.set(ip, recent);
+
     const body = await req.json();
     const { id } = body;
 
-    if (!id || typeof id !== 'string') {
+    if (!id || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
       return NextResponse.json({ error: 'ID pesan diperlukan' }, { status: 400 });
     }
 
@@ -126,29 +148,5 @@ export async function PATCH(req: NextRequest) {
   } catch (error: any) {
     console.error('[guestbook API PATCH] error:', error);
     return NextResponse.json({ error: 'Gagal memperbarui reaksi' }, { status: 500 });
-  }
-}
-
-export async function DELETE(req: NextRequest) {
-  try {
-    const isAdmin = await verifyAdminSession(req);
-    if (!isAdmin) {
-      return NextResponse.json({ error: 'Tidak memiliki izin administrator' }, { status: 401 });
-    }
-
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-
-    if (!id) {
-      return NextResponse.json({ error: 'ID pesan diperlukan' }, { status: 400 });
-    }
-
-    const db = getServerDb();
-    await deleteDoc(doc(db, 'guestbook', id));
-
-    return NextResponse.json({ success: true, message: 'Pesan berhasil dihapus' });
-  } catch (error: any) {
-    console.error('[guestbook API DELETE] error:', error);
-    return NextResponse.json({ error: 'Gagal menghapus pesan' }, { status: 500 });
   }
 }

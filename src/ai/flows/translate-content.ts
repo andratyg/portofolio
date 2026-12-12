@@ -5,6 +5,7 @@
  */
 
 import {ai} from '@/ai/genkit';
+import { requireAdmin } from '@/lib/require-admin';
 import {z} from 'genkit';
 
 const TranslateContentInputSchema = z.object({
@@ -112,7 +113,8 @@ function heuristicTranslate(text: string, targetLang: 'id' | 'en'): string {
   }
 }
 
-export async function translateContent(input: TranslateContentInput): Promise<TranslateContentOutput> {
+export async function translateContent(input: TranslateContentInput, idToken: string): Promise<TranslateContentOutput> {
+  await requireAdmin(idToken);
   const parsed = TranslateContentInputSchema.safeParse(input);
   if (!parsed.success) {
     console.warn('[translateContent] Invalid input received:', parsed.error.issues);
