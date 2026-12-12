@@ -101,7 +101,7 @@ Judul dan keterangan seksi di semua tema ditulis polos dan langsung ("Karya", "S
 
 ## Memilih tema
 
-Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, Ruang gelap, dan Rak kaset & vinyl. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
+Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, Ruang gelap, dan Rak kaset & vinyl. Di layar di bawah 768px ikon yang sama tidak membuka menu: sekali tekan langsung pindah ke tema berikutnya secara berurutan, dan label tombolnya menyebut tema tujuan. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.
 
 ## Tema: Kamar malam (id `malam`)
 
