@@ -1,19 +1,21 @@
 name: Deploy Firebase Rules
 
-# Publishes firestore.rules and storage.rules to Firebase whenever they change on
-# main, so the rules in the repo are the rules that protect the live site.
+# Publishes firestore.rules to Firebase whenever it changes on main, so the rules
+# in the repo are the rules that protect the live site.
+# storage.rules is not deployed: Firebase Storage is not set up on this project
+# yet, and deploying it fails. Once Storage is set up, change --only below to
+# firestore:rules,storage and add storage.rules back to the paths.
 # Run it by hand from the Actions tab (Run workflow) to publish the current rules.
 #
 # Needs the repository secret FIREBASE_SERVICE_ACCOUNT: the JSON key of a Google
-# Cloud service account with the roles Firebase Rules Admin, Firebase Viewer and
-# Service Usage Consumer on project studio-6743233958-ba96d (nothing more).
+# Cloud service account with the roles Firebase Rules Admin, Firebase Viewer,
+# Service Usage Consumer and Service Usage Viewer on project studio-6743233958-ba96d (nothing more).
 
 on:
   push:
     branches: [main]
     paths:
       - firestore.rules
-      - storage.rules
       - firebase.json
       - .firebaserc
       - .github/workflows/deploy-firebase-rules.yml
@@ -28,7 +30,7 @@ permissions:
 
 jobs:
   deploy-rules:
-    name: Deploy Firestore & Storage rules
+    name: Deploy Firestore rules
     runs-on: ubuntu-latest
     env:
       FIREBASE_PROJECT: studio-6743233958-ba96d
@@ -57,4 +59,4 @@ jobs:
           node-version: 22
 
       - name: Deploy rules
-        run: npx --yes firebase-tools@15 deploy --only firestore:rules,storage --project "$FIREBASE_PROJECT" --non-interactive
+        run: npx --yes firebase-tools@15 deploy --only firestore:rules --project "$FIREBASE_PROJECT" --non-interactive
