@@ -13,18 +13,18 @@ import { ZoomLink } from '@/components/site/zoom-link';
 import { splitLead } from '@/components/sections/About';
 import { CertificateSheet } from '@/components/sections/Certificates';
 import { certificateTitle, certificateYear } from '@/lib/certificate';
-import { resolveOwnerName, type Certificate, type Project } from '@/lib/types';
+import type { Certificate, Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /** The first four-digit year in a period like "2021 - 2024", for sorting. */
 const startYear = (value?: string) => Number(value?.match(/\d{4}/)?.[0] ?? 0);
 
 /** Section heading for the record shop: a handwritten note in label amber over a large title. */
-export function ShopHeading({ note, title, sub }: { note: string; title: string; sub?: string }) {
+export function ShopHeading({ note, title, sub }: { note?: string; title: string; sub?: string }) {
   return (
     <div className="max-w-3xl">
-      <p className="font-hand text-2xl text-pop">{note}</p>
-      <h2 className="mt-1 text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white">
+      {note && <p className="font-hand text-2xl text-pop">{note}</p>}
+      <h2 className={`${note ? 'mt-1 ' : ''}text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white`}>
         {title}
       </h2>
       {sub && <p className="mt-4 max-w-xl text-lg text-brand-soft">{sub}</p>}
@@ -107,7 +107,7 @@ function LinerNotes({ project, track, title, index, total, onStep }: {
     <div className="ink-box flex h-full flex-col bg-sheet p-6 text-ink sm:p-8">
       <div className="flex items-center justify-between gap-4">
         <p className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-ink-muted">
-          {track} · {TYPE_LABEL[project.type] ?? project.type}
+          {TYPE_LABEL[project.type] ?? project.type}
           {project.featured && <span className="ml-2 rounded-sm bg-pop px-1.5 py-0.5 text-ink">{t('Andalan', 'Pick')}</span>}
         </p>
         <p className="text-sm font-semibold tabular-nums text-ink-muted">
@@ -141,7 +141,7 @@ function LinerNotes({ project, track, title, index, total, onStep }: {
 
       {project.technologies?.length > 0 && (
         <div className="mt-5">
-          <p className="text-sm font-bold text-ink-muted">{t('Kredit', 'Credits')}</p>
+          <p className="text-sm font-bold text-ink-muted">{t('Teknologi', 'Built with')}</p>
           <ul className="mt-2 flex flex-wrap gap-2">
             {project.technologies.map((tech) => (
               <li key={tech} className="rounded-full border-2 border-ink px-3 py-0.5 text-sm font-semibold">
@@ -158,7 +158,7 @@ function LinerNotes({ project, track, title, index, total, onStep }: {
           image={project.imageUrl}
           className="ink-press inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-ink bg-pop px-5 font-display font-extrabold text-ink"
         >
-          {t('Dengarkan ceritanya', 'Hear the story')}
+          {t('Lihat detailnya', 'See the details')}
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </ZoomLink>
         {project.demoUrl && (
@@ -175,10 +175,10 @@ function LinerNotes({ project, track, title, index, total, onStep }: {
         )}
         {total > 1 && (
           <div className="ml-auto flex gap-2">
-            <button type="button" onClick={() => onStep(-1)} aria-label={t('Album sebelumnya', 'Previous album')} className={step}>
+            <button type="button" onClick={() => onStep(-1)} aria-label={t('Karya sebelumnya', 'Previous project')} className={step}>
               <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             </button>
-            <button type="button" onClick={() => onStep(1)} aria-label={t('Album berikutnya', 'Next album')} className={step}>
+            <button type="button" onClick={() => onStep(1)} aria-label={t('Karya berikutnya', 'Next project')} className={step}>
               <ChevronRight className="h-5 w-5" aria-hidden="true" />
             </button>
           </div>
@@ -204,7 +204,7 @@ export function AlbumCrate() {
 
   const current = Math.min(active, items.length - 1);
   const project = items[current];
-  const track = `A${current + 1}`;
+  const track = String(current + 1).padStart(2, '0');
   const title = pick(language, project.titleId, project.titleEn);
 
   const go = (index: number, focus = false) => {
@@ -225,17 +225,10 @@ export function AlbumCrate() {
   return (
     <section id="portfolio" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading
-          note={t('dari peti', 'from the crate')}
-          title={t('Peti album', 'The album crate')}
-          sub={t(
-            `${items.length} album. Ambil satu dari peti untuk membaca catatan sampulnya.`,
-            `${items.length} albums. Pull one out of the crate to read its liner notes.`,
-          )}
-        />
+        <ShopHeading title={t('Karya', 'Work')} sub={t(`${items.length} karya.`, `${items.length} projects.`)} />
 
         <p className="sr-only" aria-live="polite">
-          {t(`Album ${current + 1} dari ${items.length}: ${title}`, `Album ${current + 1} of ${items.length}: ${title}`)}
+          {t(`Karya ${current + 1} dari ${items.length}: ${title}`, `Project ${current + 1} of ${items.length}: ${title}`)}
         </p>
 
         <div className="mt-12 grid items-stretch gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
@@ -252,64 +245,38 @@ export function AlbumCrate() {
           />
         </div>
 
-        {/* The crate: every sleeve stands in it, the one in hand is lifted out. */}
+        {/* Every project as a small cover; the one shown above is outlined. */}
         {items.length > 1 && (
-          <div className="mt-16">
-            <p className="mb-3 text-sm font-semibold text-brand-soft">
-              {t('Isi peti. Pilih sampulnya, atau pakai panah kiri dan kanan.', 'In the crate. Pick a sleeve, or use the left and right arrows.')}
-            </p>
-            <div className="relative">
-              <ul
-                ref={crateRef}
-                onKeyDown={onCrateKey}
-                className="flex items-end gap-3 overflow-x-auto px-4 pb-0 pt-8 [scrollbar-width:none] sm:gap-4 sm:px-6"
-              >
-                {items.map((p, i) => {
-                  const name = pick(language, p.titleId, p.titleEn);
-                  const on = i === current;
-                  return (
-                    <li key={p.id} className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => go(i)}
-                        aria-pressed={on}
-                        aria-label={`A${i + 1}: ${name}`}
-                        className={cn(
-                          'relative block h-32 w-28 overflow-hidden rounded-t-md border-2 border-b-0 border-ink bg-brand transition-transform duration-300 motion-reduce:transition-none sm:h-36 sm:w-32',
-                          on ? '-translate-y-6' : 'translate-y-3 hover:translate-y-0',
-                          i % 2 ? 'rotate-[1.5deg]' : '-rotate-[1.5deg]',
-                        )}
-                      >
-                        {p.imageUrl ? (
-                          <Image src={p.imageUrl} alt="" fill loading="lazy" sizes="128px" className="object-cover object-top" />
-                        ) : (
-                          <span className="absolute inset-0 grid place-items-center font-display text-3xl font-extrabold text-white/40">{name.slice(0, 2)}</span>
-                        )}
-                        <span
-                          className={cn(
-                            'absolute left-1.5 top-1.5 rounded border-2 border-ink px-1.5 font-display text-xs font-extrabold text-ink',
-                            on ? 'bg-pop' : 'bg-sheet',
-                          )}
-                        >
-                          A{i + 1}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              {/* Front of the crate, covering the bottom of every sleeve */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none relative z-10 -mt-12 flex h-16 items-center justify-between rounded-b-xl border-2 border-ink bg-brand px-5 shadow-[6px_6px_0_rgb(var(--ink))]"
-              >
-                <span className="font-display text-sm font-extrabold uppercase tracking-[0.2em] text-brand-soft">Nara Records</span>
-                <span className="font-display text-sm font-extrabold tabular-nums text-pop">
-                  {current + 1}/{items.length}
-                </span>
-              </div>
-            </div>
-          </div>
+          <ul
+            ref={crateRef}
+            onKeyDown={onCrateKey}
+            className="mt-12 flex gap-3 overflow-x-auto pb-2 pt-1 [scrollbar-width:none] sm:gap-4"
+          >
+            {items.map((p, i) => {
+              const name = pick(language, p.titleId, p.titleEn);
+              const on = i === current;
+              return (
+                <li key={p.id} className="shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => go(i)}
+                    aria-pressed={on}
+                    aria-label={name}
+                    className={cn(
+                      'relative block aspect-square w-24 overflow-hidden rounded-md border-2 bg-brand transition-[transform,border-color] duration-200 motion-reduce:transition-none sm:w-28',
+                      on ? '-translate-y-1 border-pop' : 'border-ink opacity-80 hover:opacity-100',
+                    )}
+                  >
+                    {p.imageUrl ? (
+                      <Image src={p.imageUrl} alt="" fill loading="lazy" sizes="112px" className="object-cover object-top" />
+                    ) : (
+                      <span className="absolute inset-0 grid place-items-center font-display text-2xl font-extrabold text-white/40">{name.slice(0, 2)}</span>
+                    )}
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
         )}
       </div>
     </section>
@@ -320,36 +287,12 @@ export function AlbumCrate() {
 /* The back cover                                                      */
 /* ------------------------------------------------------------------ */
 
-/** A barcode drawn from the letters of a name, so it is the same on every render. */
-function Barcode({ text }: { text: string }) {
-  const bars = useMemo(() => {
-    let x = 0;
-    return [...text.replace(/\s/g, '')].flatMap((ch) => {
-      const code = ch.charCodeAt(0);
-      return [1 + (code % 3), 1 + ((code >> 2) % 2)].map((w, k) => {
-        const bar = { x, w, k };
-        x += w + 1 + (code % 2);
-        return bar;
-      });
-    });
-  }, [text]);
-  const width = bars.length ? bars[bars.length - 1].x + 4 : 0;
-  return (
-    <svg viewBox={`0 0 ${width} 40`} className="h-10 w-auto" aria-hidden="true">
-      {bars.map((b, i) => (
-        <rect key={i} x={b.x} y="0" width={b.w} height={b.k ? 34 : 40} className="fill-ink" />
-      ))}
-    </svg>
-  );
-}
-
 /** About and the route as the back cover of a record: side A is the liner notes, side B the tracklist and credits. */
 export function BackCover() {
   const t = useT();
   const { language } = useLanguage();
   const { profile, experiences, projects } = useProjectStore();
   const [open, setOpen] = useState(false);
-  const name = resolveOwnerName(profile.name);
   const bio = ((language === 'id' ? profile.aboutMeId : profile.aboutMeEn) ?? '').trim();
   const [lead, rest] = splitLead(bio);
   const longRest = rest.length > 360;
@@ -378,26 +321,12 @@ export function BackCover() {
   return (
     <section id="journey" className="scroll-mt-20 bg-brand py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading note={t('dibalik sampulnya', 'flip the sleeve over')} title={t('Sampul belakang', 'The back cover')} />
+        <ShopHeading title={t('Tentang dan riwayat', 'About and history')} />
 
         <div className="ink-box mt-12 bg-sheet text-ink">
-          {/* Label strip */}
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b-2 border-ink px-6 py-4 sm:px-10">
-            <div className="flex items-center gap-3">
-              <span aria-hidden="true" className="grid h-11 w-11 place-items-center rounded-full border-2 border-ink bg-pop font-display text-lg font-extrabold">
-                N
-              </span>
-              <div>
-                <p className="font-display font-extrabold leading-tight">Nara Records</p>
-                <p className="text-sm text-ink-muted">{name}</p>
-              </div>
-            </div>
-            <p className="text-sm font-semibold text-ink-muted">{t('Direkam di Bogor, Jawa Barat', 'Recorded in Bogor, West Java')}</p>
-          </div>
-
           <div className="grid lg:grid-cols-2">
             <div className="p-6 sm:p-10 lg:border-r-2 lg:border-ink">
-              <p className={sideLabel}>{t('Sisi A · Tentang', 'Side A · About')}</p>
+              <p className={sideLabel}>{t('Tentang saya', 'About me')}</p>
               {lead && <p className="mt-5 text-2xl font-semibold leading-snug sm:text-[1.75rem]">{lead}</p>}
               {rest && (
                 <>
@@ -412,7 +341,7 @@ export function BackCover() {
                       aria-controls="liner-rest"
                       className="mt-2 min-h-[44px] font-display font-extrabold underline decoration-pop decoration-[3px] underline-offset-4"
                     >
-                      {open ? t('Tutup catatannya', 'Close the notes') : t('Baca catatan lengkapnya', 'Read the full notes')}
+                      {open ? t('Tutup', 'Show less') : t('Baca selengkapnya', 'Read more')}
                     </button>
                   )}
                 </>
@@ -430,15 +359,14 @@ export function BackCover() {
             </div>
 
             <div className="border-t-2 border-ink p-6 sm:p-10 lg:border-t-0">
-              <p className={sideLabel}>{t('Sisi B · Perjalanan', 'Side B · The route')}</p>
+              <p className={sideLabel}>{t('Riwayat', 'History')}</p>
               {tracks.length > 0 ? (
                 <ol className="mt-5">
                   {tracks.map((exp, i) => {
                     const title = pick(language, exp.titleId, exp.titleEn);
                     const description = language === 'id' ? exp.descriptionId : exp.descriptionEn;
                     return (
-                      <Reveal as="li" key={exp.id} delay={i * 0.06} className="grid grid-cols-[2.5rem_1fr_auto] gap-x-3 border-b-2 border-line py-4 last:border-b-0">
-                        <span className="pt-0.5 font-display font-extrabold tabular-nums text-ink-muted">B{i + 1}</span>
+                      <Reveal as="li" key={exp.id} delay={i * 0.06} className="grid grid-cols-[1fr_auto] gap-x-4 border-b-2 border-line py-4 last:border-b-0">
                         <div className="min-w-0">
                           <h3 className="font-display text-lg font-extrabold leading-tight">{title}</h3>
                           {exp.company && <p className="mt-0.5 text-ink-muted">{exp.company}</p>}
@@ -450,18 +378,23 @@ export function BackCover() {
                   })}
                 </ol>
               ) : (
-                <p className="mt-5 text-ink-muted">{t('Sisi ini masih kosong.', 'This side is still blank.')}</p>
+                <p className="mt-5 text-ink-muted">{t('Belum ada riwayat.', 'No entries yet.')}</p>
               )}
 
               {instruments.length > 0 && (
                 <div className="mt-10">
-                  <p className={sideLabel}>{t('Instrumen', 'Instruments')}</p>
-                  <p className="mt-1 text-sm text-ink-muted">{t('Angka di samping: dipakai di berapa karya.', 'The number: how many projects use it.')}</p>
-                  <ul className="mt-4 flex flex-wrap gap-2">
+                  <p className={sideLabel}>{t('Teknologi yang sering saya pakai', 'Tools I use most')}</p>
+                                    <ul className="mt-4 flex flex-wrap gap-2">
                     {instruments.map(([tech, n]) => (
                       <li key={tech} className="inline-flex items-center gap-2 rounded-full border-2 border-ink py-0.5 pl-3 pr-1 text-sm font-semibold">
                         {tech}
-                        <span className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-extrabold tabular-nums text-sheet">{n}</span>
+                        <span
+                          title={t(`Dipakai di ${n} karya`, `Used in ${n} project${n > 1 ? 's' : ''}`)}
+                          className="grid h-6 min-w-6 place-items-center rounded-full bg-ink px-1.5 text-xs font-extrabold tabular-nums text-sheet"
+                        >
+                          {n}
+                          <span className="sr-only">{t(' karya', ' projects')}</span>
+                        </span>
                       </li>
                     ))}
                   </ul>
@@ -470,16 +403,6 @@ export function BackCover() {
             </div>
           </div>
 
-          {/* Bottom strip: the small print of a back cover */}
-          <div className="flex flex-wrap items-end justify-between gap-4 border-t-2 border-ink px-6 py-4 sm:px-10">
-            <p className="max-w-sm text-sm text-ink-muted">
-              {t(
-                `${projects.length} karya di sisi depan, ${tracks.length} perhentian di sisi B. Putar keras-keras.`,
-                `${projects.length} projects on the front, ${tracks.length} stops on side B. Play it loud.`,
-              )}
-            </p>
-            <Barcode text={name} />
-          </div>
         </div>
       </div>
     </section>
@@ -506,7 +429,6 @@ function Cassette({ cert, tilt, onOpen }: { cert: Certificate; tilt: boolean; on
       <span className="flex flex-1 flex-col rounded-[4px] border-2 border-ink bg-sheet text-ink">
         <span className="flex items-center justify-between gap-2 border-b-2 border-ink bg-pop px-3 py-1 font-display text-sm font-extrabold tabular-nums">
           <span>{certificateYear(cert.year)}</span>
-          <span aria-hidden="true">A</span>
         </span>
         <span className="flex-1 px-3 pb-3 pt-2">
           <span className="line-clamp-3 block font-semibold leading-snug group-hover:underline">{title}</span>
@@ -553,12 +475,8 @@ export function CassetteRack() {
     <section id="certificates" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <ShopHeading
-          note={t('dari rak kaset', 'off the tape rack')}
-          title={t('Rak kaset', 'The tape rack')}
-          sub={t(
-            `${rows.length} sertifikat. Yang terbaru menghadap depan, sisanya berdiri di bawah. Ambil satu untuk membukanya.`,
-            `${rows.length} certificates. The newest face out, the rest stand below. Take one to open it.`,
-          )}
+          title={t('Sertifikat', 'Certificates')}
+          sub={t(`${rows.length} sertifikat, yang terbaru lebih dulu.`, `${rows.length} certificates, newest first.`)}
         />
 
         <div className="mt-12 space-y-10">
@@ -579,7 +497,7 @@ export function CassetteRack() {
         {spines.length > 0 && (
           <div className="mt-14">
             <p className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-brand-soft">
-              {t(`Berdiri di bawah · ${spines.length} kaset`, `Standing below · ${spines.length} tapes`)}
+              {t(`Lainnya · ${spines.length} sertifikat`, `More · ${spines.length} certificates`)}
             </p>
             <ul className="mt-4 border-2 border-ink">
               {spines.map((cert, i) => (

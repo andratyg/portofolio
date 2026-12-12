@@ -110,18 +110,18 @@
     color: rgb(var(--ink));
   }
 
-  /* Rak kaset & vinyl: a small record shop, felt-green with amber record labels.
-     Contrast ratios are in DESIGN.md. */
+  /* Rak kaset & vinyl: a small record shop, deep burgundy with mustard record
+     labels on cream sleeve paper. Contrast ratios are in DESIGN.md. */
   [data-tema='kaset'] {
-    --brand: 20 69 58;         /* #14453a, white on it 10.8:1 */
-    --brand-deep: 11 42 35;    /* #0b2a23 */
-    --brand-soft: 207 231 218; /* #cfe7da, 8.3:1 on brand */
-    --pop: 255 166 43;         /* #ffa62b, ink on it 9.8:1 */
-    --sheet: 245 236 215;      /* #f5ecd7, sleeve paper */
-    --line: 221 210 184;       /* #ddd2b8 */
+    --brand: 74 29 47;         /* #4a1d2f, white on it 13.9:1 */
+    --brand-deep: 43 15 27;    /* #2b0f1b, white on it 17.7:1 */
+    --brand-soft: 242 212 220; /* #f2d4dc, 10.1:1 on brand */
+    --pop: 242 177 52;         /* #f2b134, ink on it 10.1:1, 7.4:1 on brand */
+    --sheet: 247 239 226;      /* #f7efe2, sleeve paper */
+    --line: 227 214 195;       /* #e3d6c3 */
   }
 
-  /* Ink on felt green is 1.77:1, so focus is amber with an ink ring inside it. */
+  /* Ink on burgundy is 1.4:1, so focus is mustard with an ink ring inside it. */
   [data-tema='kaset'] :focus-visible {
     outline-color: rgb(var(--pop));
     box-shadow: 0 0 0 2px rgb(var(--ink));
@@ -444,6 +444,32 @@ html.intro-seen .canvas-intro {
 @keyframes desk-float {
   0%, 100% { transform: translateY(0) rotate(0deg); }
   50% { transform: translateY(-6px) rotate(0.8deg); }
+}
+
+/* Meja Nara frames: a frame below the screen waits a little zoomed out, then
+   zooms to full size once when it scrolls in, and Figma's selection handles
+   flash on its corners. Transform and opacity only, so it stays smooth. */
+.canvas-frame {
+  transform-origin: 50% 0%;
+  transition: transform 0.85s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.canvas-frame[data-state='wait'] {
+  transform: translateY(48px) scale(0.93);
+}
+.frame-handle {
+  animation: frame-handle 1.6s cubic-bezier(0.3, 1.6, 0.5, 1) var(--d, 0s) both;
+}
+@keyframes frame-handle {
+  0% { transform: scale(0); opacity: 1; }
+  20% { transform: scale(1); opacity: 1; }
+  75% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(1); opacity: 0; }
+}
+
+/* Under each section title a yellow marker stroke draws from the left once
+   the words have landed. */
+.title-mark {
+  transform-origin: 0% 50%;
 }
 
 /* Section title words rise out of their own line. The mask reaches a little

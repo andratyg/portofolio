@@ -207,10 +207,6 @@ export function PrintGallery() {
         <RoomHeading
           tone="tray"
           title={t('Karya', 'Work')}
-          sub={t(
-            'Tiap karya dijepit di tali seperti cetakan foto yang dijemur. Geser ke samping, atau pakai tombol panah.',
-            'Each project is pegged to the line like a print left to dry. Swipe sideways, or use the arrow buttons.',
-          )}
           aside={
             list.length > 1 && (
               <div className="flex items-center gap-3">
@@ -237,7 +233,7 @@ export function PrintGallery() {
 
       {list.length === 0 ? (
         <p className="mx-auto mt-12 max-w-6xl px-4 text-brand-soft sm:px-6">
-          {isLoading ? t('Memuat karya…', 'Loading work…') : t('Belum ada karya yang dipajang.', 'No work on the wall yet.')}
+          {isLoading ? t('Memuat karya…', 'Loading work…') : t('Belum ada karya.', 'No work yet.')}
         </p>
       ) : (
         <div

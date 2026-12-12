@@ -53,15 +53,8 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
             <SectionHeading
               number="03"
               label={t('Rute', 'Route')}
-              title={t('Playlist perjalanan', 'The journey playlist')}
-              note={t('satu sekolah, satu lagu', 'one school, one track')}
+              title={t('Sekolah dan pengalaman', 'School and experience')}
             />
-            <p className="mt-6 max-w-md text-lg text-brand-soft">
-              {t(
-                'Riwayat sekolah dan pengalaman, diurutkan seperti lagu. Lagu terakhir belum dirilis.',
-                'School and experience, ordered like tracks. The last track is not out yet.',
-              )}
-            </p>
           </div>
         </div>
 
@@ -82,7 +75,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
                   <p className="font-display text-2xl font-extrabold tracking-[-0.02em]">{t('Rute Nara', "Nara's route")}</p>
                   {tracks.length > 0 && (
                     <p className="text-sm text-ink-muted">
-                      {t(`${tracks.length} lagu`, `${tracks.length} tracks`)}
+                      {t(`${tracks.length} riwayat`, `${tracks.length} entries`)}
                       {firstYear ? ` · ${firstYear} ${t('sampai sekarang', 'to now')}` : ''}
                     </p>
                   )}
@@ -125,7 +118,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
                     <span className="font-code text-sm text-ink-muted tabular-nums">{String(tracks.length + 1).padStart(2, '0')}</span>
                     <div>
                       <p className="font-display text-lg font-extrabold leading-tight">{t('Tempat magang', 'An internship')}</p>
-                      <p className="font-hand text-xl text-brand">{t('belum rilis, mungkin di tempatmu?', 'not out yet, maybe at your place?')}</p>
+                      <p className="font-hand text-xl text-brand">{t('berikutnya, mungkin di tempatmu?', 'next, maybe at your place?')}</p>
                       <a
                         href="#contact"
                         className="mt-1 inline-flex min-h-[44px] items-center font-display text-sm font-extrabold underline decoration-2 underline-offset-4 hover:text-brand"

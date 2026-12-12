@@ -233,7 +233,6 @@ function FilmRoll({ items, projects }: { items: Project[]; projects: Project[] }
         </div>
         {size.distance > 0 && (
           <div aria-hidden="true" className="mx-auto mt-5 flex max-w-6xl items-center gap-4 px-6">
-            <span className="font-hand text-xl text-pop">{t('gulung terus', 'keep winding')}</span>
             <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
               <motion.span style={{ scaleX: progress }} className="block h-full origin-left rounded-full bg-pop" />
             </span>
@@ -271,8 +270,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
           <SectionHeading
             number="02"
             label={t('Karya', 'Work')}
-            title={t('Satu rol film, isinya karya', 'One roll of film, all work')}
-            note={t('tiap bingkai satu proyek', 'one frame per project')}
+            title={t('Yang sudah saya bangun', 'Things I have built')}
           />
 
           {types.length > 1 && (
