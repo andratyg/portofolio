@@ -93,3 +93,43 @@ Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid bi
 - Benda meja yang hanya hiasan diberi `aria-hidden`; yang bisa diklik adalah `<button>` berlabel.
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.
+
+## Tema kedua: Ruang gelap
+
+Tombol tema di navbar (ikon pena atau aperture) mengganti seluruh situs antara Meja Nara dan Ruang gelap. Pilihan disimpan di `localStorage` (`nara-tema`) dan dipasang sebagai `data-site-theme` di `<html>` sebelum halaman tampil, jadi tidak ada kedip tema yang salah.
+
+Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di dinding, dan tiap gambar muncul pelan seperti foto yang baru dicelup cairan pengembang. Suasananya tenang, interaktif, dengan gerak sedang. Tidak ada teks kostum atau dunia fiksi.
+
+### Token (menimpa token Meja Nara)
+
+| Token | Nilai | Kontras |
+| --- | --- | --- |
+| `--brand` | `#141414` | teks putih 18,4:1 |
+| `--brand-deep` | `#0a0a0a` | latar sel riwayat |
+| `--brand-soft` | `#c8c4bc` | 10,6:1 di atas `--brand` |
+| `--pop` | `#ff4d3d` (lampu aman merah) | 5,6:1 di atas `--brand`, tinta di atasnya 5,8:1 |
+
+`--ink`, `--sheet`, `--line` dan token shadcn tidak berubah, karena kartu dan lembar cetak tetap kertas. Garis fokus berubah ke `--pop` karena garis tinta hilang di ruang gelap.
+
+### Tata letak beranda
+
+Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara dengan warna gelap. Beranda punya tata letak sendiri (`src/components/darkroom/`), dimuat terpisah lewat `next/dynamic` supaya pengunjung Meja Nara tidak mengunduhnya:
+
+1. Hero: nama dan peran di kiri, satu lembar cetak karya unggulan di kanan.
+2. Dinding cetak: karya berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
+3. Lembar kontak: tentang, fakta singkat, dan riwayat dalam grid.
+4. Log sertifikat: 8 terbaru sebagai baris, lalu tautan ke semua.
+5. Kontak dan footer bersama.
+
+### Gerak dan tujuannya
+
+| Gerak | Tujuan |
+| --- | --- |
+| Gambar hero muncul dari pucat ke abu-abu ke berwarna (2,8 detik) | rasa foto yang sedang dicetak; gambar sudah terlihat sejak awal supaya LCP tidak tertunda |
+| Karya di dinding berwarna saat sampai di tengah (memakai `.develop`) | memberi tahu karya mana yang sedang dilihat |
+| Lembar cetak naik sedikit saat disorot | umpan balik bahwa bisa diklik |
+| Garis merah tumbuh di bawah judul seksi saat masuk layar | penanda pindah seksi, pengganti zoom frame |
+| Garis merah menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
+| Ganti tema memudar silang (View Transition) | perpindahan tema tidak terasa melompat |
+
+Semua gerak ini mati saat `prefers-reduced-motion` aktif; garis judul langsung tampil penuh dan ganti tema terjadi tanpa transisi.
