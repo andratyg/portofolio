@@ -4,8 +4,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
-import { Menu, Search, X } from 'lucide-react';
+import { Aperture, Menu, PenTool, Search, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
+import { useTheme } from '@/components/providers/ThemeContext';
 import { useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 
@@ -21,6 +22,10 @@ export const Navbar = () => {
   const router = useRouter();
   const { language, setLanguage } = useLanguage();
   const t = useT();
+  const { siteTheme, setSiteTheme } = useTheme();
+  const nextTheme = siteTheme === 'gelap' ? 'meja' : 'gelap';
+  const nextThemeName = nextTheme === 'gelap' ? t('Ruang gelap', 'Darkroom') : t('Meja Nara', 'Nara’s desk');
+  const ThemeIcon = nextTheme === 'gelap' ? Aperture : PenTool;
   const reduce = useReducedMotion();
   const isHome = pathname === '/';
 
@@ -110,7 +115,7 @@ export const Navbar = () => {
               NAT
             </span>
             <span className="hidden font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
-            <span className="hidden font-code text-xs text-brand-soft lg:inline">/ nara.fig</span>
+            {siteTheme === 'meja' && <span className="hidden font-code text-xs text-brand-soft lg:inline">/ nara.fig</span>}
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">
@@ -147,6 +152,15 @@ export const Navbar = () => {
               className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-transparent text-white transition-colors hover:border-white/40 hover:bg-white/10"
             >
               <Search className="h-5 w-5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setSiteTheme(nextTheme)}
+              aria-label={t(`Ganti tema ke ${nextThemeName}`, `Switch theme to ${nextThemeName}`)}
+              className="inline-flex h-11 min-w-[44px] items-center justify-center gap-2 rounded-md border-2 border-transparent px-2.5 font-display text-sm font-extrabold text-white transition-colors hover:border-white/40 hover:bg-white/10"
+            >
+              <ThemeIcon className="h-5 w-5" aria-hidden="true" />
+              <span className="hidden lg:inline" aria-hidden="true">{nextThemeName}</span>
             </button>
             <button
               type="button"
