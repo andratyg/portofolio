@@ -18,7 +18,7 @@ import {
   Theme,
   resolveOwnerName
 } from '@/lib/types';
-import { useFirestore, useCollection, useDoc } from '@/firebase';
+import { useFirestore, useCollection, useDoc, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
 interface ProjectStoreType {
@@ -100,15 +100,23 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
 
   const isAdmin = typeof window !== 'undefined' && window.location.pathname.startsWith('/admin');
 
-  const projectsPath = isAdmin ? 'projects' : null;
-  const certsPath = isAdmin ? 'certificates' : null;
-  const testsPath = isAdmin ? 'testimonials' : null;
-  const journeyPath = isAdmin ? 'careerTimelineEntries' : null;
-  const messagesPath = isAdmin ? 'messages' : null;
-  const techSkillsPath = isAdmin ? 'techSkills' : null;
-  const blogsPath = isAdmin ? 'blogs' : null;
-  const shortLinksPath = isAdmin ? 'shortLinks' : null;
-  const profileDocPath = isAdmin ? 'portfolioOwner/profile' : null;
+  // Admin data is only read once the visitor is signed in and listed in
+  // `admins`. Reading `messages` as a guest is denied by the Firestore rules,
+  // and that denial would crash /admin/login before anyone can sign in.
+  const { user } = useUser();
+  const adminRecordPath = isAdmin && user ? `admins/${user.uid}` : null;
+  const { data: adminRecord } = useDoc<any>(adminRecordPath);
+  const canReadAdminData = isAdmin && !!user && !!adminRecord;
+
+  const projectsPath = canReadAdminData ? 'projects' : null;
+  const certsPath = canReadAdminData ? 'certificates' : null;
+  const testsPath = canReadAdminData ? 'testimonials' : null;
+  const journeyPath = canReadAdminData ? 'careerTimelineEntries' : null;
+  const messagesPath = canReadAdminData ? 'messages' : null;
+  const techSkillsPath = canReadAdminData ? 'techSkills' : null;
+  const blogsPath = canReadAdminData ? 'blogs' : null;
+  const shortLinksPath = canReadAdminData ? 'shortLinks' : null;
+  const profileDocPath = canReadAdminData ? 'portfolioOwner/profile' : null;
 
   const { data: adminProjects, isLoading: loadingProjects } = useCollection<Project>(projectsPath);
   const { data: adminCerts, isLoading: loadingCerts } = useCollection<Certificate>(certsPath);
