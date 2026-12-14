@@ -22,7 +22,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Hubungi Nara An
 export const metadata: Metadata = {
   title: 'Hubungi Saya',
   description:
-    'Hubungi Nara Andra Tyaga untuk diskusi kolaborasi, proyek web development, freelance, atau peluang kerja. Tersedia melalui WhatsApp, LinkedIn, Instagram, GitHub, TikTok, dan email.',
+    'Hubungi Nara Andra Tyaga untuk proyek web, freelance, atau magang. Kirim pesan langsung, atau lewat WhatsApp, email, LinkedIn, dan GitHub.',
   keywords: [
     'kontak Nara Andra Tyaga',
     'hubungi web developer',
@@ -93,7 +93,7 @@ export default function ContactPage() {
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">
-          <Contact />
+          <Contact headingAs="h1" />
         </div>
         <Footer />
       </main>

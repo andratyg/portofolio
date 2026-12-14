@@ -12,6 +12,8 @@ import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface PortfolioProps {
+  /** h1 when this section is the page's main heading (standalone page), h2 on the home page. */
+  headingAs?: 'h1' | 'h2';
   initialProjects?: Project[];
 }
 
@@ -243,7 +245,7 @@ function FilmRoll({ items, projects }: { items: Project[]; projects: Project[] }
   );
 }
 
-export const Portfolio = ({ initialProjects }: PortfolioProps) => {
+export const Portfolio = ({ initialProjects, headingAs = 'h2' }: PortfolioProps) => {
   const t = useT();
   const reduce = useReducedMotion();
   const { projects: storeProjects, isLoading } = useProjectStore();
@@ -268,6 +270,7 @@ export const Portfolio = ({ initialProjects }: PortfolioProps) => {
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
         <div className="flex flex-col gap-8">
           <SectionHeading
+            as={headingAs}
             number="02"
             label={t('Karya', 'Work')}
             title={t('Yang sudah saya bangun', 'Things I have built')}

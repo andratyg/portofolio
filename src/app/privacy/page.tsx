@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ownerOgImage } from '@/lib/seo';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { PrivacyContent } from '@/components/site/legal';
@@ -11,6 +12,12 @@ export const metadata: Metadata = {
   description: `Kebijakan Privasi resmi portofolio ${FULL_NAME}. Informasi mengenai pengumpulan, penggunaan, dan perlindungan data pengunjung situs.`,
   alternates: {
     canonical: `${BASE_URL}/privacy`,
+  },
+  openGraph: {
+    title: `Kebijakan Privasi | ${FULL_NAME}`,
+    url: `${BASE_URL}/privacy`,
+    type: 'website',
+    images: [ownerOgImage],
   },
   robots: {
     index: true,

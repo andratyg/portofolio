@@ -66,7 +66,7 @@ const SCHOOL     = 'SMK Wikrama Bogor';
 const PROGRAM    = 'PPLG';
 
 const TITLE       = `${FULL_NAME} | Web Developer · ${SCHOOL}`;
-const DESCRIPTION = `Portofolio Nara Andra Tyaga (Andra), siswa ${PROGRAM} ${SCHOOL} yang membangun web dengan Next.js, React, TypeScript, dan Firebase. Lihat proyek, sertifikat, dan perjalanan saya.`;
+const DESCRIPTION = `Portofolio Nara Andra Tyaga (Andra), siswa ${PROGRAM} ${SCHOOL} yang membangun web dengan Next.js, React, dan Firebase. Lihat proyek dan sertifikat saya.`;
 
 // ─── Metadata ────────────────────────────────────────────────────────────────
 export const metadata: Metadata = {

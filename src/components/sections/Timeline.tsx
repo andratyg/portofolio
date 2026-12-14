@@ -9,6 +9,8 @@ import type { Experience } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 interface TimelineProps {
+  /** h1 when this section is the page's main heading (standalone page), h2 on the home page. */
+  headingAs?: 'h1' | 'h2';
   initialExperiences?: Experience[];
 }
 
@@ -24,7 +26,7 @@ const Equalizer = () => (
   </span>
 );
 
-export const Timeline = ({ initialExperiences }: TimelineProps) => {
+export const Timeline = ({ initialExperiences, headingAs = 'h2' }: TimelineProps) => {
   const { language } = useLanguage();
   const t = useT();
   const reduce = useReducedMotion();
@@ -51,6 +53,7 @@ export const Timeline = ({ initialExperiences }: TimelineProps) => {
         <div className="lg:col-span-5">
           <div>
             <SectionHeading
+              as={headingAs}
               number="03"
               label={t('Rute', 'Route')}
               title={t('Sekolah dan pengalaman', 'School and experience')}

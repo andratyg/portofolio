@@ -48,7 +48,7 @@ export function contactChannels(profile: ProfileData): ContactChannel[] {
   ].filter(Boolean) as ContactChannel[];
 }
 
-export const Contact = () => {
+export const Contact = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) => {
   const t = useT();
   const reduce = useReducedMotion();
   const { profile } = useProjectStore();
@@ -101,6 +101,7 @@ export const Contact = () => {
       <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
         <div className="min-w-0 lg:col-span-5">
           <SectionHeading
+            as={headingAs}
             number="05"
             label={t('Kontak', 'Contact')}
             title={t('Ada proyek atau lowongan magang?', 'Got a project or an internship?')}

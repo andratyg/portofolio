@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ownerOgImage } from '@/lib/seo';
 import { fetchPublicDataFromServer } from '@/lib/server-firebase';
 import { ResumeView } from '@/components/resume/ResumeView';
 
@@ -26,6 +27,7 @@ export const metadata: Metadata = {
     description:
       'Lihat resume profesional Nara Andra Tyaga dalam format interaktif ramah ATS dan siap ekspor PDF.',
     url: `${BASE_URL}/resume`,
+    images: [ownerOgImage],
     type: 'profile',
   },
 };

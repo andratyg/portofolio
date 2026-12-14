@@ -60,7 +60,7 @@ export function splitLead(text: string): [string, string] {
   return [text.slice(0, end + 1), text.slice(end + 1).trim()];
 }
 
-export const About = () => {
+export const About = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) => {
   const { language } = useLanguage();
   const t = useT();
   const { play } = useAudioFX();
@@ -90,7 +90,7 @@ export const About = () => {
   return (
     <section id="about" className="canvas-dots scroll-mt-20 border-t-2 border-ink bg-brand py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <SectionHeading number="01" label={t('Tentang', 'About')} title={t('Sedikit tentang saya', 'A bit about me')} />
+        <SectionHeading as={headingAs} number="01" label={t('Tentang', 'About')} title={t('Sedikit tentang saya', 'A bit about me')} />
 
         <div className="mt-12 grid gap-12 lg:grid-cols-12">
           <div className="lg:col-span-7">

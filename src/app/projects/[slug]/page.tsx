@@ -14,7 +14,7 @@ import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchProjectByIdOrSlug, fetchProjects } from '@/lib/server-firebase';
 import { ProjectDetailClient } from '@/components/features/ProjectDetailClient';
-import { personRef } from '@/lib/seo';
+import { metaDescription, personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -37,10 +37,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const title = project.titleId || project.titleEn || 'Studi Kasus Proyek';
-  const description =
+  const description = metaDescription(
     project.shortDescriptionId ||
-    project.shortDescriptionEn ||
-    `Studi kasus dan detail arsitektur teknis proyek ${title} oleh ${FULL_NAME}.`;
+      project.shortDescriptionEn ||
+      `Studi kasus dan detail arsitektur teknis proyek ${title} oleh ${FULL_NAME}.`,
+  );
 
   const dynamicOg = `${BASE_URL}/api/og?title=${encodeURIComponent(title)}&type=project&desc=${encodeURIComponent(description.slice(0, 140))}${project.technologies?.length ? `&tags=${encodeURIComponent(project.technologies.slice(0, 4).join(','))}` : ''}`;
   const ogImage = project.imageUrl || dynamicOg;

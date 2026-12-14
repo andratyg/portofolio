@@ -24,7 +24,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Perjalanan Kari
 export const metadata: Metadata = {
   title: 'Perjalanan Karir & Pendidikan',
   description:
-    'Jejak perjalanan karir dan pendidikan Nara Andra Tyaga: riwayat pengalaman kerja, magang, organisasi, dan pencapaian akademis di bidang web development, PPLG, dan teknologi modern.',
+    'Perjalanan sekolah dan pengalaman Nara Andra Tyaga: pendidikan PPLG di SMK Wikrama Bogor, organisasi, dan proyek web development.',
   keywords: [
     'pengalaman kerja Nara Andra Tyaga',
     'karir web developer',
@@ -130,7 +130,7 @@ export default async function ExperiencePage() {
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">
-          <Timeline initialExperiences={initialExperiences} />
+          <Timeline initialExperiences={initialExperiences} headingAs="h1" />
           <Contact />
         </div>
         <Footer />

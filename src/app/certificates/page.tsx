@@ -24,7 +24,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Sertifikasi & K
 export const metadata: Metadata = {
   title: 'Sertifikat & Pencapaian',
   description:
-    'Koleksi lengkap sertifikat dan pencapaian resmi Nara Andra Tyaga di bidang web development, cloud computing, UI/UX design, dan teknologi dari Dicoding, Google, AWS, dan platform terpercaya lainnya.',
+    'Sertifikat Nara Andra Tyaga di bidang web development, cloud, dan AI dari Dicoding, AWS, Google, dan platform belajar lainnya.',
   keywords: [
     'sertifikat Nara Andra Tyaga',
     'sertifikasi web developer',
@@ -118,7 +118,7 @@ export default async function CertificatesPage() {
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">
-          <Certificates initialCertificates={initialCertificates} />
+          <Certificates initialCertificates={initialCertificates} headingAs="h1" />
           <Contact />
         </div>
         <Footer />

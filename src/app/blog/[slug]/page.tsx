@@ -13,7 +13,7 @@ import { Footer } from '@/components/layout/Footer';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchBlogBySlug, fetchProfile, fetchBlogs } from '@/lib/server-firebase';
 import { BlogDetailClient } from '@/components/blog/BlogDetailClient';
-import { personRef } from '@/lib/seo';
+import { metaDescription, personRef } from '@/lib/seo';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   }
 
   const title = blog.titleId || blog.titleEn || 'Artikel Blog';
-  const description = blog.summaryId || blog.summaryEn || `Artikel oleh ${FULL_NAME}`;
+  const description = metaDescription(blog.summaryId || blog.summaryEn || `Artikel oleh ${FULL_NAME}`);
   
   const readingTime = blog.readingTime || '3 min baca';
   const formattedDate = blog.publishedAt 

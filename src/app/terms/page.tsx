@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ownerOgImage } from '@/lib/seo';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { TermsContent } from '@/components/site/legal';
@@ -11,6 +12,12 @@ export const metadata: Metadata = {
   description: `Syarat dan ketentuan penggunaan situs portofolio ${FULL_NAME}: aturan penggunaan konten, kekayaan intelektual, dan batasan tanggung jawab.`,
   alternates: {
     canonical: `${BASE_URL}/terms`,
+  },
+  openGraph: {
+    title: `Syarat & Ketentuan | ${FULL_NAME}`,
+    url: `${BASE_URL}/terms`,
+    type: 'website',
+    images: [ownerOgImage],
   },
   robots: {
     index: true,
