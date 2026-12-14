@@ -216,9 +216,9 @@ export function ResumeView({
         {/* Document Header */}
         <header className="border-b-2 border-slate-800 pb-5 mb-6">
           <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-2 mb-2">
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
+            <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-950 uppercase">
               {profile.name || 'Nara Andra Tyaga'}
-            </h1>
+            </h2>
             <p className="text-sm sm:text-base font-bold text-slate-700 tracking-wide">
               {title}
             </p>

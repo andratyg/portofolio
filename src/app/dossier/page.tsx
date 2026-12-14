@@ -5,7 +5,10 @@ import { DossierInteractiveDeck } from '@/components/dossier/DossierInteractiveD
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 
 export const metadata: Metadata = {
-  title: "BoatMie / Tactical Dossier Archive | Nara Andra Tyaga",
+  title: 'Tactical Dossier Archive',
+  // Old experiment, not linked from the site or listed in the sitemap.
+  robots: { index: false, follow: true },
+  alternates: { canonical: 'https://www.naraandratyaga.my.id/dossier' },
   description: 'Berkas map investigasi interaktif dan rekam jejak portofolio Nara Andra Tyaga bergaya taktis dokumen fisik bertumpuk (dossier archive).',
   openGraph: {
     title: "Tactical Dossier Archive | Nara Andra Tyaga",

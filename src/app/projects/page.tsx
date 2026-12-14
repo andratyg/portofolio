@@ -24,7 +24,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Portofolio Proy
 export const metadata: Metadata = {
   title: 'Proyek & Portofolio',
   description:
-    'Portofolio proyek web development Nara Andra Tyaga: aplikasi web modern menggunakan Next.js, React, TypeScript, Firebase, dan Tailwind CSS. Lihat studi kasus lengkap dengan masalah, solusi, dan teknologi yang digunakan.',
+    'Proyek web Nara Andra Tyaga dengan Next.js, React, TypeScript, dan Firebase. Lihat studi kasus lengkap: masalah, solusi, dan teknologi yang dipakai.',
   keywords: [
     'proyek Nara Andra Tyaga',
     'portofolio web developer',
@@ -118,7 +118,7 @@ export default async function ProjectsPage() {
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">
-          <Portfolio initialProjects={initialProjects} />
+          <Portfolio initialProjects={initialProjects} headingAs="h1" />
           <Contact />
         </div>
         <Footer />

@@ -63,3 +63,16 @@ export function resolveProfilePhoto(url: unknown): string {
   if (!trimmed || trimmed === LEGACY_PHOTO_PATH) return OWNER_PHOTO.path;
   return trimmed;
 }
+
+/**
+ * Shortens text for a meta description. Google cuts snippets at roughly 155–160
+ * characters, so longer text is cut at the last word that fits and ends with "…".
+ */
+export function metaDescription(text: string, max = 155): string {
+  const clean = text.replace(/\s+/g, ' ').trim();
+  if (clean.length <= max) return clean;
+  const cut = clean.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  const base = lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut;
+  return `${base.replace(/[\s.,;:!?·|–-]+$/, '')}…`;
+}

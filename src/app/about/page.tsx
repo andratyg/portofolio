@@ -23,7 +23,7 @@ const FULL_NAME = OWNER_NAME;
 export const metadata: Metadata = {
   title: 'Tentang Saya · Profil & Latar Belakang',
   description:
-    'Kenali Nara Andra Tyaga (Andra) lebih dalam: perjalanan karir, latar belakang pendidikan di SMK Wikrama Bogor PPLG, keahlian teknis, dan filosofi rekayasa perangkat lunak modern.',
+    'Kenali Nara Andra Tyaga (Andra), siswa PPLG SMK Wikrama Bogor: latar belakang pendidikan, keahlian teknis, dan cara saya membangun web.',
   keywords: [
     'tentang Nara Andra Tyaga',
     'profil Andra Tyaga',
@@ -93,7 +93,7 @@ export default async function AboutPage() {
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">
-          <About />
+          <About headingAs="h1" />
           <Timeline initialExperiences={initialExperiences} />
           <Contact />
         </div>

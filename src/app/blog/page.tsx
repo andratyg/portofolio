@@ -22,7 +22,7 @@ const OG_IMAGE = `${BASE_URL}/api/og?title=${encodeURIComponent('Blog & Catatan 
 export const metadata: Metadata = {
   title: 'Blog & Insights',
   description:
-    'Kumpulan artikel, tutorial, dan insight teknologi seputar modern web development, Next.js, React, TypeScript, arsitektur frontend, dan pengalaman rekayasa perangkat lunak oleh Nara Andra Tyaga.',
+    'Artikel, tutorial, dan catatan Nara Andra Tyaga seputar web development dengan Next.js, React, dan TypeScript.',
   keywords: [
     'blog web development',
     'tutorial Next.js Indonesia',

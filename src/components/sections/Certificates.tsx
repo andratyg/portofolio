@@ -22,6 +22,8 @@ import {
 import { cn } from '@/lib/utils';
 
 interface CertificatesProps {
+  /** h1 when this section is the page's main heading (standalone page), h2 on the home page. */
+  headingAs?: 'h1' | 'h2';
   initialCertificates?: Certificate[];
 }
 
@@ -181,7 +183,7 @@ export function CertificateSheet({ cert, onClose }: { cert: Certificate | null; 
   );
 }
 
-export const Certificates = ({ initialCertificates }: CertificatesProps) => {
+export const Certificates = ({ initialCertificates, headingAs = 'h2' }: CertificatesProps) => {
   const { language } = useLanguage();
   const t = useT();
   const reduce = useReducedMotion();
@@ -229,6 +231,7 @@ export const Certificates = ({ initialCertificates }: CertificatesProps) => {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:justify-between">
           <div>
             <SectionHeading
+              as={headingAs}
               number="04"
               label={t('Sertifikat', 'Certificates')}
               title={t('Kursus yang sudah saya selesaikan', 'Courses I have finished')}

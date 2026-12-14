@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { ownerOgImage } from '@/lib/seo';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { GuestbookClient } from '@/components/guestbook/GuestbookClient';
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
     description:
       'Tinggalkan jejak, kesan, atau sapaan Anda di Buku Tamu Digital interaktif portofolio Nara Andra Tyaga.',
     url: `${BASE_URL}/guestbook`,
+    images: [ownerOgImage],
     type: 'website',
   },
 };
