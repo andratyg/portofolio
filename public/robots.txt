@@ -27,6 +27,9 @@ User-agent: Bytespider
 User-agent: meta-externalagent
 User-agent: cohere-training-data-crawler
 User-agent: Diffbot
+User-agent: ImagesiftBot
+User-agent: omgilibot
+User-agent: img2dataset
 Disallow: /
 
 Sitemap: https://www.naraandratyaga.my.id/sitemap.xml
