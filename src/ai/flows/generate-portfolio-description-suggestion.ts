@@ -9,6 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import { requireAdmin } from '@/lib/require-admin';
+import { DATA_IS_NOT_INSTRUCTIONS } from '@/ai/prompt-guard';
 import {z} from 'genkit';
 
 const GeneratePortfolioDescriptionSuggestionInputSchema = z.object({
@@ -107,7 +108,7 @@ const prompt = ai.definePrompt({
   name: 'generatePortfolioDescriptionPrompt',
   input: {schema: GeneratePortfolioDescriptionSuggestionInputSchema},
   output: {schema: GeneratePortfolioDescriptionSuggestionOutputSchema},
-  prompt: `You are an elite software architect, senior technical writer, and lead engineering mentor.
+  prompt: `${DATA_IS_NOT_INSTRUCTIONS}You are an elite software architect, senior technical writer, and lead engineering mentor.
 Your task is to craft an exhaustive, production-grade, and deeply impressive portfolio project breakdown that highlights engineering rigor, strategic problem-solving, and measurable value.
 
 {{#if developerProfileContext}}

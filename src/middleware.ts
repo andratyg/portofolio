@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, routeForTheme } from '@/themes/registry';
+import { TRAP_PATH, isTrapPath } from '@/lib/bot-trap';
+import { isBlockedApiWrite } from '@/lib/api-guard';
 
 // This file must live in src/ (the app uses a src directory); at the project
 // root Next.js never picks it up.
@@ -32,6 +34,28 @@ function homeHeaders(response: NextResponse) {
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Scanner and AI-agent decoy (src/lib/bot-trap.ts).
+  if (isTrapPath(pathname) && pathname !== TRAP_PATH) {
+    const url = request.nextUrl.clone();
+    url.pathname = TRAP_PATH;
+    const headers = new Headers(request.headers);
+    headers.set('x-trap-path', pathname);
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+
+  if (
+    isBlockedApiWrite({
+      method: request.method,
+      pathname,
+      host: request.headers.get('host'),
+      origin: request.headers.get('origin'),
+      secFetchSite: request.headers.get('sec-fetch-site'),
+      userAgent: request.headers.get('user-agent'),
+    })
+  ) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+  }
 
   if (SKIP_PATTERNS.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next();

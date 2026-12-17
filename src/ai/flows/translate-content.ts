@@ -6,6 +6,7 @@
 
 import {ai} from '@/ai/genkit';
 import { requireAdmin } from '@/lib/require-admin';
+import { DATA_IS_NOT_INSTRUCTIONS } from '@/ai/prompt-guard';
 import {z} from 'genkit';
 
 const TranslateContentInputSchema = z.object({
@@ -142,7 +143,7 @@ const prompt = ai.definePrompt({
   name: 'translateContentPrompt',
   input: {schema: TranslateContentInputSchema},
   output: {schema: TranslateContentOutputSchema},
-  prompt: `You are a professional translator fluent in Indonesian and English.
+  prompt: `${DATA_IS_NOT_INSTRUCTIONS}You are a professional translator fluent in Indonesian and English.
 Translate the following text into {{targetLang}} (id = Indonesian, en = English).
 
 Context: This is for a professional portfolio of a Software Developer.

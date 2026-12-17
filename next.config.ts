@@ -83,6 +83,16 @@ const nextConfig: NextConfig = {
           }
         ],
       },
+      {
+        // The admin pages are disallowed in robots.txt; this also keeps them
+        // out of search results if another site links to them.
+        source: '/admin/:path*',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
+      {
+        source: '/admin',
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      },
     ];
   },
   async redirects() {

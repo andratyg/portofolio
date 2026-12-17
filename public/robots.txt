@@ -1,35 +1,32 @@
 User-agent: *
 Allow: /
 Disallow: /admin
-Disallow: /admin/login
+Disallow: /internal-backup
 
-# Explicitly Welcome AI Crawlers
-User-agent: GPTBot
-Allow: /
-Disallow: /admin
-
-User-agent: Google-Extended
-Allow: /
-Disallow: /admin
-
-User-agent: anthropic-ai
-Allow: /
-Disallow: /admin
-
-User-agent: Claude-Web
-Allow: /
-Disallow: /admin
-
-User-agent: PerplexityBot
-Allow: /
-Disallow: /admin
-
-User-agent: cohere-ai
-Allow: /
-Disallow: /admin
-
+# AI search and answer crawlers: allowed, so the site can be cited in AI answers.
 User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
 Allow: /
 Disallow: /admin
+Disallow: /internal-backup
+
+# Crawlers that collect pages for AI model training: not allowed.
+# Google-Extended only controls Gemini training; Google Search uses Googlebot.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: anthropic-ai
+User-agent: Claude-Web
+User-agent: CCBot
+User-agent: Google-Extended
+User-agent: Applebot-Extended
+User-agent: Bytespider
+User-agent: meta-externalagent
+User-agent: cohere-training-data-crawler
+User-agent: Diffbot
+Disallow: /
 
 Sitemap: https://www.naraandratyaga.my.id/sitemap.xml
