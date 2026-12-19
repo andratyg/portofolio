@@ -76,13 +76,7 @@ async function loadNextConfig(nodeEnv: 'production' | 'development'): Promise<Ne
 }
 
 function loadLayoutDefaultPolicy(origin = 'https://www.naraandratyaga.my.id') {
-  const source = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8');
-  const match = source.match(/__html:\s*`(!function\(\)\{if\(typeof window==='undefined'\|\|!window\.trustedTypes[\s\S]*?\}\(\);)`/);
-  if (!match) {
-    throw new Error('Could not locate Trusted Types bootstrap script in src/app/layout.tsx');
-  }
-  // Evaluate the template literal body the same way JS emits it at runtime.
-  const scriptCode = vm.runInNewContext(`\`${match[1]}\``) as string;
+  const scriptCode = readFileSync(resolve(process.cwd(), 'public/init-tt.js'), 'utf8');
 
   let captured:
     | {
@@ -212,6 +206,52 @@ describe('next.config.ts security headers and CSP', () => {
 
 describe('layout.tsx default Trusted Types policy', () => {
   const policy = loadLayoutDefaultPolicy();
+
+  it('loads synchronous head scripts without dangerouslySetInnerHTML', () => {
+    const layoutSource = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+    expect(layoutSource).not.toContain('dangerouslySetInnerHTML');
+    expect(layoutSource).toContain('<script src="/init-tt.js" />');
+    expect(layoutSource).toContain('src="/init-theme.js"');
+    expect(layoutSource).toContain('<script type="application/ld+json">{jsonLdHtml(jsonLd)}</script>');
+    expect(layoutSource.indexOf('/init-tt.js')).toBeLessThan(layoutSource.indexOf('/init-theme.js'));
+    expect(layoutSource).not.toMatch(/<script[^>]+init-(?:tt|theme)\.js[^>]+(?:async|defer)/);
+  });
+
+  it('keeps public/init-theme.js idempotent and reads registry attributes', () => {
+    const initThemeCode = readFileSync(resolve(process.cwd(), 'public/init-theme.js'), 'utf8');
+    const attrs: Record<string, string> = {
+      'data-theme-cookie': 'nara-tema',
+      'data-default-theme': 'meja',
+      'data-ready-themes': 'meja,malam,kamar-gelap',
+      'data-max-age': '31536000',
+    };
+    const setAttributeCalls: Array<[string, string]> = [];
+    const addedClasses: string[] = [];
+    const context = vm.createContext({
+      window: {} as Record<string, unknown>,
+      location: { pathname: '/about', reload: vi.fn() },
+      navigator: { language: 'en-US' },
+      localStorage: { getItem: () => null, removeItem: vi.fn() },
+      sessionStorage: { getItem: () => '1' },
+      document: {
+        currentScript: { getAttribute: (name: string) => attrs[name] ?? null },
+        cookie: 'nara-tema=malam',
+        documentElement: {
+          setAttribute: (k: string, v: string) => setAttributeCalls.push([k, v]),
+          classList: { add: (c: string) => addedClasses.push(c) },
+        },
+      },
+    });
+
+    vm.runInContext(initThemeCode, context);
+    vm.runInContext(initThemeCode, context);
+
+    expect(setAttributeCalls).toEqual([
+      ['data-theme', 'light'],
+      ['data-tema', 'malam'],
+    ]);
+    expect(addedClasses).toEqual(['pre-hydration-swap', 'intro-seen']);
+  });
 
   it('keeps createHTML strictly fail-closed', () => {
     const radixSelectCss =
