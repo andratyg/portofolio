@@ -1,4 +1,19 @@
 rules_version = '2';
+
+// Target Firestore rules for locked-down production.
+// DO NOT replace firestore.rules until ALL prerequisites are active:
+//   1. Owner Firebase Auth account has email_verified == true (and MFA enabled).
+//   2. Vercel has FIREBASE_SERVICE_ACCOUNT_JSON (dedicated least-privilege key)
+//      and REQUIRE_ADMIN_EMAIL_VERIFIED=true.
+//   3. api/contact, api/guestbook, and server-shortlinks write via
+//      src/lib/firebase-admin-rest.ts instead of the public Web SDK.
+//   4. Firebase App Check is verified in Monitor mode, then enforced.
+//   5. For guestbook moderation, /admin reads pending entries (isApproved == false)
+//      and exposes an approve toggle (currently /admin fetches /api/guestbook,
+//      which filters out isApproved == false).
+//
+// See docs/security-hardening-runbook.md for the exact rollout order.
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -6,24 +21,20 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
     function isAdmin() {
-      // Check if the user is in the admins collection
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isVerifiedUser()
+             && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     function isSuperAdmin() {
-      // Check if the user is a super admin
-      return isAdmin() && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super';
+      return isAdmin()
+             && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'super';
     }
 
-    function isShortString(field, maxLen) {
-      return request.resource.data[field] is string && request.resource.data[field].size() <= maxLen;
-    }
-
-    // Collections anyone may read. Firestore grants access when ANY matching rule
-    // allows it, so the catch-all at the bottom must not say `allow read: if true`:
-    // that also matched admins/, messages/ and adminSettings/ and let anyone on the
-    // internet read every contact-form message. Add a new public collection here.
     function isPublicCollection(collectionName) {
       return collectionName in [
         'projects',
@@ -40,84 +51,55 @@ service cloud.firestore {
       ];
     }
 
-    // Admins can be managed only by super admins
+    // Admins: verified users may read only their own admin document.
     match /admins/{adminId} {
-      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow get: if isVerifiedUser() && request.auth.uid == adminId;
       allow list, create, update, delete: if isSuperAdmin();
     }
 
-    // Portfolio owner profile: public read, admins write
+    // Portfolio owner profile: public read, admins write.
     match /portfolioOwner/{docId} {
       allow read: if true;
       allow create, update, delete: if isAdmin();
     }
 
-    // Contact messages: anyone can send one, only admins can read or manage them.
-    // Strict schema, data type, and length bounds to prevent payload bloat.
+    // Contact messages: server Admin SDK only (POST /api/contact).
+    // Public client writes are completely disabled.
     match /messages/{messageId} {
-      allow create: if request.resource.data.keys().hasAll(['name', 'email', 'message', 'createdAt'])
-                    && request.resource.data.keys().hasOnly(['name', 'email', 'message', 'createdAt', 'subject', 'urgency', 'source', 'timestamp'])
-                    && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 100
-                    && request.resource.data.email is string && request.resource.data.email.size() <= 150 && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[a-zA-Z]{2,}$')
-                    && request.resource.data.message is string && request.resource.data.message.size() >= 5 && request.resource.data.message.size() <= 5000
-                    && isShortString('createdAt', 40)
-                    && (!('subject' in request.resource.data) || isShortString('subject', 200))
-                    && (!('urgency' in request.resource.data) || request.resource.data.urgency in ['ROUTINE', 'PRIORITY', 'URGENT'])
-                    && (!('source' in request.resource.data) || isShortString('source', 50))
-                    && (!('timestamp' in request.resource.data) || request.resource.data.timestamp == request.time);
+      allow create: if false;
       allow read, update, delete: if isAdmin();
     }
 
-    // Short links: public read (the /l/<slug> page), admins manage.
-    // Visitors may only add 1 to the click counter.
+    // Short links: public read for /l/<slug>, admins manage.
+    // Click counter updates are handled strictly by the server Admin SDK.
     match /shortLinks/{slug} {
       allow read: if true;
-      allow create, delete: if isAdmin();
-      allow update: if isAdmin()
-                    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clickCount', 'lastClickedAt'])
-                        && request.resource.data.clickCount is int
-                        && request.resource.data.clickCount == resource.data.get('clickCount', 0) + 1
-                        && isShortString('lastClickedAt', 40));
+      allow create, update, delete: if isAdmin();
 
-      // Click log (device, city, referrer): written by the site, read only by admins.
+      // Click log: server Admin SDK writes, admins read/manage.
       match /clicks/{clickId} {
-        allow create: if request.resource.data.keys().hasAll(['timestamp', 'deviceType', 'browser', 'os', 'country', 'city', 'referer', 'userAgent', 'isBot'])
-                      && request.resource.data.keys().hasOnly(['timestamp', 'deviceType', 'browser', 'os', 'country', 'city', 'referer', 'userAgent', 'isBot', 'createdAt'])
-                      && isShortString('timestamp', 40)
-                      && isShortString('deviceType', 40)
-                      && isShortString('browser', 60)
-                      && isShortString('os', 60)
-                      && isShortString('country', 80)
-                      && isShortString('city', 120)
-                      && isShortString('referer', 500)
-                      && isShortString('userAgent', 500)
-                      && request.resource.data.isBot is bool
-                      && (!('createdAt' in request.resource.data) || request.resource.data.createdAt == request.time);
+        allow create: if false;
         allow read, update, delete: if isAdmin();
       }
     }
 
-    // Guestbook: public read, anyone can post within strict limits, a clap adds
-    // exactly 1, admins manage everything.
+    // Guestbook: server Admin SDK handles all visitor writes and clap increments.
+    // Default rollout recommendation: POST /api/guestbook forces isApproved: false
+    // for admin moderation before appearing publicly.
+    // Alternative (instant publish via Admin SDK): keep allow create: if false;
+    // below and have POST /api/guestbook explicitly set isApproved: true only
+    // after Turnstile + distributed rate limiting + content validation pass.
+    // Once fetchGuestbookEntries() queries .where('isApproved', '==', true),
+    // tighten read below to:
+    //   allow read: if resource.data.isApproved == true || isAdmin();
     match /guestbook/{entryId} {
       allow read: if true;
-      allow create: if request.resource.data.keys().hasAll(['name', 'message', 'createdAt'])
-                    && request.resource.data.keys().hasOnly(['name', 'message', 'createdAt', 'senderTheme', 'claps', 'isApproved'])
-                    && request.resource.data.name is string && request.resource.data.name.size() >= 2 && request.resource.data.name.size() <= 50
-                    && request.resource.data.message is string && request.resource.data.message.size() >= 2 && request.resource.data.message.size() <= 280
-                    && isShortString('createdAt', 40)
-                    && (!('senderTheme' in request.resource.data) || isShortString('senderTheme', 30))
-                    && (!('claps' in request.resource.data) || request.resource.data.claps == 0)
-                    && (!('isApproved' in request.resource.data) || request.resource.data.isApproved is bool);
-      allow update: if isAdmin()
-                    || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
-                        && request.resource.data.claps is int
-                        && request.resource.data.claps == resource.data.get('claps', 0) + 1);
-      allow delete: if isAdmin();
+      allow create: if false;
+      allow update, delete: if isAdmin();
     }
 
-    // Everything else (projects, certificates, adminSettings, ...): admins manage,
-    // and only the collections listed in isPublicCollection are readable by anyone.
+    // Everything else: public read only for allowlisted collections;
+    // adminSettings and other private collections require verified admin.
     match /{collection}/{docId} {
       allow read: if isPublicCollection(collection) || isAdmin();
       allow create, update, delete: if isAdmin()
