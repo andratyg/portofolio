@@ -277,6 +277,14 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     contactTitleEn: adminProfile.contactTitleEn || defaultProfile.contactTitleEn,
     contactSubtitleId: adminProfile.contactSubtitleId || defaultProfile.contactSubtitleId,
     contactSubtitleEn: adminProfile.contactSubtitleEn || defaultProfile.contactSubtitleEn,
+    resumeSummaryId: adminProfile.resumeSummaryId || '',
+    resumeSummaryEn: adminProfile.resumeSummaryEn || '',
+    resumeLocationId: adminProfile.resumeLocationId || '',
+    resumeLocationEn: adminProfile.resumeLocationEn || '',
+    resumePhone: adminProfile.resumePhone || '',
+    resumeEmail: adminProfile.resumeEmail || '',
+    resumeTitleId: adminProfile.resumeTitleId || '',
+    resumeTitleEn: adminProfile.resumeTitleEn || '',
   } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile);
 
   const stats: PortfolioStats = isAdmin ? (adminProfile ? {
@@ -617,6 +625,14 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
       contactTitleEn: newProfile.contactTitleEn !== undefined ? newProfile.contactTitleEn : (defaultProfile.contactTitleEn || ''),
       contactSubtitleId: newProfile.contactSubtitleId !== undefined ? newProfile.contactSubtitleId : (defaultProfile.contactSubtitleId || ''),
       contactSubtitleEn: newProfile.contactSubtitleEn !== undefined ? newProfile.contactSubtitleEn : (defaultProfile.contactSubtitleEn || ''),
+      resumeSummaryId: newProfile.resumeSummaryId ?? '',
+      resumeSummaryEn: newProfile.resumeSummaryEn ?? '',
+      resumeLocationId: newProfile.resumeLocationId ?? '',
+      resumeLocationEn: newProfile.resumeLocationEn ?? '',
+      resumePhone: newProfile.resumePhone ?? '',
+      resumeEmail: newProfile.resumeEmail ?? '',
+      resumeTitleId: newProfile.resumeTitleId ?? '',
+      resumeTitleEn: newProfile.resumeTitleEn ?? '',
       updatedAt: new Date().toISOString()
     });
     const pRef = doc(db, 'portfolioOwner', 'profile');

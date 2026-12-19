@@ -45,6 +45,7 @@ import { doc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { adminIdToken } from '@/lib/admin-id-token';
+import { SkillIcon } from '@/components/common/SkillIcon';
 
 function AdminContent() {
   const { 
@@ -2208,7 +2209,7 @@ function AdminContent() {
                         Lokasi Domisili (ID / EN)
                       </label>
                       <Input
-                        value={profileFormData.resumeLocationId || ''}
+                        value={profileFormData.resumeLocationId || profileFormData.resumeLocationEn || ''}
                         onChange={(e) => setProfileFormData({ ...profileFormData, resumeLocationId: e.target.value, resumeLocationEn: e.target.value })}
                         placeholder="Bogor, Jawa Barat, Indonesia"
                         className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs"
@@ -2876,18 +2877,10 @@ function AdminContent() {
                                />
                              </div>
                              <Input required value={techSkillForm.color} onChange={e => setTechSkillForm({...techSkillForm, color: e.target.value})} placeholder="Kode Hex (#FF0000) atau kelas Tailwind" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-background border-none px-4 sm:px-6 flex-1" />
-                             <div 
-                                className={cn(
-                                  "w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-lg overflow-hidden",
-                                  (techSkillForm.color.includes('from-') || techSkillForm.color.includes('bg-')) ? `bg-gradient-to-br ${techSkillForm.color}` : ""
-                                )}
-                                style={!(techSkillForm.color.includes('from-') || techSkillForm.color.includes('bg-')) ? { background: techSkillForm.color || 'var(--primary)' } : {}}
+                             <div
+                               className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-border/60 bg-slate-50 text-slate-900 overflow-hidden"
                              >
-                               {(techSkillForm.icon && (techSkillForm.icon.startsWith('http') || techSkillForm.icon.startsWith('/'))) ? (
-                                 <img src={techSkillForm.icon} alt="preview" className="w-6 h-6 object-contain" loading="lazy" decoding="async" />
-                               ) : (
-                                 <span className="font-black text-xl text-white">{techSkillForm.icon}</span>
-                               )}
+                               <SkillIcon icon={techSkillForm.icon} name={techSkillForm.name} size={24} className="w-6 h-6 object-contain" />
                              </div>
                            </div>
                            <div className="flex flex-wrap gap-1.5 px-1 mt-2">
@@ -2945,20 +2938,10 @@ function AdminContent() {
                         {techSkills.map(skill => (
                            <div key={skill.id} className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-border/50 relative group hover:border-primary/20 transition-colors">
                               <div className="flex items-start gap-3 mb-3">
-                                 <div 
-                                    className={cn(
-                                      "w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-base shrink-0 shadow-md overflow-hidden",
-                                      (skill.color.includes('from-') || skill.color.includes('bg-')) ? `bg-gradient-to-br ${skill.color}` : ""
-                                    )}
-                                    style={!(skill.color.includes('from-') || skill.color.includes('bg-')) ? { background: skill.color || 'var(--primary)' } : {}}
+                                 <div
+                                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-border/60 bg-slate-50 text-slate-900 overflow-hidden"
                                  >
-                                    <span className="drop-shadow-sm flex items-center justify-center w-full h-full text-white">
-                                       {(skill.icon && (skill.icon.startsWith('http') || skill.icon.startsWith('/'))) ? (
-                                         <img src={skill.icon} alt={skill.name} className="w-5 h-5 object-contain" loading="lazy" decoding="async" />
-                                       ) : (
-                                         skill.icon
-                                       )}
-                                    </span>
+                                    <SkillIcon icon={skill.icon} name={skill.name} size={22} className="w-6 h-6 object-contain" />
                                  </div>
                                  <div className="flex-1 min-w-0">
                                     <h4 className="font-bold text-sm leading-tight truncate">{skill.name}</h4>

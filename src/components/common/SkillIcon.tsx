@@ -16,14 +16,56 @@ interface SkillIconProps {
  * Normalizes text to lower-case alphanumeric without spaces or symbols
  */
 function normalizeKey(str: string = ''): string {
-  return str.toLowerCase().replace(/[^a-z0-9]/g, '');
+  return str
+    .toLowerCase()
+    .replace(/c\s*#/g, 'csharp')
+    .replace(/[^a-z0-9]/g, '');
+}
+
+const COMPOUND_TECH_MATCHERS: Array<{ pattern: RegExp; key: string }> = [
+  { pattern: /\bgithub\b/, key: 'github' },
+  { pattern: /\bvercel\b/, key: 'vercel' },
+  { pattern: /\bnext(?:\.?js)?\b/, key: 'nextjs' },
+  { pattern: /\breact(?:\.?js)?\b/, key: 'react' },
+  { pattern: /\btypescript\b/, key: 'typescript' },
+  { pattern: /\bjavascript\b/, key: 'javascript' },
+  { pattern: /\btailwind(?:\s*css)?\b/, key: 'tailwind' },
+  { pattern: /\bhtml5?\b/, key: 'html5' },
+  { pattern: /\bcss3?\b/, key: 'css3' },
+  { pattern: /\bvite\b/, key: 'vite' },
+  { pattern: /\blaravel\b/, key: 'laravel' },
+  { pattern: /\bphp\b/, key: 'php' },
+  { pattern: /\bfirebase\b/, key: 'firebase' },
+  { pattern: /\bmysql\b/, key: 'mysql' },
+  { pattern: /\bgit\b/, key: 'git' },
+  { pattern: /(?:^|[\s,&/|(+])c(?:#|sharp)(?:$|[\s,&/|)+])/, key: 'csharp' },
+  { pattern: /\bnode(?:\.?js)?\b/, key: 'nodejs' },
+  { pattern: /\bpython\b/, key: 'python' },
+  { pattern: /\bpostgres(?:ql)?\b/, key: 'postgresql' },
+  { pattern: /\bmongodb\b/, key: 'mongodb' },
+  { pattern: /\bdocker\b/, key: 'docker' },
+  { pattern: /\bfigma\b/, key: 'figma' },
+  { pattern: /\bframer(?:\s*motion)?\b/, key: 'framer' },
+  { pattern: /\bvue(?:\.?js)?\b/, key: 'vue' },
+  { pattern: /\bbootstrap\b/, key: 'bootstrap' },
+  { pattern: /\bwordpress\b/, key: 'wordpress' },
+];
+
+function extractCanonicalKey(raw: string = ''): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  const lower = trimmed.toLowerCase();
+  for (const { pattern, key } of COMPOUND_TECH_MATCHERS) {
+    if (pattern.test(lower)) return key;
+  }
+  return '';
 }
 
 /**
  * High-definition, authentic vector tech brand SVGs.
  * Designed with transparent backgrounds and official brand colors so icons look
- * flawless on both dark & light themes, completely eliminating awkward white-square
- * backgrounds copied from Google image search results.
+ * flawless on both dark & light themes. Avoids `<mask>`/`<linearGradient>` `id`
+ * attributes so multiple icons on the same page never collide.
  */
 function renderCanonicalTechSVG(key: string, size: number, className?: string): React.ReactNode | null {
   // JavaScript
@@ -33,12 +75,13 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
         <rect width="24" height="24" rx="4" fill="#F7DF1E" />
         <path
-          d="M6.8 17.2c.4.7 1 .1 1.8 1.1 1 0 1.6-.5 1.6-1.3v-5.2h1.6v5.2c0 1.7-1.1 2.8-3.2 2.8-1.4 0-2.5-.6-3-1.7l1.2-.9zm7.1 0c.4.7 1.2 1.1 2.1 1.1 1 0 1.6-.4 1.6-1 0-.7-.6-1-1.7-1.4l-.6-.3c-1.6-.7-2.7-1.6-2.7-3.2 0-1.6 1.2-2.8 3.2-2.8 1.4 0 2.4.5 3 1.5l-1.2 1c-.3-.6-.9-1-1.8-1-.8 0-1.5.4-1.5 1 0 .6.4.8 1.5 1.2l.6.3c1.9.8 2.8 1.7 2.8 3.4 0 1.9-1.4 3-3.4 3-1.8 0-2.9-.7-3.5-1.9l1.4-1.1z"
+          d="M6.4 18.4l1.5-.9c.3.5.6 1 1.2 1 .6 0 1-.3 1-1.3v-6.6H12v6.7c0 2-1.2 3-2.9 3-1.5 0-2.3-.8-2.7-1.9zm6.7-.2l1.5-.9c.4.7.9 1.2 1.8 1.2.8 0 1.3-.4 1.3-.9 0-.6-.5-.9-1.4-1.3l-.5-.2c-1.4-.6-2.3-1.3-2.3-2.9 0-1.4 1.1-2.5 2.8-2.5 1.2 0 2.1.4 2.7 1.5l-1.5.9c-.3-.6-.7-.8-1.2-.8-.6 0-.9.4-.9.8 0 .6.4.8 1.2 1.2l.5.2c1.6.7 2.6 1.4 2.6 3 0 1.7-1.3 2.7-3.2 2.7-1.8 0-2.9-.9-3.4-2z"
           fill="#000000"
         />
       </svg>
@@ -52,13 +95,43 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
         <rect width="24" height="24" rx="4" fill="#3178C6" />
         <path
-          d="M4 8.5h6v1.7H7.8v6.3H6v-6.3H4V8.5zm7.3 5.4c.5.8 1.3 1.3 2.4 1.3 1 0 1.7-.5 1.7-1.1 0-.7-.6-1-1.8-1.5l-.7-.3c-1.8-.8-2.9-1.8-2.9-3.4 0-1.8 1.4-3.1 3.5-3.1 1.6 0 2.7.6 3.4 1.6l-1.3 1.1c-.4-.6-1-1-2.1-1-.9 0-1.6.5-1.6 1.1 0 .6.5.9 1.6 1.4l.7.3c2.1.9 3.1 1.9 3.1 3.6 0 2-1.6 3.2-3.7 3.2-2 0-3.2-.8-3.8-2l1.5-1.2z"
+          d="M6.5 11.2h6.2V13h-2.1v6.8h-2V13H6.5v-1.8zm7 6.7l1.5-.9c.4.7.9 1.2 1.8 1.2.8 0 1.3-.4 1.3-.9 0-.6-.5-.9-1.4-1.3l-.5-.2c-1.4-.6-2.3-1.3-2.3-2.8 0-1.4 1.1-2.4 2.7-2.4 1.2 0 2 .4 2.6 1.5l-1.4.9c-.3-.6-.7-.8-1.2-.8-.6 0-.9.4-.9.8 0 .6.4.8 1.2 1.1l.5.2c1.6.7 2.5 1.4 2.5 2.9 0 1.7-1.3 2.6-3.1 2.6-1.8 0-2.8-.8-3.3-1.9z"
           fill="#FFFFFF"
+        />
+      </svg>
+    );
+  }
+
+  // C#
+  if (key === 'csharp') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        aria-hidden="true"
+        className={cn("shrink-0 select-none", className)}
+        fill="none"
+      >
+        <path d="M12 1.8l8.8 5.1v10.2L12 22.2l-8.8-5.1V6.9L12 1.8z" fill="#68217A" />
+        <path d="M12 1.8L3.2 6.9v10.2L12 12l8.8-5.1L12 1.8z" fill="#9B4F96" />
+        <path
+          d="M12.3 9.4a3.8 3.8 0 100 5.2"
+          stroke="#FFFFFF"
+          strokeWidth="2.3"
+          strokeLinecap="butt"
+        />
+        <path
+          d="M15.3 9.6l-.5 4.8M17.3 9.6l-.5 4.8M13.9 11h4.2M13.7 13h4.2"
+          stroke="#FFFFFF"
+          strokeWidth="1.05"
+          strokeLinecap="round"
         />
       </svg>
     );
@@ -71,12 +144,13 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
         <ellipse cx="12" cy="12" rx="11" ry="6.5" fill="#777BB4" />
         <path
-          d="M6 14.5l1.2-5h2.2c1.2 0 1.9.6 1.6 1.8-.3 1.3-1.3 1.8-2.4 1.8H7.4l-.4 1.4H6zm1.7-2.6h.9c.5 0 .9-.2 1-.7.1-.5 0-.7-.4-.7h-.9l-.6 1.4zm4.5 2.6l1.2-5h1.2l-.5 2h1.6l.5-2h1.2l-1.2 5h-1.2l.5-1.8h-1.6l-.5 1.8h-1.2zm6.2 0l1.2-5h2.2c1.2 0 1.9.6 1.6 1.8-.3 1.3-1.3 1.8-2.4 1.8h-1.2l-.4 1.4h-1.2zm1.7-2.6h.9c.5 0 .9-.2 1-.7.1-.5 0-.7-.4-.7h-.9l-.6 1.4z"
+          d="M4.6 15.6l1.1-5.2h2c1.1 0 1.7.6 1.5 1.7-.2 1.1-1 1.7-2.1 1.7h-1l-.4 1.8H4.6zm1.7-2.8h.8c.5 0 .8-.2.9-.7.1-.4-.1-.7-.6-.7h-.8l-.3 1.4zm3.5 1l1.1-5.4H12l-.4 2H13c1 0 1.5.5 1.3 1.5l-.4 1.9h-1.1l.4-1.8c.1-.4 0-.6-.5-.6h-.9l-.5 2.4H9.8zm5 1.8l1.1-5.2h2c1.1 0 1.7.6 1.5 1.7-.2 1.1-1 1.7-2.1 1.7h-1l-.4 1.8h-1.1zm1.7-2.8h.8c.5 0 .8-.2.9-.7.1-.4-.1-.7-.6-.7h-.8l-.3 1.4z"
           fill="#FFFFFF"
         />
       </svg>
@@ -84,12 +158,13 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
   }
 
   // GitHub
-  if (key === 'github' || key === 'git' && key.includes('hub')) {
+  if (key === 'github') {
     return (
       <svg
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none text-current", className)}
         fill="currentColor"
       >
@@ -109,10 +184,11 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none text-current", className)}
         fill="currentColor"
       >
-        <path d="M12 2L24 22H0L12 2Z" />
+        <path d="M12 2.5L23 21.5H1L12 2.5Z" />
       </svg>
     );
   }
@@ -124,6 +200,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="-11.5 -10.23 23 20.46"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -144,6 +221,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 180 180"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -164,6 +242,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#38BDF8"
       >
@@ -176,9 +255,10 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
   if (key === 'laravel') {
     return (
       <svg
-        viewBox="0 0 24 24"
+        viewBox="1.7 0.5 24 23"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#FF2D20"
       >
@@ -194,6 +274,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#5FA04E"
       >
@@ -209,12 +290,13 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
         <path d="M3 2l1.8 17.5L12 22l7.2-2.5L21 2H3z" fill="#E34F26" />
         <path d="M12 3.8v16.4l5.6-1.9L19.2 3.8H12z" fill="#EF652A" />
-        <path d="M12 7.7H7.7l.3 3.4H12v-3.4zm0 6.6H9.7l-.2-2.1H7.5l.4 4.5L12 18v-3.7z" fill="#ECECEC" />
+        <path d="M12 7.7H7.7l.3 3.4H12V7.7zm0 6.6H9.7l-.2-2.1H7.5l.4 4.5L12 18v-3.7z" fill="#ECECEC" />
         <path d="M12 7.7h4.3l-.4 4.5H12v2.1h2.2l-.2 2.4-2 .5v1.2l3.8-1 .5-6.3H12V7.7z" fill="#FFFFFF" />
       </svg>
     );
@@ -227,13 +309,20 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
         <path d="M3 2l1.8 17.5L12 22l7.2-2.5L21 2H3z" fill="#1572B6" />
         <path d="M12 3.8v16.4l5.6-1.9L19.2 3.8H12z" fill="#33A9DC" />
-        <path d="M12 7.7H7.7l.3 3.4H12v-3.4zm0 6.6H9.7l-.2-2.1H7.5l.4 4.5L12 18v-3.7z" fill="#ECECEC" />
-        <path d="M12 7.7h4.3l-.4 4.5H12v2.1h2.2l-.2 2.4-2 .5v1.2l3.8-1 .5-6.3H12V7.7z" fill="#FFFFFF" />
+        <path
+          d="M7.2 7.5H12v2.1H7.4l-.2-2.1zm.4 4.2H12v2.1H7.8l-.2-2.1zm.3 3.1H10l.2 1.7 1.8.5v2.2l-3.8-1.1-.3-3.3z"
+          fill="#ECECEC"
+        />
+        <path
+          d="M12 7.5h4.8l-.9 10.6-3.9 1.1V17l1.8-.5.2-2.7H12v-2.1h2.3l.2-2.1H12V7.5z"
+          fill="#FFFFFF"
+        />
       </svg>
     );
   }
@@ -245,6 +334,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#F05032"
       >
@@ -260,6 +350,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -277,6 +368,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -292,17 +384,27 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
     );
   }
 
-  // MySQL
+  // MySQL (Sakila dolphin + wave)
   if (key === 'mysql') {
     return (
       <svg
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
-        fill="#00758F"
+        fill="none"
       >
-        <path d="M17.5 8c-.6-1.5-1.9-2.5-3.5-2.5-2.2 0-4 1.8-4 4 0 .4.1.8.2 1.2-2.1-.2-4-1.2-5.4-2.8-.2.5-.3 1-.3 1.6 0 1.9 1.2 3.5 2.9 4.2-.4.1-.8.2-1.3.2-.3 0-.6 0-.8-.1.5 1.7 2 2.9 3.9 3-1.4 1.1-3.2 1.8-5.2 1.8-.3 0-.7 0-1-.1 1.9 1.2 4.2 2 6.6 2 7.9 0 12.3-6.6 12.3-12.3v-.6c.8-.6 1.6-1.3 2.1-2.2-.8.3-1.6.6-2.5.7.9-.5 1.6-1.4 1.9-2.4-.8.5-1.8.9-2.8 1.1z" />
+        <path
+          d="M3 12.8c2.2-1.8 5.2-4.6 9.2-8 .4-.3.8 0 .7.5l-.6 2c2 1.2 4.3 3.4 5.5 7.4l3.2 1.2-2.4.8-.2 2.8-1.9-2.8c-1-2.3-2.1-3.5-2.9-4.1l-1 2.7-1.4-2.8c-1.8-.3-3.4.1-4.8.7-1.3.5-2.6.5-3.4-.4z"
+          fill="#00758F"
+        />
+        <path
+          d="M4.5 20.2c4.8-1.6 10.2-1.6 15 0"
+          stroke="#F29111"
+          strokeWidth="1.6"
+          strokeLinecap="round"
+        />
       </svg>
     );
   }
@@ -314,6 +416,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#4169E1"
       >
@@ -329,6 +432,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#47A248"
       >
@@ -344,6 +448,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#2496ED"
       >
@@ -359,6 +464,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -371,6 +477,22 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
     );
   }
 
+  // Framer / Framer Motion
+  if (key === 'framer' || key === 'framermotion') {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        width={size}
+        height={size}
+        aria-hidden="true"
+        className={cn("shrink-0 select-none text-current", className)}
+        fill="currentColor"
+      >
+        <path d="M4 2h16v6.5h-8L4 2zm0 6.5h8l8 6.5H4V8.5zm0 6.5h8V22l-8-7z" />
+      </svg>
+    );
+  }
+
   // Vite
   if (key === 'vite') {
     return (
@@ -378,6 +500,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -400,6 +523,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -416,6 +540,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="none"
       >
@@ -435,6 +560,7 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
         viewBox="0 0 24 24"
         width={size}
         height={size}
+        aria-hidden="true"
         className={cn("shrink-0 select-none", className)}
         fill="#21759B"
       >
@@ -449,33 +575,47 @@ function renderCanonicalTechSVG(key: string, size: number, className?: string): 
 export const SkillIcon: React.FC<SkillIconProps> = ({
   icon,
   name = '',
-  className = 'w-6 h-6 object-contain',
+  className,
   size = 24,
-  fallbackEmoji = '',
   fallbackText = '',
 }) => {
   const [hasError, setHasError] = useState(false);
 
-  // 1. First priority: Check if tech name or icon string matches a canonical tech
-  const normalizedName = normalizeKey(name);
-  const normalizedIcon = typeof icon === 'string' && !icon.startsWith('http') && !icon.startsWith('/')
-    ? normalizeKey(icon)
-    : '';
+  // 1. Check exact canonical match on name, then non-URL icon key, then compound phrase
+  const isUrlIcon =
+    typeof icon === 'string' &&
+    (icon.startsWith('http://') ||
+      icon.startsWith('https://') ||
+      icon.startsWith('/') ||
+      icon.startsWith('data:image/'));
 
-  // Check matching by name or icon keyword
-  const canonicalBy = normalizedName || normalizedIcon;
-  const canonicalSVG = renderCanonicalTechSVG(canonicalBy, size, className);
+  const normalizedName = normalizeKey(name);
+  const normalizedIcon = typeof icon === 'string' && !isUrlIcon ? normalizeKey(icon) : '';
+
+  const canonicalSVG =
+    (normalizedName ? renderCanonicalTechSVG(normalizedName, size, className) : null) ||
+    (normalizedIcon ? renderCanonicalTechSVG(normalizedIcon, size, className) : null) ||
+    renderCanonicalTechSVG(extractCanonicalKey(name), size, className) ||
+    (!isUrlIcon && typeof icon === 'string'
+      ? renderCanonicalTechSVG(extractCanonicalKey(icon), size, className)
+      : null);
+
   if (canonicalSVG) {
     return canonicalSVG;
   }
 
-  // Also check if icon URL itself contains the tech name (e.g. google link containing javascript, php, etc.)
+  // Also check if icon URL itself contains a known tech keyword
   if (typeof icon === 'string' && (icon.startsWith('http') || icon.startsWith('/'))) {
     const urlLower = icon.toLowerCase();
+    if (urlLower.includes('csharp') || urlLower.includes('c-sharp') || urlLower.includes('c%23')) {
+      const svg = renderCanonicalTechSVG('csharp', size, className);
+      if (svg) return svg;
+    }
     for (const techKey of [
-      'javascript', 'typescript', 'php', 'github', 'vercel', 'react', 'nextjs', 
+      'javascript', 'typescript', 'php', 'github', 'vercel', 'react', 'nextjs',
       'laravel', 'tailwind', 'nodejs', 'html', 'css', 'git', 'firebase', 'python',
-      'mysql', 'postgresql', 'mongodb', 'docker', 'figma', 'vite', 'bootstrap', 'wordpress'
+      'mysql', 'postgresql', 'mongodb', 'docker', 'figma', 'framer', 'vite',
+      'vue', 'bootstrap', 'wordpress',
     ]) {
       if (urlLower.includes(techKey)) {
         const svg = renderCanonicalTechSVG(techKey, size, className);
@@ -485,13 +625,7 @@ export const SkillIcon: React.FC<SkillIconProps> = ({
   }
 
   // 2. If it is an image URL (custom / uploaded)
-  const isImageUrl =
-    !hasError &&
-    typeof icon === 'string' &&
-    (icon.startsWith('http://') ||
-      icon.startsWith('https://') ||
-      icon.startsWith('/') ||
-      icon.startsWith('data:image/'));
+  const isImageUrl = !hasError && isUrlIcon;
 
   if (isImageUrl) {
     return (
