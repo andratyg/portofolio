@@ -216,20 +216,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="id" suppressHydrationWarning>
       <head>
+        {/* Synchronous external scripts keep head free of raw HTML injection on soft navigation. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
+        <script src="/init-tt.js" />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
-          dangerouslySetInnerHTML={{
-            __html: `!function(){try{var d=document.documentElement;d.setAttribute('data-theme','light');var tm=document.cookie.match(/(?:^|; )${THEME_COOKIE}=([^;]*)/),tv=tm?decodeURIComponent(tm[1]):'';if(!tm&&localStorage.getItem('${THEME_COOKIE}')==='gelap'){localStorage.removeItem('${THEME_COOKIE}');document.cookie='${THEME_COOKIE}=kamar-gelap; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax';if(location.pathname==='/'){location.reload();return}tv='kamar-gelap';}d.setAttribute('data-tema',${JSON.stringify(READY_THEME_IDS)}.indexOf(tv)>-1?tv:'${DEFAULT_THEME}');var l=localStorage.getItem('karyapro-lang');if(l!=='en'&&l!=='id'){l=(navigator.language||'').slice(0,2).toLowerCase()==='en'?'en':'id';}if(l!=='id')d.classList.add('pre-hydration-swap');}catch(e){}try{if(sessionStorage.getItem('nara-intro-seen'))document.documentElement.classList.add('intro-seen');}catch(e){}}();`
-          }}
+          src="/init-theme.js"
+          data-theme-cookie={THEME_COOKIE}
+          data-default-theme={DEFAULT_THEME}
+          data-ready-themes={READY_THEME_IDS.join(',')}
+          data-max-age={String(THEME_COOKIE_MAX_AGE)}
         />
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `!function(){if(typeof window==='undefined'||!window.trustedTypes||!window.trustedTypes.createPolicy)return;var allow=/^(apis\\.google\\.com|va\\.vercel-scripts\\.com|challenges\\.cloudflare\\.com|([a-z0-9-]+\\.)+(firebaseio|googleapis)\\.com)$/i;var recaptcha=/^(www\\.google\\.com|www\\.gstatic\\.com)$/i;var badEnc=/%(?:2e|2f|5c)/i;var safeCss={'[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}':1,'[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}':1};try{window.trustedTypes.createPolicy('default',{createHTML:function(s){if(s===''||s==='<script><'+'/script>'||Object.prototype.hasOwnProperty.call(safeCss,s))return s;throw new TypeError('Blocked raw HTML assignment')},createScript:function(){throw new TypeError('Blocked raw script creation')},createScriptURL:function(s){if(typeof s!=='string')throw new TypeError('Blocked untrusted script URL');var u=new URL(s,location.origin);var sameOrigin=(u.protocol==='https:'||u.protocol==='http:')&&u.origin===location.origin;var trustedHttps=u.protocol==='https:'&&u.port===''&&(allow.test(u.hostname)||(recaptcha.test(u.hostname)&&u.pathname.indexOf('/recaptcha/')===0&&!badEnc.test(u.pathname)));if(sameOrigin||trustedHttps)return s;throw new TypeError('Blocked untrusted script URL')}})}catch(e){}}();`
-          }}
-        />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-        />
+        <script type="application/ld+json">{jsonLdHtml(jsonLd)}</script>
       </head>
       <body className={`${plusJakarta.variable} ${bricolage.variable} ${caveat.variable} font-body antialiased`} suppressHydrationWarning>
         <FirebaseClientProvider>

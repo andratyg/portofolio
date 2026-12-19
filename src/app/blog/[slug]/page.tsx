@@ -1,4 +1,4 @@
-import { jsonLdHtml } from '@/lib/json-ld';
+import { JsonLd } from '@/components/common/JsonLd';
 /**
  * /blog/[slug] - Server Component dengan Dynamic SEO Metadata & ISR (300 detik).
  *
@@ -122,10 +122,7 @@ export default async function BlogDetailPage({ params }: PageProps) {
 
   return (
     <ProjectStoreProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(articleJsonLd) }}
-      />
+      <JsonLd data={articleJsonLd} />
       <main id="main" className="min-h-screen bg-brand">
         <Navbar />
         <BlogDetailClient 

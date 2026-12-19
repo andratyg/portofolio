@@ -17,7 +17,7 @@ import {
   type AnalyzePortfolioRecommendationsOutput 
 } from '@/ai/flows/analyze-portfolio-recommendations';
 import { Project, Certificate, Experience, TechSkill, BlogPost, ProfileData, PortfolioStats } from '@/lib/types';
-import { useFirestore } from '@/firebase';
+import { useAuth, useFirestore, useUser } from '@/firebase';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { adminIdToken } from '@/lib/admin-id-token';
 import { cn } from '@/lib/utils';
@@ -33,6 +33,15 @@ interface AIAdvisorPanelProps {
   onNavigateTab: (tab: string) => void;
 }
 
+function isPermissionDeniedError(err: unknown): boolean {
+  return (
+    typeof err === 'object' &&
+    err !== null &&
+    'code' in err &&
+    (err as { code?: unknown }).code === 'permission-denied'
+  );
+}
+
 export function AIAdvisorPanel({
   projects,
   certificates,
@@ -44,7 +53,11 @@ export function AIAdvisorPanel({
   onNavigateTab,
 }: AIAdvisorPanelProps) {
   const { toast } = useToast();
+  const auth = useAuth();
   const firestore = useFirestore();
+  const { user, isUserLoading } = useUser();
+  const userUid = user?.uid ?? null;
+  const userEmailVerified = user?.emailVerified ?? false;
 
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [recommendations, setRecommendations] = useState<RecommendationItem[]>([]);
@@ -56,32 +69,126 @@ export function AIAdvisorPanel({
   const [selectedPriority, setSelectedPriority] = useState<string>('all');
   const [showDismissed, setShowDismissed] = useState<boolean>(false);
   const [isLoadingSavedState, setIsLoadingSavedState] = useState(true);
+  const [verifiedAdminUid, setVerifiedAdminUid] = useState<string | null>(null);
 
-  // Load saved analysis & dismissed IDs from Firestore on mount
+  const resetAdvisorState = () => {
+    setRecommendations([]);
+    setHealthScore(null);
+    setSummary('');
+    setLastAnalyzed(null);
+    setDismissedIds([]);
+  };
+
+  // Load saved analysis & dismissed IDs once Firebase Auth resolves and confirms admins/{uid}.
   useEffect(() => {
     let isMounted = true;
+
     async function loadAdvisorState() {
-      if (!firestore) return;
+      // FirebaseProvider reports isUserLoading as false until auth finishes lazy-loading.
+      if (!firestore || !auth || isUserLoading) {
+        return;
+      }
+
+      if (!userUid) {
+        if (isMounted) {
+          setVerifiedAdminUid(null);
+          resetAdvisorState();
+          setIsLoadingSavedState(false);
+        }
+        return;
+      }
+
+      setIsLoadingSavedState(true);
       try {
+        const adminSnap = await getDoc(doc(firestore, 'admins', userUid));
+        if (!isMounted) return;
+        if (!adminSnap.exists()) {
+          setVerifiedAdminUid(null);
+          resetAdvisorState();
+          return;
+        }
+
+        setVerifiedAdminUid(userUid);
+
         const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
         const snap = await getDoc(advisorDocRef);
         if (snap.exists() && isMounted) {
           const data = snap.data();
-          if (data.recommendations) setRecommendations(data.recommendations);
-          if (typeof data.healthScore === 'number') setHealthScore(data.healthScore);
-          if (data.summary) setSummary(data.summary);
-          if (data.lastAnalyzed) setLastAnalyzed(data.lastAnalyzed);
-          if (Array.isArray(data.dismissedIds)) setDismissedIds(data.dismissedIds);
+          setRecommendations(data.recommendations || []);
+          setHealthScore(typeof data.healthScore === 'number' ? data.healthScore : null);
+          setSummary(data.summary || '');
+          setLastAnalyzed(data.lastAnalyzed || null);
+          setDismissedIds(Array.isArray(data.dismissedIds) ? data.dismissedIds : []);
+        } else if (isMounted) {
+          resetAdvisorState();
         }
       } catch (err) {
+        if (isPermissionDeniedError(err)) {
+          if (isMounted) {
+            setVerifiedAdminUid(null);
+            resetAdvisorState();
+          }
+          return;
+        }
         console.warn('Could not load saved advisor state:', err);
       } finally {
         if (isMounted) setIsLoadingSavedState(false);
       }
     }
+
     loadAdvisorState();
-    return () => { isMounted = false; };
-  }, [firestore]);
+    return () => {
+      isMounted = false;
+    };
+  }, [firestore, auth, isUserLoading, userUid, userEmailVerified]);
+
+  const canPersistAdvisorState = async (): Promise<boolean> => {
+    if (!firestore || !auth || isUserLoading || !userUid) {
+      return false;
+    }
+    if (verifiedAdminUid === userUid) {
+      return true;
+    }
+    try {
+      const adminSnap = await getDoc(doc(firestore, 'admins', userUid));
+      if (adminSnap.exists()) {
+        setVerifiedAdminUid(userUid);
+        return true;
+      }
+      setVerifiedAdminUid(null);
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        setVerifiedAdminUid(null);
+        return false;
+      }
+      console.warn('Could not verify admin access for advisor persistence:', err);
+    }
+    return false;
+  };
+
+  const persistAdvisorState = async (
+    payload: Record<string, unknown>,
+    errorLogMessage: string,
+    useWarn = false
+  ) => {
+    if (!firestore || !(await canPersistAdvisorState())) {
+      return;
+    }
+    try {
+      const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
+      await setDoc(advisorDocRef, payload, { merge: true });
+    } catch (err) {
+      if (isPermissionDeniedError(err)) {
+        setVerifiedAdminUid(null);
+        return;
+      }
+      if (useWarn) {
+        console.warn(errorLogMessage, err);
+      } else {
+        console.error(errorLogMessage, err);
+      }
+    }
+  };
 
   // Run AI Analysis
   const handleRunAnalysis = async () => {
@@ -169,20 +276,17 @@ export function AIAdvisorPanel({
       setLastAnalyzed(timestamp);
 
       // Persist to Firestore
-      if (firestore) {
-        try {
-          const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
-          await setDoc(advisorDocRef, {
-            recommendations: result.recommendations || [],
-            healthScore: result.healthScore,
-            summary: result.summary,
-            lastAnalyzed: timestamp,
-            dismissedIds: dismissedIds,
-          }, { merge: true });
-        } catch (saveErr) {
-          console.warn('Failed to persist advisor scan to Firestore:', saveErr);
-        }
-      }
+      await persistAdvisorState(
+        {
+          recommendations: result.recommendations || [],
+          healthScore: result.healthScore,
+          summary: result.summary,
+          lastAnalyzed: timestamp,
+          dismissedIds: dismissedIds,
+        },
+        'Failed to persist advisor scan to Firestore:',
+        true
+      );
 
       toast({
         title: "Audit AI Selesai",
@@ -205,14 +309,10 @@ export function AIAdvisorPanel({
     const updated = [...dismissedIds, recId];
     setDismissedIds(updated);
 
-    if (firestore) {
-      try {
-        const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
-        await setDoc(advisorDocRef, { dismissedIds: updated }, { merge: true });
-      } catch (e) {
-        console.error('Error saving dismissed recommendation:', e);
-      }
-    }
+    await persistAdvisorState(
+      { dismissedIds: updated },
+      'Error saving dismissed recommendation:'
+    );
 
     toast({
       title: "Rekomendasi Ditandai Selesai",
@@ -225,14 +325,10 @@ export function AIAdvisorPanel({
     const updated = dismissedIds.filter(id => id !== recId);
     setDismissedIds(updated);
 
-    if (firestore) {
-      try {
-        const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
-        await setDoc(advisorDocRef, { dismissedIds: updated }, { merge: true });
-      } catch (e) {
-        console.error('Error restoring recommendation:', e);
-      }
-    }
+    await persistAdvisorState(
+      { dismissedIds: updated },
+      'Error restoring recommendation:'
+    );
 
     toast({
       title: "Rekomendasi Dipulihkan",
@@ -243,14 +339,10 @@ export function AIAdvisorPanel({
   // Reset all dismissed
   const handleResetDismissed = async () => {
     setDismissedIds([]);
-    if (firestore) {
-      try {
-        const advisorDocRef = doc(firestore, 'adminSettings', 'advisor');
-        await setDoc(advisorDocRef, { dismissedIds: [] }, { merge: true });
-      } catch (e) {
-        console.error('Error resetting dismissed items:', e);
-      }
-    }
+    await persistAdvisorState(
+      { dismissedIds: [] },
+      'Error resetting dismissed items:'
+    );
     toast({ title: "Seluruh Rekomendasi Dipulihkan" });
   };
 
