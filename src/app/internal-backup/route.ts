@@ -1,11 +1,14 @@
 import { type NextRequest } from 'next/server';
 import { TRAP_PATH, linesToWin, renderBoard } from '@/lib/bot-trap';
+import { createRateLimiter } from '@/lib/rate-limit';
 
 // Decoy page for scanners and AI attack agents (see src/lib/bot-trap.ts).
 // Every move is a cheap request that returns at once; the page never holds a
 // connection open, so it costs no more than any other small response.
 
 const MOVES = ['left', 'right', 'rotate', 'drop'] as const;
+const logPerSource = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 3, maxKeys: 1000 });
+const logGlobal = createRateLimiter({ windowMs: 60 * 1000, maxRequests: 20, maxKeys: 1 });
 
 function escapeHtml(text: string) {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -16,12 +19,15 @@ export function GET(req: NextRequest) {
   const moves = Number.isFinite(raw) ? Math.min(Math.max(Math.floor(raw), 0), 100000) : 0;
   const next = moves + 1;
   const asked = req.headers.get('x-trap-path') ?? req.nextUrl.pathname;
+  const ua = (req.headers.get('user-agent') ?? '').slice(0, 160);
 
-  console.warn('[bot-trap]', JSON.stringify({
-    path: asked.slice(0, 120),
-    moves,
-    ua: (req.headers.get('user-agent') ?? '').slice(0, 160),
-  }));
+  if (logGlobal.allow('all') && logPerSource.allow(`${asked.slice(0, 120)}|${ua}`)) {
+    console.warn('[bot-trap]', JSON.stringify({
+      path: asked.slice(0, 120),
+      moves,
+      ua,
+    }));
+  }
 
   const links = MOVES.map(
     (m) => `<li><a href="${TRAP_PATH}?m=${m}&amp;n=${next}" rel="nofollow">${m}</a></li>`

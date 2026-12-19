@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { isTrapPath, linesToWin, renderBoard, TRAP_PATH } from '@/lib/bot-trap';
 import { apiWriteBlockStatus, isBlockedApiWrite, MAX_BODY_BYTES, type ApiWriteRequest } from '@/lib/api-guard';
 import { isTrainingCrawler } from '@/lib/crawler-block';
+import { clientIp, createRateLimiter } from '@/lib/rate-limit';
+import { extractClickMetadata } from '@/lib/server-shortlinks';
 
 describe('isTrapPath', () => {
   it('catches paths scanners probe', () => {
@@ -110,5 +112,48 @@ describe('isTrainingCrawler', () => {
     ]) {
       expect(isTrainingCrawler(ua)).toBe(false);
     }
+  });
+});
+
+describe('rate limiting', () => {
+  it('enforces the window limit and bounds tracked keys', () => {
+    const limiter = createRateLimiter({ windowMs: 1000, maxRequests: 2, maxKeys: 3 });
+    expect(limiter.allow('a', 100)).toBe(true);
+    expect(limiter.allow('a', 200)).toBe(true);
+    expect(limiter.allow('a', 300)).toBe(false);
+    expect(limiter.allow('a', 1200)).toBe(true);
+
+    limiter.allow('b', 1200);
+    limiter.allow('c', 1200);
+    limiter.allow('d', 1200);
+    expect(limiter.size()).toBeLessThanOrEqual(3);
+  });
+
+  it('prefers x-real-ip over x-forwarded-for', () => {
+    const headers = new Headers({
+      'x-real-ip': '203.0.113.9',
+      'x-vercel-forwarded-for': '198.51.100.2',
+      'x-forwarded-for': '192.0.2.1, 198.51.100.2',
+    });
+    expect(clientIp(headers)).toBe('203.0.113.9');
+    expect(clientIp(new Headers({ 'x-forwarded-for': '192.0.2.1, 198.51.100.2' }))).toBe('192.0.2.1');
+    expect(clientIp(new Headers())).toBe('anonymous');
+  });
+});
+
+describe('shortlink metadata bounds', () => {
+  it('truncates oversized location and referer headers to match Firestore rules', () => {
+    const meta = extractClickMetadata(
+      new Headers({
+        'x-vercel-ip-country': 'A'.repeat(200),
+        'x-vercel-ip-city': 'B'.repeat(250),
+        referer: 'https://example.com/' + 'c'.repeat(700),
+        'user-agent': 'Mozilla/5.0 ' + 'd'.repeat(500),
+      }),
+    );
+    expect(meta.country.length).toBeLessThanOrEqual(80);
+    expect(meta.city.length).toBeLessThanOrEqual(120);
+    expect(meta.referer.length).toBeLessThanOrEqual(500);
+    expect(meta.userAgent.length).toBeLessThanOrEqual(300);
   });
 });

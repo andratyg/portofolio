@@ -48,9 +48,12 @@ const defaultShortLinks: Record<string, ShortLink> = {
  * Mengambil dokumen shortLink berdasarkan slug.
  * Jika dokumen tidak ditemukan atau isActive === false, kembalikan null.
  */
+const VALID_SLUG = /^[a-z0-9_-]{1,64}$/i;
+
 export async function getShortLinkData(slug: string): Promise<ShortLink | null> {
   if (!slug) return null;
   const cleanSlug = slug.toLowerCase().trim();
+  if (!VALID_SLUG.test(cleanSlug)) return null;
 
   try {
     const db = getServerDb();
@@ -137,19 +140,23 @@ export function extractClickMetadata(headersList: Headers): ShortLinkClick {
   else if (/cros/i.test(uaLower)) os = 'Chrome OS';
 
   // 5. Geolocation dari Edge/CDN Headers (Vercel, Cloudflare, App Engine, dll)
-  const country = headersList.get('x-vercel-ip-country') ||
+  const country = (
+    headersList.get('x-vercel-ip-country') ||
     headersList.get('cf-ipcountry') ||
     headersList.get('x-appengine-country') ||
     headersList.get('x-country-code') ||
-    'Unknown';
+    'Unknown'
+  ).slice(0, 80);
 
-  const city = headersList.get('x-vercel-ip-city') ||
+  const city = (
+    headersList.get('x-vercel-ip-city') ||
     headersList.get('cf-ipcity') ||
     headersList.get('x-appengine-city') ||
     headersList.get('x-city') ||
-    'Unknown';
+    'Unknown'
+  ).slice(0, 120);
 
-  const referer = headersList.get('referer') || headersList.get('referrer') || 'Direct';
+  const referer = (headersList.get('referer') || headersList.get('referrer') || 'Direct').slice(0, 500);
 
   return {
     timestamp: new Date().toISOString(),
@@ -173,25 +180,26 @@ export function extractClickMetadata(headersList: Headers): ShortLinkClick {
  * - Jika isBot === false: clickCount pada dokumen utama di-increment secara atomic (+1).
  */
 export async function recordShortLinkClick(slug: string, clickData: ShortLinkClick): Promise<void> {
-  if (!slug) return;
+  if (!slug || !VALID_SLUG.test(slug) || clickData.isBot) return;
   try {
     const db = getServerDb();
     const docRef = doc(db, 'shortLinks', slug);
     const clicksColRef = collection(db, 'shortLinks', slug, 'clicks');
 
-    // 1. Tulis log klik ke subcollection
+    // Write click metadata and increment clickCount for non-bot visitors only.
     await addDoc(clicksColRef, {
       ...clickData,
+      country: clickData.country.slice(0, 80),
+      city: clickData.city.slice(0, 120),
+      referer: clickData.referer.slice(0, 500),
+      userAgent: clickData.userAgent.slice(0, 500),
       createdAt: serverTimestamp(),
     });
 
-    // 2. Increment clickCount hanya untuk visitor manusia asli (bukan bot)
-    if (!clickData.isBot) {
-      await updateDoc(docRef, {
-        clickCount: increment(1),
-        lastClickedAt: new Date().toISOString(),
-      });
-    }
+    await updateDoc(docRef, {
+      clickCount: increment(1),
+      lastClickedAt: new Date().toISOString(),
+    });
   } catch (error) {
     console.error(`[ShortLinks Analytics] Gagal mencatat klik untuk '${slug}':`, error);
   }

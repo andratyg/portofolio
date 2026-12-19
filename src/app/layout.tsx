@@ -223,7 +223,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         />
         <script
           dangerouslySetInnerHTML={{
-            __html: `if(typeof window!=='undefined'&&window.trustedTypes&&window.trustedTypes.createPolicy){try{window.trustedTypes.createPolicy('default',{createHTML:function(s){return s},createScriptURL:function(s){return s},createScript:function(s){return s}})}catch(e){}}`
+            __html: `!function(){if(typeof window==='undefined'||!window.trustedTypes||!window.trustedTypes.createPolicy)return;var allow=/^(apis\\.google\\.com|va\\.vercel-scripts\\.com|([a-z0-9-]+\\.)+(firebaseio|googleapis)\\.com)$/i;try{window.trustedTypes.createPolicy('default',{createHTML:function(s){if(s===''||s==='<script><'+'/script>')return s;throw new TypeError('Blocked raw HTML assignment')},createScript:function(){throw new TypeError('Blocked raw script creation')},createScriptURL:function(s){var u=new URL(s,location.origin);if(u.origin===location.origin||(u.protocol==='https:'&&allow.test(u.hostname)))return s;throw new TypeError('Blocked untrusted script URL')}})}catch(e){}}();`
           }}
         />
         <script
