@@ -1,0 +1,50 @@
+Creative Commons Attribution-NonCommercial-NoDerivatives 4.0 International (CC BY-NC-ND 4.0)
+
+Copyright (c) 2026 Nara Andra Tyaga
+
+SCOPE OF THIS LICENSE
+-------------------
+This CC BY-NC-ND 4.0 license applies ONLY to:
+  1. Original technical blog articles published by Nara Andra Tyaga.
+  2. Technical documentation files in this repository (README.md and markdown
+     runbooks/guides in docs/, excluding docs/backend.json and any personal
+     narrative or brand identity statements).
+
+EXCLUSIONS (STILL PROPRIETARY UNDER MAIN LICENSE)
+-------------------------------------------------
+This license does NOT cover and does NOT grant rights to:
+  - Personal photographs, profile images, certificates, CV/resume data, or
+    personal biography/testimonials.
+  - Visual designs, illustrations, CSS tokens, or interactive theme layouts
+    ("Meja Nara", "Kamar malam", "Ruang gelap", "Rak kaset & vinyl").
+  - Training, fine-tuning, or evaluating machine learning or AI models
+    (explicitly prohibited under the main LICENSE, Section 2.g).
+
+YOU ARE FREE TO
+---------------
+  - Share: copy and redistribute the covered material in any medium or format
+    for non-commercial purposes, provided you give appropriate credit to
+    "Nara Andra Tyaga" with a link to https://www.naraandratyaga.my.id and
+    indicate if this license applies.
+
+UNDER THE FOLLOWING TERMS
+-------------------------
+  - Attribution (BY): You must give appropriate credit, provide a link to the
+    license, and indicate that no endorsement is implied.
+  - NonCommercial (NC): You may not use the material for commercial purposes.
+  - NoDerivatives (ND): If you remix, transform, or build upon the material,
+    you may not distribute the modified material.
+
+Full legal text:
+https://creativecommons.org/licenses/by-nc-nd/4.0/legalcode
+
+-------------------------------------------------------------------------------
+
+RINGKASAN DALAM BAHASA INDONESIA
+
+Lisensi CC BY-NC-ND 4.0 ini berlaku untuk artikel blog teknis serta dokumentasi
+markdown teknis (seperti README.md dan runbook di docs/). Anda boleh membagikan
+ulang untuk keperluan non-komersial dengan mencantumkan kredit kepada Nara Andra
+Tyaga beserta tautan sumber, tanpa mengubah isi dan tidak untuk melatih AI.
+Foto pribadi, data CV, sertifikat, dan desain tema tetap dilindungi penuh oleh
+berkas LICENSE utama.

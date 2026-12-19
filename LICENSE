@@ -32,11 +32,27 @@ how it was built. No license or right is granted except as written below.
    g. Use the Work, or any part of it, to train or fine-tune machine learning
       or AI models.
 
-3. THIRD-PARTY COMPONENTS
+3. LAYERED LICENSES & THIRD-PARTY COMPONENTS
 
-   Libraries and components made by others (for example the packages listed
-   in package.json, and fonts or icons) remain under their own licenses. This
-   license covers only the parts written or created by Nara Andra Tyaga.
+   While the Work as a whole (including the site architecture, personal
+   portfolio content, and visual themes "Meja Nara", "Kamar malam",
+   "Ruang gelap", and "Rak kaset & vinyl") remains strictly proprietary under
+   this LICENSE, specific narrow scopes are licensed separately:
+
+   a. Generic reusable utilities and security helpers explicitly listed in
+      LICENSE-CODE are licensed under the MIT License (see LICENSE-CODE).
+   b. Original technical articles and markdown documentation explicitly
+      covered by LICENSE-CONTENT are licensed under Creative Commons
+      Attribution-NonCommercial-NoDerivatives 4.0 International
+      (CC BY-NC-ND 4.0) (see LICENSE-CONTENT).
+   c. Libraries, fonts, and brand/icon assets made by third parties (such as
+      packages in package.json, Google Fonts, Devicon, and Simple Icons)
+      remain under their respective licenses as summarized in
+      THIRD-PARTY-LICENSES.md.
+
+   In the event of any conflict regarding personal identity, photographs,
+   visual theme designs, or AI/ML training prohibitions, this main LICENSE
+   takes precedence.
 
 4. PERMISSION REQUESTS
 
@@ -74,7 +90,10 @@ template), menjual, memakai desain tema "Meja Nara", memakai nama, foto,
 biodata, sertifikat, deskripsi proyek, atau artikel milik Nara Andra Tyaga,
 dan memakai kode ini untuk melatih model AI.
 
-Library dan komponen pihak ketiga tetap mengikuti lisensinya masing-masing.
-Permintaan izin lewat https://www.naraandratyaga.my.id/contact.
+Library dan komponen pihak ketiga tetap mengikuti lisensinya masing-masing
+(lihat THIRD-PARTY-LICENSES.md). Utilitas kode generik tertentu memakai
+lisensi MIT (LICENSE-CODE), dan artikel teknis/dokumentasi tertentu memakai
+CC BY-NC-ND 4.0 (LICENSE-CONTENT). Permintaan izin lewat
+https://www.naraandratyaga.my.id/contact.
 
 Jika ada perbedaan arti, teks bahasa Inggris di atas yang berlaku.

@@ -1,6 +1,6 @@
 # Nara Andra Tyaga — Personal Portfolio
 
-Platform portofolio digital pribadi **Nara Andra Tyaga** yang dibangun dengan standar arsitektur modern: SSR/ISR untuk SEO & AI crawler, lazy load Firebase Auth, bfcache-friendly, dan Core Web Vitals score tinggi.
+Portofolio digital pribadi **Nara Andra Tyaga**, siswa PPLG di SMK Wikrama Bogor, dibangun dengan Next.js 15 App Router, TypeScript, Tailwind CSS, dan Firebase. Dirancang dengan rendering SSR/ISR, multi-tema interaktif, keamanan berlapis, serta dukungan dwibahasa (Indonesia / English).
 
 🌐 **Live:** [www.naraandratyaga.my.id](https://www.naraandratyaga.my.id)
 
@@ -10,158 +10,177 @@ Platform portofolio digital pribadi **Nara Andra Tyaga** yang dibangun dengan st
 
 | Layer | Teknologi |
 |---|---|
-| **Framework** | Next.js 15 (App Router, Server Components, ISR) |
-| **Language** | TypeScript (ES2022 target) |
-| **Styling** | Tailwind CSS + ShadCN UI + Lucide Icons |
-| **Animasi** | Framer Motion (LazyMotion, tree-shaken) |
-| **Backend** | Firebase Firestore (Client SDK, no Admin SDK) |
-| **Auth** | Firebase Authentication (lazy-loaded, admin-only) |
-| **AI** | Google Gemini 2.5 Flash via Genkit (admin features) |
-| **Hosting** | Firebase App Hosting / Vercel |
-| **Analytics** | Vercel Analytics |
+| **Framework** | Next.js 15 (`^15.5.29`, App Router, Server Components, ISR) |
+| **Language** | TypeScript (`ES2022` target) |
+| **Styling & UI** | Tailwind CSS, Radix UI / ShadCN UI, Lucide Icons, Devicon/Simple Icons SVG |
+| **Animasi** | Framer Motion (`LazyMotion`), Lenis, Anime.js |
+| **Database & Auth** | Firebase Firestore (Client SDK + server-side Web Crypto REST via `firebase-admin-rest.ts`), Firebase Auth (lazy-loaded di `/admin`) |
+| **AI (Admin)** | Google Gemini via Genkit (`@genkit-ai/google-genai`) + prompt guard |
+| **Anti-Bot & Rate Limit** | Cloudflare Turnstile, Upstash Redis REST (fallback in-memory), Firebase App Check (`reCAPTCHA v3` / `Enterprise`) |
+| **Testing** | Vitest + `fast-check` |
+| **Hosting & Analytics** | Vercel (Analytics & Speed Insights) / Firebase App Hosting |
+
+---
+
+## 🎨 Multi-Tema Beranda
+
+Pengunjung dapat mengganti tampilan beranda melalui pemilih tema di Navbar (disimpan di cookie `nara-tema` dan direwrite via middleware agar `/` tetap kanonik):
+
+| ID Tema | Nama | Deskripsi |
+|---|---|---|
+| `meja` *(default)* | **Meja Nara** | Kanvas desain biru dengan meja kerja interaktif |
+| `malam` | **Kamar malam** | Tampilan malam hari dengan efek sorot senter |
+| `kamar-gelap` | **Ruang gelap** | Galeri karya bergaya cetakan foto kamar gelap |
+| `kaset` | **Rak kaset & vinyl** | Pemutar piringan hitam dan karya sebagai sampul album |
 
 ---
 
 ## 📄 Halaman & Rute
 
-| Route | Tipe | Data Fetch |
+| Route | Tipe | Keterangan |
 |---|---|---|
-| `/` | Server Component + ISR 1h | Featured project via Firestore REST |
-| `/projects` | Server Component + ISR 5m | `fetchProjects()` server-side |
-| `/certificates` | Server Component + ISR 5m | `fetchCertificates()` server-side |
-| `/experience` | Server Component + ISR 5m | `fetchExperiences()` server-side |
-| `/contact` | Server Component + ISR 1h | Static (form write-only) |
-| `/blog` | Server Component + ISR | Firestore blogs collection |
-| `/blog/[slug]` | Dynamic Server Component | Per-slug Firestore fetch |
-| `/l/[slug]` | Dynamic Server Component | Short link redirect + analytics |
-| `/about` | Static | — |
-| `/admin` | Client Component | Real-time Firestore (auth-gated) |
-
-> **SSR Policy:** Semua halaman publik dengan data Firestore menggunakan Server Components + ISR. Data sudah ada di initial HTML — terlihat oleh Googlebot, AI crawlers, dan `curl` tanpa JS.
+| `/` | Server Component + ISR (`300s`) | Beranda sesuai tema aktif (default `Meja Nara`, rewrite via middleware) |
+| `/tema/[id]` | Static + ISR (`300s`) | Target rewrite internal untuk tema `malam`, `kamar-gelap`, dan `kaset` |
+| `/projects` | Server Component + ISR (`300s`) | Daftar proyek dari Firestore |
+| `/projects/[slug]` | Dynamic Server Component | Detail & studi kasus proyek |
+| `/certificates` | Server Component + ISR (`300s`) | Koleksi sertifikat dan pencarian/filter |
+| `/certificates/[id]` | Dynamic Server Component | Halaman detail kredensial sertifikat |
+| `/experience` | Server Component + ISR (`300s`) | Riwayat pendidikan dan pengalaman |
+| `/about` | Server Component + ISR (`300s`) | Profil dan latar belakang |
+| `/resume` | Server Component + ISR (`60s`) | Curriculum Vitae / Resume format ATS siap cetak & ekspor PDF |
+| `/guestbook` | Server Component + ISR (`60s`) | Buku tamu digital publik dengan moderasi dan clap counter |
+| `/blog` | Server Component + ISR (`300s`) | Daftar artikel teknis dengan filter kategori/tag |
+| `/blog/[slug]` | Dynamic Server Component | Detail artikel dengan code block parser & artikel terkait |
+| `/contact` | Server Component | Formulir kontak dengan Turnstile & rate limit |
+| `/l/[slug]` | Dynamic Server Component | Short link interstitial & statistik klik (bot tidak dihitung) |
+| `/privacy`, `/terms` | Server Component | Kebijakan privasi dan syarat & ketentuan |
+| `/dossier` | Server Component (`noindex`) | Arsip tampilan dossier interaktif |
+| `/admin`, `/admin/login` | Client Component (`noindex`) | Dashboard admin (Firebase Auth + verifikasi admin Firestore) |
+| `/api/contact`, `/api/guestbook` | Route Handlers | Endpoint terproteksi Turnstile, `api-guard`, dan Upstash rate limiter |
+| `/api/public-data`, `/api/og`, `/feed.xml` | Route Handlers | JSON data publik (ISR `300s`), generator gambar OG, dan RSS feed |
+| `/internal-backup` | Route Handler (`noindex`) | Decoy / bot-trap untuk pemindai path sensitif (`/.env`, `/.git`, dll.) |
 
 ---
 
 ## ✨ Fitur Utama
 
-### 🌐 Publik
-- **Bilingual (ID/EN):** Semua konten tersedia dalam Bahasa Indonesia dan English, toggle real-time
-- **Multi Theme:** Dark, Light, Ramadan, Imlek, Natal — auto-detect berdasarkan bulan
-- **Blog System:** Listing + detail artikel dengan rich typography, code block parser, dan related articles
-- **URL Shortener:** `/l/[slug]` — interstitial preview page dengan countdown 3 detik, click analytics tanpa menyimpan IP
-- **Search & Filter:** Sertifikat dan proyek bisa dicari/difilter/diurutkan secara real-time
+### Publik
+- **Bilingual (ID/EN):** Konten dan UI tersedia dalam Bahasa Indonesia dan English secara real-time.
+- **Resume ATS (`/resume`):** Tampilan CV standar ATS yang menarik data profil, pengalaman, proyek, sertifikat, dan skill langsung dari Firestore.
+- **Buku Tamu Digital (`/guestbook`):** Pengunjung dapat meninggalkan catatan yang dimoderasi admin dan memberi clap.
+- **URL Shortener (`/l/[slug]`):** Halaman pratinjau tautan pendek dengan pelacakan klik tanpa menyimpan IP dan filter bot.
+- **Tech Stack SVG:** Ikon merek resmi Devicon/Simple Icons di [`src/components/common/tech-brand-svgs.tsx`](./src/components/common/tech-brand-svgs.tsx) dengan `React.useId()` agar ID gradien tidak bertabrakan.
 
-### 🔐 Admin Dashboard (`/admin`)
-- **AI Content Studio** (Gemini 2.5 Flash):
-  - Auto-terjemahan konten ID ↔ EN
-  - Generate deskripsi proyek & sertifikat
-  - AI Portfolio Advisor: audit otomatis kelengkapan data + health score
-- **Full CRUD:** Proyek, Sertifikat, Pengalaman, Testimonial, Tech Skills, Blog, Short Links
-- **Backup/Restore:** Export/Import data JSON
-- **Akses:** Email harus terdaftar di koleksi `admins` Firestore dengan `role: "super"`
+### Admin Dashboard (`/admin`)
+- **AI Content Studio (Genkit + Gemini):** Auto-terjemahan ID ↔ EN, generator deskripsi proyek/sertifikat, dan AI Portfolio Advisor dengan audit kelengkapan data.
+- **Manajemen Konten Lengkap:** CRUD Proyek, Sertifikat, Pengalaman, Testimonial, Tech Skills (dengan pratinjau `SkillIcon`), Blog, Short Links, profil Resume ATS, dan moderasi Buku Tamu (`isApproved`).
+- **Keamanan Admin:** Dialog konfirmasi hapus (`AlertDialog`), validasi token ID via `firebase-admin-rest.ts`, serta tombol `Verifikasi Email` bila akun admin belum terverifikasi.
+- **Backup/Restore:** Export dan Import data portofolio dalam format JSON.
 
 ---
 
-## ⚡ Optimasi Performa (Core Web Vitals)
+## ⚡ Optimasi Performa
 
-| Optimasi | Detail |
-|---|---|
-| **Lazy Firebase Auth** | `getAuth()` hanya diinisialisasi di rute `/admin` — mengeliminasi iframe blocking 3–4 detik di halaman publik |
-| **bfcache** | One-time fetch (`getDocs`) + in-memory cache menggantikan `onSnapshot` WebSocket — Back/Forward Cache aktif |
-| **SSR/ISR** | Semua halaman publik di-prerender server-side, data sudah ada di HTML awal |
-| **Tiered Fetch** | Tier 1 (Profile + Projects) unblock LCP; Tier 2 (below-the-fold) fetch belakangan |
-| **Passive Scroll** | `{ passive: true }` pada semua scroll listener |
-| **ParticleCanvas** | Dinonaktifkan di mobile untuk hemat daya |
-| **Image Optimization** | AVIF/WebP, `deviceSizes` granular, `quality={75}`, `loading="lazy"` below-the-fold |
-| **Tree Shaking** | `optimizePackageImports` untuk framer-motion, lucide-react, Radix UI, zustand |
-| **CLS = 0** | Typewriter inisialisasi dengan `words[0]`, static underline Navbar, locked `minHeight` AnimateOnScroll |
-| **ES2022 Target** | Eliminasi polyfill legacy ~8 KiB |
+- **Lazy Firebase Auth:** SDK Auth tidak dimuat di halaman publik, hanya di `/admin`.
+- **bfcache-friendly:** Halaman publik memakai one-time fetch (`getDocs`/`getDoc`) + cache memori alih-alih listener WebSocket `onSnapshot`.
+- **SSR/ISR:** Konten utama sudah ada di HTML awal untuk Googlebot, pembaca layar, dan previewer tautan.
+- **Aset & Bundle:** `optimizePackageImports` di `next.config.ts`, `ES2022` target di `tsconfig.json`, `loading="lazy"` di bawah lipatan, dan `prefers-reduced-motion` pada animasi.
 
 ---
 
 ## 🔒 Keamanan
 
-- **CSP (Content Security Policy):** Header ketat dengan `require-trusted-types-for 'script'` di production
-- **Trusted Types:** Policy `default`, `nextjs#bundler`, `gapi#gapi`, `goog#html` terdaftar
-- **Firestore Rules:** DBAC — publik hanya bisa read, write dibatasi ke authenticated admin
-- **Bot Filter:** URL shortener tidak menghitung klik dari crawler/bot ke `clickCount`
-- **Honeypot:** Form kontak memiliki field honeypot tersembunyi untuk deteksi bot
+- **CSP & Trusted Types:** Header `Content-Security-Policy` ketat di production dengan `require-trusted-types-for 'script'` dan policy `default` fail-closed (termasuk allowlist eksak untuk viewport Radix UI serta origin Turnstile dan reCAPTCHA).
+- **Header Keamanan Global:** `X-Frame-Options: SAMEORIGIN`, `X-Content-Type-Options: nosniff`, `Strict-Transport-Security`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-Opener-Policy`, `Cross-Origin-Resource-Policy: same-origin` (override `cross-origin` pada `/api/og`), `X-Permitted-Cross-Domain-Policies: none`, dan `X-Robots-Tag: noindex, nofollow` pada `/admin`.
+- **Proteksi API & Middleware:**
+  - Normalisasi path & blokir `405` untuk method yang tidak diizinkan pada `/api/contact` dan `/api/guestbook`.
+  - Validasi `Origin`, `Sec-Fetch-Site`, `Content-Type: application/json`, dan batas ukuran payload `16 KB` (`src/lib/api-guard.ts`).
+  - Cloudflare Turnstile (`src/lib/turnstile.ts`) & Upstash Redis REST distributed rate limit (`src/lib/rate-limit.ts`).
+  - Pemblokiran `403` crawler pelatihan AI (`src/lib/crawler-block.ts`) dan decoy `/internal-backup` (`src/lib/bot-trap.ts`).
+- **Firestore & App Check:** Rules DBAC ketat di `firestore.rules` (template di `firestore.rules.strict`), integrasi Firebase App Check (`src/lib/firebase-appcheck.ts`), pembacaan SSR via `firebase-admin-rest.ts`, dan prompt injection guard (`src/ai/prompt-guard.ts`).
+
+Panduan lengkap konfigurasi keamanan ada di [`docs/security-hardening-runbook.md`](./docs/security-hardening-runbook.md).
 
 ---
 
-## 🗺️ Sitemap & SEO
-
-- `sitemap.xml` di-generate otomatis dari Firestore (blog slugs + static routes)
-- Schema.org JSON-LD: `Person`, `WebSite`, `BlogPosting`, `SoftwareApplication`, `EducationalOccupationalCredential`
-- Meta description + OG tags di semua rute
-- Canonical URL di semua halaman
-- `robots.txt` statis dengan dukungan AI crawlers
-
----
-
-## 🛠️ Development
+## 🛠️ Development & Testing
 
 ```bash
-# Install dependencies
-npm install
+# Install dependencies (direkomendasikan bun)
+bun install
 
-# Run dev server (port 9002)
-npm run dev
+# Jalankan server development (port 9002)
+bun run dev
+
+# Cek tipe TypeScript
+bun run typecheck
+
+# Jalankan seluruh test (Vitest)
+bun test
+
+# Lint
+bun run lint
 
 # Build production
-npm run build
-
-# TypeScript check
-npx tsc --noEmit
-
-# Start production server
-npm start
+bun run build
 ```
 
 ### Environment Variables
 
-Tidak perlu `.env` tambahan — Firebase config di-hardcode di `src/firebase/config.ts` dan Firebase App Hosting meng-inject credentials otomatis di production.
+Salin template dari [`.env.security.example`](./.env.security.example) ke `.env.local` (atau atur di Vercel Environment Variables) untuk mengaktifkan fitur keamanan opsional:
+
+- **Cloudflare Turnstile:** `TURNSTILE_SECRET_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `TURNSTILE_EXPECTED_HOSTNAMES`
+- **Upstash Redis REST:** `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`
+- **Firebase App Check:** `NEXT_PUBLIC_FIREBASE_APPCHECK_SITE_KEY`, `NEXT_PUBLIC_FIREBASE_APPCHECK_PROVIDER`
+- **Firebase Admin REST:** `FIREBASE_SERVICE_ACCOUNT_JSON` (atau `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`)
+- **Admin Gate:** `REQUIRE_ADMIN_EMAIL_VERIFIED`
 
 ---
 
 ## 📁 Struktur Folder Penting
 
-```
+```text
 src/
-├── app/                    # Next.js App Router pages
-│   ├── (root)/page.tsx     # Homepage (SSR)
-│   ├── experience/         # /experience — riwayat karir (SSR + ISR)
-│   ├── contact/            # /contact — form kontak (Static)
-│   ├── certificates/       # /certificates (SSR + ISR)
-│   ├── projects/           # /projects (SSR + ISR)
-│   ├── blog/               # /blog + /blog/[slug]
-│   ├── l/[slug]/           # URL Shortener redirect
-│   └── admin/              # Dashboard admin (auth-gated)
+├── ai/                     # Genkit config, flows Gemini, dan prompt-guard
+├── app/                    # Next.js App Router pages, API routes, OG, RSS, sitemap
 ├── components/
-│   ├── sections/           # Section components (Hero, Portfolio, Certificates, Timeline, Contact, ...)
-│   ├── layout/             # Navbar, Footer
-│   └── providers/          # LanguageContext, ThemeContext, MotionProvider
-├── stores/
-│   └── ProjectStore.tsx    # Zustand-like Context store (client-side, admin + interaktivitas)
-├── lib/
-│   ├── server-firebase.ts  # Server-side Firestore fetch (SSR/ISR, no Admin SDK)
-│   ├── server-shortlinks.ts # Server-side short link fetch + click tracking
-│   └── types.ts            # TypeScript interfaces
-├── firebase/               # Firebase client SDK initialization (lazy auth)
-└── ai/flows/               # Genkit AI flows (admin features)
+│   ├── admin/              # Panel admin & AIAdvisorPanel
+│   ├── common/             # SkillIcon, tech-brand-svgs, komponen bersama
+│   ├── guestbook/          # Komponen Buku Tamu
+│   ├── layout/             # Navbar, Footer, SplashScreen
+│   ├── providers/          # LanguageContext, ThemeContext, SecurityProvider, dll.
+│   ├── resume/             # Tampilan Resume ATS
+│   ├── sections/           # Komponen seksi halaman
+│   ├── security/           # TurnstileField
+│   └── site/               # Komponen halaman legal, tema, & utilitas situs
+├── firebase/               # Inisialisasi client SDK (lazy auth & App Check)
+├── lib/                    # Server data fetch, shortlinks, security guards, validators
+├── stores/                 # ProjectStore & ContentStore
+├── themes/                 # Tema beranda (meja, malam, kamar-gelap, kaset)
+└── __tests__/              # Unit & property-based tests (Vitest + fast-check)
 ```
 
 ---
 
 ## 🤖 AI Agent Guidelines
 
-Lihat [`AGENTS.md`](./AGENTS.md) untuk panduan lengkap agent dan log perubahan historis.
+Lihat [`AGENTS.md`](./AGENTS.md) untuk aturan kerja AI agent dan catatan perubahan historis.
 
 ---
 
-## 📜 Lisensi
+## 📜 Lisensi (Multi-Lisensi)
 
-Hak cipta © 2026 Nara Andra Tyaga. Seluruh hak dilindungi. Repositori ini **bukan open source**: kodenya boleh dibaca dan dipelajari, tapi tidak boleh disalin, di-hosting ulang, dijual, atau dipakai sebagai portofolio/template orang lain tanpa izin tertulis. Nama, foto, dan isi pribadi juga tidak boleh dipakai. Lihat [`LICENSE`](./LICENSE).
+Repositori ini menggunakan skema **multi-lisensi berlapis** untuk melindungi karya portofolio sekaligus tetap berbagi utilitas kode generik dan dokumentasi:
+
+| Berkas Lisensi | Jenis Lisensi | Cakupan |
+|---|---|---|
+| [`LICENSE`](./LICENSE) | **Proprietary (All Rights Reserved)** | Seluruh situs portofolio, arsitektur aplikasi, identitas pribadi, foto, data CV/sertifikat, serta desain 4 tema visual (`Meja Nara`, `Kamar malam`, `Ruang gelap`, `Rak kaset & vinyl`). Melarang salin-pasang sebagai portofolio orang lain dan melarang pelatihan model AI. |
+| [`LICENSE-CODE`](./LICENSE-CODE) | **MIT License** | Utilitas generik dan helper keamanan bebas-merek di `src/lib/*` (seperti `rate-limit.ts`, `api-guard.ts`, `bot-trap.ts`, `crawler-block.ts`, `turnstile.ts`, `firebase-appcheck.ts`, `firebase-admin-rest.ts`, `json-ld.ts`, `utils.ts`, `validators.ts`). |
+| [`LICENSE-CONTENT`](./LICENSE-CONTENT) | **CC BY-NC-ND 4.0** | Artikel blog teknis dan dokumentasi markdown teknis (`README.md` dan panduan di `docs/`), boleh dibagikan non-komersial dengan kredit tanpa modifikasi dan tidak untuk pelatihan AI. |
+| [`THIRD-PARTY-LICENSES.md`](./THIRD-PARTY-LICENSES.md) | **Third-Party Attributions** | Ringkasan lisensi paket npm (`package.json`), font Google (`SIL OFL 1.1`), dan ikon SVG merek (`Devicon` MIT & `Simple Icons` CC0 1.0). |
+
+Permintaan izin penggunaan di luar cakupan di atas dapat diajukan melalui [naraandratyaga.my.id/contact](https://www.naraandratyaga.my.id/contact).
 
 ---
 
-*Built with ❤️ by Nara Andra Tyaga — Engineering Digital Impact.*
+*Built by Nara Andra Tyaga.*
