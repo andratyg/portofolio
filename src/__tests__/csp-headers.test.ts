@@ -187,6 +187,11 @@ describe('next.config.ts security headers and CSP', () => {
     expect(headerValue(globalRule, 'X-Content-Type-Options')).toBe('nosniff');
     expect(headerValue(globalRule, 'X-Frame-Options')).toBe('SAMEORIGIN');
     expect(headerValue(globalRule, 'X-Permitted-Cross-Domain-Policies')).toBe('none');
+    expect(headerValue(globalRule, 'Permissions-Policy')).toBe(
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+    );
+    expect(headerValue(globalRule, 'Permissions-Policy')).not.toContain('interest-cohort');
+    expect(headerValue(globalRule, 'Permissions-Policy')).not.toContain('browsing-topics');
     expect(headerValue(ogRule, 'Cross-Origin-Resource-Policy')).toBe('cross-origin');
     expect(headerValue(adminRule, 'X-Robots-Tag')).toBe('noindex, nofollow');
     expect(headerValue(adminSubRule, 'X-Robots-Tag')).toBe('noindex, nofollow');
@@ -209,21 +214,41 @@ describe('layout.tsx default Trusted Types policy', () => {
   const policy = loadLayoutDefaultPolicy();
 
   it('keeps createHTML strictly fail-closed', () => {
+    const radixSelectCss =
+      '[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}';
+    const radixScrollAreaCss =
+      '[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}';
+
     expect(policy.createHTML('')).toBe('');
     expect(policy.createHTML('<script></script>')).toBe('<script></script>');
-    expect(
-      policy.createHTML(
-        '[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}',
-      ),
-    ).toContain('[data-radix-select-viewport]');
-    expect(
-      policy.createHTML(
-        '[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}',
-      ),
-    ).toContain('[data-radix-scroll-area-viewport]');
-    expect(() => policy.createHTML('<img src=x onerror=alert(1)>')).toThrow(TypeError);
-    expect(() => policy.createHTML('<div>hello</div>')).toThrow(TypeError);
-    expect(() => policy.createHTML('<script>alert(1)</script>')).toThrow(TypeError);
+    expect(policy.createHTML(radixSelectCss)).toBe(radixSelectCss);
+    expect(policy.createHTML(radixScrollAreaCss)).toBe(radixScrollAreaCss);
+
+    const blocked = [
+      '<img src=x onerror=alert(1)>',
+      '<div>hello</div>',
+      '<script>alert(1)</script>',
+      '<script></script> ',
+      `${radixSelectCss} `,
+      `${radixSelectCss};`,
+      `${radixSelectCss}body{display:none}`,
+      `${radixSelectCss}</style><script>alert(1)</script>`,
+      radixSelectCss.replace('display:none', 'display:block'),
+      `${radixScrollAreaCss} `,
+      radixScrollAreaCss.replace('scrollbar-width:none', 'scrollbar-width:auto'),
+      '[data-radix-other-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-other-viewport]::-webkit-scrollbar{display:none}',
+      '__proto__',
+      'constructor',
+      'toString',
+      'hasOwnProperty',
+    ];
+    for (const value of blocked) {
+      expect(() => policy.createHTML(value), value).toThrow(TypeError);
+    }
+
+    expect(() =>
+      policy.createHTML({ toString: () => radixSelectCss } as unknown as string),
+    ).toThrow(TypeError);
   });
 
   it('always blocks createScript', () => {
