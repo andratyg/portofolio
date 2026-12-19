@@ -1,4 +1,4 @@
-import { jsonLdHtml } from '@/lib/json-ld';
+import { JsonLd } from '@/components/common/JsonLd';
 /**
  * /contact - Server Component untuk halaman kontak.
  *
@@ -86,10 +86,7 @@ const jsonLd = {
 export default function ContactPage() {
   return (
     <ProjectStoreProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">

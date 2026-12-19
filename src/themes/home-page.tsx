@@ -1,4 +1,4 @@
-import { jsonLdHtml } from '@/lib/json-ld';
+import { JsonLd } from '@/components/common/JsonLd';
 import type { ComponentType } from 'react';
 import dynamic from 'next/dynamic';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
@@ -29,7 +29,7 @@ export async function ThemeHomePage({ theme }: { theme: ThemeId }) {
 
   return (
     <ProjectStoreProvider initialProfile={initialProfile}>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdHtml(homeJsonLd) }} />
+      <JsonLd data={homeJsonLd} />
       <Home featuredProject={featuredProject} initialProfile={initialProfile || undefined} />
     </ProjectStoreProvider>
   );
