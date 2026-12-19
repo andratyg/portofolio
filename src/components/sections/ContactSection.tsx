@@ -65,7 +65,14 @@ export const ContactSection: React.FC = () => {
       });
 
       if (!res.ok) {
-        throw new Error('Transmission dispatch failed');
+        let serverError = '';
+        try {
+          const data = (await res.json()) as { error?: string };
+          if (typeof data?.error === 'string') serverError = data.error;
+        } catch {
+          // Use generic fallback message below.
+        }
+        throw new Error(serverError || 'Transmission dispatch failed');
       }
 
       setIsSuccess(true);
@@ -73,37 +80,17 @@ export const ContactSection: React.FC = () => {
       setEmail('');
       setMessage('');
       setTimeout(() => setIsSuccess(false), 5000);
-    } catch (err: any) {
-      // Fallback: direct Firebase attempt if API route returned error
-      try {
-        const { collection, addDoc, initializeFirestore, getFirestore } = await import('firebase/firestore');
-        const { initializeFirebase } = await import('@/firebase');
-        const services = initializeFirebase();
-        let db;
-        try {
-          db = initializeFirestore(services.firebaseApp, { experimentalAutoDetectLongPolling: true });
-        } catch {
-          db = getFirestore(services.firebaseApp);
-        }
-        await addDoc(collection(db, 'messages'), {
-          name,
-          email,
-          urgency,
-          message,
-          createdAt: new Date().toISOString(),
-        });
-        setIsSuccess(true);
-        setName('');
-        setEmail('');
-        setMessage('');
-        setTimeout(() => setIsSuccess(false), 5000);
-      } catch (fbErr) {
-        setErrorMessage(
+    } catch (err: unknown) {
+      const detail = err instanceof Error && err.message && err.message !== 'Transmission dispatch failed'
+        ? err.message
+        : '';
+      setErrorMessage(
+        detail || (
           language === 'id'
             ? 'Gagal mengirim transmisi. Silakan hubungi langsung via WhatsApp atau Email.'
             : 'Transmission failed. Please reach out directly via WhatsApp or Email.'
-        );
-      }
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }

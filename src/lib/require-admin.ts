@@ -15,6 +15,26 @@ import { firebaseConfig } from '@/firebase/config';
 const CACHE_MS = 5 * 60 * 1000;
 const verified = new Map<string, number>();
 
+async function tokenCacheKey(idToken: string): Promise<string> {
+  const bytes = new TextEncoder().encode(idToken);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Reads JWT exp purely to bound local cache TTL; auth relies on Google lookup. */
+function jwtExpiryMs(idToken: string): number | null {
+  const parts = idToken.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), '=');
+    const payload = JSON.parse(atob(padded)) as { exp?: unknown };
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp) ? payload.exp * 1000 : null;
+  } catch {
+    return null;
+  }
+}
+
 async function lookupUid(idToken: string): Promise<string | null> {
   const res = await fetch(
     `https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(firebaseConfig.apiKey)}`,
@@ -47,8 +67,10 @@ export async function isAdminToken(idToken: unknown): Promise<boolean> {
   if (typeof idToken !== 'string' || idToken.length < 100 || idToken.length > 4096) return false;
 
   const now = Date.now();
-  const until = verified.get(idToken);
+  const key = await tokenCacheKey(idToken);
+  const until = verified.get(key);
   if (until && until > now) return true;
+  if (until) verified.delete(key);
 
   try {
     const uid = await lookupUid(idToken);
@@ -57,8 +79,12 @@ export async function isAdminToken(idToken: unknown): Promise<boolean> {
     return false;
   }
 
-  if (verified.size > 100) verified.clear();
-  verified.set(idToken, now + CACHE_MS);
+  const expMs = jwtExpiryMs(idToken);
+  const cacheUntil = expMs !== null ? Math.min(now + CACHE_MS, expMs) : now + CACHE_MS;
+  if (cacheUntil > now) {
+    if (verified.size > 100) verified.clear();
+    verified.set(key, cacheUntil);
+  }
   return true;
 }
 

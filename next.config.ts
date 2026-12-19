@@ -122,14 +122,17 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     // 1 year cache for optimized images — huge performance win on repeat visits
     minimumCacheTTL: 31536000,
-    // https only. Images from any https host stay allowed because projects and
-    // certificates link images from many hosts; keep Next.js patched, since the
-    // image optimizer is reachable by anyone.
+    // Explicit HTTPS allowlist so /_next/image cannot be abused to proxy arbitrary hosts.
+    // Add a new hostname here before using images from another domain.
     remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**',
-      },
+      { protocol: 'https', hostname: 'i.ibb.co' },
+      { protocol: 'https', hostname: 'i.ibb.co.com' },
+      { protocol: 'https', hostname: 'cdn.iconscout.com' },
+      { protocol: 'https', hostname: 'cdn-icons-png.flaticon.com' },
+      { protocol: 'https', hostname: 'e7.pngegg.com' },
+      { protocol: 'https', hostname: 'thumb.wikimedia.org' },
+      { protocol: 'https', hostname: 'images.unsplash.com' },
+      { protocol: 'https', hostname: 'picsum.photos' },
     ],
   }
 };
