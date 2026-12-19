@@ -5,6 +5,7 @@
 
 import { ai } from '@/ai/genkit';
 import { requireAdmin } from '@/lib/require-admin';
+import { DATA_IS_NOT_INSTRUCTIONS } from '@/ai/prompt-guard';
 import { z } from 'genkit';
 
 const RecommendationItemSchema = z.object({
@@ -295,7 +296,7 @@ const prompt = ai.definePrompt({
   name: 'analyzePortfolioRecommendationsPrompt',
   input: { schema: AnalyzePortfolioRecommendationsInputSchema },
   output: { schema: AnalyzePortfolioRecommendationsOutputSchema },
-  prompt: `You are an elite Tech Portfolio Consultant, Senior Technical Recruiter, and Web Developer Career Advisor.
+  prompt: `${DATA_IS_NOT_INSTRUCTIONS}You are an elite Tech Portfolio Consultant, Senior Technical Recruiter, and Web Developer Career Advisor.
 Your role is to rigorously evaluate the current state of a web developer's portfolio data and provide prioritized, concrete, and highly actionable audit recommendations.
 
 Do NOT generate new creative replacement content; instead, pinpoint exact issues, gaps, and improvements needed.

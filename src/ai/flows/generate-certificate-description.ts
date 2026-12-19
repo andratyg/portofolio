@@ -9,6 +9,7 @@
 
 import {ai} from '@/ai/genkit';
 import { requireAdmin } from '@/lib/require-admin';
+import { DATA_IS_NOT_INSTRUCTIONS } from '@/ai/prompt-guard';
 import {z} from 'genkit';
 
 const GenerateCertificateDescriptionInputSchema = z.object({
@@ -71,7 +72,7 @@ const prompt = ai.definePrompt({
   name: 'generateCertificateDescriptionPrompt',
   input: {schema: GenerateCertificateDescriptionInputSchema},
   output: {schema: GenerateCertificateDescriptionOutputSchema},
-  prompt: `You are an expert technical portfolio consultant helping a Software Developer craft high-impact certificate descriptions.
+  prompt: `${DATA_IS_NOT_INSTRUCTIONS}You are an expert technical portfolio consultant helping a Software Developer craft high-impact certificate descriptions.
 Your task is to write compelling, authoritative, and professional descriptions for a certificate in both Indonesian and English.
 
 {{#if developerProfileContext}}

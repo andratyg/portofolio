@@ -1,5 +1,8 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { THEME_COOKIE, THEME_COOKIE_MAX_AGE, routeForTheme } from '@/themes/registry';
+import { TRAP_PATH, isTrapPath } from '@/lib/bot-trap';
+import { apiWriteBlockStatus } from '@/lib/api-guard';
+import { isTrainingCrawler } from '@/lib/crawler-block';
 
 // This file must live in src/ (the app uses a src directory); at the project
 // root Next.js never picks it up.
@@ -32,6 +35,39 @@ function homeHeaders(response: NextResponse) {
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  // Scanner and AI-agent decoy (src/lib/bot-trap.ts).
+  if (isTrapPath(pathname) && pathname !== TRAP_PATH) {
+    const url = request.nextUrl.clone();
+    url.pathname = TRAP_PATH;
+    const headers = new Headers(request.headers);
+    headers.set('x-trap-path', pathname);
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+
+  // AI training crawlers that ignore robots.txt (src/lib/crawler-block.ts).
+  // robots.txt stays readable so they can see they are not allowed.
+  const userAgent = request.headers.get('user-agent');
+  if (pathname !== '/robots.txt' && isTrainingCrawler(userAgent)) {
+    return new NextResponse('Forbidden', {
+      status: 403,
+      headers: { 'Content-Type': 'text/plain', 'X-Robots-Tag': 'noindex', 'Cache-Control': 'no-store' },
+    });
+  }
+
+  const blocked = apiWriteBlockStatus({
+    method: request.method,
+    pathname,
+    host: request.headers.get('host'),
+    origin: request.headers.get('origin'),
+    secFetchSite: request.headers.get('sec-fetch-site'),
+    userAgent,
+    contentType: request.headers.get('content-type'),
+    contentLength: request.headers.get('content-length'),
+  });
+  if (blocked) {
+    return NextResponse.json({ error: 'Forbidden' }, { status: blocked });
+  }
 
   if (SKIP_PATTERNS.some((pattern) => pattern.test(pathname))) {
     return NextResponse.next();
