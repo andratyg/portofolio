@@ -217,7 +217,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="id" suppressHydrationWarning>
       <head>
         {/* Synchronous external scripts keep head free of raw HTML injection on soft navigation. */}
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/init-tt.js" />
+        {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script
           src="/init-theme.js"
           data-theme-cookie={THEME_COOKIE}
