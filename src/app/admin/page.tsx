@@ -30,7 +30,7 @@ import { useToast } from '@/hooks/use-toast';
 import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, GuestbookEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
-import { signOut } from 'firebase/auth';
+import { signOut, sendEmailVerification } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
@@ -200,27 +200,100 @@ function AdminContent() {
   const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
   const [adminGuestbookEntries, setAdminGuestbookEntries] = useState<GuestbookEntry[]>([]);
   const [isLoadingGuestbook, setIsLoadingGuestbook] = useState(false);
+  const [guestbookError, setGuestbookError] = useState<string | null>(null);
+  const [togglingGuestbookId, setTogglingGuestbookId] = useState<string | null>(null);
+  const [isSendingVerification, setIsSendingVerification] = useState(false);
+
+  const handleSendVerificationEmail = async () => {
+    if (!user || user.emailVerified || isSendingVerification) return;
+    setIsSendingVerification(true);
+    try {
+      await sendEmailVerification(user);
+      toast({
+        title: 'Email Verifikasi Terkirim',
+        description: `Cek inbox ${user.email}, klik tautannya, lalu login ulang atau muat ulang halaman.`,
+      });
+    } catch (e: unknown) {
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Mengirim Email',
+        description: e instanceof Error ? e.message : 'Coba lagi beberapa saat lagi.',
+      });
+    } finally {
+      setIsSendingVerification(false);
+    }
+  };
 
   const fetchAdminGuestbook = useCallback(async () => {
+    if (!db) return;
     setIsLoadingGuestbook(true);
+    setGuestbookError(null);
     try {
-      const res = await fetch('/api/guestbook');
-      if (res.ok) {
-        const data = await res.json();
-        setAdminGuestbookEntries(Array.isArray(data) ? data : []);
-      }
-    } catch (e) {
+      const { collection, getDocs } = await import('firebase/firestore');
+      const snap = await getDocs(collection(db, 'guestbook'));
+      const entries: GuestbookEntry[] = snap.docs
+        .map((d) => {
+          const data = d.data();
+          let createdAtStr = '';
+          if (typeof data.createdAt === 'string') {
+            createdAtStr = data.createdAt;
+          } else if (typeof data.createdAt?.toDate === 'function') {
+            try {
+              createdAtStr = data.createdAt.toDate().toISOString();
+            } catch {
+              createdAtStr = '';
+            }
+          } else if (typeof data.createdAt?.seconds === 'number') {
+            createdAtStr = new Date(data.createdAt.seconds * 1000).toISOString();
+          }
+          return {
+            id: d.id,
+            name: typeof data.name === 'string' && data.name.trim() ? data.name.trim() : 'Pengunjung',
+            message: typeof data.message === 'string' ? data.message : '',
+            createdAt: createdAtStr,
+            claps: typeof data.claps === 'number' ? data.claps : 0,
+            senderTheme: typeof data.senderTheme === 'string' ? data.senderTheme : '',
+            isApproved: data.isApproved !== false,
+          };
+        })
+        .sort((a, b) => (new Date(b.createdAt || 0).getTime() || 0) - (new Date(a.createdAt || 0).getTime() || 0));
+      setAdminGuestbookEntries(entries);
+    } catch (e: unknown) {
       console.warn('Failed to fetch guestbook for admin', e);
+      setGuestbookError('Gagal memuat catatan buku tamu dari Firestore.');
     } finally {
       setIsLoadingGuestbook(false);
     }
-  }, []);
+  }, [db]);
 
   useEffect(() => {
     if (activeTab === 'guestbook') {
       fetchAdminGuestbook();
     }
   }, [activeTab, fetchAdminGuestbook]);
+
+  const handleToggleGuestbookApproval = async (entry: GuestbookEntry) => {
+    if (!db || togglingGuestbookId) return;
+    const nextApproved = entry.isApproved === false;
+    setTogglingGuestbookId(entry.id);
+    try {
+      const { updateDoc } = await import('firebase/firestore');
+      await updateDoc(doc(db, 'guestbook', entry.id), { isApproved: nextApproved });
+      setAdminGuestbookEntries((prev) =>
+        prev.map((item) => (item.id === entry.id ? { ...item, isApproved: nextApproved } : item))
+      );
+      toast({
+        title: nextApproved ? 'Catatan Ditampilkan' : 'Catatan Disembunyikan',
+        description: nextApproved
+          ? 'Catatan sekarang tampil di halaman Buku Tamu publik.'
+          : 'Catatan disembunyikan dari halaman Buku Tamu publik.',
+      });
+    } catch {
+      toast({ variant: 'destructive', title: 'Gagal Memperbarui', description: 'Tidak dapat mengubah status catatan.' });
+    } finally {
+      setTogglingGuestbookId(null);
+    }
+  };
 
   const handleDeleteGuestbook = async (id: string) => {
     if (!confirm('Hapus pesan buku tamu ini dari database?')) return;
@@ -1207,9 +1280,23 @@ function AdminContent() {
             <p className="text-[8px] sm:text-[9px] font-bold text-muted-foreground uppercase tracking-[0.15em] sm:tracking-[0.2em] truncate">{user?.email}</p>
           </div>
         </div>
-        <Button variant="ghost" onClick={handleLogout} className="text-foreground hover:bg-muted rounded-xl h-9 sm:h-10 px-2 sm:px-4 text-[10px] font-black uppercase tracking-widest gap-2 shrink-0">
-          <LogOut className="h-4 w-4" /><span className="hidden sm:inline">KELUAR</span>
-        </Button>
+        <div className="flex items-center gap-2 shrink-0">
+          {user && !user.emailVerified && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleSendVerificationEmail}
+              disabled={isSendingVerification}
+              className="rounded-xl h-9 sm:h-10 px-2.5 sm:px-3 text-[9px] sm:text-[10px] font-black uppercase tracking-wider gap-1.5"
+            >
+              {isSendingVerification ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />}
+              <span className="hidden sm:inline">Verifikasi Email</span>
+            </Button>
+          )}
+          <Button variant="ghost" onClick={handleLogout} className="text-foreground hover:bg-muted rounded-xl h-9 sm:h-10 px-2 sm:px-4 text-[10px] font-black uppercase tracking-widest gap-2 shrink-0">
+            <LogOut className="h-4 w-4" /><span className="hidden sm:inline">KELUAR</span>
+          </Button>
+        </div>
       </header>
 
       <div className="container mx-auto px-3 sm:px-6 py-6 sm:py-12">
@@ -2658,6 +2745,100 @@ function AdminContent() {
                </div>
             </div>
           </TabsContent>
+          )}
+
+          {activeTab === 'guestbook' && (
+            <TabsContent value="guestbook" className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
+              <div className="flex flex-wrap items-center justify-between gap-4 px-6">
+                <div>
+                  <h3 className="text-3xl font-black tracking-normal uppercase">Moderasi Buku Tamu</h3>
+                  <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Baca Langsung dari Firestore (Termasuk Catatan Tersembunyi)</p>
+                </div>
+                <div className="flex items-center gap-3">
+                  <Badge className="bg-primary/10 text-primary border-primary/20 h-8 px-4 font-black rounded-xl">{adminGuestbookEntries.length} Catatan</Badge>
+                  <Button variant="outline" size="sm" onClick={fetchAdminGuestbook} disabled={isLoadingGuestbook} className="rounded-xl h-8 text-[10px] font-black uppercase tracking-widest">
+                    {isLoadingGuestbook ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Muat Ulang'}
+                  </Button>
+                </div>
+              </div>
+
+              {guestbookError ? (
+                <Card className="rounded-[2rem] border border-destructive/30 bg-card/60 p-10 text-center space-y-4">
+                  <AlertCircle className="h-10 w-10 text-destructive mx-auto" />
+                  <p className="text-sm font-bold text-foreground">{guestbookError}</p>
+                  <Button variant="outline" onClick={fetchAdminGuestbook} className="rounded-xl text-xs font-black uppercase">Coba Lagi</Button>
+                </Card>
+              ) : isLoadingGuestbook && adminGuestbookEntries.length === 0 ? (
+                <div className="flex items-center justify-center py-24">
+                  <Loader2 className="h-8 w-8 animate-spin text-primary" />
+                </div>
+              ) : adminGuestbookEntries.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-32 space-y-4 opacity-40">
+                  <BookOpen className="h-16 w-16" />
+                  <p className="text-xs font-black uppercase tracking-widest">Belum ada catatan di buku tamu.</p>
+                </div>
+              ) : (
+                <div className="grid gap-4">
+                  {adminGuestbookEntries.map((entry) => {
+                    const isVisible = entry.isApproved !== false;
+                    return (
+                      <Card key={entry.id} className="rounded-[2rem] border border-border/50 bg-card/60 shadow-lg">
+                        <CardContent className="p-6 space-y-4">
+                          <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                            <div className="space-y-1 min-w-0">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <h4 className="font-black text-base">{entry.name}</h4>
+                                <Badge variant={isVisible ? 'default' : 'secondary'} className="text-[10px] font-black uppercase">
+                                  {isVisible ? 'Tayang' : 'Disembunyikan'}
+                                </Badge>
+                                {entry.senderTheme && (
+                                  <Badge variant="outline" className="text-[10px] font-bold">{entry.senderTheme}</Badge>
+                                )}
+                                <Badge variant="outline" className="text-[10px] font-bold">{entry.claps ?? 0} clap</Badge>
+                              </div>
+                              {entry.createdAt && (
+                                <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
+                                  {new Date(entry.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
+                                </p>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={togglingGuestbookId === entry.id}
+                                onClick={() => handleToggleGuestbookApproval(entry)}
+                                className="rounded-xl text-[10px] font-black uppercase tracking-wider"
+                              >
+                                {togglingGuestbookId === entry.id ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : isVisible ? (
+                                  'Sembunyikan'
+                                ) : (
+                                  'Tampilkan'
+                                )}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteGuestbook(entry.id)}
+                                className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
+                                aria-label="Hapus catatan buku tamu"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </div>
+                          <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words rounded-2xl bg-muted/40 p-4 border border-border/40">
+                            {entry.message}
+                          </p>
+                        </CardContent>
+                      </Card>
+                    );
+                  })}
+                </div>
+              )}
+            </TabsContent>
           )}
 
           {activeTab === 'messages' && (

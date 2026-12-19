@@ -1,4 +1,5 @@
 import { firebaseConfig } from '@/firebase/config';
+import { isFirebaseAdminConfigured, verifyAdminCredentials } from '@/lib/firebase-admin-rest';
 
 /**
  * Server actions are public endpoints: anyone who finds an action id in the
@@ -78,8 +79,13 @@ export async function isAdminToken(idToken: unknown): Promise<boolean> {
   if (until) verified.delete(key);
 
   try {
-    const uid = await lookupUid(idToken);
-    if (!uid || !(await isListedAdmin(uid, idToken))) return false;
+    if (isFirebaseAdminConfigured()) {
+      const result = await verifyAdminCredentials(idToken);
+      if (!result.ok) return false;
+    } else {
+      const uid = await lookupUid(idToken);
+      if (!uid || !(await isListedAdmin(uid, idToken))) return false;
+    }
   } catch {
     return false;
   }

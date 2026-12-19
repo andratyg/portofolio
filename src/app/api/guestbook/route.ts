@@ -1,6 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerDb, fetchGuestbookEntries } from '@/lib/server-firebase';
 import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
+import {
+  createFirestoreDocument,
+  incrementFirestoreField,
+  isFirebaseAdminConfigured,
+} from '@/lib/firebase-admin-rest';
 import { MAX_BODY_BYTES } from '@/lib/api-guard';
 import { clientIp, createRateLimiter, checkDistributedRateLimit } from '@/lib/rate-limit';
 import { verifyTurnstileToken } from '@/lib/turnstile';
@@ -102,8 +107,7 @@ export async function POST(req: NextRequest) {
 
     const cleanTheme = typeof senderTheme === 'string' ? senderTheme.trim().slice(0, 30) : '';
 
-    // Save to Firestore
-    const db = getServerDb();
+    // Save to Firestore (Admin REST when configured so strict rules can block direct public creates)
     const newEntry = {
       name: cleanName,
       message: cleanMessage,
@@ -113,12 +117,20 @@ export async function POST(req: NextRequest) {
       isApproved: true,
     };
 
-    const docRef = await addDoc(collection(db, 'guestbook'), newEntry);
+    let entryId: string;
+    if (isFirebaseAdminConfigured()) {
+      const created = await createFirestoreDocument('guestbook', newEntry);
+      entryId = created.id;
+    } else {
+      const db = getServerDb();
+      const docRef = await addDoc(collection(db, 'guestbook'), newEntry);
+      entryId = docRef.id;
+    }
 
     return NextResponse.json({
       success: true,
       entry: {
-        id: docRef.id,
+        id: entryId,
         ...newEntry,
       },
     });
@@ -149,11 +161,15 @@ export async function PATCH(req: NextRequest) {
       return NextResponse.json({ error: 'ID pesan diperlukan' }, { status: 400 });
     }
 
-    const db = getServerDb();
-    const entryRef = doc(db, 'guestbook', id);
-    await updateDoc(entryRef, {
-      claps: increment(1),
-    });
+    if (isFirebaseAdminConfigured()) {
+      await incrementFirestoreField(`guestbook/${id}`, 'claps', 1);
+    } else {
+      const db = getServerDb();
+      const entryRef = doc(db, 'guestbook', id);
+      await updateDoc(entryRef, {
+        claps: increment(1),
+      });
+    }
 
     return NextResponse.json({ success: true });
   } catch (error: unknown) {
