@@ -27,18 +27,46 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     const isDev = process.env.NODE_ENV === 'development';
+    const scriptSources = [
+      "'self'",
+      isDev ? "'unsafe-eval'" : '',
+      "'unsafe-inline'",
+      'https://apis.google.com',
+      'https://*.firebaseio.com',
+      'https://*.googleapis.com',
+      'https://va.vercel-scripts.com',
+      'https://challenges.cloudflare.com',
+      'https://www.google.com/recaptcha/',
+      'https://www.gstatic.com/recaptcha/',
+    ].filter(Boolean).join(' ');
+
     const cspDirectives = [
       "default-src 'self'",
-      // script-src: self + Firebase + Vercel Analytics/Speed Insights
-      `script-src 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://apis.google.com https://*.firebaseio.com https://*.googleapis.com https://va.vercel-scripts.com`,
+      // script-src: self + Firebase + Vercel Analytics/Speed Insights + Turnstile + reCAPTCHA (App Check)
+      `script-src ${scriptSources}`,
       // Explicit script-src-elem prevents Chrome from falling back to script-src and printing noisy CSP warnings
-      `script-src-elem 'self' ${isDev ? "'unsafe-eval'" : ""} 'unsafe-inline' https://apis.google.com https://*.firebaseio.com https://*.googleapis.com https://va.vercel-scripts.com`,
+      `script-src-elem ${scriptSources}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https: blob:",
       "font-src 'self' data: https://fonts.gstatic.com",
-      `frame-src 'self' https: ${isDev ? "http:" : ""} https://*.firebaseapp.com https://*.google.com https://apis.google.com`,
-      // connect-src: add Vercel Insights beacon endpoint + Dev HMR WebSocket & RSC fetch
-      `connect-src 'self' ${isDev ? "ws: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*" : ""} https://*.googleapis.com https://*.firebaseio.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firestore.googleapis.com https://va.vercel-scripts.com https://vitals.vercel-insights.com`,
+      // Keep https: so portfolio live demo iframes (ProjectDetailModal, ProjectCaseStudyClient, ProjectDetailClient) keep working.
+      `frame-src 'self' https: ${isDev ? "http:" : ""} https://*.firebaseapp.com https://*.google.com https://apis.google.com https://open.spotify.com https://challenges.cloudflare.com https://www.google.com/recaptcha/`.replace(/\s+/g, ' '),
+      // connect-src: Firebase + App Check + Vercel Insights beacon + Turnstile + reCAPTCHA + Dev HMR WebSocket & RSC fetch
+      [
+        "connect-src 'self'",
+        isDev ? 'ws: wss: http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:*' : '',
+        'https://*.googleapis.com',
+        'https://*.firebaseio.com',
+        'https://identitytoolkit.googleapis.com',
+        'https://securetoken.googleapis.com',
+        'https://firestore.googleapis.com',
+        'https://content-firebaseappcheck.googleapis.com',
+        'https://va.vercel-scripts.com',
+        'https://vitals.vercel-insights.com',
+        'https://challenges.cloudflare.com',
+        'https://www.google.com/recaptcha/',
+        'https://www.gstatic.com/recaptcha/',
+      ].filter(Boolean).join(' '),
       ...(!isDev ? [
         "require-trusted-types-for 'script'",
         "trusted-types default nextjs#bundler next-image-loader gapi#gapi goog#html",
@@ -82,10 +110,19 @@ const nextConfig: NextConfig = {
             value: 'same-origin',
           },
           {
+            key: 'Cross-Origin-Resource-Policy',
+            value: 'same-origin',
+          },
+          {
             key: 'X-Permitted-Cross-Domain-Policies',
             value: 'none',
           },
         ],
+      },
+      {
+        // Social link previewers and cross-origin embeds need to fetch generated OG cards.
+        source: '/api/og',
+        headers: [{ key: 'Cross-Origin-Resource-Policy', value: 'cross-origin' }],
       },
       {
         // The admin pages are disallowed in robots.txt; this also keeps them
