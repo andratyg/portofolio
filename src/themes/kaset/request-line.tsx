@@ -1,11 +1,12 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { ArrowUpRight, Check, Loader2, Send } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { contactChannels } from '@/components/sections/Contact';
+import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { sendMessage } from '@/lib/send-message';
 import { cn } from '@/lib/utils';
 import { ShopHeading } from './sections';
@@ -21,33 +22,65 @@ export function RequestLine() {
   const { play: sfx } = useAudioFX();
   const { profile } = useProjectStore();
   const [status, setStatus] = useState<Status>('idle');
+  const [errorText, setErrorText] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileClientEnabled();
   const channels = contactChannels(profile);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
-    setStatus('sending');
 
     // Honeypot: bots fill the hidden field, people never see it.
     if (data.get('_honey')) {
       setStatus('sent');
+      setErrorText('');
       form.reset();
       return;
     }
+
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorText(t('Selesaikan verifikasi keamanan terlebih dahulu.', 'Complete the security check first.'));
+      setStatus('error');
+      return;
+    }
+
+    setStatus('sending');
+    setErrorText('');
 
     try {
       await sendMessage({
         name: String(data.get('name') ?? '').trim(),
         email: String(data.get('email') ?? '').trim(),
         message: String(data.get('message') ?? '').trim(),
+        turnstileToken: turnstileToken || undefined,
       });
       sfx('success');
       setStatus('sent');
       form.reset();
-    } catch {
+    } catch (err: unknown) {
       // What was typed stays in the card, so a retry is one press.
+      const isSecurityError = err instanceof Error && /verifikasi keamanan/i.test(err.message);
+      setErrorText(
+        isSecurityError
+          ? t(
+              'Verifikasi keamanan gagal. Selesaikan pemeriksaan lalu coba lagi.',
+              'Security verification failed. Complete the check and try again.'
+            )
+          : ''
+      );
       setStatus('error');
+    } finally {
+      if (turnstileEnabled) {
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -128,6 +161,8 @@ export function RequestLine() {
                 />
               </label>
 
+              <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} />
+
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <p aria-live="polite" className={cn('text-sm font-semibold', status === 'error' ? 'text-ink' : 'text-ink-muted')}>
                   {status === 'sending' && t('Mengirim...', 'Sending...')}
@@ -137,12 +172,15 @@ export function RequestLine() {
                       {t('Terkirim. Saya balas lewat email.', 'Sent. I will reply by email.')}
                     </span>
                   )}
-                  {status === 'error' && t('Belum terkirim. Isinya masih ada, coba kirim lagi.', 'Not sent. What you wrote is still here, try again.')}
+                  {status === 'error' && (errorText || t('Belum terkirim. Isinya masih ada, coba kirim lagi.', 'Not sent. What you wrote is still here, try again.'))}
                 </p>
                 <button
                   type="submit"
-                  disabled={status === 'sending'}
-                  className="ink-press inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-ink bg-pop px-6 font-display font-extrabold text-ink disabled:cursor-wait disabled:opacity-70"
+                  disabled={status === 'sending' || (turnstileEnabled && !turnstileToken)}
+                  className={cn(
+                    'ink-press inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-ink bg-pop px-6 font-display font-extrabold text-ink disabled:opacity-70',
+                    status === 'sending' ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'
+                  )}
                 >
                   {status === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
                   {t('Kirim pesan', 'Send message')}

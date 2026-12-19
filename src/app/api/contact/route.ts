@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { saveDossierContactMessage } from '@/lib/firestore';
 import { MAX_BODY_BYTES } from '@/lib/api-guard';
-import { clientIp, createRateLimiter } from '@/lib/rate-limit';
+import { clientIp, createRateLimiter, checkDistributedRateLimit } from '@/lib/rate-limit';
+import { verifyTurnstileToken } from '@/lib/turnstile';
 
-const limiter = createRateLimiter({
+const CONTACT_RATE_LIMIT = {
   windowMs: 60 * 1000,
   maxRequests: 5,
-});
+};
+
+const limiter = createRateLimiter(CONTACT_RATE_LIMIT);
 
 const EMAIL_REGEX = /^[^@\s]+@[^@\s]+\.[a-zA-Z]{2,}$/;
 const ALLOWED_URGENCIES: Record<string, 'ROUTINE' | 'PRIORITY' | 'URGENT'> = {
@@ -33,7 +36,8 @@ async function readJsonObject(req: NextRequest): Promise<{ ok: true; data: Recor
 
 export async function POST(req: NextRequest) {
   try {
-    if (!limiter.allow(clientIp(req.headers))) {
+    const ip = clientIp(req.headers);
+    if (!(await checkDistributedRateLimit('contact:post', ip, CONTACT_RATE_LIMIT, limiter))) {
       return NextResponse.json(
         { error: 'Terlalu banyak permintaan pesan. Mohon tunggu 1 menit sebelum mengirim kembali.' },
         { status: 429 }
@@ -48,11 +52,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, email, subject, message, urgency, _honey } = parsedBody.data;
+    const { name, email, subject, message, urgency, _honey, turnstileToken } = parsedBody.data;
 
     // Honeypot check for bots (silent success discard)
     if (_honey) {
       return NextResponse.json({ success: true, message: 'Dispatched' });
+    }
+
+    const turnstile = await verifyTurnstileToken(turnstileToken, ip);
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        { error: 'Verifikasi keamanan gagal. Mohon selesaikan pemeriksaan lalu coba lagi.' },
+        { status: 403 }
+      );
     }
 
     // Strict Input Bounds & Type Validation

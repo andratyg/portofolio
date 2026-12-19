@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { Check, Loader2, Send } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useToast } from '@/hooks/use-toast';
 import { GuestbookEntry } from '@/lib/types';
 import { field, sheet } from '@/components/site/page';
 import { inkButton, useT } from '@/components/site/ui';
+import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { cn } from '@/lib/utils';
 
 interface GuestbookFormProps {
@@ -24,6 +25,13 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
   const [honey, setHoney] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileClientEnabled();
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,6 +44,15 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      toast({
+        variant: 'destructive',
+        title: t('Verifikasi diperlukan', 'Verification required'),
+        description: t('Selesaikan verifikasi keamanan terlebih dahulu.', 'Complete the security check first.'),
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     play('click');
 
@@ -43,7 +60,12 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
       const res = await fetch('/api/guestbook', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), message: message.trim(), _honey: honey }),
+        body: JSON.stringify({
+          name: name.trim(),
+          message: message.trim(),
+          _honey: honey,
+          turnstileToken: turnstileToken || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to submit');
@@ -58,15 +80,26 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
       setName('');
       setMessage('');
       setTimeout(() => setIsSubmitted(false), 3000);
-    } catch (err: any) {
+    } catch (err: unknown) {
       // What was typed stays in the form so trying again is one click.
+      const detail = err instanceof Error ? err.message : '';
+      const isSecurityError = /verifikasi keamanan/i.test(detail);
       toast({
         variant: 'destructive',
         title: t('Belum terkirim', 'Not sent'),
-        description: err.message || t('Coba lagi sebentar lagi.', 'Please try again in a moment.'),
+        description: isSecurityError
+          ? t(
+              'Verifikasi keamanan gagal. Selesaikan pemeriksaan lalu coba lagi.',
+              'Security verification failed. Complete the check and try again.'
+            )
+          : detail || t('Coba lagi sebentar lagi.', 'Please try again in a moment.'),
       });
     } finally {
       setIsSubmitting(false);
+      if (turnstileEnabled) {
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -115,11 +148,13 @@ export function GuestbookForm({ onEntryAdded }: GuestbookFormProps) {
         />
       </label>
 
+      <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} className="mt-4" />
+
       <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
         <p className="text-sm text-ink-muted">{t('Catatan langsung tampil untuk umum.', 'Notes show up publicly right away.')}</p>
         <button
           type="submit"
-          disabled={isSubmitting || !name.trim() || !message.trim()}
+          disabled={isSubmitting || !name.trim() || !message.trim() || (turnstileEnabled && !turnstileToken)}
           className={cn(inkButton.base, inkButton.brand, 'disabled:pointer-events-none disabled:opacity-60')}
         >
           {isSubmitting ? (

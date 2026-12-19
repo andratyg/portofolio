@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { DOSSIER_DATA } from '@/data/dossierData';
 import { StampBadge } from '@/components/common/StampBadge';
 import { StickyNote } from '@/components/common/StickyNote';
+import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { 
   Send, 
   CheckCircle2, 
@@ -31,6 +32,13 @@ export const ContactSection: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
+  const turnstileEnabled = isTurnstileClientEnabled();
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -53,6 +61,15 @@ export const ContactSection: React.FC = () => {
       return;
     }
 
+    if (turnstileEnabled && !turnstileToken) {
+      setErrorMessage(
+        language === 'id'
+          ? 'Selesaikan verifikasi keamanan terlebih dahulu.'
+          : 'Complete the security check first.'
+      );
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMessage('');
     setIsSuccess(false);
@@ -61,7 +78,13 @@ export const ContactSection: React.FC = () => {
       const res = await fetch('/api/contact', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, urgency, message }),
+        body: JSON.stringify({
+          name,
+          email,
+          urgency,
+          message,
+          turnstileToken: turnstileToken || undefined,
+        }),
       });
 
       if (!res.ok) {
@@ -84,15 +107,24 @@ export const ContactSection: React.FC = () => {
       const detail = err instanceof Error && err.message && err.message !== 'Transmission dispatch failed'
         ? err.message
         : '';
+      const isSecurityError = /verifikasi keamanan/i.test(detail);
       setErrorMessage(
-        detail || (
-          language === 'id'
-            ? 'Gagal mengirim transmisi. Silakan hubungi langsung via WhatsApp atau Email.'
-            : 'Transmission failed. Please reach out directly via WhatsApp or Email.'
-        )
+        isSecurityError
+          ? language === 'id'
+            ? 'Verifikasi keamanan gagal. Selesaikan pemeriksaan lalu coba lagi.'
+            : 'Security verification failed. Complete the check and try again.'
+          : detail || (
+              language === 'id'
+                ? 'Gagal mengirim transmisi. Silakan hubungi langsung via WhatsApp atau Email.'
+                : 'Transmission failed. Please reach out directly via WhatsApp or Email.'
+            )
       );
     } finally {
       setIsSubmitting(false);
+      if (turnstileEnabled) {
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -239,11 +271,13 @@ export const ContactSection: React.FC = () => {
               </div>
             )}
 
+            <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} />
+
             {/* Submit Button */}
             <button
               type="submit"
-              disabled={isSubmitting}
-              className="w-full py-2.5 px-4 rounded-xs bg-stone-900 hover:bg-stone-800 text-stone-100 font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer shadow-md"
+              disabled={isSubmitting || (turnstileEnabled && !turnstileToken)}
+              className="w-full py-2.5 px-4 rounded-xs bg-stone-900 hover:bg-stone-800 text-stone-100 font-black uppercase tracking-wider flex items-center justify-center gap-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer shadow-md"
             >
               {isSubmitting ? (
                 <>

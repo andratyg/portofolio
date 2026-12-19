@@ -2,18 +2,23 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerDb, fetchGuestbookEntries } from '@/lib/server-firebase';
 import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
 import { MAX_BODY_BYTES } from '@/lib/api-guard';
-import { clientIp, createRateLimiter } from '@/lib/rate-limit';
+import { clientIp, createRateLimiter, checkDistributedRateLimit } from '@/lib/rate-limit';
+import { verifyTurnstileToken } from '@/lib/turnstile';
 
-const postLimiter = createRateLimiter({
+const POST_RATE_LIMIT = {
   windowMs: 10 * 60 * 1000,
   maxRequests: 3,
-});
+};
 
-// Claps: at most 30 a minute per IP, so one visitor cannot inflate the counters.
-const clapLimiter = createRateLimiter({
+const CLAP_RATE_LIMIT = {
   windowMs: 60 * 1000,
   maxRequests: 30,
-});
+};
+
+const postLimiter = createRateLimiter(POST_RATE_LIMIT);
+
+// Claps: at most 30 a minute per IP, so one visitor cannot inflate the counters.
+const clapLimiter = createRateLimiter(CLAP_RATE_LIMIT);
 
 async function readJsonObject(req: NextRequest): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: 400 | 413 }> {
   const raw = await req.text();
@@ -47,7 +52,8 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    if (!postLimiter.allow(clientIp(req.headers))) {
+    const ip = clientIp(req.headers);
+    if (!(await checkDistributedRateLimit('guestbook:post', ip, POST_RATE_LIMIT, postLimiter))) {
       return NextResponse.json(
         { error: 'Terlalu banyak pengiriman pesan. Mohon tunggu 10 menit sebelum mengirim pesan lagi.' },
         { status: 429 }
@@ -62,11 +68,19 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const { name, message, senderTheme, _honey } = parsedBody.data;
+    const { name, message, senderTheme, _honey, turnstileToken } = parsedBody.data;
 
     // Honeypot check for bots
     if (_honey) {
       return NextResponse.json({ success: true, message: 'Dispatched' });
+    }
+
+    const turnstile = await verifyTurnstileToken(turnstileToken, ip);
+    if (!turnstile.ok) {
+      return NextResponse.json(
+        { error: 'Verifikasi keamanan gagal. Mohon selesaikan pemeriksaan lalu coba lagi.' },
+        { status: 403 }
+      );
     }
 
     // Validation
@@ -116,7 +130,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    if (!clapLimiter.allow(clientIp(req.headers))) {
+    const ip = clientIp(req.headers);
+    if (!(await checkDistributedRateLimit('guestbook:patch', ip, CLAP_RATE_LIMIT, clapLimiter))) {
       return NextResponse.json({ error: 'Terlalu banyak reaksi. Coba lagi sebentar lagi.' }, { status: 429 });
     }
 
