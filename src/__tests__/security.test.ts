@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { isTrapPath, linesToWin, renderBoard, TRAP_PATH } from '@/lib/bot-trap';
 import { apiWriteBlockStatus, isBlockedApiWrite, MAX_BODY_BYTES, type ApiWriteRequest } from '@/lib/api-guard';
 import { isTrainingCrawler } from '@/lib/crawler-block';
@@ -155,5 +157,47 @@ describe('shortlink metadata bounds', () => {
     expect(meta.city.length).toBeLessThanOrEqual(120);
     expect(meta.referer.length).toBeLessThanOrEqual(500);
     expect(meta.userAgent.length).toBeLessThanOrEqual(300);
+  });
+});
+
+describe('Trusted Types default policy', () => {
+  it('allows Radix Select/ScrollArea inline viewport CSS while blocking arbitrary HTML', () => {
+    const layoutSource = readFileSync(resolve(process.cwd(), 'src/app/layout.tsx'), 'utf8');
+    const match = layoutSource.match(/__html:\s*`([^`]*trustedTypes\.createPolicy\('default'[^`]*)`/);
+    expect(match).not.toBeNull();
+
+    let capturedPolicy: {
+      createHTML: (s: string) => string;
+      createScript: (s: string) => string;
+      createScriptURL: (s: string) => string;
+    } | null = null;
+
+    const fakeWindow = {
+      location: { origin: 'https://www.naraandratyaga.my.id' },
+      trustedTypes: {
+        createPolicy(_name: string, policy: typeof capturedPolicy) {
+          capturedPolicy = policy;
+        },
+      },
+    };
+
+    const fn = new Function('window', 'location', match![1]);
+    fn(fakeWindow, fakeWindow.location);
+
+    expect(capturedPolicy).not.toBeNull();
+    expect(capturedPolicy!.createHTML('')).toBe('');
+    expect(capturedPolicy!.createHTML('<script></script>')).toBe('<script></script>');
+    expect(
+      capturedPolicy!.createHTML(
+        '[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}',
+      ),
+    ).toContain('[data-radix-select-viewport]');
+    expect(
+      capturedPolicy!.createHTML(
+        '[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}',
+      ),
+    ).toContain('[data-radix-scroll-area-viewport]');
+    expect(() => capturedPolicy!.createHTML('<img src=x onerror=alert(1)>')).toThrow();
+    expect(() => capturedPolicy!.createScript('alert(1)')).toThrow();
   });
 });
