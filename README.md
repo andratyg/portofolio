@@ -99,7 +99,7 @@ Pengunjung dapat mengganti tampilan beranda melalui pemilih tema di Navbar (disi
   - Pemblokiran `403` crawler pelatihan AI (`src/lib/crawler-block.ts`) dan decoy `/internal-backup` (`src/lib/bot-trap.ts`).
 - **Firestore & App Check:** Rules DBAC ketat di `firestore.rules` (template di `firestore.rules.strict`), integrasi Firebase App Check (`src/lib/firebase-appcheck.ts`), pembacaan SSR via `firebase-admin-rest.ts`, dan prompt injection guard (`src/ai/prompt-guard.ts`).
 
-Panduan lengkap konfigurasi keamanan ada di [`docs/security-hardening-runbook.md`](./docs/security-hardening-runbook.md).
+Template konfigurasi variabel keamanan tersedia di [`.env.security.example`](./.env.security.example).
 
 ---
 

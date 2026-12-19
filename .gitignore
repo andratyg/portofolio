@@ -42,5 +42,12 @@ next-env.d.ts
 
 # firebase
 firebase-debug.log
-firestore-debug.logopencode.json
+firestore-debug.log
+
+# local AI tools
 opencode.json
+.agents/
+.claude/settings.local.json
+.impeccable/config.local.json
+.impeccable/hook.cache.json
+.impeccable/hook.pending.json
