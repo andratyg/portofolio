@@ -354,10 +354,20 @@ describe('middleware security hardening', () => {
     expect(contactHead.status).toBe(405);
     expect(contactHead.headers.get('allow')).toBe('POST');
 
-    const contactTrace = middleware(
-      new NextRequest('https://www.naraandratyaga.my.id/api/contact', { method: 'TRACE' }),
+    const contactDelete = middleware(
+      new NextRequest('https://www.naraandratyaga.my.id/api/contact', { method: 'DELETE' }),
     );
+    expect(contactDelete.status).toBe(405);
+    expect(contactDelete.headers.get('allow')).toBe('POST');
+
+    // Undici's Request constructor forbids TRACE, so pass a minimal request stub to test middleware handling.
+    const contactTrace = middleware({
+      method: 'TRACE',
+      nextUrl: new URL('https://www.naraandratyaga.my.id/api/contact'),
+      headers: new Headers(),
+    } as unknown as NextRequest);
     expect(contactTrace.status).toBe(405);
+    expect(contactTrace.headers.get('allow')).toBe('POST');
 
     const guestbookPut = middleware(
       new NextRequest('https://www.naraandratyaga.my.id/api/guestbook', { method: 'PUT' }),
