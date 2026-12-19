@@ -1,4 +1,4 @@
-import { jsonLdHtml } from '@/lib/json-ld';
+import { JsonLd } from '@/components/common/JsonLd';
 /**
  * /blog - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
@@ -103,10 +103,7 @@ export default async function BlogPage() {
 
   return (
     <ProjectStoreProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <main id="main" className="min-h-screen bg-brand">
         <Navbar />
         <BlogListClient initialBlogs={initialBlogs} />

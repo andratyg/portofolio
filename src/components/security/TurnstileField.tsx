@@ -4,10 +4,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 
-const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+export const TURNSTILE_SCRIPT_SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 
-type TurnstileApi = {
+export type TurnstileApi = {
   ready?: (cb: () => void) => void;
   render: (
     container: HTMLElement,
@@ -20,8 +20,8 @@ type TurnstileApi = {
       'timeout-callback'?: () => void;
     }
   ) => string;
-  reset: (widgetId?: string) => void;
-  remove: (widgetId?: string) => void;
+  reset?: (widgetId?: string) => void;
+  remove?: (widgetId?: string) => void;
 };
 
 declare global {
@@ -31,13 +31,18 @@ declare global {
 }
 
 let scriptPromise: Promise<TurnstileApi> | null = null;
+let onloadSequence = 0;
 
-function loadTurnstileScript(): Promise<TurnstileApi> {
+function hasTurnstileRender(api: unknown): api is TurnstileApi {
+  return Boolean(api && typeof api === 'object' && typeof (api as TurnstileApi).render === 'function');
+}
+
+export function loadTurnstileScript(): Promise<TurnstileApi> {
   if (typeof window === 'undefined') {
     return Promise.reject(new Error('Turnstile requires a browser environment'));
   }
 
-  if (window.turnstile) {
+  if (hasTurnstileRender(window.turnstile)) {
     return Promise.resolve(window.turnstile);
   }
 
@@ -50,20 +55,39 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
       'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
     );
 
-    if (existing && existing.dataset.turnstileState === 'error') {
+    if (
+      existing &&
+      (existing.dataset.turnstileState === 'error' || existing.dataset.turnstileState === 'loaded')
+    ) {
       existing.remove();
     }
 
     const activeExisting =
-      existing && existing.dataset.turnstileState !== 'error' ? existing : null;
+      existing &&
+      existing.dataset.turnstileState !== 'error' &&
+      existing.dataset.turnstileState !== 'loaded'
+        ? existing
+        : null;
     const script = activeExisting ?? document.createElement('script');
+    const win = window as unknown as Record<string, unknown>;
+    const callbackName = activeExisting ? null : `__naraTurnstileOnload_${++onloadSequence}`;
+    let settled = false;
 
     const cleanup = () => {
       script.removeEventListener('load', resolveIfReady);
       script.removeEventListener('error', handleError);
+      if (callbackName) {
+        try {
+          delete win[callbackName];
+        } catch {
+          win[callbackName] = undefined;
+        }
+      }
     };
 
     const fail = (message: string) => {
+      if (settled) return;
+      settled = true;
       cleanup();
       script.dataset.turnstileState = 'error';
       script.remove();
@@ -72,9 +96,12 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
     };
 
     const resolveIfReady = () => {
-      if (window.turnstile) {
+      if (settled) return;
+      if (hasTurnstileRender(window.turnstile)) {
+        settled = true;
         cleanup();
         script.dataset.turnstileState = 'loaded';
+        scriptPromise = null;
         resolve(window.turnstile);
       } else {
         fail('Turnstile API unavailable after script load');
@@ -85,11 +112,15 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
       fail('Failed to load Turnstile script');
     };
 
+    if (callbackName) {
+      win[callbackName] = resolveIfReady;
+    }
+
     script.addEventListener('load', resolveIfReady, { once: true });
     script.addEventListener('error', handleError, { once: true });
 
     if (!activeExisting) {
-      script.src = TURNSTILE_SCRIPT_SRC;
+      script.src = `${TURNSTILE_SCRIPT_SRC}&onload=${callbackName}`;
       script.async = true;
       script.defer = true;
       script.dataset.turnstileState = 'loading';
@@ -98,6 +129,84 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
   });
 
   return scriptPromise;
+}
+
+export interface MountTurnstileWidgetOptions {
+  api: TurnstileApi;
+  container: HTMLElement;
+  siteKey: string;
+  theme?: 'light' | 'dark' | 'auto';
+  isCancelled: () => boolean;
+  onToken: (token: string) => void;
+  onErrorChange: (hasError: boolean) => void;
+}
+
+export function mountTurnstileWidget({
+  api,
+  container,
+  siteKey,
+  theme = 'light',
+  isCancelled,
+  onToken,
+  onErrorChange,
+}: MountTurnstileWidgetOptions): string | null {
+  if (isCancelled()) return null;
+  if (!hasTurnstileRender(api)) {
+    onErrorChange(true);
+    onToken('');
+    return null;
+  }
+
+  try {
+    onErrorChange(false);
+    const widgetId = api.render(container, {
+      sitekey: siteKey,
+      theme,
+      callback: (token: string) => {
+        if (isCancelled()) return;
+        onErrorChange(false);
+        onToken(token);
+      },
+      'expired-callback': () => {
+        if (isCancelled()) return;
+        onToken('');
+      },
+      'error-callback': () => {
+        if (isCancelled()) return;
+        onErrorChange(true);
+        onToken('');
+      },
+      'timeout-callback': () => {
+        if (isCancelled()) return;
+        onToken('');
+      },
+    });
+
+    if (isCancelled()) {
+      if (typeof widgetId === 'string' && widgetId.length > 0 && typeof api.remove === 'function') {
+        try {
+          api.remove(widgetId);
+        } catch {
+          // Ignore teardown errors if the script already removed the node.
+        }
+      }
+      return null;
+    }
+
+    if (typeof widgetId !== 'string' || widgetId.length === 0) {
+      onErrorChange(true);
+      onToken('');
+      return null;
+    }
+
+    return widgetId;
+  } catch {
+    if (!isCancelled()) {
+      onErrorChange(true);
+      onToken('');
+    }
+    return null;
+  }
 }
 
 export function isTurnstileClientEnabled(): boolean {
@@ -133,47 +242,18 @@ export function TurnstileField({
 
     let cancelled = false;
 
-    const mountWidget = (api: TurnstileApi) => {
-      if (cancelled || !containerRef.current || widgetIdRef.current !== null) return;
-      try {
-        widgetIdRef.current = api.render(containerRef.current, {
-          sitekey: SITE_KEY,
-          theme,
-          callback: (token: string) => {
-            if (cancelled) return;
-            setHasError(false);
-            onTokenRef.current(token);
-          },
-          'expired-callback': () => {
-            if (cancelled) return;
-            onTokenRef.current('');
-          },
-          'error-callback': () => {
-            if (cancelled) return;
-            setHasError(true);
-            onTokenRef.current('');
-          },
-          'timeout-callback': () => {
-            if (cancelled) return;
-            onTokenRef.current('');
-          },
-        });
-      } catch {
-        if (!cancelled) {
-          setHasError(true);
-          onTokenRef.current('');
-        }
-      }
-    };
-
     loadTurnstileScript()
       .then((api) => {
-        if (cancelled) return;
-        if (typeof api.ready === 'function') {
-          api.ready(() => mountWidget(api));
-        } else {
-          mountWidget(api);
-        }
+        if (cancelled || !containerRef.current || widgetIdRef.current !== null) return;
+        widgetIdRef.current = mountTurnstileWidget({
+          api,
+          container: containerRef.current,
+          siteKey: SITE_KEY,
+          theme,
+          isCancelled: () => cancelled,
+          onToken: (token) => onTokenRef.current(token),
+          onErrorChange: setHasError,
+        });
       })
       .catch(() => {
         if (!cancelled) {
@@ -186,13 +266,14 @@ export function TurnstileField({
       cancelled = true;
       const widgetId = widgetIdRef.current;
       widgetIdRef.current = null;
-      if (widgetId !== null) {
+      if (widgetId !== null && typeof window.turnstile?.remove === 'function') {
         try {
-          window.turnstile?.remove(widgetId);
+          window.turnstile.remove(widgetId);
         } catch {
           // Ignore teardown errors if the script already removed the node.
         }
       }
+      onTokenRef.current('');
     };
   }, [theme]);
 
@@ -202,9 +283,9 @@ export function TurnstileField({
     onTokenRef.current('');
     setHasError(false);
     const widgetId = widgetIdRef.current;
-    if (widgetId !== null) {
+    if (widgetId !== null && typeof window.turnstile?.reset === 'function') {
       try {
-        window.turnstile?.reset(widgetId);
+        window.turnstile.reset(widgetId);
       } catch {
         setHasError(true);
       }

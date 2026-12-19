@@ -1,4 +1,4 @@
-import { jsonLdHtml } from '@/lib/json-ld';
+import { JsonLd } from '@/components/common/JsonLd';
 /**
  * /projects - Server Component dengan ISR (revalidate 300 detik / 5 menit).
  *
@@ -111,10 +111,7 @@ export default async function ProjectsPage() {
 
   return (
     <ProjectStoreProvider>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: jsonLdHtml(jsonLd) }}
-      />
+      <JsonLd data={jsonLd} />
       <main className="min-h-screen bg-brand">
         <Navbar />
         <div className="pt-16">

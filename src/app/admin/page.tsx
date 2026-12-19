@@ -148,10 +148,10 @@ function AdminContent() {
   const { data: adminData, isLoading: isAdminLoading } = useDoc(adminPath);
 
   useEffect(() => {
-    if (!isUserLoading && !user) {
+    if (auth && !isUserLoading && !user) {
       router.push('/admin/login');
     }
-  }, [user, isUserLoading, router]);
+  }, [auth, user, isUserLoading, router]);
 
   const userRole = adminData?.role || 'editor';
   const isSuper = userRole === 'super';
@@ -1281,7 +1281,7 @@ function AdminContent() {
     router.push('/');
   };
 
-  if (!mounted || isUserLoading || storeLoading || isAdminLoading) {
+  if (!mounted || !auth || isUserLoading || storeLoading || isAdminLoading || !user) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="h-10 w-10 animate-spin text-primary" /></div>;
   }
 
