@@ -1,0 +1,52 @@
+MIT License (Scoped to Generic Reusable Utilities)
+
+Copyright (c) 2026 Nara Andra Tyaga
+
+SCOPE OF THIS LICENSE
+-------------------
+This MIT License applies ONLY to the standalone, brand-neutral utility and
+security helper files listed below, which contain no personal portfolio
+content, identity data, or visual theme designs:
+
+  - src/lib/rate-limit.ts
+  - src/lib/api-guard.ts
+  - src/lib/bot-trap.ts
+  - src/lib/crawler-block.ts
+  - src/lib/turnstile.ts
+  - src/lib/firebase-appcheck.ts
+  - src/lib/firebase-admin-rest.ts
+  - src/lib/json-ld.ts
+  - src/lib/utils.ts
+  - src/lib/validators.ts
+
+All other source code, UI components, visual themes ("Meja Nara", "Kamar malam",
+"Ruang gelap", "Rak kaset & vinyl"), personal assets, and content in this
+repository remain governed by the main proprietary LICENSE (All Rights Reserved).
+
+LICENSE TEXT
+------------
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-------------------------------------------------------------------------------
+
+RINGKASAN DALAM BAHASA INDONESIA
+
+Lisensi MIT ini HANYA berlaku untuk berkas utilitas generik dan helper keamanan
+di dalam daftar SCOPE di atas (tidak mengandung konten pribadi atau desain tema
+portofolio). Bagian repositori lainnya tetap tunduk pada berkas LICENSE utama.
