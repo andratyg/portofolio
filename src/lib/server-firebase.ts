@@ -293,6 +293,14 @@ export async function fetchPublicDataFromServer() {
       highlight4LabelEn: pDoc.highlight4LabelEn || DEFAULT_PROFILE.highlight4LabelEn,
       highlight4ValueId: pDoc.highlight4ValueId || DEFAULT_PROFILE.highlight4ValueId,
       highlight4ValueEn: pDoc.highlight4ValueEn || DEFAULT_PROFILE.highlight4ValueEn,
+      resumeSummaryId: pDoc.resumeSummaryId || '',
+      resumeSummaryEn: pDoc.resumeSummaryEn || '',
+      resumeLocationId: pDoc.resumeLocationId || '',
+      resumeLocationEn: pDoc.resumeLocationEn || '',
+      resumePhone: pDoc.resumePhone || '',
+      resumeEmail: pDoc.resumeEmail || '',
+      resumeTitleId: pDoc.resumeTitleId || '',
+      resumeTitleEn: pDoc.resumeTitleEn || '',
     } : DEFAULT_PROFILE;
 
     const stats: PortfolioStats = pDoc ? {
