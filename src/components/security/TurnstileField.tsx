@@ -73,9 +73,18 @@ export function loadTurnstileScript(): Promise<TurnstileApi> {
     const callbackName = activeExisting ? null : `__naraTurnstileOnload_${++onloadSequence}`;
     let settled = false;
 
-    const cleanup = () => {
-      script.removeEventListener('load', resolveIfReady);
+    const removeListeners = () => {
+      script.removeEventListener('load', handleLoad);
       script.removeEventListener('error', handleError);
+    };
+
+    let fallbackTimer: ReturnType<typeof setTimeout> | undefined;
+
+    const removeCallback = () => {
+      if (fallbackTimer !== undefined) {
+        clearTimeout(fallbackTimer);
+        fallbackTimer = undefined;
+      }
       if (callbackName) {
         try {
           delete win[callbackName];
@@ -88,18 +97,27 @@ export function loadTurnstileScript(): Promise<TurnstileApi> {
     const fail = (message: string) => {
       if (settled) return;
       settled = true;
-      cleanup();
+      removeListeners();
+      removeCallback();
       script.dataset.turnstileState = 'error';
       script.remove();
       scriptPromise = null;
       reject(new Error(message));
     };
 
-    const resolveIfReady = () => {
+    const settleLoaded = (source: 'load' | 'onload') => {
       if (settled) return;
       if (hasTurnstileRender(window.turnstile)) {
         settled = true;
-        cleanup();
+        removeListeners();
+        if (source === 'onload') {
+          removeCallback();
+        } else if (callbackName) {
+          // Turnstile checks window[callbackName] asynchronously after script load;
+          // keep a self-cleaning no-op until invoked or timed out.
+          win[callbackName] = removeCallback;
+          fallbackTimer = setTimeout(removeCallback, 5000);
+        }
         script.dataset.turnstileState = 'loaded';
         scriptPromise = null;
         resolve(window.turnstile);
@@ -108,15 +126,15 @@ export function loadTurnstileScript(): Promise<TurnstileApi> {
       }
     };
 
-    const handleError = () => {
-      fail('Failed to load Turnstile script');
-    };
+    const handleLoad = () => settleLoaded('load');
+    const handleOnload = () => settleLoaded('onload');
+    const handleError = () => fail('Failed to load Turnstile script');
 
     if (callbackName) {
-      win[callbackName] = resolveIfReady;
+      win[callbackName] = handleOnload;
     }
 
-    script.addEventListener('load', resolveIfReady, { once: true });
+    script.addEventListener('load', handleLoad, { once: true });
     script.addEventListener('error', handleError, { once: true });
 
     if (!activeExisting) {

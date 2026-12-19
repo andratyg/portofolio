@@ -79,6 +79,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -267,7 +268,8 @@ describe('TurnstileField explicit render fix', () => {
     expect(fakeWindow[cbName!]).toBeUndefined();
   });
 
-  it('resolves when window.turnstile.render is set synchronously before script load event', async () => {
+  it('resolves when window.turnstile.render is set synchronously before script load event and keeps onload callable until invoked or timed out', async () => {
+    vi.useFakeTimers();
     const { loadTurnstileScript } = await import('@/components/security/TurnstileField');
 
     const promise = loadTurnstileScript();
@@ -280,7 +282,25 @@ describe('TurnstileField explicit render fix', () => {
 
     await expect(promise).resolves.toBe(api);
     expect(script.dataset.turnstileState).toBe('loaded');
+    expect(typeof fakeWindow[cbName]).toBe('function');
+
+    // Cloudflare Turnstile invokes the onload hook immediately or 1s after load;
+    // it must remain a function until called, then self-clean.
+    (fakeWindow[cbName] as () => void)();
     expect(fakeWindow[cbName]).toBeUndefined();
+
+    // If Turnstile never invokes the hook, the fallback timer cleans it up.
+    delete fakeWindow.turnstile;
+    const secondPromise = loadTurnstileScript();
+    const secondScript = appendedScripts[0]!;
+    const secondCbName = new URL(secondScript.src).searchParams.get('onload')!;
+    fakeWindow.turnstile = api;
+    secondScript.dispatch('load');
+    await expect(secondPromise).resolves.toBe(api);
+    expect(typeof fakeWindow[secondCbName]).toBe('function');
+
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(fakeWindow[secondCbName]).toBeUndefined();
   });
 
   it('cleans up dead script on error or missing render API and recovers on retry', async () => {
