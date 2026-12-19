@@ -75,6 +75,7 @@ service cloud.firestore {
       allow create, delete: if isAdmin();
       allow update: if isAdmin()
                     || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['clickCount', 'lastClickedAt'])
+                        && request.resource.data.clickCount is int
                         && request.resource.data.clickCount == resource.data.get('clickCount', 0) + 1
                         && isShortString('lastClickedAt', 40));
 
@@ -110,6 +111,7 @@ service cloud.firestore {
                     && (!('isApproved' in request.resource.data) || request.resource.data.isApproved is bool);
       allow update: if isAdmin()
                     || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claps'])
+                        && request.resource.data.claps is int
                         && request.resource.data.claps == resource.data.get('claps', 0) + 1);
       allow delete: if isAdmin();
     }

@@ -1,36 +1,34 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerDb, fetchGuestbookEntries } from '@/lib/server-firebase';
 import { collection, addDoc, doc, updateDoc, increment } from 'firebase/firestore';
+import { MAX_BODY_BYTES } from '@/lib/api-guard';
+import { clientIp, createRateLimiter } from '@/lib/rate-limit';
 
-// In-memory rate limiting map: ip -> timestamps[]
-const postRateLimitMap = new Map<string, number[]>();
-const POST_WINDOW_MS = 10 * 60 * 1000; // 10 minutes
-const MAX_POSTS_PER_WINDOW = 3;
+const postLimiter = createRateLimiter({
+  windowMs: 10 * 60 * 1000,
+  maxRequests: 3,
+});
 
 // Claps: at most 30 a minute per IP, so one visitor cannot inflate the counters.
-const clapRateLimitMap = new Map<string, number[]>();
-const CLAP_WINDOW_MS = 60 * 1000;
-const MAX_CLAPS_PER_WINDOW = 30;
+const clapLimiter = createRateLimiter({
+  windowMs: 60 * 1000,
+  maxRequests: 30,
+});
 
-function clientIp(req: NextRequest) {
-  return req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || req.headers.get('x-real-ip') || 'anonymous';
-}
-
-// Clean up stale rate limits every 5 minutes
-if (typeof setInterval !== 'undefined') {
-  setInterval(() => {
-    const now = Date.now();
-    for (const [ip, timestamps] of postRateLimitMap.entries()) {
-      const valid = timestamps.filter((t) => now - t < POST_WINDOW_MS);
-      if (valid.length === 0) postRateLimitMap.delete(ip);
-      else postRateLimitMap.set(ip, valid);
+async function readJsonObject(req: NextRequest): Promise<{ ok: true; data: Record<string, unknown> } | { ok: false; status: 400 | 413 }> {
+  const raw = await req.text();
+  if (Buffer.byteLength(raw, 'utf8') > MAX_BODY_BYTES) {
+    return { ok: false, status: 413 };
+  }
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return { ok: false, status: 400 };
     }
-    for (const [ip, timestamps] of clapRateLimitMap.entries()) {
-      const valid = timestamps.filter((t) => now - t < CLAP_WINDOW_MS);
-      if (valid.length === 0) clapRateLimitMap.delete(ip);
-      else clapRateLimitMap.set(ip, valid);
-    }
-  }, 5 * 60 * 1000);
+    return { ok: true, data: parsed as Record<string, unknown> };
+  } catch {
+    return { ok: false, status: 400 };
+  }
 }
 
 export async function GET() {
@@ -41,7 +39,7 @@ export async function GET() {
         'Cache-Control': 'public, s-maxage=30, stale-while-revalidate=60',
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[guestbook API GET] error:', error);
     return NextResponse.json({ error: 'Failed to fetch guestbook entries' }, { status: 500 });
   }
@@ -49,29 +47,29 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. IP Rate Limiting
-    const ip = req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 
-               req.headers.get('x-real-ip') || 
-               'anonymous';
-    const now = Date.now();
-    const timestamps = (postRateLimitMap.get(ip) || []).filter((t) => now - t < POST_WINDOW_MS);
-
-    if (timestamps.length >= MAX_POSTS_PER_WINDOW) {
+    if (!postLimiter.allow(clientIp(req.headers))) {
       return NextResponse.json(
         { error: 'Terlalu banyak pengiriman pesan. Mohon tunggu 10 menit sebelum mengirim pesan lagi.' },
         { status: 429 }
       );
     }
 
-    const body = await req.json();
-    const { name, message, senderTheme, _honey } = body;
+    const parsedBody = await readJsonObject(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { error: parsedBody.status === 413 ? 'Ukuran pesan terlalu besar.' : 'Format data tidak valid.' },
+        { status: parsedBody.status }
+      );
+    }
 
-    // 2. Honeypot check for bots
+    const { name, message, senderTheme, _honey } = parsedBody.data;
+
+    // Honeypot check for bots
     if (_honey) {
       return NextResponse.json({ success: true, message: 'Dispatched' });
     }
 
-    // 3. Validation
+    // Validation
     if (!name || typeof name !== 'string') {
       return NextResponse.json({ error: 'Nama pengirim wajib diisi' }, { status: 400 });
     }
@@ -90,11 +88,7 @@ export async function POST(req: NextRequest) {
 
     const cleanTheme = typeof senderTheme === 'string' ? senderTheme.trim().slice(0, 30) : '';
 
-    // Record rate limit hit
-    timestamps.push(now);
-    postRateLimitMap.set(ip, timestamps);
-
-    // 4. Save to Firestore
+    // Save to Firestore
     const db = getServerDb();
     const newEntry = {
       name: cleanName,
@@ -114,7 +108,7 @@ export async function POST(req: NextRequest) {
         ...newEntry,
       },
     });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[guestbook API POST] error:', error);
     return NextResponse.json({ error: 'Gagal menyimpan pesan ke buku tamu' }, { status: 500 });
   }
@@ -122,17 +116,19 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const ip = clientIp(req);
-    const now = Date.now();
-    const recent = (clapRateLimitMap.get(ip) || []).filter((t) => now - t < CLAP_WINDOW_MS);
-    if (recent.length >= MAX_CLAPS_PER_WINDOW) {
+    if (!clapLimiter.allow(clientIp(req.headers))) {
       return NextResponse.json({ error: 'Terlalu banyak reaksi. Coba lagi sebentar lagi.' }, { status: 429 });
     }
-    recent.push(now);
-    clapRateLimitMap.set(ip, recent);
 
-    const body = await req.json();
-    const { id } = body;
+    const parsedBody = await readJsonObject(req);
+    if (!parsedBody.ok) {
+      return NextResponse.json(
+        { error: parsedBody.status === 413 ? 'Ukuran data terlalu besar.' : 'Format data tidak valid.' },
+        { status: parsedBody.status }
+      );
+    }
+
+    const { id } = parsedBody.data;
 
     if (!id || typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,64}$/.test(id)) {
       return NextResponse.json({ error: 'ID pesan diperlukan' }, { status: 400 });
@@ -145,7 +141,7 @@ export async function PATCH(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true });
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error('[guestbook API PATCH] error:', error);
     return NextResponse.json({ error: 'Gagal memperbarui reaksi' }, { status: 500 });
   }

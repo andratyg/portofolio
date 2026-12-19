@@ -1545,9 +1545,10 @@ index 4b82c19..e921d74 100644
 
       case 'cv':
       case 'resume': {
-        const cvUrl = store?.profile?.cvUrl;
-        if (cvUrl) {
-          window.open(cvUrl, '_blank');
+        const cvUrl = store?.profile?.cvUrl?.trim();
+        const isSafeCvUrl = Boolean(cvUrl && (/^https:\/\//i.test(cvUrl) || (cvUrl.startsWith('/') && !cvUrl.startsWith('//'))));
+        if (cvUrl && isSafeCvUrl) {
+          window.open(cvUrl, '_blank', 'noopener,noreferrer');
           notifyDynamicIsland({
             title: "Membuka CV...",
             subtitle: "Dokumen CV resmi Nara Andra Tyaga",
@@ -1555,14 +1556,14 @@ index 4b82c19..e921d74 100644
           });
           newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: '✓ Membuka dokumen CV & Resume di tab baru.' });
         } else {
-          newEntries.push({ id: `out-${Date.now()}`, type: 'error', text: 'Tautan CV belum diatur di profil.' });
+          newEntries.push({ id: `out-${Date.now()}`, type: 'error', text: 'Tautan CV belum diatur atau tidak valid.' });
         }
         break;
       }
 
       case 'repo':
       case 'github':
-        window.open('https://github.com/andratyg/portofolio', '_blank');
+        window.open('https://github.com/andratyg/portofolio', '_blank', 'noopener,noreferrer');
         newEntries.push({ id: `out-${Date.now()}`, type: 'success', text: '✓ Membuka repositori GitHub di tab baru: github.com/andratyg/portofolio' });
         break;
 

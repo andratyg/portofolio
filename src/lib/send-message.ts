@@ -1,16 +1,21 @@
 /**
- * Saves a visitor's message to the `messages` collection. Firestore is only
- * imported when a message is actually sent, so public pages do not load it.
+ * Sends a visitor's message through /api/contact so middleware origin checks,
+ * body limits, validation, honeypot, and rate limiting always apply.
  */
-export async function sendMessage(fields: { name: string; email: string; message: string }) {
-  const { collection, addDoc, initializeFirestore, getFirestore } = await import('firebase/firestore');
-  const { initializeFirebase } = await import('@/firebase');
-  const services = initializeFirebase();
-  let db;
-  try {
-    db = initializeFirestore(services.firebaseApp, { experimentalAutoDetectLongPolling: true });
-  } catch {
-    db = getFirestore(services.firebaseApp);
+export async function sendMessage(fields: { name: string; email: string; message: string; _honey?: string }) {
+  const res = await fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(fields),
+  });
+  if (!res.ok) {
+    let message = 'Failed to send message';
+    try {
+      const data = (await res.json()) as { error?: string };
+      if (typeof data?.error === 'string' && data.error) message = data.error;
+    } catch {
+      // Keep generic error message.
+    }
+    throw new Error(message);
   }
-  await addDoc(collection(db, 'messages'), { ...fields, createdAt: new Date().toISOString() });
 }
