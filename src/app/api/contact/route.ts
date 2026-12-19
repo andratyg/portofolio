@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { saveDossierContactMessage } from '@/lib/firestore';
+import { createFirestoreDocument, isFirebaseAdminConfigured } from '@/lib/firebase-admin-rest';
 import { MAX_BODY_BYTES } from '@/lib/api-guard';
 import { clientIp, createRateLimiter, checkDistributedRateLimit } from '@/lib/rate-limit';
 import { verifyTurnstileToken } from '@/lib/turnstile';
@@ -101,26 +102,43 @@ export async function POST(req: NextRequest) {
       ? ALLOWED_URGENCIES[urgencyKey]
       : 'ROUTINE';
 
-    // Save to Firestore
-    const res = await saveDossierContactMessage({
-      name: cleanName,
-      email: cleanEmail,
-      subject: cleanSubject,
-      message: cleanMessage,
-      urgency: cleanUrgency,
-    });
+    // Save to Firestore (Admin REST when configured so strict rules can block direct public creates)
+    let savedId: string | undefined;
+    if (isFirebaseAdminConfigured()) {
+      const nowDate = new Date();
+      const created = await createFirestoreDocument('messages', {
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject,
+        message: cleanMessage,
+        urgency: cleanUrgency,
+        source: 'dossier',
+        createdAt: nowDate.toISOString(),
+        timestamp: nowDate,
+      });
+      savedId = created.id;
+    } else {
+      const res = await saveDossierContactMessage({
+        name: cleanName,
+        email: cleanEmail,
+        subject: cleanSubject,
+        message: cleanMessage,
+        urgency: cleanUrgency,
+      });
 
-    if (!res.success) {
-      return NextResponse.json(
-        { error: 'Gagal mendistribusikan pesan ke database' },
-        { status: 500 }
-      );
+      if (!res.success) {
+        return NextResponse.json(
+          { error: 'Gagal mendistribusikan pesan ke database' },
+          { status: 500 }
+        );
+      }
+      savedId = res.id;
     }
 
     return NextResponse.json({
       success: true,
       message: 'Transmission successfully routed to station registry',
-      id: res.id,
+      id: savedId,
     });
   } catch (error: unknown) {
     console.error('[api/contact] Error processing message dispatch:', error);

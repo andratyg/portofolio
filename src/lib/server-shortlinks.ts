@@ -1,6 +1,11 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getFirestore, doc, getDoc, collection, addDoc, updateDoc, increment, serverTimestamp } from 'firebase/firestore';
 import { firebaseConfig } from '@/firebase/config';
+import {
+  createFirestoreDocument,
+  incrementFirestoreField,
+  isFirebaseAdminConfigured,
+} from '@/lib/firebase-admin-rest';
 import { ShortLink, ShortLinkClick } from '@/lib/types';
 
 /**
@@ -182,17 +187,30 @@ export function extractClickMetadata(headersList: Headers): ShortLinkClick {
 export async function recordShortLinkClick(slug: string, clickData: ShortLinkClick): Promise<void> {
   if (!slug || !VALID_SLUG.test(slug) || clickData.isBot) return;
   try {
+    const safeClick = {
+      ...clickData,
+      country: clickData.country.slice(0, 80),
+      city: clickData.city.slice(0, 120),
+      referer: clickData.referer.slice(0, 500),
+      userAgent: clickData.userAgent.slice(0, 500),
+    };
+
+    if (isFirebaseAdminConfigured()) {
+      await createFirestoreDocument(`shortLinks/${slug}/clicks`, {
+        ...safeClick,
+        createdAt: new Date(),
+      });
+      await incrementFirestoreField(`shortLinks/${slug}`, 'clickCount', 1);
+      return;
+    }
+
     const db = getServerDb();
     const docRef = doc(db, 'shortLinks', slug);
     const clicksColRef = collection(db, 'shortLinks', slug, 'clicks');
 
     // Write click metadata and increment clickCount for non-bot visitors only.
     await addDoc(clicksColRef, {
-      ...clickData,
-      country: clickData.country.slice(0, 80),
-      city: clickData.city.slice(0, 120),
-      referer: clickData.referer.slice(0, 500),
-      userAgent: clickData.userAgent.slice(0, 500),
+      ...safeClick,
       createdAt: serverTimestamp(),
     });
 
