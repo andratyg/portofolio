@@ -211,6 +211,16 @@ describe('layout.tsx default Trusted Types policy', () => {
   it('keeps createHTML strictly fail-closed', () => {
     expect(policy.createHTML('')).toBe('');
     expect(policy.createHTML('<script></script>')).toBe('<script></script>');
+    expect(
+      policy.createHTML(
+        '[data-radix-select-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-select-viewport]::-webkit-scrollbar{display:none}',
+      ),
+    ).toContain('[data-radix-select-viewport]');
+    expect(
+      policy.createHTML(
+        '[data-radix-scroll-area-viewport]{scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;}[data-radix-scroll-area-viewport]::-webkit-scrollbar{display:none}',
+      ),
+    ).toContain('[data-radix-scroll-area-viewport]');
     expect(() => policy.createHTML('<img src=x onerror=alert(1)>')).toThrow(TypeError);
     expect(() => policy.createHTML('<div>hello</div>')).toThrow(TypeError);
     expect(() => policy.createHTML('<script>alert(1)</script>')).toThrow(TypeError);
