@@ -3,6 +3,7 @@ import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SkillIcon } from '@/components/common/SkillIcon';
 import { TechIcon } from '@/components/common/TechIcon';
+import { BRAND_TECH_KEYS } from '@/components/common/tech-brand-svgs';
 
 const PORTFOLIO_SKILLS = [
   'Github',
@@ -28,15 +29,41 @@ function expectBrandSvg(html: string, label: string) {
   expect(html, `${label} should hide decorative SVG from AT`).toContain('aria-hidden="true"');
   expect(html, `${label} should not fall back to Lucide icons`).not.toContain('lucide');
   expect(html, `${label} should not fall back to text monogram span`).not.toMatch(/<span[\s>]/);
-  expect(html, `${label} should not include id/mask/linearGradient collisions`).not.toMatch(
-    /\bid=|<mask|<linearGradient/,
-  );
 }
 
 describe('SkillIcon and TechIcon', () => {
-  it.each(PORTFOLIO_SKILLS)('renders canonical brand SVG for %s in both components', (skill) => {
+  it('supports all 26 canonical tech brand keys', () => {
+    expect(BRAND_TECH_KEYS).toHaveLength(26);
+  });
+
+  it.each(BRAND_TECH_KEYS)('renders official brand SVG for %s in both components', (brandKey) => {
+    expectBrandSvg(
+      renderToStaticMarkup(React.createElement(SkillIcon, { name: brandKey })),
+      `SkillIcon(${brandKey})`,
+    );
+    expectBrandSvg(
+      renderToStaticMarkup(React.createElement(TechIcon, { name: brandKey })),
+      `TechIcon(${brandKey})`,
+    );
+  });
+
+  it.each(PORTFOLIO_SKILLS)('renders official brand SVG for portfolio skill %s in both components', (skill) => {
     expectBrandSvg(renderToStaticMarkup(React.createElement(SkillIcon, { name: skill })), `SkillIcon(${skill})`);
     expectBrandSvg(renderToStaticMarkup(React.createElement(TechIcon, { name: skill })), `TechIcon(${skill})`);
+  });
+
+  it('produces distinct useId() gradient IDs when rendering two Vite icons side-by-side', () => {
+    const html = renderToStaticMarkup(
+      React.createElement(
+        'div',
+        null,
+        React.createElement(SkillIcon, { name: 'Vite' }),
+        React.createElement(SkillIcon, { name: 'Vite' }),
+      ),
+    );
+    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+    expect(ids.length).toBeGreaterThanOrEqual(4);
+    expect(new Set(ids).size).toBe(ids.length);
   });
 
   it('resolves icon keys when name is non-empty or generic', () => {
