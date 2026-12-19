@@ -46,9 +46,14 @@ async function lookupUid(idToken: string): Promise<string | null> {
     }
   );
   if (!res.ok) return null;
-  const data = (await res.json()) as { users?: { localId?: string; disabled?: boolean }[] };
+  const data = (await res.json()) as {
+    users?: { localId?: string; disabled?: boolean; emailVerified?: boolean }[];
+  };
   const user = data.users?.[0];
   if (!user?.localId || user.disabled) return null;
+  if (process.env.REQUIRE_ADMIN_EMAIL_VERIFIED === 'true' && user.emailVerified !== true) {
+    return null;
+  }
   return user.localId;
 }
 
