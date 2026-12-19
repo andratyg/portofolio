@@ -12,6 +12,16 @@ import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 import { 
   Plus, Trash2, LogOut, ArrowLeft, Laptop, Award, Settings, 
   UserCircle, Loader2, Camera, Briefcase, History, ShieldAlert, 
@@ -35,6 +45,7 @@ import { doc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { adminIdToken } from '@/lib/admin-id-token';
+import { SkillIcon } from '@/components/common/SkillIcon';
 
 function AdminContent() {
   const { 
@@ -70,6 +81,12 @@ function AdminContent() {
   const [isTranslating, setIsTranslating] = useState<string | null>(null);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
+  const [pendingDelete, setPendingDelete] = useState<{
+    title: string;
+    detail: string;
+    onConfirm: () => Promise<void>;
+  } | null>(null);
+  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isSavingCvLink, setIsSavingCvLink] = useState(false);
   const [cvLinkInput, setCvLinkInput] = useState('');
   const [cvFileNameInput, setCvFileNameInput] = useState('');
@@ -295,17 +312,39 @@ function AdminContent() {
     }
   };
 
-  const handleDeleteGuestbook = async (id: string) => {
-    if (!confirm('Hapus pesan buku tamu ini dari database?')) return;
+  const requestDelete = (title: string, detail: string, onConfirm: () => Promise<void>) => {
+    setPendingDelete({ title, detail, onConfirm });
+  };
+
+  const handleConfirmDelete = async () => {
+    if (!pendingDelete || isConfirmingDelete) return;
+    setIsConfirmingDelete(true);
     try {
-      if (!db) throw new Error('Firestore not ready');
-      const { deleteDoc } = await import('firebase/firestore');
-      await deleteDoc(doc(db, 'guestbook', id));
-      setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
-      toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
-    } catch {
-      toast({ variant: 'destructive', title: 'Gagal Menghapus', description: 'Tidak dapat menghapus pesan.' });
+      await pendingDelete.onConfirm();
+      setPendingDelete(null);
+    } catch (err: any) {
+      toast({
+        variant: 'destructive',
+        title: 'Gagal Menghapus',
+        description: err?.message || 'Terjadi kesalahan saat menghapus data.',
+      });
+    } finally {
+      setIsConfirmingDelete(false);
     }
+  };
+
+  const handleDeleteGuestbook = (id: string, name?: string) => {
+    requestDelete(
+      'Hapus pesan buku tamu?',
+      name ? `Pesan dari "${name}" akan dihapus permanen dari database.` : 'Pesan buku tamu ini akan dihapus permanen dari database.',
+      async () => {
+        if (!db) throw new Error('Firestore not ready');
+        const { deleteDoc } = await import('firebase/firestore');
+        await deleteDoc(doc(db, 'guestbook', id));
+        setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
+        toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
+      }
+    );
   };
 
   const [editingShortLinkId, setEditingShortLinkId] = useState<string | null>(null);
@@ -1940,7 +1979,11 @@ function AdminContent() {
                           <Button
                             type="button"
                             variant="ghost"
-                            onClick={handleDeleteCv}
+                            onClick={() => requestDelete(
+                              'Hapus berkas/tautan CV ini?',
+                              `CV "${profile.cvFileName || 'Curriculum Vitae'}" akan dihapus dari sistem dan tombol Unduh CV di beranda dinonaktifkan.`,
+                              handleDeleteCv
+                            )}
                             disabled={isDeletingCv || isUploadingCv || isSavingCvLink}
                             className="h-12 px-4 rounded-xl text-destructive hover:bg-destructive/10 font-black uppercase text-[10px] tracking-wider gap-2"
                             title="Hapus berkas/tautan CV dari sistem"
@@ -2253,7 +2296,7 @@ function AdminContent() {
                         Lokasi Domisili (ID / EN)
                       </label>
                       <Input
-                        value={profileFormData.resumeLocationId || ''}
+                        value={profileFormData.resumeLocationId || profileFormData.resumeLocationEn || ''}
                         onChange={(e) => setProfileFormData({ ...profileFormData, resumeLocationId: e.target.value, resumeLocationEn: e.target.value })}
                         placeholder="Bogor, Jawa Barat, Indonesia"
                         className="h-12 rounded-xl bg-muted/30 border-none px-4 text-xs"
@@ -2596,7 +2639,7 @@ function AdminContent() {
                         <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
                           <Button variant="ghost" size="icon" onClick={() => setFeaturedProject(p.id)} className={cn("h-10 w-10 rounded-xl", p.featured ? "text-primary" : "text-muted-foreground")}><Star className={cn("h-4 w-4", p.featured && "fill-current")} /></Button>
                           <Button variant="ghost" size="icon" onClick={() => startEditProject(p)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                          {isSuper && <Button variant="ghost" size="icon" onClick={() => deleteProject(p.id)} className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
+                          {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus proyek ini?', `Proyek "${p.titleId}" akan dihapus permanen.`, () => deleteProject(p.id))} aria-label={`Hapus proyek ${p.titleId}`} title="Hapus Proyek" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
                         </div>
                       </Card>
                     )
@@ -2676,7 +2719,7 @@ function AdminContent() {
                       <div className="flex-1 min-w-0"><h4 className="font-black truncate text-sm">{c.titleId}</h4><p className="text-[9px] font-bold text-muted-foreground uppercase">{c.issuer}</p></div>
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
                         <Button variant="ghost" size="icon" onClick={() => startEditCert(c)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                        {isSuper && <Button variant="ghost" size="icon" onClick={() => deleteCertificate(c.id)} className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
+                        {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus sertifikat ini?', `Sertifikat "${c.titleId}" akan dihapus permanen.`, () => deleteCertificate(c.id))} aria-label={`Hapus sertifikat ${c.titleId}`} title="Hapus Sertifikat" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </Card>
                   ))}
@@ -2738,7 +2781,7 @@ function AdminContent() {
                       <div className="flex-1 min-w-0"><h4 className="font-black truncate text-sm">{exp.titleId}</h4><p className="text-[9px] font-bold text-muted-foreground uppercase">{exp.year} @ {exp.company}</p></div>
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
                         <Button variant="ghost" size="icon" onClick={() => startEditJourney(exp)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                        {isSuper && <Button variant="ghost" size="icon" onClick={() => deleteExperience(exp.id)} className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
+                        {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus riwayat ini?', `Riwayat "${exp.titleId}" (${exp.year}) akan dihapus permanen.`, () => deleteExperience(exp.id))} aria-label={`Hapus riwayat ${exp.titleId}`} title="Hapus Riwayat" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
                       </div>
                     </Card>
                   ))}
@@ -2821,7 +2864,7 @@ function AdminContent() {
                               <Button
                                 variant="ghost"
                                 size="icon"
-                                onClick={() => handleDeleteGuestbook(entry.id)}
+                                onClick={() => handleDeleteGuestbook(entry.id, entry.name)}
                                 className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
                                 aria-label="Hapus catatan buku tamu"
                               >
@@ -2876,7 +2919,7 @@ function AdminContent() {
                                    {new Date(msg.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                                 </span>
                                 {isSuper && (
-                                   <Button variant="ghost" size="icon" onClick={() => deleteMessage(msg.id)} className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10">
+                                   <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus pesan ini?', `Pesan dari "${msg.name}" akan dihapus permanen.`, () => deleteMessage(msg.id))} aria-label={`Hapus pesan dari ${msg.name}`} title="Hapus Pesan" className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10">
                                       <Trash2 className="h-5 w-5" />
                                    </Button>
                                 )}
@@ -3015,18 +3058,10 @@ function AdminContent() {
                                />
                              </div>
                              <Input required value={techSkillForm.color} onChange={e => setTechSkillForm({...techSkillForm, color: e.target.value})} placeholder="Kode Hex (#FF0000) atau kelas Tailwind" className="h-12 sm:h-14 rounded-xl sm:rounded-2xl bg-background border-none px-4 sm:px-6 flex-1" />
-                             <div 
-                                className={cn(
-                                  "w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-lg overflow-hidden",
-                                  (techSkillForm.color.includes('from-') || techSkillForm.color.includes('bg-')) ? `bg-gradient-to-br ${techSkillForm.color}` : ""
-                                )}
-                                style={!(techSkillForm.color.includes('from-') || techSkillForm.color.includes('bg-')) ? { background: techSkillForm.color || 'var(--primary)' } : {}}
+                             <div
+                               className="w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl flex items-center justify-center shrink-0 shadow-sm border border-border/60 bg-slate-50 text-slate-900 overflow-hidden"
                              >
-                               {(techSkillForm.icon && (techSkillForm.icon.startsWith('http') || techSkillForm.icon.startsWith('/'))) ? (
-                                 <img src={techSkillForm.icon} alt="preview" className="w-6 h-6 object-contain" loading="lazy" decoding="async" />
-                               ) : (
-                                 <span className="font-black text-xl text-white">{techSkillForm.icon}</span>
-                               )}
+                               <SkillIcon icon={techSkillForm.icon} name={techSkillForm.name} size={24} className="w-6 h-6 object-contain" />
                              </div>
                            </div>
                            <div className="flex flex-wrap gap-1.5 px-1 mt-2">
@@ -3084,20 +3119,10 @@ function AdminContent() {
                         {techSkills.map(skill => (
                            <div key={skill.id} className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-border/50 relative group hover:border-primary/20 transition-colors">
                               <div className="flex items-start gap-3 mb-3">
-                                 <div 
-                                    className={cn(
-                                      "w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center text-base shrink-0 shadow-md overflow-hidden",
-                                      (skill.color.includes('from-') || skill.color.includes('bg-')) ? `bg-gradient-to-br ${skill.color}` : ""
-                                    )}
-                                    style={!(skill.color.includes('from-') || skill.color.includes('bg-')) ? { background: skill.color || 'var(--primary)' } : {}}
+                                 <div
+                                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-border/60 bg-slate-50 text-slate-900 overflow-hidden"
                                  >
-                                    <span className="drop-shadow-sm flex items-center justify-center w-full h-full text-white">
-                                       {(skill.icon && (skill.icon.startsWith('http') || skill.icon.startsWith('/'))) ? (
-                                         <img src={skill.icon} alt={skill.name} className="w-5 h-5 object-contain" loading="lazy" decoding="async" />
-                                       ) : (
-                                         skill.icon
-                                       )}
-                                    </span>
+                                    <SkillIcon icon={skill.icon} name={skill.name} size={22} className="w-6 h-6 object-contain" />
                                  </div>
                                  <div className="flex-1 min-w-0">
                                     <h4 className="font-bold text-sm leading-tight truncate">{skill.name}</h4>
@@ -3108,7 +3133,7 @@ function AdminContent() {
                                  </div>
                                  <div className="flex gap-1.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
                                     <Button size="icon" variant="secondary" className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-md" onClick={() => startEditTechSkill(skill)}><Edit3 className="h-3 w-3" /></Button>
-                                    <Button size="icon" variant="destructive" className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-md" onClick={() => deleteTechSkill(skill.id!)}><Trash2 className="h-3 w-3" /></Button>
+                                    <Button size="icon" variant="destructive" className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-md" onClick={() => requestDelete('Hapus skill ini?', `Teknologi "${skill.name}" akan dihapus permanen.`, () => deleteTechSkill(skill.id!))} aria-label={`Hapus skill ${skill.name}`} title="Hapus Skill"><Trash2 className="h-3 w-3" /></Button>
                                  </div>
                               </div>
                               <div className="w-full bg-muted rounded-full h-1.5">
@@ -3357,7 +3382,8 @@ function AdminContent() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            onClick={() => deleteBlog(b.id)} 
+                            onClick={() => requestDelete('Hapus artikel ini?', `Artikel "${b.titleId}" akan dihapus permanen.`, () => deleteBlog(b.id))}
+                            aria-label={`Hapus artikel ${b.titleId}`}
                             className="text-destructive h-10 w-10 rounded-xl"
                             title="Hapus Artikel"
                           >
@@ -3525,7 +3551,8 @@ function AdminContent() {
                             <Button 
                               variant="ghost" 
                               size="icon" 
-                              onClick={() => deleteTestimonial(test.id)} 
+                              onClick={() => requestDelete('Hapus testimoni ini?', `Testimoni dari "${test.name}" akan dihapus permanen.`, () => deleteTestimonial(test.id))}
+                              aria-label={`Hapus testimoni dari ${test.name}`}
                               className="text-destructive h-8 w-8 rounded-lg"
                               title="Hapus Testimoni"
                             >
@@ -3718,7 +3745,8 @@ function AdminContent() {
                           <Button 
                             variant="ghost" 
                             size="icon" 
-                            onClick={() => deleteShortLink(link.slug)} 
+                            onClick={() => requestDelete('Hapus short link ini?', `Tautan "/l/${link.slug}" akan dihapus permanen.`, () => deleteShortLink(link.slug))}
+                            aria-label={`Hapus short link ${link.slug}`}
                             className="text-destructive h-10 w-10 rounded-xl"
                             title="Hapus Link"
                           >
@@ -3765,6 +3793,42 @@ function AdminContent() {
           )}
         </Tabs>
       </div>
+
+      <AlertDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isConfirmingDelete) setPendingDelete(null);
+        }}
+      >
+        <AlertDialogContent className="rounded-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{pendingDelete?.title || 'Konfirmasi Hapus'}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingDelete?.detail || 'Data yang dihapus tidak dapat dikembalikan.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isConfirmingDelete}>Batal</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isConfirmingDelete}
+              onClick={(e) => {
+                e.preventDefault();
+                void handleConfirmDelete();
+              }}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isConfirmingDelete ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Menghapus...
+                </>
+              ) : (
+                'Ya, Hapus'
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
