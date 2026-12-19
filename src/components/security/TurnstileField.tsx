@@ -50,37 +50,51 @@ function loadTurnstileScript(): Promise<TurnstileApi> {
       'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]'
     );
 
+    if (existing && existing.dataset.turnstileState === 'error') {
+      existing.remove();
+    }
+
+    const activeExisting =
+      existing && existing.dataset.turnstileState !== 'error' ? existing : null;
+    const script = activeExisting ?? document.createElement('script');
+
+    const cleanup = () => {
+      script.removeEventListener('load', resolveIfReady);
+      script.removeEventListener('error', handleError);
+    };
+
+    const fail = (message: string) => {
+      cleanup();
+      script.dataset.turnstileState = 'error';
+      script.remove();
+      scriptPromise = null;
+      reject(new Error(message));
+    };
+
     const resolveIfReady = () => {
       if (window.turnstile) {
+        cleanup();
+        script.dataset.turnstileState = 'loaded';
         resolve(window.turnstile);
       } else {
-        scriptPromise = null;
-        reject(new Error('Turnstile API unavailable after script load'));
+        fail('Turnstile API unavailable after script load');
       }
     };
 
     const handleError = () => {
-      scriptPromise = null;
-      reject(new Error('Failed to load Turnstile script'));
+      fail('Failed to load Turnstile script');
     };
 
-    if (existing) {
-      if (window.turnstile) {
-        resolve(window.turnstile);
-        return;
-      }
-      existing.addEventListener('load', resolveIfReady, { once: true });
-      existing.addEventListener('error', handleError, { once: true });
-      return;
-    }
-
-    const script = document.createElement('script');
-    script.src = TURNSTILE_SCRIPT_SRC;
-    script.async = true;
-    script.defer = true;
     script.addEventListener('load', resolveIfReady, { once: true });
     script.addEventListener('error', handleError, { once: true });
-    document.head.appendChild(script);
+
+    if (!activeExisting) {
+      script.src = TURNSTILE_SCRIPT_SRC;
+      script.async = true;
+      script.defer = true;
+      script.dataset.turnstileState = 'loading';
+      document.head.appendChild(script);
+    }
   });
 
   return scriptPromise;
