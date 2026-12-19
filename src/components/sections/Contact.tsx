@@ -1,12 +1,13 @@
 "use client";
 
-import React, { useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import Image from 'next/image';
 import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
 import { ArrowUpRight, Check, CheckCheck, Github, Instagram, Linkedin, Loader2, Mail, Send } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { TikTokIcon } from '@/components/icons/TikTokIcon';
 import { Reveal, SectionHeading, inkButton, useT } from '@/components/site/ui';
+import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { cn } from '@/lib/utils';
 import { resolveProfilePhoto } from '@/lib/seo';
 import { sendMessage } from '@/lib/send-message';
@@ -18,7 +19,7 @@ const WhatsAppIcon = ({ className }: { className?: string }) => (
   </svg>
 );
 
-type Outgoing = { id: number; text: string; status: 'sending' | 'sent' | 'error' };
+type Outgoing = { id: number; text: string; status: 'sending' | 'sent' | 'error'; errorText?: string };
 
 const handle = (url?: string) => url?.replace(/\/+$/, '').split('/').pop() ?? '';
 
@@ -53,14 +54,21 @@ export const Contact = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) 
   const reduce = useReducedMotion();
   const { profile } = useProjectStore();
   const [outbox, setOutbox] = useState<Outgoing[]>([]);
+  const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0);
   const nextId = useRef(0);
   const sending = outbox.some((m) => m.status === 'sending');
+  const turnstileEnabled = isTurnstileClientEnabled();
   const photo = resolveProfilePhoto(profile.profilePictureUrl);
 
   const channels = contactChannels(profile);
 
-  const setStatus = (id: number, status: Outgoing['status']) =>
-    setOutbox((list) => list.map((m) => (m.id === id ? { ...m, status } : m)));
+  const handleTurnstileToken = useCallback((token: string) => {
+    setTurnstileToken(token);
+  }, []);
+
+  const setStatus = (id: number, status: Outgoing['status'], errorText?: string) =>
+    setOutbox((list) => list.map((m) => (m.id === id ? { ...m, status, errorText } : m)));
 
   const onSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,27 +77,59 @@ export const Contact = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) 
     const text = String(data.get('message') ?? '').trim();
     const id = nextId.current++;
 
-    // A failed attempt is replaced by the retry.
-    setOutbox((list) => [...list.filter((m) => m.status !== 'error'), { id, text, status: 'sending' }]);
-
     // Honeypot: bots fill the hidden field, people never see it.
     if (data.get('_honey')) {
-      setStatus(id, 'sent');
+      setOutbox((list) => [...list.filter((m) => m.status !== 'error'), { id, text, status: 'sent' }]);
       form.reset();
       return;
     }
+
+    if (turnstileEnabled && !turnstileToken) {
+      setOutbox((list) => [
+        ...list.filter((m) => m.status !== 'error'),
+        {
+          id,
+          text,
+          status: 'error',
+          errorText: t(
+            'Selesaikan verifikasi keamanan terlebih dahulu.',
+            'Complete the security check first.'
+          ),
+        },
+      ]);
+      return;
+    }
+
+    // A failed attempt is replaced by the retry.
+    setOutbox((list) => [...list.filter((m) => m.status !== 'error'), { id, text, status: 'sending' }]);
 
     try {
       await sendMessage({
         name: String(data.get('name') ?? '').trim(),
         email: String(data.get('email') ?? '').trim(),
         message: text,
+        turnstileToken: turnstileToken || undefined,
       });
       setStatus(id, 'sent');
       form.reset();
-    } catch {
+    } catch (err: unknown) {
       // The form keeps what was typed so a retry is one click.
-      setStatus(id, 'error');
+      const isSecurityError = err instanceof Error && /verifikasi keamanan/i.test(err.message);
+      setStatus(
+        id,
+        'error',
+        isSecurityError
+          ? t(
+              'Verifikasi keamanan gagal. Selesaikan pemeriksaan lalu coba lagi.',
+              'Security verification failed. Complete the check and try again.'
+            )
+          : undefined
+      );
+    } finally {
+      if (turnstileEnabled) {
+        setTurnstileToken('');
+        setTurnstileResetKey((k) => k + 1);
+      }
     }
   };
 
@@ -200,7 +240,7 @@ export const Contact = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) 
                             {t('Masuk ke kotak pesan Nara. Terima kasih!', "In Nara's inbox. Thank you!")}
                           </span>
                         ) : (
-                          t('Gagal terkirim. Coba lagi, atau pakai WhatsApp.', 'Could not send. Try again, or use WhatsApp.')
+                          m.errorText ?? t('Gagal terkirim. Coba lagi, atau pakai WhatsApp.', 'Could not send. Try again, or use WhatsApp.')
                         )}
                       </p>
                     )}
@@ -233,11 +273,16 @@ export const Contact = ({ headingAs = 'h2' }: { headingAs?: 'h1' | 'h2' } = {}) 
                   className={cn(field, 'resize-y')}
                 />
               </label>
+              <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} className="mt-4" />
               <div className="mt-5 flex justify-end">
                 <button
                   type="submit"
-                  disabled={sending}
-                  className={cn(inkButton.base, inkButton.brand, 'disabled:cursor-wait disabled:opacity-70')}
+                  disabled={sending || (turnstileEnabled && !turnstileToken)}
+                  className={cn(
+                    inkButton.base,
+                    inkButton.brand,
+                    sending ? 'disabled:cursor-wait disabled:opacity-70' : 'disabled:cursor-not-allowed disabled:opacity-60'
+                  )}
                 >
                   {sending ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
                   {sending ? t('Mengirim...', 'Sending...') : t('Kirim', 'Send')}
