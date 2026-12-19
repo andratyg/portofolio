@@ -22,6 +22,25 @@ const SKIP_PATTERNS = [
   /\.(png|jpg|jpeg|svg|webp|avif|ico|txt|xml|json)$/i,
 ];
 
+// Allowed HTTP methods for the guarded form API routes.
+const GUARDED_API_METHODS: Record<string, string[]> = {
+  '/api/contact': ['POST'],
+  '/api/guestbook': ['GET', 'HEAD', 'POST', 'PATCH'],
+};
+
+/**
+ * Collapse duplicate slashes and safely decode one layer of percent-encoding
+ * so security checks catch obfuscated paths like `//.env`, `/%2eenv`, or `/api//contact`.
+ */
+function normalizeSecurityPath(pathname: string): string {
+  const collapsed = pathname.replace(/\/{2,}/g, '/');
+  try {
+    return decodeURIComponent(collapsed).replace(/\/{2,}/g, '/');
+  } catch {
+    return collapsed;
+  }
+}
+
 /**
  * `/` sends a different homepage for each theme cookie, so a browser must not
  * reuse one it kept from before the cookie changed (it would show the old theme
@@ -35,9 +54,16 @@ function homeHeaders(response: NextResponse) {
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const securityPath = normalizeSecurityPath(pathname);
 
-  // Scanner and AI-agent decoy (src/lib/bot-trap.ts).
-  if (isTrapPath(pathname) && pathname !== TRAP_PATH) {
+  // Per-request CSP nonces are intentionally NOT generated here: reading `x-nonce`
+  // via `headers()` in `src/app/layout.tsx` would opt every static/ISR route out of
+  // prerendering in Next.js 15. Keep `'unsafe-inline'` in next.config.ts until the
+  // app migrates to fully dynamic nonce-based rendering.
+
+  // Scanner and AI-agent decoy (src/lib/bot-trap.ts). Runs before SKIP_PATTERNS
+  // so probes targeting `/api/*`, `/admin/*`, or duplicate-slash paths are caught.
+  if (isTrapPath(securityPath) && pathname !== TRAP_PATH) {
     const url = request.nextUrl.clone();
     url.pathname = TRAP_PATH;
     const headers = new Headers(request.headers);
@@ -46,7 +72,8 @@ export function middleware(request: NextRequest) {
   }
 
   // AI training crawlers that ignore robots.txt (src/lib/crawler-block.ts).
-  // robots.txt stays readable so they can see they are not allowed.
+  // Runs on all routes (including `/api/*` and `/admin/*`); only canonical
+  // `/robots.txt` stays readable so crawlers can see they are disallowed.
   const userAgent = request.headers.get('user-agent');
   if (pathname !== '/robots.txt' && isTrainingCrawler(userAgent)) {
     return new NextResponse('Forbidden', {
@@ -55,9 +82,19 @@ export function middleware(request: NextRequest) {
     });
   }
 
+  const trimmedSecurityPath = securityPath.replace(/\/+$/, '');
+  const allowedMethods = GUARDED_API_METHODS[trimmedSecurityPath];
+  const method = request.method.toUpperCase();
+  if (allowedMethods && !allowedMethods.includes(method)) {
+    return NextResponse.json(
+      { error: 'Method Not Allowed' },
+      { status: 405, headers: { Allow: allowedMethods.join(', ') } },
+    );
+  }
+
   const blocked = apiWriteBlockStatus({
-    method: request.method,
-    pathname,
+    method,
+    pathname: securityPath,
     host: request.headers.get('host'),
     origin: request.headers.get('origin'),
     secFetchSite: request.headers.get('sec-fetch-site'),
