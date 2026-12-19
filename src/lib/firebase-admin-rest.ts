@@ -204,7 +204,9 @@ async function fetchWithTimeout(
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(url, { ...init, cache: 'no-store', signal: controller.signal });
+    // Omit cache: 'no-store' by default so ISR/SSG routes reading public Firestore data
+    // do not bail out with Next.js app-static-to-dynamic-error at runtime.
+    return await fetch(url, { ...init, signal: controller.signal });
   } finally {
     clearTimeout(timer);
   }
@@ -674,6 +676,7 @@ export async function createFirestoreDocument(
   try {
     res = await fetchWithTimeout(url, {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -731,6 +734,7 @@ export async function incrementFirestoreField(
   try {
     res = await fetchWithTimeout(url, {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -788,6 +792,7 @@ export async function verifyAdminCredentials(idToken: string): Promise<AdminVeri
   try {
     lookupRes = await fetchWithTimeout(lookupUrl, {
       method: 'POST',
+      cache: 'no-store',
       headers: {
         Authorization: `Bearer ${accessToken}`,
         'Content-Type': 'application/json',
@@ -844,6 +849,7 @@ export async function verifyAdminCredentials(idToken: string): Promise<AdminVeri
   let adminRes: Response;
   try {
     adminRes = await fetchWithTimeout(adminUrl, {
+      cache: 'no-store',
       headers: { Authorization: `Bearer ${accessToken}` },
     });
   } catch {

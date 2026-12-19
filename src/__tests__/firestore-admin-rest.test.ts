@@ -540,6 +540,50 @@ describe('firebase-admin-rest', () => {
       reason: 'not_admin',
     });
   });
+
+  it('omits cache: no-store on ISR-safe read paths while keeping it on writes and auth checks', async () => {
+    const mod = await import('@/lib/firebase-admin-rest');
+    setServiceAccountJson();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'tok-isr', expires_in: 3600 }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects/1778635373340`,
+          fields: { titleId: { stringValue: 'Demo' } },
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ documents: [] }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/messages/m1`,
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ commitTime: '2026-12-19T12:00:00Z' }))
+      .mockResolvedValueOnce(
+        jsonResponse({ users: [{ localId: 'uid1', emailVerified: true }] })
+      )
+      .mockResolvedValueOnce(jsonResponse({ fields: { role: { stringValue: 'super' } } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await mod.getFirestoreDocument('projects/1778635373340');
+    await mod.listFirestoreCollection('certificates');
+    await mod.createFirestoreDocument('messages', { name: 'Nara' });
+    await mod.incrementFirestoreField('guestbook/entry_1', 'claps', 1);
+    await mod.verifyAdminCredentials(makeFakeIdToken());
+
+    // Call 0: OAuth token, Call 1: getFirestoreDocument, Call 2: listFirestoreCollection
+    for (const idx of [0, 1, 2]) {
+      const [, init] = fetchMock.mock.calls[idx] as [string, RequestInit];
+      expect(init.cache).toBeUndefined();
+    }
+    // Call 3: createFirestoreDocument, Call 4: incrementFirestoreField, Call 5-6: verifyAdminCredentials
+    for (const idx of [3, 4, 5, 6]) {
+      const [, init] = fetchMock.mock.calls[idx] as [string, RequestInit];
+      expect(init.cache).toBe('no-store');
+    }
+  });
 });
 
 describe('require-admin REQUIRE_ADMIN_EMAIL_VERIFIED toggle', () => {
