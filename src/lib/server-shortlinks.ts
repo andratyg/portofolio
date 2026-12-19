@@ -3,6 +3,7 @@ import { getFirestore, doc, getDoc, collection, addDoc, updateDoc, increment, se
 import { firebaseConfig } from '@/firebase/config';
 import {
   createFirestoreDocument,
+  getFirestoreDocument,
   incrementFirestoreField,
   isFirebaseAdminConfigured,
 } from '@/lib/firebase-admin-rest';
@@ -53,7 +54,7 @@ const defaultShortLinks: Record<string, ShortLink> = {
  * Mengambil dokumen shortLink berdasarkan slug.
  * Jika dokumen tidak ditemukan atau isActive === false, kembalikan null.
  */
-const VALID_SLUG = /^[a-z0-9_-]{1,64}$/i;
+const VALID_SLUG = /^(?!__.*__$)[a-z0-9_-]{1,64}$/i;
 
 export async function getShortLinkData(slug: string): Promise<ShortLink | null> {
   if (!slug) return null;
@@ -61,23 +62,43 @@ export async function getShortLinkData(slug: string): Promise<ShortLink | null> 
   if (!VALID_SLUG.test(cleanSlug)) return null;
 
   try {
-    const db = getServerDb();
-    const docRef = doc(db, 'shortLinks', cleanSlug);
-    const snap = await getDoc(docRef);
+    let docId = cleanSlug;
+    let data: Record<string, unknown> | null = null;
 
-    if (snap.exists()) {
-      const data = snap.data();
+    if (isFirebaseAdminConfigured()) {
+      const docData = await getFirestoreDocument(`shortLinks/${cleanSlug}`);
+      if (docData) {
+        docId = docData.id;
+        data = docData.fields;
+      }
+    } else {
+      const db = getServerDb();
+      const docRef = doc(db, 'shortLinks', cleanSlug);
+      const snap = await getDoc(docRef);
+      if (snap.exists()) {
+        docId = snap.id;
+        data = snap.data() as Record<string, unknown>;
+      }
+    }
+
+    if (data) {
+      const safetyStatus =
+        data.safetyStatus === 'clean' ||
+        data.safetyStatus === 'unsafe' ||
+        data.safetyStatus === 'unverified'
+          ? data.safetyStatus
+          : 'unverified';
       return {
-        id: snap.id,
-        slug: data.slug || snap.id,
-        originalUrl: data.originalUrl || '',
-        title: data.title || '',
-        description: data.description || '',
+        id: docId,
+        slug: typeof data.slug === 'string' && data.slug ? data.slug : docId,
+        originalUrl: typeof data.originalUrl === 'string' ? data.originalUrl : '',
+        title: typeof data.title === 'string' ? data.title : '',
+        description: typeof data.description === 'string' ? data.description : '',
         isActive: data.isActive !== false,
         clickCount: Number(data.clickCount) || 0,
         createdAt: data.createdAt ? String(data.createdAt) : undefined,
         updatedAt: data.updatedAt ? String(data.updatedAt) : undefined,
-        safetyStatus: data.safetyStatus || 'unverified',
+        safetyStatus,
       };
     }
   } catch (error) {

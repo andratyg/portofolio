@@ -305,6 +305,181 @@ describe('firebase-admin-rest', () => {
     await expect(mod.incrementFirestoreField('guestbook/entry_1', 'claps', Number.NaN)).rejects.toThrow();
   });
 
+  it('decodes all FirestoreValue types, nested maps/arrays, and unsafe integers', async () => {
+    const mod = await import('@/lib/firebase-admin-rest');
+
+    expect(mod.fromFirestoreValue({ nullValue: null })).toBeNull();
+    expect(mod.fromFirestoreValue({ booleanValue: true })).toBe(true);
+    expect(mod.fromFirestoreValue({ booleanValue: false })).toBe(false);
+    expect(mod.fromFirestoreValue({ integerValue: '42' })).toBe(42);
+    expect(mod.fromFirestoreValue({ integerValue: '-7' })).toBe(-7);
+    expect(mod.fromFirestoreValue({ integerValue: '9007199254740991' })).toBe(9007199254740991);
+    expect(mod.fromFirestoreValue({ integerValue: '9007199254740993' })).toBe('9007199254740993');
+    expect(mod.fromFirestoreValue({ doubleValue: 3.14 })).toBe(3.14);
+    expect(mod.fromFirestoreValue({ timestampValue: '2026-12-19T10:20:30.456Z' })).toBe(
+      '2026-12-19T10:20:30.456Z'
+    );
+    expect(mod.fromFirestoreValue({ stringValue: 'Nara' })).toBe('Nara');
+    expect(mod.fromFirestoreValue({ arrayValue: {} })).toEqual([]);
+    expect(mod.fromFirestoreValue({ mapValue: {} })).toEqual({});
+
+    expect(
+      mod.decodeFirestoreFields({
+        title: { stringValue: 'Portfolio' },
+        stats: {
+          mapValue: {
+            fields: {
+              stars: { integerValue: '120' },
+              ratio: { doubleValue: 0.95 },
+              archived: { booleanValue: false },
+              deletedAt: { nullValue: null },
+              tags: {
+                arrayValue: {
+                  values: [
+                    { stringValue: 'nextjs' },
+                    { mapValue: { fields: { level: { integerValue: '3' } } } },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      })
+    ).toEqual({
+      title: 'Portfolio',
+      stats: {
+        stars: 120,
+        ratio: 0.95,
+        archived: false,
+        deletedAt: null,
+        tags: ['nextjs', { level: 3 }],
+      },
+    });
+    expect(mod.decodeFirestoreFields(undefined)).toEqual({});
+  });
+
+  it('fetches a Firestore document (200, 404 -> null, 500 -> throws, invalid path)', async () => {
+    const mod = await import('@/lib/firebase-admin-rest');
+    setServiceAccountJson();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'tok-read', expires_in: 3600 }))
+      .mockResolvedValueOnce(
+        jsonResponse({
+          name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/portfolioOwner/profile`,
+          fields: {
+            name: { stringValue: 'Nara Andra' },
+            projectsCount: { integerValue: '12' },
+          },
+          createTime: '2026-12-19T01:00:00Z',
+          updateTime: '2026-12-19T02:00:00Z',
+        })
+      )
+      .mockResolvedValueOnce(jsonResponse({ error: { code: 404, message: 'NOT_FOUND' } }, 404))
+      .mockResolvedValueOnce(jsonResponse({ error: { message: otherPrivateKey } }, 500));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const doc = await mod.getFirestoreDocument('portfolioOwner/profile');
+    expect(doc).toEqual({
+      id: 'profile',
+      name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/portfolioOwner/profile`,
+      fields: {
+        name: 'Nara Andra',
+        projectsCount: 12,
+      },
+      createTime: '2026-12-19T01:00:00Z',
+      updateTime: '2026-12-19T02:00:00Z',
+    });
+    const [docUrl, docInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+    expect(docUrl).toBe(
+      `https://firestore.googleapis.com/v1/projects/${TEST_PROJECT_ID}/databases/(default)/documents/portfolioOwner/profile`
+    );
+    expect(docInit.headers).toMatchObject({ Authorization: 'Bearer tok-read' });
+
+    expect(await mod.getFirestoreDocument('portfolioOwner/missing')).toBeNull();
+
+    let errMsg = '';
+    try {
+      await mod.getFirestoreDocument('portfolioOwner/broken');
+    } catch (err) {
+      errMsg = err instanceof Error ? err.message : String(err);
+    }
+    expect(errMsg).toMatch(/HTTP 500/);
+    expect(errMsg).not.toContain('BEGIN PRIVATE KEY');
+    expect(errMsg).not.toContain('tok-read');
+
+    await expect(mod.getFirestoreDocument('portfolioOwner/../admins/x')).rejects.toThrow();
+    await expect(mod.getFirestoreDocument('portfolioOwner')).rejects.toThrow();
+  });
+
+  it('lists a Firestore collection across multiple pages and handles empty collections', async () => {
+    const mod = await import('@/lib/firebase-admin-rest');
+    setServiceAccountJson();
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(jsonResponse({ access_token: 'tok-list', expires_in: 3600 }))
+      // Page 1
+      .mockResolvedValueOnce(
+        jsonResponse({
+          documents: [
+            {
+              name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects/p1`,
+              fields: { title: { stringValue: 'One' }, order: { integerValue: '1' } },
+              createTime: '2026-12-19T01:00:00Z',
+              updateTime: '2026-12-19T01:00:00Z',
+            },
+          ],
+          nextPageToken: 'cursor-page-2',
+        })
+      )
+      // Page 2
+      .mockResolvedValueOnce(
+        jsonResponse({
+          documents: [
+            {
+              name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects/p2`,
+              fields: { title: { stringValue: 'Two' }, order: { integerValue: '2' } },
+            },
+          ],
+        })
+      )
+      // Empty collection
+      .mockResolvedValueOnce(jsonResponse({}));
+    vi.stubGlobal('fetch', fetchMock);
+
+    const items = await mod.listFirestoreCollection('projects', { pageSize: 5000, maxPages: 200 });
+    expect(items).toEqual([
+      {
+        id: 'p1',
+        name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects/p1`,
+        fields: { title: 'One', order: 1 },
+        createTime: '2026-12-19T01:00:00Z',
+        updateTime: '2026-12-19T01:00:00Z',
+      },
+      {
+        id: 'p2',
+        name: `projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects/p2`,
+        fields: { title: 'Two', order: 2 },
+        createTime: undefined,
+        updateTime: undefined,
+      },
+    ]);
+
+    const [page1Url] = fetchMock.mock.calls[1] as [string];
+    const [page2Url] = fetchMock.mock.calls[2] as [string];
+    expect(page1Url).toBe(
+      `https://firestore.googleapis.com/v1/projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects?pageSize=1000`
+    );
+    expect(page2Url).toBe(
+      `https://firestore.googleapis.com/v1/projects/${TEST_PROJECT_ID}/databases/(default)/documents/projects?pageSize=1000&pageToken=cursor-page-2`
+    );
+
+    expect(await mod.listFirestoreCollection('emptyCollection')).toEqual([]);
+    await expect(mod.listFirestoreCollection('projects/doc1')).rejects.toThrow();
+  });
+
   it('verifies admin credentials with optional REQUIRE_ADMIN_EMAIL_VERIFIED gate', async () => {
     const mod = await import('@/lib/firebase-admin-rest');
     setServiceAccountJson();

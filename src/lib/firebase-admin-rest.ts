@@ -36,7 +36,15 @@ export type FirestoreValue =
   | { timestampValue: string }
   | { stringValue: string }
   | { arrayValue: { values?: FirestoreValue[] } }
-  | { mapValue: { fields: Record<string, FirestoreValue> } };
+  | { mapValue: { fields?: Record<string, FirestoreValue> } };
+
+export interface FirestoreDocumentData {
+  id: string;
+  name: string;
+  fields: Record<string, unknown>;
+  createTime?: string;
+  updateTime?: string;
+}
 
 export interface CreatedFirestoreDocument {
   id: string;
@@ -451,6 +459,197 @@ export function encodeFirestoreFields(
     }
   }
   return encoded;
+}
+
+export function decodeFirestoreFields(
+  fields?: Record<string, FirestoreValue>
+): Record<string, unknown> {
+  if (!fields || typeof fields !== 'object') {
+    return {};
+  }
+  const decoded: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(fields)) {
+    if (key === '__proto__' || key === 'constructor' || key === 'prototype') {
+      continue;
+    }
+    if (value && typeof value === 'object') {
+      decoded[key] = fromFirestoreValue(value);
+    }
+  }
+  return decoded;
+}
+
+export function fromFirestoreValue(value: FirestoreValue): unknown {
+  if (!value || typeof value !== 'object') {
+    return null;
+  }
+  if ('nullValue' in value) {
+    return null;
+  }
+  if ('booleanValue' in value) {
+    return Boolean(value.booleanValue);
+  }
+  if ('integerValue' in value) {
+    const raw = String(value.integerValue);
+    const n = Number(raw);
+    return raw !== '' && Number.isSafeInteger(n) ? n : raw;
+  }
+  if ('doubleValue' in value) {
+    return Number(value.doubleValue);
+  }
+  if ('timestampValue' in value) {
+    return value.timestampValue;
+  }
+  if ('stringValue' in value) {
+    return value.stringValue;
+  }
+  if ('arrayValue' in value) {
+    return (value.arrayValue?.values ?? []).map((item) => fromFirestoreValue(item));
+  }
+  if ('mapValue' in value) {
+    return decodeFirestoreFields(value.mapValue?.fields);
+  }
+  return null;
+}
+
+interface RawFirestoreDocument {
+  name?: string;
+  fields?: Record<string, FirestoreValue>;
+  createTime?: string;
+  updateTime?: string;
+}
+
+function mapFirestoreDocument(doc: RawFirestoreDocument): FirestoreDocumentData {
+  const name = typeof doc?.name === 'string' ? doc.name : '';
+  const id = name.split('/').pop() || '';
+  if (!name || !id) {
+    throw new Error('Firestore returned an invalid document response');
+  }
+  return {
+    id,
+    name,
+    fields: decodeFirestoreFields(doc.fields),
+    createTime: typeof doc.createTime === 'string' ? doc.createTime : undefined,
+    updateTime: typeof doc.updateTime === 'string' ? doc.updateTime : undefined,
+  };
+}
+
+function clampInt(
+  value: number | undefined,
+  fallback: number,
+  min: number,
+  max: number
+): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    return fallback;
+  }
+  return Math.min(max, Math.max(min, Math.trunc(value)));
+}
+
+export async function getFirestoreDocument(
+  documentPath: string
+): Promise<FirestoreDocumentData | null> {
+  const segments = validateFirestorePath(documentPath, 'document');
+  const config = readServiceAccountConfig();
+  if (!config) {
+    throw new Error('Firebase Admin credentials are not configured');
+  }
+
+  const encodedPath = segments.map(encodeURIComponent).join('/');
+  const accessToken = await getAdminAccessToken();
+  const url =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}` +
+    `/databases/(default)/documents/${encodedPath}`;
+
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(url, {
+      method: 'GET',
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch {
+    throw new Error('Failed to fetch Firestore document');
+  }
+
+  if (res.status === 404) {
+    return null;
+  }
+  if (!res.ok) {
+    throw new Error(`Firestore document fetch failed (HTTP ${res.status})`);
+  }
+
+  let doc: RawFirestoreDocument;
+  try {
+    doc = (await res.json()) as RawFirestoreDocument;
+  } catch {
+    throw new Error('Invalid response from Firestore document endpoint');
+  }
+
+  return mapFirestoreDocument(doc);
+}
+
+export async function listFirestoreCollection(
+  collectionPath: string,
+  options?: { pageSize?: number; maxPages?: number }
+): Promise<FirestoreDocumentData[]> {
+  const segments = validateFirestorePath(collectionPath, 'collection');
+  const config = readServiceAccountConfig();
+  if (!config) {
+    throw new Error('Firebase Admin credentials are not configured');
+  }
+
+  const pageSize = clampInt(options?.pageSize, 300, 1, 1000);
+  const maxPages = clampInt(options?.maxPages, 20, 1, 100);
+  const encodedPath = segments.map(encodeURIComponent).join('/');
+  const baseUrl =
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(config.projectId)}` +
+    `/databases/(default)/documents/${encodedPath}`;
+
+  const results: FirestoreDocumentData[] = [];
+  let pageToken: string | undefined;
+
+  for (let page = 0; page < maxPages; page++) {
+    const accessToken = await getAdminAccessToken();
+    const params = new URLSearchParams({ pageSize: String(pageSize) });
+    if (pageToken) {
+      params.set('pageToken', pageToken);
+    }
+
+    let res: Response;
+    try {
+      res = await fetchWithTimeout(`${baseUrl}?${params.toString()}`, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+    } catch {
+      throw new Error('Failed to list Firestore collection');
+    }
+
+    if (!res.ok) {
+      throw new Error(`Firestore collection list failed (HTTP ${res.status})`);
+    }
+
+    let data: { documents?: RawFirestoreDocument[]; nextPageToken?: unknown };
+    try {
+      data = (await res.json()) as typeof data;
+    } catch {
+      throw new Error('Invalid response from Firestore collection endpoint');
+    }
+
+    if (Array.isArray(data.documents)) {
+      for (const doc of data.documents) {
+        results.push(mapFirestoreDocument(doc));
+      }
+    }
+
+    if (typeof data.nextPageToken === 'string' && data.nextPageToken.length > 0) {
+      pageToken = data.nextPageToken;
+    } else {
+      break;
+    }
+  }
+
+  return results;
 }
 
 export async function createFirestoreDocument(
