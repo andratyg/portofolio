@@ -2,12 +2,13 @@
 
 import React, { useMemo, useRef, useState } from 'react';
 import { useMotionValueEvent, useScroll } from 'framer-motion';
-import { ArrowDown } from 'lucide-react';
+import { ArrowDown, FileText } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
 import { smoothScrollTo } from '@/lib/smooth-scroll';
 import { certificateTitle } from '@/lib/certificate';
+import { resolveSafeCvUrl } from '@/lib/cv-storage';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Lamp } from './lamp';
@@ -205,6 +206,7 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
   const { language } = useLanguage();
   const { profile: storeProfile, projects, experiences, certificates } = useProjectStore();
   const profile = storeProfile ?? initialProfile;
+  const cvUrl = resolveSafeCvUrl(profile?.cvUrl);
   const name = resolveOwnerName(profile?.name);
   const words = name.split(' ');
   const last = words.pop();
@@ -365,12 +367,25 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
                   <ArrowDown className="h-4 w-4" aria-hidden="true" />
                 </a>
                 {current === 'meja' && (
-                  <a
-                    href="#contact"
-                    className="inline-flex min-h-[44px] items-center rounded-md border-2 border-ink px-4 font-display font-extrabold text-ink transition-colors hover:bg-ink hover:text-sheet"
-                  >
-                    {t('Hubungi saya', 'Get in touch')}
-                  </a>
+                  <>
+                    <a
+                      href="#contact"
+                      className="inline-flex min-h-[44px] items-center rounded-md border-2 border-ink px-4 font-display font-extrabold text-ink transition-colors hover:bg-ink hover:text-sheet"
+                    >
+                      {t('Hubungi saya', 'Get in touch')}
+                    </a>
+                    {cvUrl && (
+                      <a
+                        href={cvUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-[44px] items-center gap-2 font-display font-extrabold text-ink underline decoration-2 underline-offset-4 hover:text-brand"
+                      >
+                        <FileText className="h-4 w-4" aria-hidden="true" />
+                        {t('Unduh CV', 'Download CV')}
+                      </a>
+                    )}
+                  </>
                 )}
               </div>
             </div>

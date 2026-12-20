@@ -12,6 +12,7 @@ import { Doodle } from '@/components/site/pen';
 import { ZoomLink } from '@/components/site/zoom-link';
 import { inkButton, useT } from '@/components/site/ui';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
+import { resolveSafeCvUrl } from '@/lib/cv-storage';
 import { resolveProfilePhoto } from '@/lib/seo';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +46,7 @@ export const Hero = ({
       : featured.titleEn || featured.titleId
     : '';
   const photo = resolveProfilePhoto(owner?.profilePictureUrl);
-  const cvUrl = owner?.cvUrl?.trim();
+  const cvUrl = resolveSafeCvUrl(owner?.cvUrl);
   const shoot = () => setShots((n) => n + 1);
 
   // While the "Nara" cursor is out pointing at section headings, the hero's copy hides.

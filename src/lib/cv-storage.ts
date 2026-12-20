@@ -131,3 +131,13 @@ export function buildCvApiUrl(versionId: string): string {
 export function cvChunkDocId(versionId: string, index: number): string {
   return `${CV_CHUNK_PREFIX}${versionId}_${index}`;
 }
+
+/** Returns trimmed CV URL when it uses http(s):// or a safe site-relative path. */
+export function resolveSafeCvUrl(cvUrl?: string | null): string | null {
+  if (typeof cvUrl !== 'string') return null;
+  const trimmed = cvUrl.trim();
+  if (!trimmed || /[\x00-\x1f\x7f]/.test(trimmed)) return null;
+  return /^https?:\/\//i.test(trimmed) || (trimmed.startsWith('/') && !trimmed.startsWith('//'))
+    ? trimmed
+    : null;
+}

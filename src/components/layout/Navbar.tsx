@@ -18,11 +18,18 @@ const ThemePicker =
     ? dynamic(() => import('@/components/site/theme-picker').then((m) => m.ThemePicker))
     : () => null;
 
-const NAV = [
+const NAV: ReadonlyArray<{
+  anchor: string;
+  route: string;
+  id: string;
+  en: string;
+  externalRoute?: boolean;
+}> = [
   { anchor: 'portfolio', route: '/projects', id: 'Karya', en: 'Work' },
   { anchor: 'journey', route: '/experience', id: 'Rute', en: 'Route' },
   { anchor: 'certificates', route: '/certificates', id: 'Sertifikat', en: 'Certificates' },
   { anchor: 'contact', route: '/contact', id: 'Kontak', en: 'Contact' },
+  { anchor: 'cv', route: '/resume', id: 'CV', en: 'CV', externalRoute: true },
 ];
 
 export const Navbar = () => {
@@ -49,7 +56,9 @@ export const Navbar = () => {
   // Highlight the section currently in the middle of the screen.
   useEffect(() => {
     if (!isHome) return;
-    const sections = NAV.map((n) => document.getElementById(n.anchor)).filter(Boolean) as HTMLElement[];
+    const sections = NAV.filter((n) => !n.externalRoute)
+      .map((n) => document.getElementById(n.anchor))
+      .filter(Boolean) as HTMLElement[];
     const observer = new IntersectionObserver(
       (entries) => {
         entries.forEach((entry) => {
@@ -87,9 +96,10 @@ export const Navbar = () => {
     tapTimer.current = window.setTimeout(() => (taps.current = 0), 1500);
   };
 
-  const hrefFor = (item: (typeof NAV)[number]) => (isHome ? `#${item.anchor}` : item.route);
+  const hrefFor = (item: (typeof NAV)[number]) =>
+    item.externalRoute ? item.route : isHome ? `#${item.anchor}` : item.route;
   const isActive = (item: (typeof NAV)[number]) =>
-    isHome ? active === item.anchor : pathname?.startsWith(item.route);
+    item.externalRoute || !isHome ? pathname?.startsWith(item.route) : active === item.anchor;
 
   const openSearch = () => window.dispatchEvent(new CustomEvent('open-command-palette'));
   const toggleLanguage = () => setLanguage(language === 'id' ? 'en' : 'id');
@@ -124,29 +134,48 @@ export const Navbar = () => {
           </Link>
 
           <ul className="hidden items-center gap-1 md:flex">
-            {NAV.map((item) => (
-              <li key={item.anchor}>
-                <a
-                  href={hrefFor(item)}
-                  aria-current={isActive(item) ? 'true' : undefined}
-                  className={cn(
-                    'relative inline-flex min-h-[44px] items-center px-3 font-display text-[15px] font-bold transition-colors',
-                    isActive(item) ? 'text-white' : 'text-brand-soft hover:text-white',
-                  )}
-                >
+            {NAV.map((item) => {
+              const itemActive = isActive(item);
+              const linkClass = cn(
+                'relative inline-flex min-h-[44px] items-center px-3 font-display text-[15px] font-bold transition-colors',
+                itemActive ? 'text-white' : 'text-brand-soft hover:text-white',
+              );
+              const inner = (
+                <>
                   <span className="roll">
                     <span data-text={t(item.id, item.en)}>{t(item.id, item.en)}</span>
                   </span>
-                  {isActive(item) && (
+                  {itemActive && (
                     <motion.span
                       layoutId="nav-underline"
                       className="absolute inset-x-3 bottom-2 h-[3px] bg-pop"
                       transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                     />
                   )}
-                </a>
-              </li>
-            ))}
+                </>
+              );
+              return (
+                <li key={item.anchor}>
+                  {item.externalRoute ? (
+                    <Link
+                      href={item.route}
+                      aria-current={itemActive ? 'page' : undefined}
+                      className={linkClass}
+                    >
+                      {inner}
+                    </Link>
+                  ) : (
+                    <a
+                      href={hrefFor(item)}
+                      aria-current={itemActive ? 'true' : undefined}
+                      className={linkClass}
+                    >
+                      {inner}
+                    </a>
+                  )}
+                </li>
+              );
+            })}
           </ul>
 
           <div className="flex items-center gap-2">
@@ -191,22 +220,42 @@ export const Navbar = () => {
               className="border-t-2 border-white/10 bg-ink md:hidden"
             >
               <ul className="mx-auto flex max-w-6xl flex-col px-4 py-4">
-                {NAV.map((item, i) => (
-                  <li key={item.anchor}>
-                    <a
-                      href={hrefFor(item)}
-                      onClick={() => setOpen(false)}
-                      aria-current={isActive(item) ? 'true' : undefined}
-                      className={cn(
-                        'flex min-h-[56px] items-center gap-4 border-b-2 border-white/10 font-display text-3xl font-extrabold',
-                        isActive(item) ? 'text-pop' : 'text-white',
-                      )}
-                    >
+                {NAV.map((item, i) => {
+                  const itemActive = isActive(item);
+                  const mobileClass = cn(
+                    'flex min-h-[56px] items-center gap-4 border-b-2 border-white/10 font-display text-3xl font-extrabold',
+                    itemActive ? 'text-pop' : 'text-white',
+                  );
+                  const inner = (
+                    <>
                       <span className="font-code text-sm text-brand-soft tabular-nums">0{i + 1}</span>
                       {t(item.id, item.en)}
-                    </a>
-                  </li>
-                ))}
+                    </>
+                  );
+                  return (
+                    <li key={item.anchor}>
+                      {item.externalRoute ? (
+                        <Link
+                          href={item.route}
+                          onClick={() => setOpen(false)}
+                          aria-current={itemActive ? 'page' : undefined}
+                          className={mobileClass}
+                        >
+                          {inner}
+                        </Link>
+                      ) : (
+                        <a
+                          href={hrefFor(item)}
+                          onClick={() => setOpen(false)}
+                          aria-current={itemActive ? 'true' : undefined}
+                          className={mobileClass}
+                        >
+                          {inner}
+                        </a>
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </motion.div>
           )}

@@ -40,6 +40,7 @@ import {
   extractFirestoreCvVersion,
   isFirestoreCvPath,
   isPdfMagicBytes,
+  resolveSafeCvUrl,
   sanitizePdfFilename,
   splitBytesToBase64Chunks,
 } from '@/lib/cv-storage';
@@ -94,6 +95,18 @@ describe('cv-storage helpers', () => {
     expect(extractFirestoreCvVersion('cv/123_test.pdf')).toBeNull();
     expect(buildCvApiUrl('v 1/2')).toBe('/api/cv?v=v%201%2F2');
     expect(cvChunkDocId(versionId, 2)).toBe(`cv_chunk_${versionId}_2`);
+  });
+
+  it('validates safe CV URLs with resolveSafeCvUrl', () => {
+    expect(resolveSafeCvUrl('  https://example.com/cv.pdf  ')).toBe('https://example.com/cv.pdf');
+    expect(resolveSafeCvUrl('http://localhost:9002/api/cv?v=1')).toBe('http://localhost:9002/api/cv?v=1');
+    expect(resolveSafeCvUrl('/api/cv?v=1700_abc')).toBe('/api/cv?v=1700_abc');
+    expect(resolveSafeCvUrl(null)).toBeNull();
+    expect(resolveSafeCvUrl('')).toBeNull();
+    expect(resolveSafeCvUrl('   ')).toBeNull();
+    expect(resolveSafeCvUrl('javascript:alert(1)')).toBeNull();
+    expect(resolveSafeCvUrl('data:text/html,<script>alert(1)</script>')).toBeNull();
+    expect(resolveSafeCvUrl('//evil.example/cv.pdf')).toBeNull();
   });
 });
 

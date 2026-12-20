@@ -2,12 +2,13 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { ArrowDown, ArrowUpRight } from 'lucide-react';
+import { ArrowDown, ArrowUpRight, FileText } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
 import { ZoomLink } from '@/components/site/zoom-link';
 import { TONES, toneStyle } from '@/themes/kamar-gelap/ui';
+import { resolveSafeCvUrl } from '@/lib/cv-storage';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 
 /** The name, one letter at a time, each coming up like a print in the tray. */
@@ -87,6 +88,7 @@ export function DarkroomHero({
   const profile = storeProfile ?? initialProfile;
   const name = resolveOwnerName(profile?.name);
   const about = language === 'id' ? profile?.aboutMeId : profile?.aboutMeEn;
+  const cvUrl = resolveSafeCvUrl(profile?.cvUrl);
 
   const featured = featuredProject ?? projects.find((p) => p.featured) ?? projects[0] ?? null;
   const featuredTitle = featured
@@ -133,6 +135,17 @@ export function DarkroomHero({
             >
               {t('Hubungi saya', 'Get in touch')}
             </a>
+            {cvUrl && (
+              <a
+                href={cvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-md border-2 border-white/30 px-5 font-display text-base font-extrabold text-white transition-colors hover:border-white hover:bg-white/10"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                {t('Unduh CV', 'Download CV')}
+              </a>
+            )}
           </div>
         </div>
 

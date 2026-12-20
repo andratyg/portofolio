@@ -1,11 +1,12 @@
 "use client";
 
 import React from 'react';
-import { ExternalLink, Headphones, Loader2, Pause, Play } from 'lucide-react';
+import { ExternalLink, FileText, Headphones, Loader2, Pause, Play } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { useFavouriteSong, useSpotifyPlayer, type Song } from '@/components/site/use-spotify-player';
 import { useProjectStore } from '@/stores/ProjectStore';
+import { resolveSafeCvUrl } from '@/lib/cv-storage';
 import { spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
 import { resolveOwnerName, type ProfileData } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -84,19 +85,21 @@ export function TurntableHero({ initialProfile }: { initialProfile?: ProfileData
   const last = words.pop();
 
   const song = useFavouriteSong();
-  return <Deck key={song.id} song={song} words={words} last={last} t={t} sfx={sfx} />;
+  const cvUrl = resolveSafeCvUrl(profile?.cvUrl);
+  return <Deck key={song.id} song={song} words={words} last={last} cvUrl={cvUrl} t={t} sfx={sfx} />;
 }
 
 type DeckProps = {
   song: Song;
   words: string[];
   last?: string;
+  cvUrl: string | null;
   t: ReturnType<typeof useT>;
   sfx: ReturnType<typeof useAudioFX>['play'];
 };
 
 /** Keyed by song, so a new song from admin starts from an unloaded player. */
-function Deck({ song, words, last, t, sfx }: DeckProps) {
+function Deck({ song, words, last, cvUrl, t, sfx }: DeckProps) {
   const { phase, playing, iframeRef, press } = useSpotifyPlayer();
   const armDown = phase === 'loading' || phase === 'standalone' || playing;
 
@@ -127,6 +130,17 @@ function Deck({ song, words, last, t, sfx }: DeckProps) {
             <a href="#contact" className="inline-flex min-h-[48px] items-center rounded-full border-2 border-brand-soft px-6 font-display font-extrabold text-white hover:bg-white/10">
               {t('Hubungi saya', 'Get in touch')}
             </a>
+            {cvUrl && (
+              <a
+                href={cvUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-brand-soft/60 px-5 font-display font-extrabold text-white hover:bg-white/10"
+              >
+                <FileText className="h-4 w-4" aria-hidden="true" />
+                {t('Unduh CV', 'Download CV')}
+              </a>
+            )}
           </div>
         </div>
 

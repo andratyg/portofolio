@@ -9,6 +9,7 @@ import { Reveal, useT } from '@/components/site/ui';
 import { ExperienceDetailDialog, ExperienceThumb } from '@/components/site/experience-dialog';
 import { RoomHeading, TONES, startYear, toneStyle } from '@/themes/kamar-gelap/ui';
 import { certificatePath, certificateTitle, certificateYear } from '@/lib/certificate';
+import { cn } from '@/lib/utils';
 import type { Experience } from '@/lib/types';
 
 /**
@@ -54,13 +55,13 @@ export function ContactSheet() {
         </div>
 
         {frames.length > 0 && (
-          <ol className="mt-16 grid gap-px overflow-hidden rounded-sm bg-white/15 sm:grid-cols-2 lg:grid-cols-3">
+          <ol className={cn('mt-16 grid gap-px overflow-hidden rounded-sm sm:grid-cols-2', frames.length >= 3 && 'lg:grid-cols-3')}>
             {frames.map((exp, i) => (
               <Reveal
                 as="li"
                 key={exp.id}
                 delay={i * 0.08}
-                className="bg-brand-deep"
+                className="border border-white/15 bg-brand-deep"
               >
                 <button
                   type="button"
