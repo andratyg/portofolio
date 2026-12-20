@@ -1,13 +1,15 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, useT } from '@/components/site/ui';
+import { ExperienceDetailDialog, ExperienceThumb } from '@/components/site/experience-dialog';
 import { RoomHeading, TONES, startYear, toneStyle } from '@/themes/kamar-gelap/ui';
 import { certificatePath, certificateTitle, certificateYear } from '@/lib/certificate';
+import type { Experience } from '@/lib/types';
 
 /**
  * About and route as a contact sheet: a short bio with the facts beside it,
@@ -17,6 +19,7 @@ export function ContactSheet() {
   const t = useT();
   const { language } = useLanguage();
   const { profile, experiences } = useProjectStore();
+  const [selected, setSelected] = useState<Experience | null>(null);
   const about = language === 'id' ? profile.aboutMeId : profile.aboutMeEn;
 
   const facts = ([1, 2, 3, 4] as const)
@@ -59,24 +62,39 @@ export function ContactSheet() {
                 delay={i * 0.08}
                 className="bg-brand-deep"
               >
-                <div style={toneStyle(TONES[(i + 2) % TONES.length])} className="sheet-frame flex h-full flex-col p-6">
-                <span aria-hidden="true" className="sheet-tab mb-5 block h-1.5 w-12 bg-[rgb(var(--accent))]" />
-                <span className="text-4xl font-extrabold tabular-nums tracking-[-0.04em] text-[rgb(var(--accent))]">{exp.year}</span>
-                <span className="mt-4 font-display text-xl font-extrabold text-white">
-                  {language === 'id' ? exp.titleId || exp.titleEn : exp.titleEn || exp.titleId}
-                </span>
-                {exp.company && <span className="mt-1 text-brand-soft">{exp.company}</span>}
-                {(language === 'id' ? exp.descriptionId : exp.descriptionEn) && (
-                  <span className="mt-3 text-sm leading-relaxed text-brand-soft">
-                    {language === 'id' ? exp.descriptionId : exp.descriptionEn}
+                <button
+                  type="button"
+                  onClick={() => setSelected(exp)}
+                  aria-haspopup="dialog"
+                  style={toneStyle(TONES[(i + 2) % TONES.length])}
+                  className="sheet-frame flex h-full min-h-[44px] w-full cursor-pointer flex-col p-6 text-left transition-colors hover:bg-white/5 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-white"
+                >
+                  <span aria-hidden="true" className="sheet-tab mb-5 block h-1.5 w-12 bg-[rgb(var(--accent))]" />
+                  <ExperienceThumb exp={exp} className="mb-4 h-12 w-12 border-white/25" />
+                  <span className="text-4xl font-extrabold tabular-nums tracking-[-0.04em] text-[rgb(var(--accent))]">{exp.year}</span>
+                  <span className="mt-4 font-display text-xl font-extrabold text-white">
+                    {language === 'id' ? exp.titleId || exp.titleEn : exp.titleEn || exp.titleId}
                   </span>
-                )}
-                </div>
+                  {exp.company && <span className="mt-1 text-brand-soft">{exp.company}</span>}
+                  {(language === 'id' ? exp.descriptionId : exp.descriptionEn) && (
+                    <span className="mt-3 text-sm leading-relaxed text-brand-soft">
+                      {language === 'id' ? exp.descriptionId : exp.descriptionEn}
+                    </span>
+                  )}
+                  <span className="mt-auto pt-4 text-sm font-semibold text-white underline decoration-2 underline-offset-4">
+                    {t('Lihat detail', 'View details')}
+                  </span>
+                </button>
               </Reveal>
             ))}
           </ol>
         )}
       </div>
+      <ExperienceDetailDialog
+        experience={selected}
+        open={Boolean(selected)}
+        onOpenChange={(open) => { if (!open) setSelected(null); }}
+      />
     </section>
   );
 }

@@ -32,6 +32,9 @@ export interface Experience {
   descriptionId: string;
   descriptionEn: string;
   type?: string;
+  imageUrl?: string;
+  activitiesId?: string[];
+  activitiesEn?: string[];
 }
 
 export interface Testimonial {

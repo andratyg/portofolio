@@ -1,16 +1,17 @@
 "use client";
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, useT } from '@/components/site/ui';
+import { ExperienceDetailDialog, ExperienceThumb } from '@/components/site/experience-dialog';
 import { ZoomLink } from '@/components/site/zoom-link';
 import { splitLead } from '@/components/sections/About';
 import { certificatePath, certificateTitle, certificateYear } from '@/lib/certificate';
-import type { Project } from '@/lib/types';
+import type { Experience, Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { startYear } from './room';
 
@@ -115,6 +116,7 @@ export function CalendarWall() {
   const t = useT();
   const { language } = useLanguage();
   const { profile, experiences } = useProjectStore();
+  const [selected, setSelected] = useState<Experience | null>(null);
   const bio = ((language === 'id' ? profile.aboutMeId : profile.aboutMeEn) ?? '').trim();
   const [lead, rest] = splitLead(bio);
 
@@ -155,27 +157,41 @@ export function CalendarWall() {
           {pages.length > 0 && (
             <ol className="grid content-start gap-6 sm:grid-cols-2 lg:col-span-7">
               {pages.map((exp, i) => (
-                <Reveal as="li" key={exp.id} delay={i * 0.06} className="ink-box overflow-hidden bg-sheet text-ink">
+                <Reveal as="li" key={exp.id} delay={i * 0.06} className="ink-box flex flex-col overflow-hidden bg-sheet text-ink">
                   <div aria-hidden="true" className="flex justify-center gap-12 border-b-2 border-ink bg-pop py-2">
                     <span className="h-3 w-3 rounded-full border-2 border-ink bg-brand-deep" />
                     <span className="h-3 w-3 rounded-full border-2 border-ink bg-brand-deep" />
                   </div>
-                  <div className="p-5">
-                    <p className="font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{exp.year}</p>
-                    <h3 className="mt-4 font-display text-xl font-extrabold leading-tight">
+                  <button
+                    type="button"
+                    onClick={() => setSelected(exp)}
+                    aria-haspopup="dialog"
+                    className="flex min-h-[44px] w-full flex-1 cursor-pointer flex-col p-5 text-left transition-colors hover:bg-brand-soft/25 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand"
+                  >
+                    <ExperienceThumb exp={exp} className="mb-3 h-12 w-12" />
+                    <span className="block font-display text-[clamp(1.75rem,3.5vw,2.5rem)] font-extrabold leading-none tracking-[-0.04em] tabular-nums">{exp.year}</span>
+                    <span className="mt-4 block font-display text-xl font-extrabold leading-tight">
                       {language === 'id' ? exp.titleId || exp.titleEn : exp.titleEn || exp.titleId}
-                    </h3>
-                    {exp.company && <p className="mt-1 text-ink-muted">{exp.company}</p>}
+                    </span>
+                    {exp.company && <span className="mt-1 block text-ink-muted">{exp.company}</span>}
                     {(language === 'id' ? exp.descriptionId : exp.descriptionEn) && (
-                      <p className="mt-3 text-sm leading-relaxed">{language === 'id' ? exp.descriptionId : exp.descriptionEn}</p>
+                      <span className="mt-3 block text-sm leading-relaxed">{language === 'id' ? exp.descriptionId : exp.descriptionEn}</span>
                     )}
-                  </div>
+                    <span className="mt-auto pt-4 text-sm font-semibold underline decoration-2 underline-offset-4">
+                      {t('Lihat detail', 'View details')}
+                    </span>
+                  </button>
                 </Reveal>
               ))}
             </ol>
           )}
         </div>
       </div>
+      <ExperienceDetailDialog
+        experience={selected}
+        open={Boolean(selected)}
+        onOpenChange={(open) => { if (!open) setSelected(null); }}
+      />
     </section>
   );
 }
