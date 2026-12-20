@@ -1,10 +1,10 @@
-MIT License (Scoped to Generic Reusable Utilities)
+MIT License (Scoped Dual-License Option: MIT OR GPL-3.0)
 
 Copyright (c) 2026 Nara Andra Tyaga
 
 SCOPE OF THIS LICENSE
 -------------------
-This MIT License applies ONLY to the standalone, brand-neutral utility and
+This MIT License applies ONLY to the standalone, generic utility and
 security helper files listed below, which contain no personal portfolio
 content, identity data, or visual theme designs:
 
@@ -18,6 +18,11 @@ content, identity data, or visual theme designs:
   - src/lib/json-ld.ts
   - src/lib/utils.ts
   - src/lib/validators.ts
+
+These 10 files are dual-licensed under the MIT License (this file) OR the
+GNU General Public License v3.0 (LICENSE-GPL-3.0), at the recipient's option.
+Domain host defaults inside api-guard.ts and turnstile.ts do not grant any
+right to use the name or domain of Nara Andra Tyaga.
 
 All other source code, UI components, visual themes ("Meja Nara", "Kamar malam",
 "Ruang gelap", "Rak kaset & vinyl"), personal assets, and content in this
@@ -47,6 +52,8 @@ SOFTWARE.
 
 RINGKASAN DALAM BAHASA INDONESIA
 
-Lisensi MIT ini HANYA berlaku untuk berkas utilitas generik dan helper keamanan
-di dalam daftar SCOPE di atas (tidak mengandung konten pribadi atau desain tema
-portofolio). Bagian repositori lainnya tetap tunduk pada berkas LICENSE utama.
+Lisensi MIT ini HANYA berlaku untuk 10 berkas utilitas generik dan helper
+keamanan di dalam daftar SCOPE di atas (lisensi ganda: MIT via LICENSE-CODE ATAU
+GPL-3.0 via LICENSE-GPL-3.0 sesuai pilihan pengguna; tidak mencakup konten
+pribadi, nama/domain, atau desain tema portofolio). Bagian repositori lainnya
+tetap tunduk pada berkas LICENSE utama.

@@ -40,7 +40,8 @@ how it was built. No license or right is granted except as written below.
    this LICENSE, specific narrow scopes are licensed separately:
 
    a. Generic reusable utilities and security helpers explicitly listed in
-      LICENSE-CODE are licensed under the MIT License (see LICENSE-CODE).
+      LICENSE-CODE are dual-licensed under the MIT License (LICENSE-CODE) OR
+      the GNU General Public License v3.0 (LICENSE-GPL-3.0), at your option.
    b. Original technical articles and markdown documentation explicitly
       covered by LICENSE-CONTENT are licensed under Creative Commons
       Attribution-NonCommercial-NoDerivatives 4.0 International
@@ -92,8 +93,9 @@ dan memakai kode ini untuk melatih model AI.
 
 Library dan komponen pihak ketiga tetap mengikuti lisensinya masing-masing
 (lihat THIRD-PARTY-LICENSES.md). Utilitas kode generik tertentu memakai
-lisensi MIT (LICENSE-CODE), dan artikel teknis/dokumentasi tertentu memakai
-CC BY-NC-ND 4.0 (LICENSE-CONTENT). Permintaan izin lewat
+lisensi ganda MIT (LICENSE-CODE) ATAU GPL-3.0 (LICENSE-GPL-3.0) sesuai pilihan
+pengguna, dan artikel teknis/dokumentasi tertentu memakai CC BY-NC-ND 4.0
+(LICENSE-CONTENT). Permintaan izin lewat
 https://www.naraandratyaga.my.id/contact.
 
 Jika ada perbedaan arti, teks bahasa Inggris di atas yang berlaku.

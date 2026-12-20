@@ -175,7 +175,8 @@ Repositori ini menggunakan skema **multi-lisensi berlapis** untuk melindungi kar
 | Berkas Lisensi | Jenis Lisensi | Cakupan |
 |---|---|---|
 | [`LICENSE`](./LICENSE) | **Proprietary (All Rights Reserved)** | Seluruh situs portofolio, arsitektur aplikasi, identitas pribadi, foto, data CV/sertifikat, serta desain 4 tema visual (`Meja Nara`, `Kamar malam`, `Ruang gelap`, `Rak kaset & vinyl`). Melarang salin-pasang sebagai portofolio orang lain dan melarang pelatihan model AI. |
-| [`LICENSE-CODE`](./LICENSE-CODE) | **MIT License** | Utilitas generik dan helper keamanan bebas-merek di `src/lib/*` (seperti `rate-limit.ts`, `api-guard.ts`, `bot-trap.ts`, `crawler-block.ts`, `turnstile.ts`, `firebase-appcheck.ts`, `firebase-admin-rest.ts`, `json-ld.ts`, `utils.ts`, `validators.ts`). |
+| [`LICENSE-CODE`](./LICENSE-CODE) | **MIT License** *(dual-licensed: MIT OR GPL-3.0)* | Opsi permisif untuk 10 utilitas generik dan helper keamanan di `src/lib/*` (`rate-limit.ts`, `api-guard.ts`, `bot-trap.ts`, `crawler-block.ts`, `turnstile.ts`, `firebase-appcheck.ts`, `firebase-admin-rest.ts`, `json-ld.ts`, `utils.ts`, `validators.ts`). |
+| [`LICENSE-GPL-3.0`](./LICENSE-GPL-3.0) | **GPL-3.0** *(dual-licensed: MIT OR GPL-3.0)* | Opsi copyleft untuk 10 utilitas generik dan helper keamanan yang sama di `src/lib/*`. Tidak mencakup foto pribadi, data CV/sertifikat, desain tema, kloning portofolio, atau pelatihan AI (tetap tunduk pada `LICENSE` utama). |
 | [`LICENSE-CONTENT`](./LICENSE-CONTENT) | **CC BY-NC-ND 4.0** | Artikel blog teknis dan dokumentasi markdown teknis (`README.md` dan panduan di `docs/`), boleh dibagikan non-komersial dengan kredit tanpa modifikasi dan tidak untuk pelatihan AI. |
 | [`THIRD-PARTY-LICENSES.md`](./THIRD-PARTY-LICENSES.md) | **Third-Party Attributions** | Ringkasan lisensi paket npm (`package.json`), font Google (`SIL OFL 1.1`), dan ikon SVG merek (`Devicon` MIT & `Simple Icons` CC0 1.0). |
 
