@@ -9,11 +9,12 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { Reveal, useT } from '@/components/site/ui';
+import { ExperienceDetailDialog, ExperienceThumb } from '@/components/site/experience-dialog';
 import { ZoomLink } from '@/components/site/zoom-link';
 import { splitLead } from '@/components/sections/About';
 import { CertificateSheet } from '@/components/sections/Certificates';
 import { certificateTitle, certificateYear } from '@/lib/certificate';
-import type { Certificate, Project } from '@/lib/types';
+import type { Certificate, Experience, Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
 /** The first four-digit year in a period like "2021 - 2024", for sorting. */
@@ -293,6 +294,7 @@ export function BackCover() {
   const { language } = useLanguage();
   const { profile, experiences, projects } = useProjectStore();
   const [open, setOpen] = useState(false);
+  const [selected, setSelected] = useState<Experience | null>(null);
   const bio = ((language === 'id' ? profile.aboutMeId : profile.aboutMeEn) ?? '').trim();
   const [lead, rest] = splitLead(bio);
   const longRest = rest.length > 360;
@@ -366,13 +368,26 @@ export function BackCover() {
                     const title = pick(language, exp.titleId, exp.titleEn);
                     const description = language === 'id' ? exp.descriptionId : exp.descriptionEn;
                     return (
-                      <Reveal as="li" key={exp.id} delay={i * 0.06} className="grid grid-cols-[1fr_auto] gap-x-4 border-b-2 border-line py-4 last:border-b-0">
-                        <div className="min-w-0">
-                          <h3 className="font-display text-lg font-extrabold leading-tight">{title}</h3>
-                          {exp.company && <p className="mt-0.5 text-ink-muted">{exp.company}</p>}
-                          {description && <p className="mt-2 text-sm leading-relaxed">{description}</p>}
-                        </div>
-                        <span className="pt-1 text-right text-sm font-semibold tabular-nums">{exp.year}</span>
+                      <Reveal as="li" key={exp.id} delay={i * 0.06} className="border-b-2 border-line last:border-b-0">
+                        <button
+                          type="button"
+                          onClick={() => setSelected(exp)}
+                          aria-haspopup="dialog"
+                          className="flex min-h-[44px] w-full cursor-pointer items-start gap-4 px-2 py-4 text-left transition-colors hover:bg-brand-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                        >
+                          <ExperienceThumb exp={exp} className="h-12 w-12" />
+                          <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+                            <span className="min-w-0">
+                              <span className="block font-display text-lg font-extrabold leading-tight">{title}</span>
+                              {exp.company && <span className="mt-0.5 block text-ink-muted">{exp.company}</span>}
+                              {description && <span className="mt-2 block text-sm leading-relaxed">{description}</span>}
+                              <span className="mt-2 inline-block text-sm font-semibold underline decoration-2 underline-offset-4">
+                                {t('Lihat detail', 'View details')}
+                              </span>
+                            </span>
+                            <span className="pt-1 text-right text-sm font-semibold tabular-nums">{exp.year}</span>
+                          </span>
+                        </button>
                       </Reveal>
                     );
                   })}
@@ -405,6 +420,11 @@ export function BackCover() {
 
         </div>
       </div>
+      <ExperienceDetailDialog
+        experience={selected}
+        open={Boolean(selected)}
+        onOpenChange={(open) => { if (!open) setSelected(null); }}
+      />
     </section>
   );
 }

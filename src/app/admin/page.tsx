@@ -46,6 +46,13 @@ import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'fire
 import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { adminIdToken } from '@/lib/admin-id-token';
 import { SkillIcon } from '@/components/common/SkillIcon';
+import { ExperienceThumb, safeExperienceImageUrl } from '@/components/site/experience-dialog';
+
+const ALLOWED_JOURNEY_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
+const MAX_JOURNEY_IMAGE_BYTES = 500 * 1024;
+const isValidJourneyImageUrl = (url: string) => !url.trim() || Boolean(safeExperienceImageUrl(url));
+
+const toLines = (value: string) => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 
 function AdminContent() {
   const { 
@@ -96,6 +103,8 @@ function AdminContent() {
   const lastScrollYRef = useRef(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cvFileInputRef = useRef<HTMLInputElement>(null);
+  const journeyFileInputRef = useRef<HTMLInputElement>(null);
+  const [journeyImgError, setJourneyImgError] = useState(false);
 
   const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
   const [editingCertId, setEditingCertId] = useState<string | null>(null);
@@ -171,7 +180,8 @@ function AdminContent() {
   };
 
   const initialJourneyState = {
-    year: '', titleId: '', titleEn: '', company: '', descriptionId: '', descriptionEn: ''
+    year: '', titleId: '', titleEn: '', company: '', type: '', imageUrl: '',
+    descriptionId: '', descriptionEn: '', activitiesId: '', activitiesEn: ''
   };
 
   const initialTechSkillState: TechSkill = {
@@ -719,6 +729,54 @@ function AdminContent() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleJourneyImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    if (!ALLOWED_JOURNEY_IMAGE_TYPES.has(file.type)) {
+      toast({
+        variant: "destructive",
+        title: "Format Gambar Ditolak",
+        description: "Gunakan PNG, JPG, WebP, AVIF, atau GIF. Berkas SVG tidak diizinkan."
+      });
+      return;
+    }
+
+    // ponytail: inline base64 capped at 500KB (~667KB encoded) to stay under Firestore's 1MB doc limit; move to Storage `experience/` once rules are deployed.
+    if (file.size > MAX_JOURNEY_IMAGE_BYTES) {
+      toast({
+        variant: "destructive",
+        title: "Berkas Terlalu Besar",
+        description: "Ukuran maksimal foto/logo adalah 500KB. Harap kompres gambar terlebih dahulu."
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const result = typeof event.target?.result === 'string' ? event.target.result : '';
+      if (!safeExperienceImageUrl(result)) {
+        toast({
+          variant: "destructive",
+          title: "Berkas Tidak Valid",
+          description: "Gagal memproses data gambar."
+        });
+        return;
+      }
+      setJourneyImgError(false);
+      setJourneyForm(prev => ({ ...prev, imageUrl: result }));
+    };
+    reader.onerror = () => {
+      toast({
+        variant: "destructive",
+        title: "Gagal Membaca Berkas",
+        description: "Silakan coba unggah gambar lain."
+      });
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, setter: (url: string) => void) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1085,13 +1143,18 @@ function AdminContent() {
 
   const startEditJourney = (e: Experience) => {
     setEditingJourneyId(e.id);
+    setJourneyImgError(false);
     setJourneyForm({
       year: e.year || '',
       titleId: e.titleId || '',
       titleEn: e.titleEn || '',
       company: e.company || '',
+      type: e.type || '',
+      imageUrl: e.imageUrl || '',
       descriptionId: e.descriptionId || '',
       descriptionEn: e.descriptionEn || '',
+      activitiesId: (e.activitiesId ?? []).join('\n'),
+      activitiesEn: (e.activitiesEn ?? []).join('\n'),
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -1102,6 +1165,15 @@ function AdminContent() {
       toast({ variant: "destructive", title: "Data Belum Lengkap", description: "Tahun dan Peran (ID) wajib diisi." });
       return;
     }
+    const imageUrl = journeyForm.imageUrl.trim();
+    if (!isValidJourneyImageUrl(imageUrl)) {
+      toast({
+        variant: "destructive",
+        title: "URL Foto Tidak Valid",
+        description: "Gunakan URL https:// tanpa spasi, path relatif (/gambar.png), atau unggah file PNG/JPG/WebP/AVIF/GIF."
+      });
+      return;
+    }
     setIsSavingJourney(true);
     try {
       const expPayload: Experience = {
@@ -1110,14 +1182,19 @@ function AdminContent() {
         titleId: journeyForm.titleId.trim(),
         titleEn: journeyForm.titleEn?.trim() || journeyForm.titleId.trim(),
         company: journeyForm.company?.trim() || '',
+        type: journeyForm.type?.trim() || '',
+        imageUrl,
         descriptionId: journeyForm.descriptionId?.trim() || '',
         descriptionEn: journeyForm.descriptionEn?.trim() || '',
+        activitiesId: toLines(journeyForm.activitiesId),
+        activitiesEn: toLines(journeyForm.activitiesEn),
       };
       await addExperience(expPayload);
       toast({ 
         title: editingJourneyId ? "Perjalanan Karir Diperbarui" : "Perjalanan Karir Berhasil Disimpan",
         description: `Catatan timeline "${expPayload.titleId}" berhasil disimpan.` 
       });
+      setJourneyImgError(false);
       setJourneyForm(initialJourneyState);
       setEditingJourneyId(null);
     } catch (err: any) {
@@ -1201,6 +1278,7 @@ function AdminContent() {
 
   const cancelEdit = () => {
     setEditingProjectId(null); setEditingCertId(null); setEditingJourneyId(null); setEditingTechSkillId(null); setEditingBlogId(null); setEditingShortLinkId(null); setEditingTestimonialId(null);
+    setJourneyImgError(false);
     setProjectForm(initialProjectState); setCertForm(initialCertState); setJourneyForm(initialJourneyState); setTechSkillForm(initialTechSkillState); setBlogForm(initialBlogState); setShortLinkForm(initialShortLinkState); setTestimonialForm(initialTestimonialState);
   };
 
@@ -2744,16 +2822,65 @@ function AdminContent() {
                 <CardContent className="p-0">
                   <form onSubmit={handleJourneySubmit} className="space-y-12">
                     <div className="grid md:grid-cols-3 gap-8">
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Periode Waktu</label><Input required placeholder="Cth: 2023 - Sekarang" value={journeyForm.year} onChange={e => setJourneyForm({...journeyForm, year: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Entitas Organisasi</label><Input required value={journeyForm.company} onChange={e => setJourneyForm({...journeyForm, company: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-year" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Periode Waktu</label><Input id="journey-year" required placeholder="Cth: 2023 - Sekarang" value={journeyForm.year} onChange={e => setJourneyForm({...journeyForm, year: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-company" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Entitas Organisasi</label><Input id="journey-company" required value={journeyForm.company} onChange={e => setJourneyForm({...journeyForm, company: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-type" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Tipe (opsional)</label><Input id="journey-type" placeholder="Cth: Sekolah, Magang, Kerja, Organisasi" value={journeyForm.type} onChange={e => setJourneyForm({...journeyForm, type: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                    </div>
+                    <div className="space-y-3">
+                      <label htmlFor="journey-image-url" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Foto / Logo Sekolah atau Perusahaan (opsional)</label>
+                      <div className="flex flex-col sm:flex-row gap-3">
+                        <Input id="journey-image-url" placeholder="https://... atau unggah file" value={journeyForm.imageUrl} onChange={e => { setJourneyImgError(false); setJourneyForm({...journeyForm, imageUrl: e.target.value}); }} className="h-16 flex-1 rounded-2xl bg-muted/30 border-none px-6" />
+                        <input
+                          ref={journeyFileInputRef}
+                          id="journey-image-file"
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/avif,image/gif"
+                          className="hidden"
+                          onChange={handleJourneyImageUpload}
+                        />
+                        <Button type="button" variant="outline" onClick={() => journeyFileInputRef.current?.click()} className="h-16 rounded-2xl px-6 font-black uppercase text-xs shrink-0">
+                          <Upload className="h-4 w-4 mr-2" /> Unggah Foto
+                        </Button>
+                      </div>
+                      <p className="text-[11px] text-muted-foreground">Format PNG, JPG, WebP, AVIF, atau GIF. Maksimal 500KB bila diunggah langsung.</p>
+                      {journeyForm.imageUrl && (
+                        <div className="flex items-center gap-4 pt-2">
+                          <div className="h-14 w-14 rounded-xl border border-border bg-muted/30 overflow-hidden flex items-center justify-center shrink-0">
+                            {journeyImgError || !safeExperienceImageUrl(journeyForm.imageUrl) ? (
+                              <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                            ) : (
+                              // eslint-disable-next-line @next/next/no-img-element
+                              <img
+                                src={safeExperienceImageUrl(journeyForm.imageUrl)}
+                                alt="Pratinjau foto entitas"
+                                className="h-full w-full object-cover"
+                                onError={() => setJourneyImgError(true)}
+                              />
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => { setJourneyImgError(false); setJourneyForm({...journeyForm, imageUrl: ''}); }}
+                            className="text-destructive hover:text-destructive rounded-xl font-bold text-xs"
+                          >
+                            <X className="h-4 w-4 mr-1" /> Hapus foto
+                          </Button>
+                        </div>
+                      )}
                     </div>
                     <div className="grid md:grid-cols-2 gap-8">
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Posisi / Jabatan (ID)</label><Input required value={journeyForm.titleId} onChange={e => setJourneyForm({...journeyForm, titleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Posisi / Jabatan (EN)</label><Input value={journeyForm.titleEn} onChange={e => setJourneyForm({...journeyForm, titleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-title-id" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Posisi / Jabatan (ID)</label><Input id="journey-title-id" required value={journeyForm.titleId} onChange={e => setJourneyForm({...journeyForm, titleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-title-en" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Posisi / Jabatan (EN)</label><Input id="journey-title-en" value={journeyForm.titleEn} onChange={e => setJourneyForm({...journeyForm, titleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                     </div>
                     <div className="grid md:grid-cols-2 gap-8">
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Uraian Tanggung Jawab (ID)</label><Textarea placeholder="Uraian peran dan tanggung jawab..." value={journeyForm.descriptionId} onChange={e => setJourneyForm({...journeyForm, descriptionId: e.target.value})} className="h-32 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
-                      <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Role & Responsibilities (EN)</label><Textarea placeholder="Key responsibilities and achievements in English..." value={journeyForm.descriptionEn} onChange={e => setJourneyForm({...journeyForm, descriptionEn: e.target.value})} className="h-32 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-desc-id" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Uraian Tanggung Jawab (ID)</label><Textarea id="journey-desc-id" placeholder="Uraian peran dan tanggung jawab..." value={journeyForm.descriptionId} onChange={e => setJourneyForm({...journeyForm, descriptionId: e.target.value})} className="h-32 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-desc-en" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Role & Responsibilities (EN)</label><Textarea id="journey-desc-en" placeholder="Key responsibilities and achievements in English..." value={journeyForm.descriptionEn} onChange={e => setJourneyForm({...journeyForm, descriptionEn: e.target.value})} className="h-32 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
+                    </div>
+                    <div className="grid md:grid-cols-2 gap-8">
+                      <div className="space-y-3"><label htmlFor="journey-activities-id" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Yang Dikerjakan / Pengalaman (ID)</label><Textarea id="journey-activities-id" placeholder="Satu poin per baris..." value={journeyForm.activitiesId} onChange={e => setJourneyForm({...journeyForm, activitiesId: e.target.value})} className="h-36 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
+                      <div className="space-y-3"><label htmlFor="journey-activities-en" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Activities & Highlights (EN)</label><Textarea id="journey-activities-en" placeholder="One bullet per line..." value={journeyForm.activitiesEn} onChange={e => setJourneyForm({...journeyForm, activitiesEn: e.target.value})} className="h-36 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
                     </div>
                     <div className="flex gap-4">
                       <Button type="submit" disabled={isSavingJourney} className="flex-1 h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
@@ -2775,9 +2902,13 @@ function AdminContent() {
             <div className="xl:col-span-4 space-y-8">
                <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">KRONOLOGI ({experiences.length})</h3>
                <div className="grid gap-4">
-                  {experiences.sort((a,b) => b.year.localeCompare(a.year)).map(exp => (
+                  {[...experiences].sort((a,b) => b.year.localeCompare(a.year)).map(exp => (
                     <Card key={exp.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
-                      <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><History className="h-6 w-6" /></div>
+                      {exp.imageUrl ? (
+                        <ExperienceThumb exp={exp} className="h-12 w-12 rounded-xl border border-border" />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><History className="h-6 w-6" /></div>
+                      )}
                       <div className="flex-1 min-w-0"><h4 className="font-black truncate text-sm">{exp.titleId}</h4><p className="text-[9px] font-bold text-muted-foreground uppercase">{exp.year} @ {exp.company}</p></div>
                       <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
                         <Button variant="ghost" size="icon" onClick={() => startEditJourney(exp)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>

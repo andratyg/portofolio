@@ -1,10 +1,11 @@
 "use client";
 
-import React, { useMemo, useRef } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { m as motion, useReducedMotion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { Reveal, SectionHeading, useT } from '@/components/site/ui';
+import { ExperienceDetailDialog, ExperienceThumb } from '@/components/site/experience-dialog';
 import type { Experience } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -31,6 +32,7 @@ export const Timeline = ({ initialExperiences, headingAs = 'h2' }: TimelineProps
   const t = useT();
   const reduce = useReducedMotion();
   const { experiences: storeExperiences, isLoading } = useProjectStore();
+  const [selected, setSelected] = useState<Experience | null>(null);
   // Always rendered, so useScroll has a target even while loading.
   const playlistRef = useRef<HTMLDivElement>(null);
 
@@ -101,19 +103,38 @@ export const Timeline = ({ initialExperiences, headingAs = 'h2' }: TimelineProps
                     return (
                       <li
                         key={track.id}
-                        className={cn('track relative grid grid-cols-[2.5rem_1fr_auto] gap-3 border-b border-line px-5 py-4', playing && 'bg-brand-soft/60')}
+                        className={cn('track relative border-b border-line', playing && 'bg-brand-soft/60')}
                       >
-                        <span aria-hidden="true" className="track-scrub absolute inset-x-0 bottom-0 h-0.5 bg-brand" />
-                        <span className="flex h-6 items-center font-code text-sm text-ink-muted tabular-nums">
-                          {playing ? <Equalizer /> : String(i + 1).padStart(2, '0')}
-                          {playing && <span className="sr-only">{t('sedang berjalan', 'now playing')}</span>}
-                        </span>
-                        <div className="min-w-0">
-                          <p className={cn('font-display text-lg font-extrabold leading-tight', playing && 'text-brand')}>{track.company}</p>
-                          {title && <p className="text-sm font-semibold text-ink-muted">{title}</p>}
-                          {description && <p className="mt-1.5 text-sm text-ink-muted">{description}</p>}
-                        </div>
-                        <span className="pt-0.5 font-code text-sm text-ink-muted">{track.year}</span>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(track)}
+                          className={cn(
+                            'grid min-h-[44px] w-full cursor-pointer grid-cols-[2.5rem_1fr] gap-3 px-5 py-4 text-left transition-colors hover:bg-brand-soft/40 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand sm:grid-cols-[2.5rem_1fr_auto]',
+                            playing && 'hover:bg-brand-soft/80'
+                          )}
+                        >
+                          <span className="flex h-6 items-center font-code text-sm text-ink-muted tabular-nums">
+                            {playing ? <Equalizer /> : String(i + 1).padStart(2, '0')}
+                            {playing && <span className="sr-only">{t('sedang berjalan', 'now playing')}</span>}
+                          </span>
+                          <span className="flex min-w-0 items-start gap-3">
+                            <ExperienceThumb exp={track} />
+                            <span className="block min-w-0 flex-1">
+                              <span className={cn('block font-display text-lg font-extrabold leading-tight', playing && 'text-brand')}>
+                                {track.company}
+                              </span>
+                              {title && <span className="block text-sm font-semibold text-ink-muted">{title}</span>}
+                              {description && <span className="mt-1.5 block text-sm text-ink-muted">{description}</span>}
+                              <span className="mt-1.5 inline-block text-xs font-semibold text-brand underline decoration-1 underline-offset-2">
+                                {t('Lihat detail', 'View details')}
+                              </span>
+                            </span>
+                          </span>
+                          <span className="col-start-2 pt-0.5 font-code text-sm text-ink-muted sm:col-start-3">
+                            {track.year}
+                          </span>
+                        </button>
+                        <span aria-hidden="true" className="track-scrub pointer-events-none absolute inset-x-0 bottom-0 h-0.5 bg-brand" />
                       </li>
                     );
                   })}
@@ -152,6 +173,13 @@ export const Timeline = ({ initialExperiences, headingAs = 'h2' }: TimelineProps
           </Reveal>
         </div>
       </div>
+      <ExperienceDetailDialog
+        experience={selected}
+        open={Boolean(selected)}
+        onOpenChange={(open) => {
+          if (!open) setSelected(null);
+        }}
+      />
     </section>
   );
 };
