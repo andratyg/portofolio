@@ -50,6 +50,13 @@ const COMPOUND_TECH_MATCHERS: Array<{ pattern: RegExp; key: string }> = [
   { pattern: /\bvue(?:\.?js)?\b/, key: 'vue' },
   { pattern: /\bbootstrap\b/, key: 'bootstrap' },
   { pattern: /\bwordpress\b/, key: 'wordpress' },
+  { pattern: /\bsupabase\b/, key: 'supabase' },
+  { pattern: /\bcapacitor\b/, key: 'capacitor' },
+  { pattern: /(?:\.net|dotnet)(?:\s*framework|\s*core)?\b/, key: 'dotnet' },
+  { pattern: /\brust\b/, key: 'rust' },
+  { pattern: /\bpowershell\b/, key: 'powershell' },
+  { pattern: /\bpostman\b/, key: 'postman' },
+  { pattern: /\brecharts\b/, key: 'recharts' },
 ];
 
 function extractCanonicalKey(raw: string = ''): string {

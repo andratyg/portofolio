@@ -22,6 +22,16 @@ const PORTFOLIO_SKILLS = [
   'MySQL',
   'Git',
   'C#',
+  'PostgreSQL',
+  'Supabase',
+  'Node.js',
+  'Bootstrap',
+  'Capacitor',
+  '.NET Framework',
+  'Rust',
+  'PowerShell',
+  'Postman',
+  'Recharts',
 ];
 
 function expectBrandSvg(html: string, label: string) {
@@ -32,8 +42,8 @@ function expectBrandSvg(html: string, label: string) {
 }
 
 describe('SkillIcon and TechIcon', () => {
-  it('supports all 26 canonical tech brand keys', () => {
-    expect(BRAND_TECH_KEYS).toHaveLength(26);
+  it('supports all 33 canonical tech brand keys', () => {
+    expect(BRAND_TECH_KEYS).toHaveLength(33);
   });
 
   it.each(BRAND_TECH_KEYS)('renders official brand SVG for %s in both components', (brandKey) => {
@@ -52,18 +62,26 @@ describe('SkillIcon and TechIcon', () => {
     expectBrandSvg(renderToStaticMarkup(React.createElement(TechIcon, { name: skill })), `TechIcon(${skill})`);
   });
 
-  it('produces distinct useId() gradient IDs when rendering two Vite icons side-by-side', () => {
-    const html = renderToStaticMarkup(
-      React.createElement(
-        'div',
-        null,
-        React.createElement(SkillIcon, { name: 'Vite' }),
-        React.createElement(SkillIcon, { name: 'Vite' }),
-      ),
-    );
-    const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
-    expect(ids.length).toBeGreaterThanOrEqual(4);
-    expect(new Set(ids).size).toBe(ids.length);
+  it('renders the full Node.js hexagon + JS mark instead of a plain hexagon', () => {
+    const html = renderToStaticMarkup(React.createElement(SkillIcon, { name: 'Node.js' }));
+    expect(html).toContain('#5FA04E');
+    expect(html).toContain('viewBox="0 0 24 24"');
+  });
+
+  it('produces distinct useId() gradient IDs for multi-instance gradient icons', () => {
+    for (const name of ['Vite', 'Supabase', 'PowerShell']) {
+      const html = renderToStaticMarkup(
+        React.createElement(
+          'div',
+          null,
+          React.createElement(SkillIcon, { name }),
+          React.createElement(SkillIcon, { name }),
+        ),
+      );
+      const ids = [...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]);
+      expect(ids.length, name).toBeGreaterThanOrEqual(4);
+      expect(new Set(ids).size, name).toBe(ids.length);
+    }
   });
 
   it('resolves icon keys when name is non-empty or generic', () => {
@@ -74,6 +92,10 @@ describe('SkillIcon and TechIcon', () => {
     expectBrandSvg(
       renderToStaticMarkup(React.createElement(SkillIcon, { name: 'Systems', icon: 'C#' })),
       'SkillIcon(icon=C#)',
+    );
+    expectBrandSvg(
+      renderToStaticMarkup(React.createElement(SkillIcon, { name: 'Runtime', icon: '.NET' })),
+      'SkillIcon(icon=.NET)',
     );
   });
 
