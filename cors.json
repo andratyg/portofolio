@@ -4,7 +4,8 @@
       "https://www.naraandratyaga.my.id",
       "https://naraandratyaga.my.id",
       "http://localhost:3000",
-      "http://localhost:3001"
+      "http://localhost:3001",
+      "http://localhost:9002"
     ],
     "method": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"],
     "responseHeader": [

@@ -41,18 +41,54 @@ import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkil
 import { cn } from '@/lib/utils';
 import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
 import { signOut, sendEmailVerification } from 'firebase/auth';
-import { doc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { revalidatePortfolio } from '@/app/actions/revalidate';
 import { adminIdToken } from '@/lib/admin-id-token';
 import { SkillIcon } from '@/components/common/SkillIcon';
 import { ExperienceThumb, safeExperienceImageUrl } from '@/components/site/experience-dialog';
+import {
+  CV_META_DOC_ID,
+  CV_MAX_BYTES,
+  type CvMetaDoc,
+  isPdfMagicBytes,
+  sanitizePdfFilename,
+  splitBytesToBase64Chunks,
+  isFirestoreCvPath,
+  extractFirestoreCvVersion,
+  buildFirestoreCvPath,
+  buildCvApiUrl,
+  cvChunkDocId,
+} from '@/lib/cv-storage';
 
 const ALLOWED_JOURNEY_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
 const MAX_JOURNEY_IMAGE_BYTES = 500 * 1024;
 const isValidJourneyImageUrl = (url: string) => !url.trim() || Boolean(safeExperienceImageUrl(url));
 
 const toLines = (value: string) => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+
+const normalizeSafeCvLinkUrl = (rawInput: string): string | null => {
+  const trimmed = rawInput.trim();
+  if (!trimmed || /[\x00-\x1f\x7f]/.test(trimmed)) return null;
+
+  // Reject explicit non-HTTP(S) schemes (javascript:, data:, vbscript:, file:, etc.) before normalizing.
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(trimmed)) {
+    if (!/^https?:\/\//i.test(trimmed)) return null;
+  } else if (trimmed.startsWith('//') || trimmed.startsWith('\\\\')) {
+    return null;
+  }
+
+  const candidate = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(candidate);
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return null;
+    }
+    return parsed.href;
+  } catch {
+    return null;
+  }
+};
 
 function AdminContent() {
   const { 
@@ -87,6 +123,7 @@ function AdminContent() {
   const [isGeneratingCertDesc, setIsGeneratingCertDesc] = useState(false);
   const [isTranslating, setIsTranslating] = useState<string | null>(null);
   const [isUploadingCv, setIsUploadingCv] = useState(false);
+  const [isDraggingCv, setIsDraggingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{
     title: string;
@@ -798,14 +835,112 @@ function AdminContent() {
     reader.readAsDataURL(file);
   };
 
-  const handleCvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  const getSafeDb = async () => {
+    if (db) return db;
+    const { initializeFirestore, getFirestore } = await import('firebase/firestore');
+    try {
+      return initializeFirestore(firebaseApp, {
+        experimentalAutoDetectLongPolling: true,
+      });
+    } catch {
+      return getFirestore(firebaseApp);
+    }
+  };
 
-    // Reset input value so re-selecting same file triggers change
-    e.target.value = '';
+  const isStorageBucketReachable = async (): Promise<boolean> => {
+    const bucket = firebaseApp.options.storageBucket;
+    if (!bucket) return false;
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 2000);
+    try {
+      const res = await fetch(
+        `https://firebasestorage.googleapis.com/v0/b/${encodeURIComponent(bucket)}/o`,
+        { method: 'GET', signal: controller.signal },
+      );
+      return res.ok || res.status === 401 || res.status === 403;
+    } catch {
+      return false;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  };
 
-    // 1. Client-side validation: must be PDF
+  const cleanupOldCvStorage = async (
+    storagePath: string | undefined,
+    options: { deleteMetaDoc?: boolean; knownChunkCount?: number } = {},
+  ) => {
+    if (!storagePath) return;
+
+    if (isFirestoreCvPath(storagePath)) {
+      const versionId = extractFirestoreCvVersion(storagePath);
+      if (!versionId) return;
+      const firestore = await getSafeDb();
+
+      let chunkCount = options.knownChunkCount;
+      if (chunkCount === undefined) {
+        try {
+          const metaSnap = await getDoc(doc(firestore, 'portfolioOwner', CV_META_DOC_ID));
+          if (metaSnap.exists()) {
+            const meta = metaSnap.data() as Partial<CvMetaDoc>;
+            if (
+              meta.versionId === versionId &&
+              Number.isInteger(meta.chunkCount) &&
+              (meta.chunkCount ?? 0) > 0
+            ) {
+              chunkCount = meta.chunkCount;
+            }
+          }
+        } catch (metaErr) {
+          console.warn('[Admin] Read cv_meta during cleanup warning:', metaErr);
+        }
+      }
+
+      if (chunkCount !== undefined) {
+        const BATCH_SIZE = 5;
+        for (let start = 0; start < chunkCount; start += BATCH_SIZE) {
+          const indices = Array.from(
+            { length: Math.min(BATCH_SIZE, chunkCount - start) },
+            (_, offset) => start + offset,
+          );
+          await Promise.all(
+            indices.map((index) =>
+              deleteDoc(doc(firestore, 'portfolioOwner', cvChunkDocId(versionId, index))),
+            ),
+          );
+        }
+      } else {
+        for (let index = 0; index < 64; index++) {
+          const chunkRef = doc(firestore, 'portfolioOwner', cvChunkDocId(versionId, index));
+          const snap = await getDoc(chunkRef);
+          if (!snap.exists()) break;
+          await deleteDoc(chunkRef);
+        }
+      }
+
+      if (options.deleteMetaDoc) {
+        await deleteDoc(doc(firestore, 'portfolioOwner', CV_META_DOC_ID));
+      }
+      return;
+    }
+
+    const storage = getStorage(firebaseApp);
+    await deleteObject(ref(storage, storagePath));
+  };
+
+  const revalidateCvSafely = async () => {
+    try {
+      const res = await revalidatePortfolio('/', await adminIdToken());
+      if (!res?.success) {
+        console.warn('[Admin] CV revalidate warning:', res?.error);
+      }
+    } catch (revalErr) {
+      console.warn('[Admin] CV revalidate warning:', revalErr);
+    }
+  };
+
+  const processCvFile = async (file: File) => {
+    if (isUploadingCv) return;
+
     const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     if (!isPdf) {
       toast({
@@ -816,9 +951,16 @@ function AdminContent() {
       return;
     }
 
-    // 2. Client-side validation: max 5MB (5 * 1024 * 1024 bytes)
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (file.size > MAX_SIZE) {
+    if (file.size <= 0) {
+      toast({
+        variant: "destructive",
+        title: "Berkas Kosong",
+        description: "Berkas PDF tidak boleh kosong (0 byte).",
+      });
+      return;
+    }
+
+    if (file.size > CV_MAX_BYTES) {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
       toast({
         variant: "destructive",
@@ -828,68 +970,163 @@ function AdminContent() {
       return;
     }
 
+    try {
+      const headerBytes = new Uint8Array(await file.slice(0, 5).arrayBuffer());
+      if (!isPdfMagicBytes(headerBytes)) {
+        toast({
+          variant: "destructive",
+          title: "Format Berkas Tidak Valid",
+          description: "Isi berkas bukan dokumen PDF yang valid (header %PDF- tidak ditemukan).",
+        });
+        return;
+      }
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Gagal Membaca Berkas",
+        description: "Tidak dapat memvalidasi isi berkas PDF.",
+      });
+      return;
+    }
+
     setIsUploadingCv(true);
+    const safeName = sanitizePdfFilename(file.name);
     const oldStoragePath = profile?.cvStoragePath;
+    const oldVersionId = extractFirestoreCvVersion(oldStoragePath);
+
+    let oldChunkCount: number | undefined;
+    if (oldVersionId) {
+      try {
+        const firestore = await getSafeDb();
+        const oldMetaSnap = await getDoc(doc(firestore, 'portfolioOwner', CV_META_DOC_ID));
+        if (oldMetaSnap.exists()) {
+          const oldMeta = oldMetaSnap.data() as Partial<CvMetaDoc>;
+          if (oldMeta.versionId === oldVersionId && Number.isInteger(oldMeta.chunkCount)) {
+            oldChunkCount = oldMeta.chunkCount;
+          }
+        }
+      } catch (metaReadErr) {
+        console.warn('[Admin] Pre-read cv_meta warning:', metaReadErr);
+      }
+    }
 
     try {
-      const storage = getStorage(firebaseApp);
-      const sanitizedName = file.name.replace(/[^a-zA-Z0-9.-]/g, '_');
-      const newStoragePath = `cv/${Date.now()}_${sanitizedName}`;
-      const storageRef = ref(storage, newStoragePath);
+      let downloadUrl = '';
+      let newStoragePath = '';
+      let uploadTarget: 'storage' | 'firestore' = 'firestore';
 
-      // Metadata with attachment disposition for direct download
-      const metadata = {
-        contentType: 'application/pdf',
-        contentDisposition: `attachment; filename="${file.name.replace(/"/g, '')}"`,
-      };
+      if (await isStorageBucketReachable()) {
+        try {
+          const storage = getStorage(firebaseApp);
+          storage.maxUploadRetryTime = 3000;
+          const candidatePath = `cv/${Date.now()}_${safeName}`;
+          const storageRef = ref(storage, candidatePath);
+          const metadata = {
+            contentType: 'application/pdf',
+            contentDisposition: `attachment; filename="${safeName}"`,
+          };
+          await uploadBytes(storageRef, file, metadata);
+          downloadUrl = await getDownloadURL(storageRef);
+          newStoragePath = candidatePath;
+          uploadTarget = 'storage';
+        } catch (storageErr) {
+          console.warn('[Admin] Firebase Storage unavailable, switching to Firestore CV fallback:', storageErr);
+        }
+      }
 
-      // Step A: Upload new file first
-      await uploadBytes(storageRef, file, metadata);
-      const downloadUrl = await getDownloadURL(storageRef);
+      if (uploadTarget !== 'storage' || !downloadUrl) {
+        const firestore = await getSafeDb();
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const chunks = splitBytesToBase64Chunks(bytes);
+        if (chunks.length === 0) {
+          throw new Error('Berkas PDF tidak memiliki konten.');
+        }
 
-      // Step B: Save to Firestore
+        const versionId = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const updatedAt = new Date().toISOString();
+        const BATCH_SIZE = 3;
+
+        for (let start = 0; start < chunks.length; start += BATCH_SIZE) {
+          const slice = chunks.slice(start, start + BATCH_SIZE);
+          await Promise.all(
+            slice.map((chunkData, offset) => {
+              const index = start + offset;
+              return setDoc(doc(firestore, 'portfolioOwner', cvChunkDocId(versionId, index)), {
+                versionId,
+                index,
+                data: chunkData,
+                updatedAt,
+              });
+            }),
+          );
+        }
+
+        const metaDoc: CvMetaDoc = {
+          versionId,
+          fileName: safeName,
+          contentType: 'application/pdf',
+          sizeBytes: file.size,
+          chunkCount: chunks.length,
+          updatedAt,
+        };
+        await setDoc(doc(firestore, 'portfolioOwner', CV_META_DOC_ID), metaDoc);
+
+        downloadUrl = buildCvApiUrl(versionId);
+        newStoragePath = buildFirestoreCvPath(versionId);
+        uploadTarget = 'firestore';
+      }
+
       const updatedProfile: ProfileData = {
         ...profile,
         cvUrl: downloadUrl,
-        cvFileName: file.name,
+        cvFileName: safeName,
         cvUpdatedAt: new Date().toISOString(),
         cvStoragePath: newStoragePath,
       };
 
-      updateProfileAndStats(updatedProfile, stats);
+      await updateProfileAndStats(updatedProfile, stats);
       setProfileFormData(updatedProfile);
       setCvLinkInput(downloadUrl);
-      setCvFileNameInput(file.name);
+      setCvFileNameInput(safeName);
 
-      // Step C: Fail-Safe cleanup - delete old file from Storage only after new one is successfully saved
       if (oldStoragePath && oldStoragePath !== newStoragePath) {
         try {
-          await deleteObject(ref(storage, oldStoragePath));
+          await cleanupOldCvStorage(oldStoragePath, {
+            deleteMetaDoc: uploadTarget === 'storage',
+            knownChunkCount: oldChunkCount,
+          });
         } catch (cleanupErr) {
           console.warn('[Admin] Old CV cleanup warning:', cleanupErr);
         }
       }
 
-      // Step D: On-demand ISR revalidation for homepage
-      await revalidatePortfolio('/', await adminIdToken());
+      await revalidateCvSafely();
 
       toast({
         title: "CV Berhasil Diunggah",
-        description: `Berkas "${file.name}" aktif dan siap diunduh di halaman utama.`,
+        description:
+          uploadTarget === 'firestore'
+            ? `Berkas "${safeName}" tersimpan aman melalui Firestore (/api/cv) dan aktif di halaman utama.`
+            : `Berkas "${safeName}" aktif dan siap diunduh di halaman utama.`,
       });
     } catch (err: any) {
       console.error('[Admin] CV upload error:', err);
-      const isCorsOrNotFound = err?.message?.includes('CORS') || err?.message?.includes('preflight') || err?.message?.includes('404') || err?.code === 'storage/unknown' || err?.code === 'storage/bucket-not-found';
       toast({
         variant: "destructive",
-        title: isCorsOrNotFound ? "Storage Belum Siap / CORS" : "Gagal Mengunggah CV",
-        description: isCorsOrNotFound 
-          ? "Bucket Firebase Storage belum aktif di Firebase Console. Gunakan tab 'Tautan / Link (Instan)' untuk memasukkan link Google Drive Anda."
-          : (err.message || "Terjadi kesalahan saat mengunggah berkas ke Storage."),
+        title: "Gagal Mengunggah CV",
+        description: err?.message || "Terjadi kesalahan saat menyimpan berkas CV.",
       });
     } finally {
       setIsUploadingCv(false);
     }
+  };
+
+  const handleCvUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    // Reset input value so re-selecting same file triggers change
+    e.target.value = '';
+    if (!file) return;
+    await processCvFile(file);
   };
 
   const handleSaveCvLink = async (e: React.FormEvent) => {
@@ -903,9 +1140,14 @@ function AdminContent() {
       return;
     }
 
-    let finalUrl = cvLinkInput.trim();
-    if (!/^https?:\/\//i.test(finalUrl)) {
-      finalUrl = 'https://' + finalUrl;
+    const finalUrl = normalizeSafeCvLinkUrl(cvLinkInput);
+    if (!finalUrl) {
+      toast({
+        variant: "destructive",
+        title: "Tautan Tidak Valid",
+        description: "Gunakan URL http:// atau https:// yang valid. Skema berbahaya (javascript:, data:, vbscript:, file:) tidak diizinkan.",
+      });
+      return;
     }
 
     const finalName = cvFileNameInput.trim() || 'Curriculum_Vitae_Nara_Andra_Tyaga.pdf';
@@ -921,21 +1163,19 @@ function AdminContent() {
         cvStoragePath: '', // Non-storage link
       };
 
-      updateProfileAndStats(updatedProfile, stats);
+      await updateProfileAndStats(updatedProfile, stats);
       setProfileFormData(updatedProfile);
+      setCvLinkInput(finalUrl);
 
-      // Clean up old Storage file if it existed
       if (oldStoragePath) {
         try {
-          const storage = getStorage(firebaseApp);
-          await deleteObject(ref(storage, oldStoragePath));
+          await cleanupOldCvStorage(oldStoragePath, { deleteMetaDoc: true });
         } catch (cleanupErr) {
-          console.warn('[Admin] Old Storage cleanup warning:', cleanupErr);
+          console.warn('[Admin] Old CV cleanup warning:', cleanupErr);
         }
       }
 
-      // Trigger instant on-demand revalidation for homepage
-      await revalidatePortfolio('/', await adminIdToken());
+      await revalidateCvSafely();
 
       toast({
         title: "Tautan CV Berhasil Disimpan",
@@ -963,17 +1203,14 @@ function AdminContent() {
     const storagePathToDelete = profile?.cvStoragePath;
 
     try {
-      // Step 1: Delete binary from Firebase Storage if path exists
       if (storagePathToDelete) {
         try {
-          const storage = getStorage(firebaseApp);
-          await deleteObject(ref(storage, storagePathToDelete));
+          await cleanupOldCvStorage(storagePathToDelete, { deleteMetaDoc: true });
         } catch (storageErr) {
-          console.warn('[Admin] Storage delete warning:', storageErr);
+          console.warn('[Admin] CV storage delete warning:', storageErr);
         }
       }
 
-      // Step 2: Clear fields in Firestore
       const updatedProfile: ProfileData = {
         ...profile,
         cvUrl: '',
@@ -982,13 +1219,12 @@ function AdminContent() {
         cvStoragePath: '',
       };
 
-      updateProfileAndStats(updatedProfile, stats);
+      await updateProfileAndStats(updatedProfile, stats);
       setProfileFormData(updatedProfile);
       setCvLinkInput('');
       setCvFileNameInput('');
 
-      // Step 3: On-demand ISR revalidation for homepage
-      await revalidatePortfolio('/', await adminIdToken());
+      await revalidateCvSafely();
 
       toast({
         title: "CV Berhasil Dihapus",
@@ -2016,7 +2252,9 @@ function AdminContent() {
                         <div className="min-w-0 space-y-1">
                           <div className="flex items-center gap-2 flex-wrap">
                             <Badge className="bg-primary text-primary-foreground text-[9px] font-black uppercase px-2 py-0.5 rounded-md">
-                              {profile.cvStoragePath ? "PDF Storage" : "Tautan Cloud"}
+                              {profile.cvStoragePath
+                                ? (isFirestoreCvPath(profile.cvStoragePath) ? "PDF Tersimpan" : "PDF Storage")
+                                : "Tautan Cloud"}
                             </Badge>
                             <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                               Aktif di Hero
@@ -2182,12 +2420,39 @@ function AdminContent() {
                       </Button>
                     </form>
                   ) : (
-                    /* Mode 2: Upload File PDF ke Firebase Storage */
+                    /* Mode 2: Upload File PDF (Hybrid Firebase Storage / Firestore) */
                     <div className="space-y-6 animate-in fade-in duration-300">
                       <div
                         onClick={() => !isUploadingCv && cvFileInputRef.current?.click()}
+                        onDragEnter={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (!isUploadingCv) setIsDraggingCv(true);
+                        }}
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (!isUploadingCv && !isDraggingCv) setIsDraggingCv(true);
+                        }}
+                        onDragLeave={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          if (e.currentTarget.contains(e.relatedTarget as Node | null)) return;
+                          setIsDraggingCv(false);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsDraggingCv(false);
+                          if (isUploadingCv) return;
+                          const droppedFile = e.dataTransfer?.files?.[0];
+                          if (droppedFile) {
+                            void processCvFile(droppedFile);
+                          }
+                        }}
                         className={cn(
                           "p-8 sm:p-14 rounded-3xl border-2 border-dashed border-border/70 hover:border-primary/60 bg-muted/20 hover:bg-muted/30 transition-all text-center cursor-pointer space-y-4 group",
+                          isDraggingCv && "border-primary bg-primary/5",
                           isUploadingCv && "pointer-events-none opacity-60"
                         )}
                       >
@@ -2200,7 +2465,11 @@ function AdminContent() {
                         </div>
                         <div className="space-y-1">
                           <h4 className="font-black text-base uppercase tracking-wider text-foreground">
-                            {isUploadingCv ? "Sedang Mengunggah CV ke Firebase Storage..." : "Klik atau Seret Berkas PDF ke Sini"}
+                            {isUploadingCv
+                              ? "Sedang Mengunggah & Menyimpan CV..."
+                              : isDraggingCv
+                                ? "Lepaskan Berkas PDF di Sini"
+                                : "Klik atau Seret Berkas PDF ke Sini"}
                           </h4>
                           <p className="text-xs text-muted-foreground max-w-md mx-auto">
                             Format yang didukung: <strong>.PDF saja</strong> (Ukuran maksimal 5MB).
@@ -2218,10 +2487,10 @@ function AdminContent() {
 
                       <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400 space-y-1">
                         <p className="font-bold flex items-center gap-2">
-                          <AlertCircle className="h-4 w-4" /> Catatan Firebase Storage:
+                          <AlertCircle className="h-4 w-4" /> Catatan Penyimpanan Otomatis (Hybrid):
                         </p>
                         <p className="text-[11px] leading-relaxed">
-                          Metode upload biner ini memerlukan <strong>Cloud Storage aktif</strong> di Firebase Console dan konfigurasi CORS untuk domain Anda. Jika Anda menemui kendala jaringan/CORS, gunakan tab <strong>&quot;Tautan / Link (Instan)&quot;</strong> di atas.
+                          Unggahan PDF otomatis memakai <strong>Firebase Storage</strong> jika bucket aktif, atau beralih ke penyimpanan <strong>Firestore aman (<code>/api/cv</code>)</strong> tanpa kendala CORS. Anda juga tetap dapat menggunakan tab <strong>&quot;Tautan / Link (Instan)&quot;</strong> untuk URL eksternal seperti Google Drive.
                         </p>
                       </div>
                     </div>

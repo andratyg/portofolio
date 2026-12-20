@@ -19,7 +19,9 @@ const ALLOWED_STATIC_PATHS = new Set([
   '/experience',
   '/blog',
   '/contact',
+  '/resume',
   '/api/public-data',
+  '/api/cv',
 ]);
 
 export async function revalidatePortfolio(path: string = '/', idToken?: string) {
@@ -49,7 +51,9 @@ export async function revalidatePortfolio(path: string = '/', idToken?: string) 
       revalidatePath('/experience');
       revalidatePath('/blog');
       revalidatePath('/contact');
+      revalidatePath('/resume');
       revalidatePath('/api/public-data');
+      revalidatePath('/api/cv');
       // Every project and certificate page, and the sitemap that lists them,
       // so an item saved in /admin is crawlable right away.
       revalidatePath('/projects/[slug]', 'page');
