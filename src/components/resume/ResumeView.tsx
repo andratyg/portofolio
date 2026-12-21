@@ -24,6 +24,7 @@ import {
   Sparkles
 } from 'lucide-react';
 import { ProfileData, Project, Certificate, Experience, TechSkill } from '@/lib/types';
+import { getEducationEntries, educationProgram, educationPeriod } from '@/lib/education';
 
 interface ResumeViewProps {
   profile: ProfileData;
@@ -46,6 +47,7 @@ export function ResumeView({
   const { play } = useAudioFX();
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<RoleFilter>('all');
+  const educationEntries = useMemo(() => getEducationEntries(experiences), [experiences]);
 
   const handlePrint = () => {
     play('click');
@@ -385,14 +387,17 @@ export function ResumeView({
             {language === 'id' ? 'Pendidikan & Kredensial Resmi' : 'Education & Credentials'}
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            {/* Education entry */}
-            <div>
-              <p className="font-bold text-slate-950">SMK Wikrama Bogor</p>
-              <p className="text-slate-700">
-                {language === 'id' ? 'Pengembangan Perangkat Lunak & Gim (PPLG)' : 'Software & Game Development'}
-              </p>
-              <p className="text-[11px] text-slate-500 font-mono">2025 – Sekarang</p>
-            </div>
+            {/* Education entries, from the riwayat in /admin */}
+            {educationEntries.map((exp) => {
+              const program = educationProgram(exp, language);
+              return (
+                <div key={exp.id}>
+                  <p className="font-bold text-slate-950">{exp.company || exp.titleId}</p>
+                  {program && <p className="text-slate-700">{program}</p>}
+                  <p className="text-[11px] text-slate-500 font-mono">{educationPeriod(exp.year, language)}</p>
+                </div>
+              );
+            })}
 
             {/* Top Certificates */}
             {certificates.slice(0, 4).map((c) => (
