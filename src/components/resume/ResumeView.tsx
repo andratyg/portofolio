@@ -391,7 +391,7 @@ export function ResumeView({
               <p className="text-slate-700">
                 {language === 'id' ? 'Pengembangan Perangkat Lunak & Gim (PPLG)' : 'Software & Game Development'}
               </p>
-              <p className="text-[11px] text-slate-500 font-mono">2023 – Sekarang</p>
+              <p className="text-[11px] text-slate-500 font-mono">2025 – Sekarang</p>
             </div>
 
             {/* Top Certificates */}
