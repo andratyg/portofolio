@@ -1357,7 +1357,7 @@ index 4b82c19..e921d74 100644
                 ) : (
                   <div className="border-l-2 border-emerald-500/40 pl-3 py-0.5">
                     <p className="text-slate-200 font-bold text-xs">Pengembangan Perangkat Lunak & Gim (PPLG)</p>
-                    <p className="text-cyan-300 text-[11px]">SMK Wikrama Bogor • <span className="text-slate-400">2023 - Sekarang</span></p>
+                    <p className="text-cyan-300 text-[11px]">SMK Wikrama Bogor • <span className="text-slate-400">2025 - Sekarang</span></p>
                     <p className="text-slate-400 text-[11px] mt-0.5">Mempelajari arsitektur full-stack, Next.js, Laravel, best practices clean code, dan pengembangan aplikasi skala industri.</p>
                   </div>
                 )}
