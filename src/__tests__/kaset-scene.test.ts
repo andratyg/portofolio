@@ -5,10 +5,12 @@ import { describe, expect, it } from 'vitest';
 import {
   CAFE_HALL_LAYOUT,
   OVERLOOK_CLEARING,
+  PARKING_LOT_BOUNDS,
   TRAIL_HALF_WIDTH,
   TRAIL_WAYPOINTS,
   clampExplorePosition,
   isInMountainVistaCorridor,
+  isInParkingArea,
   isInTrailCorridor,
   sampleGroundHeight,
   sampleTerrainY,
@@ -164,7 +166,7 @@ describe('R1: Taman Nara cafe bar & hall clearance', () => {
     const probes: Array<{ label: string; point: [number, number]; check: (x: number, z: number) => boolean }> = [
       {
         label: 'barCollider',
-        point: [0, 10.8],
+        point: [0, 11.5],
         check: (x, z) => isInsideAabb(x, z, CAFE_HALL_LAYOUT.barCollider),
       },
       {
@@ -237,6 +239,24 @@ describe('R1: Taman Nara cafe bar & hall clearance', () => {
       expect(p.x).toBeLessThanOrEqual(12.0);
       expect(p.z).toBeLessThanOrEqual(12.0);
     }
+  });
+
+  it('allows walking behind the espresso bar (barista aisle) and entering the motorcycle-only parking lot', () => {
+    // Barista aisle behind counter is now walkable from both flanks (e.g., x = -4.5 -> 0 at z = 12.4)
+    const behindBar = new THREE.Vector3(0, 0, 12.4);
+    clampExplorePosition(behindBar);
+    expect(behindBar.x).toBeCloseTo(0, 2);
+    expect(behindBar.z).toBeCloseTo(12.4, 2);
+
+    // Motorcycle parking lot bounds are recognized and walkable
+    const parkCenter = new THREE.Vector3(-18.2, 0, 14.0);
+    expect(isInParkingArea(parkCenter.x, parkCenter.z)).toBe(true);
+    clampExplorePosition(parkCenter);
+    expect(parkCenter.x).toBeGreaterThanOrEqual(PARKING_LOT_BOUNDS.minX);
+    expect(parkCenter.x).toBeLessThanOrEqual(PARKING_LOT_BOUNDS.maxX);
+    expect(parkCenter.z).toBeGreaterThanOrEqual(PARKING_LOT_BOUNDS.minZ);
+    expect(parkCenter.z).toBeLessThanOrEqual(PARKING_LOT_BOUNDS.maxZ);
+    expect(sampleGroundHeight(-18.2, 14.0)).toBeCloseTo(-1.62, 2);
   });
 });
 

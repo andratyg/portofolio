@@ -69,7 +69,8 @@ export interface TrailWaypoint {
 
 export const CAFE_HALL_LAYOUT = {
   desk: DESK_BOUNDS,
-  barCollider: { minX: -4.1, maxX: 4.1, minZ: 9.95, maxZ: 13.1 } as Aabb2D,
+  barCollider: { minX: -3.98, maxX: 3.98, minZ: 10.94, maxZ: 12.16 } as Aabb2D,
+  barStoolsCollider: { minX: -3.98, maxX: 3.98, minZ: 10.02, maxZ: 10.76 } as Aabb2D,
   barCounterWidth: 7.8,
   barCounterDepth: 1.12,
   barCenterZ: 11.55,
@@ -93,7 +94,22 @@ export const CAFE_HALL_LAYOUT = {
   lounge: { minX: 7.1, maxX: 10.9, minZ: 9.25, maxZ: 12.2 } as Aabb2D,
   planter: { minX: -12.5, maxX: -10.0, minZ: 10.65, maxZ: 12.85 } as Aabb2D,
   doorway: { wallX: -12.6, minZ: 8.1, maxZ: 10.7, passMinZ: 8.45, passMaxZ: 10.35 },
+  baristaAisle: { minX: -5.4, maxX: 5.4, minZ: 12.16, maxZ: 12.78 } as Aabb2D,
 } as const;
+
+export const PARKING_LOT_BOUNDS: Aabb2D = { minX: -24.2, maxX: -14.8, minZ: 10.6, maxZ: 19.6 };
+export const PARKING_LOT_Y = -1.62;
+const PARKING_MOTOR_COLLIDERS: readonly Aabb2D[] = [
+  { minX: -22.5, maxX: -20.5, minZ: 12.0, maxZ: 13.05 },
+  { minX: -22.5, maxX: -20.5, minZ: 13.55, maxZ: 14.6 },
+  { minX: -22.5, maxX: -20.5, minZ: 15.1, maxZ: 16.15 },
+  { minX: -22.5, maxX: -20.5, minZ: 16.65, maxZ: 17.7 },
+  { minX: -17.3, maxX: -15.3, minZ: 16.4, maxZ: 17.45 },
+];
+const PARKING_RIDER_COLLIDERS: readonly Circle2D[] = [
+  { x: -19.2, z: 13.3, radius: 0.42 },
+  { x: -19.1, z: 14.6, radius: 0.42 },
+];
 
 export const TRAIL_WAYPOINTS: readonly TrailWaypoint[] = [
   { x: -12.6, z: 9.4, y: TERRACE_Y },
@@ -103,6 +119,17 @@ export const TRAIL_WAYPOINTS: readonly TrailWaypoint[] = [
   { x: -19.8, z: -0.8, y: -1.25 },
   { x: -18.6, z: -5.8, y: -1.35 },
 ];
+
+export const PARKING_ENTRY_WAYPOINT: TrailWaypoint = { x: -16.8, z: 10.6, y: PARKING_LOT_Y };
+
+export function isInParkingArea(x: number, z: number, margin = 0): boolean {
+  return (
+    x >= PARKING_LOT_BOUNDS.minX - margin &&
+    x <= PARKING_LOT_BOUNDS.maxX + margin &&
+    z >= PARKING_LOT_BOUNDS.minZ - margin &&
+    z <= PARKING_LOT_BOUNDS.maxZ + margin
+  );
+}
 
 export const TRAIL_HALF_WIDTH = 1.25;
 export const OVERLOOK_CLEARING: Circle2D = { x: -18.6, z: -5.8, radius: 2.5 };
@@ -165,6 +192,7 @@ function closestOnTrail(
 }
 
 export function isInTrailCorridor(x: number, z: number, margin = 0): boolean {
+  if (isInParkingArea(x, z, margin)) return true;
   for (let i = 0; i < TRAIL_WAYPOINTS.length - 1; i++) {
     const a = TRAIL_WAYPOINTS[i];
     const b = TRAIL_WAYPOINTS[i + 1];
@@ -1498,7 +1526,7 @@ export function sampleTerrainY(x: number, z: number): number {
     }
   }
 
-  // Grade hillside earth cleanly along W1..W5 & OVERLOOK_CLEARING (staying <= -1.42 under deck/steps)
+  // Grade hillside earth cleanly along W1..W5, OVERLOOK_CLEARING, and motorcycle parking lot
   if (x < -14.0) {
     const tr = closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH);
     const fadeDist = tr.dist - (tr.radius - TRAIL_HALF_WIDTH);
@@ -1506,6 +1534,15 @@ export function sampleTerrainY(x: number, z: number): number {
       const t = THREE.MathUtils.clamp((fadeDist - 1.45) / (3.2 - 1.45), 0, 1);
       const w = (1 - t * t * (3 - 2 * t)) * THREE.MathUtils.smoothstep(-x, 14.0, 15.0);
       baseY = THREE.MathUtils.lerp(baseY, tr.y - 0.04, w);
+    }
+    // Flat gravel/paving pad for the motorcycle-only parking area south of the exit steps
+    const pdx = Math.max(0, PARKING_LOT_BOUNDS.minX - x, x - PARKING_LOT_BOUNDS.maxX);
+    const pdz = Math.max(0, PARKING_LOT_BOUNDS.minZ - z, z - PARKING_LOT_BOUNDS.maxZ);
+    const pDist = Math.hypot(pdx, pdz);
+    if (pDist < 2.6) {
+      const pt = THREE.MathUtils.clamp(pDist / 2.6, 0, 1);
+      const pw = (1 - pt * pt * (3 - 2 * pt)) * THREE.MathUtils.smoothstep(-x, 14.0, 14.8);
+      baseY = THREE.MathUtils.lerp(baseY, PARKING_LOT_Y - 0.04, pw);
     }
   }
 
@@ -1558,6 +1595,8 @@ export function sampleGroundHeight(x: number, z: number): number {
     const t = THREE.MathUtils.clamp((-13.0 - x) / 1.6, 0, 1);
     return THREE.MathUtils.lerp(TERRACE_Y, TRAIL_WAYPOINTS[1].y, t);
   }
+  // Outdoor motorcycle parking lot
+  if (isInParkingArea(x, z)) return PARKING_LOT_Y;
   // Outdoor hillside trail & overlook clearing
   if (x < -14.6 || (x < -12.6 && (z < 8.0 || z > 10.8))) {
     return closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH).y;
@@ -1577,13 +1616,28 @@ export function sampleGroundHeight(x: number, z: number): number {
 }
 
 export function clampExplorePosition(pos: THREE.Vector3): void {
-  // 1. Outdoors west of cafe left wall (x < -12.6): clamp to trail capsules + overlook clearing and return
+  // 1. Outdoors west of cafe left wall (x < -12.6): allow walking on trail, overlook, AND motorcycle parking lot
   if (pos.x < CAFE_HALL_LAYOUT.doorway.wallX) {
+    if (isInParkingArea(pos.x, pos.z, 0.05)) {
+      pos.x = THREE.MathUtils.clamp(pos.x, PARKING_LOT_BOUNDS.minX + 0.35, PARKING_LOT_BOUNDS.maxX - 0.35);
+      pos.z = THREE.MathUtils.clamp(pos.z, PARKING_LOT_BOUNDS.minZ, PARKING_LOT_BOUNDS.maxZ - 0.35);
+      for (const mb of PARKING_MOTOR_COLLIDERS) {
+        pushOutAabb(pos, mb.minX, mb.maxX, mb.minZ, mb.maxZ);
+      }
+      for (const rc of PARKING_RIDER_COLLIDERS) {
+        pushOutCircle(pos, rc.x, rc.z, rc.radius);
+      }
+      return;
+    }
     const closest = closestOnTrail(pos.x, pos.z, 0, 0.95);
     if (closest.dist > closest.radius && closest.dist > 1e-6) {
-      const s = closest.radius / closest.dist;
-      pos.x = closest.cx + (pos.x - closest.cx) * s;
-      pos.z = closest.cz + (pos.z - closest.cz) * s;
+      // Allow smooth walk south from the landing (x ∈ [-18.4, -15.0], z near 9.4..10.6) into the parking lot
+      const inParkingConnector = pos.x >= -18.8 && pos.x <= -14.8 && pos.z >= 9.0 && pos.z <= 11.2;
+      if (!inParkingConnector) {
+        const s = closest.radius / closest.dist;
+        pos.x = closest.cx + (pos.x - closest.cx) * s;
+        pos.z = closest.cz + (pos.z - closest.cz) * s;
+      }
     }
     if (pos.z < CAFE_HALL_LAYOUT.doorway.passMinZ || pos.z > CAFE_HALL_LAYOUT.doorway.passMaxZ) {
       pos.x = Math.min(pos.x, CAFE_HALL_LAYOUT.doorway.wallX);
@@ -1630,7 +1684,8 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
       pos.x = Math.min(pos.x, 12.0);
     }
 
-    pos.z = Math.min(pos.z, 12.0);
+    // Allow walking behind the bar counter into the barista zone (z up to 12.62 when |x| <= 5.2)
+    pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.2 ? 12.62 : 12.0);
 
     if (!inDoorwayThroat) {
       pushOutAabb(pos, DESK_BOUNDS.minX, DESK_BOUNDS.maxX, DESK_BOUNDS.minZ, DESK_BOUNDS.maxZ);
@@ -1640,6 +1695,13 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
         CAFE_HALL_LAYOUT.barCollider.maxX,
         CAFE_HALL_LAYOUT.barCollider.minZ,
         CAFE_HALL_LAYOUT.barCollider.maxZ,
+      );
+      pushOutAabb(
+        pos,
+        CAFE_HALL_LAYOUT.barStoolsCollider.minX,
+        CAFE_HALL_LAYOUT.barStoolsCollider.maxX,
+        CAFE_HALL_LAYOUT.barStoolsCollider.minZ,
+        CAFE_HALL_LAYOUT.barStoolsCollider.maxZ,
       );
       pushOutAabb(
         pos,
@@ -1670,7 +1732,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
 
       // Re-apply patio wall bounds so no obstacle push-out ejects player past cafe walls
       pos.x = Math.min(pos.x, 12.0);
-      pos.z = Math.min(pos.z, 12.0);
+      pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.2 ? 12.62 : 12.0);
       if (
         pos.z < CAFE_HALL_LAYOUT.doorway.passMinZ ||
         pos.z > CAFE_HALL_LAYOUT.doorway.passMaxZ
@@ -3195,15 +3257,24 @@ export function buildBogorOutdoorWorld(
     counterRig.add(slat);
   }
 
-  // Detailed Espresso Machine + dual portafilters + grinder
-  const espresso = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.02, 0.66, 0.62)), machineMat);
-  espresso.position.set(-2.15, 1.81, 0.06);
+  // Detailed Espresso Machine + dual portafilters + steam wands + cup warmer + knock box + grinder + V60 + kettle + tamper + milk pitchers + blender
+  const espresso = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.06, 0.68, 0.62)), machineMat);
+  espresso.position.set(-2.15, 1.82, 0.06);
   espresso.castShadow = true;
   counterRig.add(espresso);
-  const dripTray = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.98, 0.07, 0.28)), chromeMat);
+  const dripTray = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.02, 0.07, 0.28)), chromeMat);
   dripTray.position.set(-2.15, 1.515, -0.25);
   counterRig.add(dripTray);
-  [-2.35, -1.95].forEach((gx) => {
+  // Cup-warmer rail + stacked espresso cups on top of espresso machine
+  const warmerRail = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.0, 0.06, 0.03)), chromeMat);
+  warmerRail.position.set(-2.15, 2.2, -0.22);
+  counterRig.add(warmerRail);
+  [-2.48, -2.26, -2.04, -1.82].forEach((cx) => {
+    const topCup = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.045, 0.09, 10)), cupMat);
+    topCup.position.set(cx, 2.2, 0.08);
+    counterRig.add(topCup);
+  });
+  [-2.38, -1.92].forEach((gx) => {
     const groupHead = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.065, 0.065, 0.1, 10)), chromeMat);
     groupHead.position.set(gx, 1.82, -0.25);
     counterRig.add(groupHead);
@@ -3211,10 +3282,90 @@ export function buildBogorOutdoorWorld(
     handle.rotation.x = Math.PI / 2;
     handle.position.set(gx, 1.79, -0.39);
     counterRig.add(handle);
+    // Steam wand angled downward beside each grouphead
+    const wand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.012, 0.012, 0.24, 6)), chromeMat);
+    wand.position.set(gx + (gx < -2.15 ? -0.18 : 0.18), 1.72, -0.24);
+    wand.rotation.z = gx < -2.15 ? 0.24 : -0.24;
+    counterRig.add(wand);
   });
-  const grinder = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.14, 0.18, 0.54, 10)), machineMat);
-  grinder.position.set(-1.12, 1.75, 0.06);
+  // Burr grinder with bean hopper & dosing chute
+  const grinder = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.14, 0.18, 0.48, 10)), machineMat);
+  grinder.position.set(-1.18, 1.72, 0.06);
   counterRig.add(grinder);
+  const hopper = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16, 0.07, 0.28, 12)), glassMat);
+  hopper.position.set(-1.18, 2.08, 0.06);
+  counterRig.add(hopper);
+  const beansFill = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.13, 0.06, 0.14, 10)), jarMat);
+  beansFill.position.set(-1.18, 2.02, 0.06);
+  counterRig.add(beansFill);
+  // Knock box + tamper & mat + digital brew scale
+  const knockBox = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.18, 0.28)), blackMetalMat);
+  knockBox.position.set(-1.58, 1.57, 0.12);
+  counterRig.add(knockBox);
+  const knockBar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.016, 0.016, 0.24, 8)), chromeMat);
+  knockBar.rotation.z = Math.PI / 2;
+  knockBar.position.set(-1.58, 1.65, 0.12);
+  counterRig.add(knockBar);
+  const tamperMat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.02, 0.24)), blackMetalMat);
+  tamperMat.position.set(-0.76, 1.49, 0.08);
+  counterRig.add(tamperMat);
+  const tamperBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.048, 0.048, 0.04, 10)), chromeMat);
+  tamperBase.position.set(-0.82, 1.52, 0.08);
+  counterRig.add(tamperBase);
+  const tamperKnob = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.026, 0.02, 0.08, 8)), teakMat);
+  tamperKnob.position.set(-0.82, 1.57, 0.08);
+  counterRig.add(tamperKnob);
+  // 2 stainless milk frothing pitchers
+  [-0.58, -0.38].forEach((px, pi) => {
+    const pitcher = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055 + pi * 0.01, 0.068 + pi * 0.01, 0.16 + pi * 0.03, 10)), chromeMat);
+    pitcher.position.set(px, 1.56 + pi * 0.015, 0.14);
+    counterRig.add(pitcher);
+  });
+  // Gooseneck pour-over kettle + digital scale + V60 dripper on glass server
+  const kettle = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.09, 0.11, 0.24, 12)), chromeMat);
+  kettle.position.set(-0.08, 1.6, 0.08);
+  counterRig.add(kettle);
+  const spout = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.012, 0.018, 0.2, 6)), chromeMat);
+  spout.position.set(0.04, 1.62, 0.08);
+  spout.rotation.z = -0.82;
+  counterRig.add(spout);
+  const scalePad = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, 0.03, 0.24)), blackMetalMat);
+  scalePad.position.set(0.28, 1.495, 0.08);
+  counterRig.add(scalePad);
+  const server = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.075, 0.09, 0.18, 12)), glassMat);
+  server.position.set(0.28, 1.6, 0.08);
+  counterRig.add(server);
+  const v60 = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.09, 0.12, 12)), ceramicMat);
+  v60.rotation.x = Math.PI;
+  v60.position.set(0.28, 1.74, 0.08);
+  counterRig.add(v60);
+  // Ice blender for Es Kopi Gula Aren & Matcha Latte
+  const blenderBase = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.18, 0.26)), blackMetalMat);
+  blenderBase.position.set(-3.55, 1.57, 0.1);
+  counterRig.add(blenderBase);
+  const blenderJar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.11, 0.085, 0.36, 10)), glassMat);
+  blenderJar.position.set(-3.55, 1.84, 0.1);
+  counterRig.add(blenderJar);
+  const blenderLid = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.115, 0.115, 0.05, 10)), blackMetalMat);
+  blenderLid.position.set(-3.55, 2.04, 0.1);
+  counterRig.add(blenderLid);
+  // Back-bar under-shelf mini-fridge & sink station along rear wall so barista workspace feels complete
+  const backSink = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 1.12, 0.62)), machineMat);
+  backSink.position.set(-2.35, 0.56, 1.05);
+  backSink.receiveShadow = true;
+  cafeBar.add(backSink);
+  const sinkBasin = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.75, 0.05, 0.44)), chromeMat);
+  sinkBasin.position.set(-2.8, 1.13, 1.05);
+  cafeBar.add(sinkBasin);
+  const faucet = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.018, 0.022, 0.36, 8)), chromeMat);
+  faucet.position.set(-2.8, 1.3, 1.24);
+  cafeBar.add(faucet);
+  const backFridge = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.1, 1.12, 0.62)), chromeMat);
+  backFridge.position.set(2.35, 0.56, 1.05);
+  cafeBar.add(backFridge);
+  const fridgeDoorLine = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.96, 0.04)), blackMetalMat);
+  fridgeDoorLine.position.set(2.35, 0.56, 0.72);
+  cafeBar.add(fridgeDoorLine);
 
   // Glass pastry display case + miniature pastry blocks
   const pastryMat = trackMat(new THREE.MeshStandardMaterial({ color: '#d49a4c', roughness: 0.78 }));
@@ -3259,47 +3410,108 @@ export function buildBogorOutdoorWorld(
     counterRig.add(sBase);
   });
 
-  // Readable KOPI TERAS SALAK chalkboard menu facing -Z (material index 5!)
+  // Rich, complete KOPI TERAS SALAK chalkboard menu facing -Z (material index 5!)
   const menuCanvas = document.createElement('canvas');
-  menuCanvas.width = 640;
-  menuCanvas.height = 400;
+  menuCanvas.width = 1024;
+  menuCanvas.height = 640;
   const mctx = menuCanvas.getContext('2d');
   if (mctx) {
-    mctx.fillStyle = '#1b2620';
-    mctx.fillRect(0, 0, 640, 400);
+    mctx.fillStyle = '#16211c';
+    mctx.fillRect(0, 0, 1024, 640);
+    // Double ornamental border + subtle corner dots
     mctx.strokeStyle = '#eebe54';
-    mctx.lineWidth = 10;
-    mctx.strokeRect(16, 16, 608, 368);
+    mctx.lineWidth = 12;
+    mctx.strokeRect(20, 20, 984, 600);
+    mctx.strokeStyle = 'rgba(238, 190, 84, 0.45)';
+    mctx.lineWidth = 3;
+    mctx.strokeRect(36, 36, 952, 568);
+
+    // Header
     mctx.fillStyle = '#eebe54';
-    mctx.font = `800 42px ${FONT_SANS}`;
+    mctx.font = `800 54px ${FONT_SANS}`;
     mctx.textAlign = 'center';
-    mctx.fillText('KOPI TERAS SALAK', 320, 82);
-    mctx.fillStyle = '#f7f2e5';
-    mctx.font = `600 26px ${FONT_MONO}`;
-    mctx.textAlign = 'left';
-    const items = [
-      ['Espresso', '15k'],
-      ['Kopi Tubruk Salak', '18k'],
-      ['Es Kopi Gula Aren', '22k'],
-      ['V60 Bogor', '25k'],
-      ['Matcha Latte', '24k'],
-    ];
-    items.forEach(([label, price], i) => {
-      mctx.fillText(label, 64, 148 + i * 44);
-      mctx.textAlign = 'right';
+    mctx.fillText('KOPI TERAS SALAK', 512, 98);
+    mctx.fillStyle = '#b9c9be';
+    mctx.font = `600 20px ${FONT_MONO}`;
+    mctx.fillText('BOGOR 820M · HOUSE ROAST & MANUAL BREW', 512, 132);
+
+    // Divider line
+    mctx.strokeStyle = 'rgba(238, 190, 84, 0.55)';
+    mctx.lineWidth = 2;
+    mctx.beginPath();
+    mctx.moveTo(72, 152);
+    mctx.lineTo(952, 152);
+    mctx.stroke();
+
+    const drawCol = (
+      xLeft: number,
+      xRight: number,
+      startY: number,
+      title: string,
+      rows: Array<[string, string]>,
+    ) => {
       mctx.fillStyle = '#eebe54';
-      mctx.fillText(price, 576, 148 + i * 44);
-      mctx.fillStyle = '#f7f2e5';
+      mctx.font = `800 24px ${FONT_SANS}`;
       mctx.textAlign = 'left';
-    });
+      mctx.fillText(title, xLeft, startY);
+      mctx.font = `600 22px ${FONT_MONO}`;
+      rows.forEach(([label, price], idx) => {
+        const y = startY + 38 + idx * 38;
+        mctx.fillStyle = '#f7f2e5';
+        mctx.textAlign = 'left';
+        mctx.fillText(label, xLeft, y);
+        mctx.fillStyle = '#eebe54';
+        mctx.textAlign = 'right';
+        mctx.fillText(price, xRight, y);
+      });
+    };
+
+    drawCol(72, 480, 196, 'ESPRESSO BAR', [
+      ['Espresso Single / Dbl', '15k'],
+      ['Americano Salak', '18k'],
+      ['Es Kopi Gula Aren', '22k'],
+      ['Cappuccino', '24k'],
+      ['Cafe Latte', '25k'],
+    ]);
+    drawCol(72, 480, 444, 'MANUAL BREW', [
+      ['Kopi Tubruk Salak', '18k'],
+      ['V60 Bogor Arabica', '25k'],
+      ['Japanese Iced Pour', '28k'],
+    ]);
+
+    // Vertical column divider
+    mctx.strokeStyle = 'rgba(238, 190, 84, 0.3)';
+    mctx.beginPath();
+    mctx.moveTo(512, 174);
+    mctx.lineTo(512, 575);
+    mctx.stroke();
+
+    drawCol(544, 952, 196, 'NON-COFFEE', [
+      ['Matcha Latte', '24k'],
+      ['Cokelat Hangat Bogor', '22k'],
+      ['Teh Jahe Madu', '18k'],
+      ['Lemon Squash', '20k'],
+      ['Mineral Water', '8k'],
+    ]);
+    drawCol(544, 952, 444, 'PASTRY & SNACK', [
+      ['Croissant Butter', '20k'],
+      ['Pisang Goreng Aren', '18k'],
+      ['Brownies Cokelat', '22k'],
+    ]);
+
+    mctx.fillStyle = 'rgba(238, 190, 84, 0.85)';
+    mctx.font = `600 18px ${FONT_MONO}`;
+    mctx.textAlign = 'center';
+    mctx.fillText('OPEN 07:00 – 22:00  ·  PARKIR MOTOR & OJEK TERSEDIA ←', 512, 588);
   }
   const menuTex = trackTex(new THREE.CanvasTexture(menuCanvas));
   menuTex.colorSpace = THREE.SRGBColorSpace;
+  menuTex.anisotropy = 4;
   const menuBoard = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(3.5, 2.1, 0.1)),
-    [sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, trackMat(new THREE.MeshStandardMaterial({ map: menuTex, roughness: 0.88 }))],
+    trackGeo(new THREE.BoxGeometry(3.9, 2.38, 0.1)),
+    [sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, trackMat(new THREE.MeshStandardMaterial({ map: menuTex, roughness: 0.86 }))],
   );
-  menuBoard.position.set(0, 2.65, 1.25);
+  menuBoard.position.set(0, 2.68, 1.25);
   cafeBar.add(menuBoard);
 
   // Soft warm accent lights on the bar wall so the menu, shelves & pastry case glow warmly
@@ -3307,8 +3519,8 @@ export function buildBogorOutdoorWorld(
   barGlow.position.set(0, 3.65, -0.55);
   cafeBar.add(barGlow);
   // Subtle frame backing around chalkboard menu
-  const menuFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(3.72, 2.32, 0.08)), menuFrameMat);
-  menuFrame.position.set(0, 2.65, 1.28);
+  const menuFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.12, 2.58, 0.08)), menuFrameMat);
+  menuFrame.position.set(0, 2.68, 1.28);
   cafeBar.add(menuFrame);
   // Shelf brackets, syrup bottles, POS stand, foot rail, framed posters & backsplash
   [2.15, 2.85].forEach((sy) => {
@@ -3655,6 +3867,211 @@ export function buildBogorOutdoorWorld(
   });
   group.add(overlookBench);
 
+  // ── 8f. Motorcycle-Only Parking Area (South of Exit Steps) + 2 Ojek Drivers ──
+  const parkW = PARKING_LOT_BOUNDS.maxX - PARKING_LOT_BOUNDS.minX;
+  const parkD = PARKING_LOT_BOUNDS.maxZ - PARKING_LOT_BOUNDS.minZ;
+  const parkCx = (PARKING_LOT_BOUNDS.minX + PARKING_LOT_BOUNDS.maxX) * 0.5;
+  const parkCz = (PARKING_LOT_BOUNDS.minZ + PARKING_LOT_BOUNDS.maxZ) * 0.5;
+
+  const asphaltMat = trackMat(new THREE.MeshStandardMaterial({ color: '#393d42', roughness: 0.94, metalness: 0.04 }));
+  const linePaintMat = trackMat(new THREE.MeshStandardMaterial({ color: '#e6dfd0', roughness: 0.85 }));
+  const tireMat = trackMat(new THREE.MeshStandardMaterial({ color: '#1b1d20', roughness: 0.92 }));
+  const seatLeatherMat = trackMat(new THREE.MeshStandardMaterial({ color: '#262320', roughness: 0.72 }));
+  const ojekGreenMat = trackMat(new THREE.MeshStandardMaterial({ color: '#1e7e46', roughness: 0.78 }));
+  const ojekJacketDarkMat = trackMat(new THREE.MeshStandardMaterial({ color: '#1c2320', roughness: 0.82 }));
+  const skinMat = trackMat(new THREE.MeshStandardMaterial({ color: '#c8956e', roughness: 0.72 }));
+  const jeansMat = trackMat(new THREE.MeshStandardMaterial({ color: '#2f435a', roughness: 0.88 }));
+
+  // Graded asphalt/paving lot + connecting apron to exit steps
+  const parkPad = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(parkW, 0.14, parkD)), asphaltMat);
+  parkPad.position.set(parkCx, PARKING_LOT_Y - 0.07, parkCz);
+  parkPad.receiveShadow = true;
+  group.add(parkPad);
+  const parkApron = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.2, 0.12, 2.2)), asphaltMat);
+  parkApron.position.set(-16.8, PARKING_LOT_Y - 0.06, 10.1);
+  parkApron.receiveShadow = true;
+  group.add(parkApron);
+
+  // Subtle concrete wheel-stop curbs around outer edge (leaves north connector open)
+  const curbH = 0.18;
+  const curbS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(parkW, curbH, 0.24)), retainingStoneMat);
+  curbS.position.set(parkCx, PARKING_LOT_Y + curbH * 0.5, PARKING_LOT_BOUNDS.maxZ - 0.12);
+  group.add(curbS);
+  const curbW = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, parkD)), retainingStoneMat);
+  curbW.position.set(PARKING_LOT_BOUNDS.minX + 0.12, PARKING_LOT_Y + curbH * 0.5, parkCz);
+  group.add(curbW);
+  const curbE = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, parkD - 1.2)), retainingStoneMat);
+  curbE.position.set(PARKING_LOT_BOUNDS.maxX - 0.12, PARKING_LOT_Y + curbH * 0.5, parkCz + 0.6);
+  group.add(curbE);
+
+  // White motorcycle bay stripes (compact bays sized strictly for motorcycles — zero car stalls)
+  for (let i = 0; i < 5; i++) {
+    const bz = 11.75 + i * 1.55;
+    const stripe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.4, 0.015, 0.07)), linePaintMat);
+    stripe.position.set(-21.5, PARKING_LOT_Y + 0.008, bz);
+    group.add(stripe);
+  }
+  // Small parking sign: PARKIR MOTOR SAJA · P
+  const parkSignPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 2.25, 0.1)), blackMetalMat);
+  parkSignPost.position.set(-15.2, PARKING_LOT_Y + 1.125, 11.15);
+  parkSignPost.castShadow = true;
+  group.add(parkSignPost);
+  const parkSignTex = trackTex(makeSignTexture('PARKIR MOTOR', 'KHUSUS RODA 2'));
+  const parkSignMat = trackMat(new THREE.MeshStandardMaterial({ map: parkSignTex, roughness: 0.72 }));
+  const parkSignBoard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.18, 0.44, 0.06)),
+    [blackMetalMat, blackMetalMat, blackMetalMat, blackMetalMat, parkSignMat, parkSignMat],
+  );
+  parkSignBoard.position.set(-15.2, PARKING_LOT_Y + 2.05, 11.15);
+  parkSignBoard.rotation.y = 0.25;
+  group.add(parkSignBoard);
+
+  // Warm overhead pole lantern lighting the parking lot at night
+  const parkPole = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.075, 3.6, 8)), blackMetalMat);
+  parkPole.position.set(-19.5, PARKING_LOT_Y + 1.8, 19.0);
+  group.add(parkPole);
+  const parkBulb = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.32, 0.12, 0.22)), pagodaGlowMat);
+  parkBulb.position.set(-19.5, PARKING_LOT_Y + 3.55, 18.8);
+  group.add(parkBulb);
+
+  // Helper: detailed procedural scooter / motorcycle (zero cars!)
+  const addMotorcycle = (x: number, z: number, yaw: number, bodyHex: string, helmetHex?: string) => {
+    const bike = new THREE.Group();
+    bike.position.set(x, PARKING_LOT_Y, z);
+    bike.rotation.y = yaw;
+    const bodyMat = trackMat(new THREE.MeshStandardMaterial({ color: bodyHex, roughness: 0.36, metalness: 0.22 }));
+
+    // Rear & front wheels
+    [-0.64, 0.66].forEach((wx) => {
+      const tire = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.25, 0.075, 8, 16)), tireMat);
+      tire.position.set(wx, 0.32, 0);
+      tire.castShadow = true;
+      bike.add(tire);
+      const rim = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.18, 0.18, 0.06, 10)), chromeMat);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.set(wx, 0.32, 0);
+      bike.add(rim);
+    });
+    // Floorboard + rear body fairing + long seat
+    const floorboard = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.86, 0.1, 0.38)), blackMetalMat);
+    floorboard.position.set(-0.04, 0.32, 0);
+    bike.add(floorboard);
+    const rearBody = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.82, 0.36, 0.42)), bodyMat);
+    rearBody.position.set(-0.42, 0.56, 0);
+    rearBody.castShadow = true;
+    bike.add(rearBody);
+    const seat = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.76, 0.12, 0.36)), seatLeatherMat);
+    seat.position.set(-0.32, 0.78, 0);
+    bike.add(seat);
+    // Exhaust pipe
+    const exhaust = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.045, 0.045, 0.62, 8)), chromeMat);
+    exhaust.rotation.z = Math.PI / 2 + 0.1;
+    exhaust.position.set(-0.48, 0.36, 0.24);
+    bike.add(exhaust);
+    // Front leg shield + fork + headlight + handlebar + mirrors
+    const shield = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.28, 0.78, 0.4)), bodyMat);
+    shield.position.set(0.46, 0.72, 0);
+    shield.rotation.z = 0.22;
+    shield.castShadow = true;
+    bike.add(shield);
+    [-0.1, 0.1].forEach((fz) => {
+      const fork = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.025, 0.025, 0.68, 6)), chromeMat);
+      fork.position.set(0.58, 0.58, fz);
+      fork.rotation.z = 0.24;
+      bike.add(fork);
+    });
+    const headlamp = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 0.14, 0.2)), pagodaGlowMat);
+    headlamp.position.set(0.58, 0.96, 0);
+    bike.add(headlamp);
+    const hBar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.022, 0.022, 0.68, 8)), blackMetalMat);
+    hBar.rotation.x = Math.PI / 2;
+    hBar.position.set(0.36, 1.12, 0);
+    bike.add(hBar);
+    [-0.28, 0.28].forEach((mz) => {
+      const stem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.01, 0.01, 0.18, 5)), blackMetalMat);
+      stem.position.set(0.36, 1.21, mz);
+      bike.add(stem);
+      const mirror = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.03, 0.07, 0.1)), blackMetalMat);
+      mirror.position.set(0.36, 1.3, mz * 1.12);
+      bike.add(mirror);
+    });
+    // Kickstand
+    const stand = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 5)), blackMetalMat);
+    stand.position.set(-0.08, 0.16, 0.2);
+    stand.rotation.x = -0.35;
+    bike.add(stand);
+    // Optional helmet resting on seat/mirror
+    if (helmetHex) {
+      const hMat = trackMat(new THREE.MeshStandardMaterial({ color: helmetHex, roughness: 0.32 }));
+      const helmet = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.14, 12, 10)), hMat);
+      helmet.position.set(-0.28, 0.96, 0);
+      bike.add(helmet);
+      const visor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.08, 0.18)), blackMetalMat);
+      visor.position.set(-0.17, 0.96, 0);
+      bike.add(visor);
+    }
+    group.add(bike);
+  };
+
+  // 5 parked motorcycles (strictly motorcycles, zero cars)
+  addMotorcycle(-21.5, 12.52, 0.04, '#1e7e46', '#1e7e46'); // Ojek scooter #1
+  addMotorcycle(-21.5, 14.07, -0.05, '#256c3f', '#1c2320'); // Ojek scooter #2
+  addMotorcycle(-21.5, 15.62, 0.06, '#b8322a', '#22262b'); // Visitor red scooter
+  addMotorcycle(-21.5, 17.17, -0.04, '#e6e0d2', '#d49a4c'); // Visitor cream scooter
+  addMotorcycle(-16.3, 16.92, Math.PI - 0.12, '#2d3748', '#2d3748'); // Visitor dark matte scooter
+
+  // Helper: standing ojek driver waiting beside the scooters (exactly 2 drivers)
+  const addOjekDriver = (x: number, z: number, facingYaw: number, withHelmet: boolean) => {
+    const person = new THREE.Group();
+    person.position.set(x, PARKING_LOT_Y, z);
+    person.rotation.y = facingYaw;
+    // Legs
+    [-0.1, 0.1].forEach((lz) => {
+      const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.085, 0.072, 0.82, 8)), jeansMat);
+      leg.position.set(0, 0.44, lz);
+      leg.castShadow = true;
+      person.add(leg);
+      const shoe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, 0.08, 0.12)), blackMetalMat);
+      shoe.position.set(0.04, 0.04, lz);
+      person.add(shoe);
+    });
+    // Green-and-black ojek jacket torso
+    const torso = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.56, 0.42)), ojekGreenMat);
+    torso.position.set(0, 1.12, 0);
+    torso.castShadow = true;
+    person.add(torso);
+    const chestStripe = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.275, 0.2, 0.43)), ojekJacketDarkMat);
+    chestStripe.position.set(0, 1.28, 0);
+    person.add(chestStripe);
+    // Arms
+    [-0.26, 0.26].forEach((az) => {
+      const arm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.048, 0.5, 7)), ojekJacketDarkMat);
+      arm.position.set(0.02, 1.08, az);
+      arm.rotation.x = az < 0 ? 0.12 : -0.12;
+      person.add(arm);
+    });
+    // Head + optional green ojek helmet
+    const head = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.135, 12, 10)), skinMat);
+    head.position.set(0, 1.56, 0);
+    head.castShadow = true;
+    person.add(head);
+    if (withHelmet) {
+      const helm = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.155, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.62)), ojekGreenMat);
+      helm.position.set(0, 1.58, 0);
+      person.add(helm);
+      const visor = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 0.08, 0.18)), blackMetalMat);
+      visor.position.set(0.11, 1.56, 0);
+      person.add(visor);
+    } else {
+      const hair = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.142, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.52)), blackMetalMat);
+      hair.position.set(0, 1.59, 0);
+      person.add(hair);
+    }
+    group.add(person);
+  };
+  addOjekDriver(-19.2, 13.3, -2.5, true);
+  addOjekDriver(-19.1, 14.6, 2.6, false);
+
   // High Cafe String Lights across open front patio (y = 3.25..3.65, world Y = 4.4..4.8 above floor!)
   const bulbGeo = trackGeo(new THREE.SphereGeometry(0.075, 10, 8));
   const sockGeo = trackGeo(new THREE.CylinderGeometry(0.028, 0.036, 0.085, 6));
@@ -3701,6 +4118,10 @@ export function buildBogorOutdoorWorld(
     group.add(pl);
     trailGlowLights.push(pl);
   });
+  const parkGlow = new THREE.PointLight('#ffca7a', Math.max(0.2, initialMood.lampEmissive * 1.9), 14, 1.4);
+  parkGlow.position.set(-19.5, PARKING_LOT_Y + 3.3, 16.5);
+  group.add(parkGlow);
+  trailGlowLights.push(parkGlow);
   // Warm paper lantern hanging under saung ridge
   const saungLantern = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.26, 0.34, 0.26)), pagodaGlowMat);
   saungLantern.position.set(SAUNG_CENTER.x, SAUNG_FLOOR_Y + 2.35, SAUNG_CENTER.z);
