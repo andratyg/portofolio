@@ -1684,8 +1684,8 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
       pos.x = Math.min(pos.x, 12.0);
     }
 
-    // Allow walking behind the bar counter into the barista zone (z up to 12.62 when |x| <= 5.2)
-    pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.2 ? 12.62 : 12.0);
+    // Allow walking behind the bar counter into the barista zone (z up to 12.62 when |x| <= 5.8)
+    pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.8 ? 12.62 : 12.0);
 
     if (!inDoorwayThroat) {
       pushOutAabb(pos, DESK_BOUNDS.minX, DESK_BOUNDS.maxX, DESK_BOUNDS.minZ, DESK_BOUNDS.maxZ);
@@ -1732,7 +1732,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
 
       // Re-apply patio wall bounds so no obstacle push-out ejects player past cafe walls
       pos.x = Math.min(pos.x, 12.0);
-      pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.2 ? 12.62 : 12.0);
+      pos.z = Math.min(pos.z, Math.abs(pos.x) <= 5.8 ? 12.62 : 12.0);
       if (
         pos.z < CAFE_HALL_LAYOUT.doorway.passMinZ ||
         pos.z > CAFE_HALL_LAYOUT.doorway.passMaxZ
@@ -3511,7 +3511,7 @@ export function buildBogorOutdoorWorld(
     trackGeo(new THREE.BoxGeometry(3.9, 2.38, 0.1)),
     [sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, trackMat(new THREE.MeshStandardMaterial({ map: menuTex, roughness: 0.86 }))],
   );
-  menuBoard.position.set(0, 2.68, 1.25);
+  menuBoard.position.set(0, 2.86, 1.25);
   cafeBar.add(menuBoard);
 
   // Soft warm accent lights on the bar wall so the menu, shelves & pastry case glow warmly
@@ -3520,7 +3520,7 @@ export function buildBogorOutdoorWorld(
   cafeBar.add(barGlow);
   // Subtle frame backing around chalkboard menu
   const menuFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.12, 2.58, 0.08)), menuFrameMat);
-  menuFrame.position.set(0, 2.68, 1.28);
+  menuFrame.position.set(0, 2.86, 1.28);
   cafeBar.add(menuFrame);
   // Shelf brackets, syrup bottles, POS stand, foot rail, framed posters & backsplash
   [2.15, 2.85].forEach((sy) => {
@@ -3765,7 +3765,8 @@ export function buildBogorOutdoorWorld(
   // Outer perimeter garden trees grounded cleanly onto the continuous hillside flanks (clear of trail)
   addCoconutPalm(-16.4, sampleTerrainY(-16.4, 4.2) - 0.12, 4.2, 6.6, 0.8, -0.6, 1.15);
   addCoconutPalm(16.2, sampleTerrainY(16.2, 3.6) - 0.12, 3.6, 6.4, -0.9, -0.4, 1.12);
-  addBananaClump(-16.2, sampleTerrainY(-16.2, 12.2) - 0.12, 12.2, 1.18);
+  // Keep parking lot clear of foreground banana clumps
+  addBananaClump(-16.2, sampleTerrainY(-16.2, 20.6) - 0.12, 20.6, 1.12);
   addBananaClump(15.4, sampleTerrainY(15.4, 8.2) - 0.12, 8.2, 1.18);
   addBananaClump(-15.6, sampleTerrainY(-15.6, -0.6) - 0.12, -0.6, 1.15);
   addBananaClump(15.4, sampleTerrainY(15.4, -0.4) - 0.12, -0.4, 1.15);
@@ -3888,7 +3889,7 @@ export function buildBogorOutdoorWorld(
   parkPad.receiveShadow = true;
   group.add(parkPad);
   const parkApron = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.2, 0.12, 2.2)), asphaltMat);
-  parkApron.position.set(-16.8, PARKING_LOT_Y - 0.06, 10.1);
+  parkApron.position.set(-16.8, PARKING_LOT_Y - 0.085, 10.1);
   parkApron.receiveShadow = true;
   group.add(parkApron);
 
@@ -3911,9 +3912,9 @@ export function buildBogorOutdoorWorld(
     stripe.position.set(-21.5, PARKING_LOT_Y + 0.008, bz);
     group.add(stripe);
   }
-  // Small parking sign: PARKIR MOTOR SAJA · P
+  // Small parking sign: PARKIR MOTOR SAJA · P (pole offset slightly behind board so text stays unobstructed)
   const parkSignPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.1, 2.25, 0.1)), blackMetalMat);
-  parkSignPost.position.set(-15.2, PARKING_LOT_Y + 1.125, 11.15);
+  parkSignPost.position.set(-15.2, PARKING_LOT_Y + 1.125, 11.24);
   parkSignPost.castShadow = true;
   group.add(parkSignPost);
   const parkSignTex = trackTex(makeSignTexture('PARKIR MOTOR', 'KHUSUS RODA 2'));
