@@ -1,8 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
-import * as Menu from '@radix-ui/react-dropdown-menu';
-import { Camera, Check, Disc3, Moon, Palette, PenTool, type LucideIcon } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Camera, Check, Leaf, Moon, Palette, PenTool, type LucideIcon } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
@@ -18,13 +17,14 @@ import {
 } from '@/themes/registry';
 
 const READY = THEMES.filter((theme) => READY_THEME_IDS.includes(theme.id));
+const MENU_ID = 'homepage-theme-menu';
 
 /** On a phone the theme button wears the active theme's icon, so a switch is visible at once. */
 const THEME_ICON: Partial<Record<ThemeId, LucideIcon>> = {
   meja: PenTool,
   malam: Moon,
   'kamar-gelap': Camera,
-  kaset: Disc3,
+  kaset: Leaf,
 };
 
 /** Set just before the reload, so the next page can show which theme it switched to. */
@@ -41,6 +41,10 @@ export function ThemePicker() {
   const { play } = useAudioFX();
   const [current, setCurrent] = useState<ThemeId>(DEFAULT_THEME);
   const [switched, setSwitched] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   // The head script has already set data-tema from the cookie.
   useEffect(() => {
@@ -56,11 +60,33 @@ export function ThemePicker() {
     return () => window.clearTimeout(timer);
   }, []);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    itemRefs.current[READY.findIndex((theme) => theme.id === current)]?.focus();
+    const onPointerDown = (event: PointerEvent) => {
+      if (!wrapperRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setMenuOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onEscape);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onEscape);
+    };
+  }, [menuOpen, current]);
+
   if (READY.length < 2) return null;
 
   const choose = (value: string) => {
     const next = resolveTheme(value);
-    if (next === current) return;
+    if (next === current) {
+      setMenuOpen(false);
+      return;
+    }
     play('click');
     document.cookie = `${THEME_COOKIE}=${next}; path=/; max-age=${THEME_COOKIE_MAX_AGE}; samesite=lax`;
     try {
@@ -71,12 +97,16 @@ export function ThemePicker() {
     window.location.reload();
   };
 
-  // On a phone one tap goes straight to the next theme, with no menu to open.
   const nextTheme = READY[(READY.findIndex((theme) => theme.id === current) + 1) % READY.length];
   const nextName = language === 'id' ? nextTheme.nameId : nextTheme.nameEn;
   const currentTheme = READY.find((theme) => theme.id === current) ?? READY[0];
   const currentName = language === 'id' ? currentTheme.nameId : currentTheme.nameEn;
   const CurrentIcon = THEME_ICON[current] ?? Palette;
+
+  const focusItem = (index: number) => {
+    const wrapped = (index + READY.length) % READY.length;
+    itemRefs.current[wrapped]?.focus();
+  };
 
   return (
     <>
@@ -89,7 +119,6 @@ export function ThemePicker() {
         >
           <CurrentIcon key={current} className={cn('h-5 w-5', switched && 'theme-icon-pop')} aria-hidden="true" />
         </button>
-        {/* After a switch, the new theme's name shows under the button for a moment. */}
         <p
           aria-live="polite"
           className={cn(
@@ -100,47 +129,76 @@ export function ThemePicker() {
           {switched ? currentName : ''}
         </p>
       </div>
-      <div className="hidden md:block">
-        <Menu.Root>
-          <Menu.Trigger
-            aria-label={t('Ganti tema', 'Change theme')}
-            className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-transparent text-white transition-colors hover:border-white/40 hover:bg-white/10 data-[state=open]:border-white/40 data-[state=open]:bg-white/10"
+      <div ref={wrapperRef} className="relative hidden md:block">
+        <button
+          ref={triggerRef}
+          type="button"
+          aria-label={t('Ganti tema', 'Change theme')}
+          aria-haspopup="menu"
+          aria-expanded={menuOpen}
+          aria-controls={MENU_ID}
+          data-state={menuOpen ? 'open' : 'closed'}
+          onClick={() => setMenuOpen((open) => !open)}
+          onKeyDown={(event) => {
+            if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+            event.preventDefault();
+            setMenuOpen(true);
+          }}
+          className="inline-flex h-11 w-11 items-center justify-center rounded-md border-2 border-transparent text-white transition-colors hover:border-white/40 hover:bg-white/10 data-[state=open]:border-white/40 data-[state=open]:bg-white/10"
+        >
+          <Palette className="h-5 w-5" aria-hidden="true" />
+        </button>
+        {menuOpen && (
+          <div
+            id={MENU_ID}
+            role="menu"
+            aria-label={t('Tema beranda', 'Homepage theme')}
+            className="absolute right-0 top-full z-[60] mt-2 w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-md border-2 border-ink bg-sheet text-ink shadow-ink"
           >
-            <Palette className="h-5 w-5" aria-hidden="true" />
-          </Menu.Trigger>
-          <Menu.Portal>
-            <Menu.Content
-              align="end"
-              sideOffset={10}
-              className="z-[60] w-[min(20rem,calc(100vw-2rem))] overflow-hidden rounded-md border-2 border-ink bg-sheet text-ink shadow-ink"
-            >
-              <Menu.Label className="border-b-2 border-ink bg-ink px-4 py-2 font-code text-xs text-white">
-                {t('Tema beranda', 'Homepage theme')}
-              </Menu.Label>
-              <Menu.RadioGroup value={current} onValueChange={choose} className="p-1.5">
-                {READY.map((theme) => (
-                  <Menu.RadioItem
-                    key={theme.id}
-                    value={theme.id}
-                    className="flex min-h-[52px] cursor-pointer select-none items-center gap-3 rounded px-3 py-2 outline-none data-[highlighted]:bg-pop"
-                  >
-                    <span className="flex-1">
-                      <span className="block font-display text-sm font-extrabold">
-                        {language === 'id' ? theme.nameId : theme.nameEn}
-                      </span>
-                      <span className="block text-xs text-ink-muted">
-                        {language === 'id' ? theme.noteId : theme.noteEn}
-                      </span>
+            <p className="border-b-2 border-ink bg-ink px-4 py-2 font-code text-xs text-white">
+              {t('Tema beranda', 'Homepage theme')}
+            </p>
+            <div className="p-1.5">
+              {READY.map((theme, index) => (
+                <button
+                  key={theme.id}
+                  ref={(element) => { itemRefs.current[index] = element; }}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={current === theme.id}
+                  tabIndex={current === theme.id ? 0 : -1}
+                  onClick={() => choose(theme.id)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'ArrowDown') {
+                      event.preventDefault();
+                      focusItem(index + 1);
+                    } else if (event.key === 'ArrowUp') {
+                      event.preventDefault();
+                      focusItem(index - 1);
+                    } else if (event.key === 'Home') {
+                      event.preventDefault();
+                      focusItem(0);
+                    } else if (event.key === 'End') {
+                      event.preventDefault();
+                      focusItem(READY.length - 1);
+                    }
+                  }}
+                  className="flex min-h-[52px] w-full cursor-pointer select-none items-center gap-3 rounded px-3 py-2 text-left outline-none hover:bg-pop focus-visible:bg-pop"
+                >
+                  <span className="flex-1">
+                    <span className="block font-display text-sm font-extrabold">
+                      {language === 'id' ? theme.nameId : theme.nameEn}
                     </span>
-                    <Menu.ItemIndicator>
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    </Menu.ItemIndicator>
-                  </Menu.RadioItem>
-                ))}
-              </Menu.RadioGroup>
-            </Menu.Content>
-          </Menu.Portal>
-        </Menu.Root>
+                    <span className="block text-xs text-ink-muted">
+                      {language === 'id' ? theme.noteId : theme.noteEn}
+                    </span>
+                  </span>
+                  {current === theme.id && <Check className="h-4 w-4" aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
     </>
   );

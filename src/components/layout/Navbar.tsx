@@ -117,7 +117,9 @@ export const Navbar = () => {
       <header
         className={cn(
           'fixed inset-x-0 top-0 z-50 text-white transition-[background-color,border-color] duration-300',
-          !isHome || scrolled || open ? 'border-b-2 border-ink bg-ink' : 'border-b-2 border-transparent bg-transparent',
+          !isHome || scrolled || open
+            ? 'border-b-2 border-ink bg-ink'
+            : 'border-b-2 border-transparent bg-transparent [[data-tema=kaset]_&]:border-ink/40 [[data-tema=kaset]_&]:bg-brand-deep',
         )}
       >
         <nav

@@ -53,7 +53,7 @@ export function ExperienceThumb({ exp, className }: { exp: Experience; className
       width={48}
       height={48}
       onError={() => setFailedSrc(src)}
-      className={cn('h-12 w-12 shrink-0 rounded-md border-2 border-ink bg-white object-cover', className)}
+      className={cn('h-12 w-12 shrink-0 rounded-md border-2 border-ink bg-white object-contain p-0.5', className)}
     />
   );
 }
@@ -110,7 +110,7 @@ export function ExperienceDetailDialog({
           </div>
 
           {showPhoto && photoUrl && (
-            <div className="aspect-[16/10] w-full overflow-hidden rounded-md border-2 border-ink bg-white">
+            <div className="aspect-[16/10] w-full overflow-hidden rounded-md border-2 border-ink bg-white p-3">
               <img
                 src={photoUrl}
                 alt={experience.company || role}
@@ -118,7 +118,7 @@ export function ExperienceDetailDialog({
                 height={400}
                 decoding="async"
                 onError={() => setFailedSrc(photoUrl)}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain"
               />
             </div>
           )}
