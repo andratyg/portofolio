@@ -3984,26 +3984,211 @@ export function buildBogorOutdoorWorld(
   curbE.position.set(PARKING_LOT_BOUNDS.maxX - 0.12, PARKING_LOT_Y + curbH * 0.5, parkCz + 0.6);
   group.add(curbE);
 
-  // Winding narrow "jalan tikus" (conblock/worn asphalt motorbike lane, ~1.8m wide, NOT a wide road)
-  const jtRibbonGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.12, 1.0));
-  const jtPebbleMat = trackMat(new THREE.MeshStandardMaterial({ color: '#565552', roughness: 0.96, metalness: 0.02 }));
+  // Continuous textured curved "jalan tikus" (real worn asphalt & stone conblock ribbon + gravel shoulders, NO blocky segments!)
+  const makeRoadTextures = () => {
+    const rw = 256;
+    const rh = 512;
+    const mapC = document.createElement('canvas');
+    mapC.width = rw;
+    mapC.height = rh;
+    const bumpC = document.createElement('canvas');
+    bumpC.width = rw;
+    bumpC.height = rh;
+    const mctx = mapC.getContext('2d');
+    const bctx = bumpC.getContext('2d');
+    const r = seedRand(7721);
+    if (mctx && bctx) {
+      // Base weathered dark village asphalt with muddy gravel edges
+      mctx.fillStyle = '#474642';
+      mctx.fillRect(0, 0, rw, rh);
+      bctx.fillStyle = '#808080';
+      bctx.fillRect(0, 0, rw, rh);
+
+      // Earthy mossy shoulder fade along left & right edges
+      const edgeL = mctx.createLinearGradient(0, 0, 48, 0);
+      edgeL.addColorStop(0, '#5d533d');
+      edgeL.addColorStop(0.55, 'rgba(93, 83, 61, 0.45)');
+      edgeL.addColorStop(1, 'rgba(93, 83, 61, 0)');
+      mctx.fillStyle = edgeL;
+      mctx.fillRect(0, 0, 48, rh);
+      const edgeR = mctx.createLinearGradient(rw, 0, rw - 48, 0);
+      edgeR.addColorStop(0, '#5d533d');
+      edgeR.addColorStop(0.55, 'rgba(93, 83, 61, 0.45)');
+      edgeR.addColorStop(1, 'rgba(93, 83, 61, 0)');
+      mctx.fillStyle = edgeR;
+      mctx.fillRect(rw - 48, 0, 48, rh);
+
+      // Subtle worn motorbike tire tracks slightly off center
+      [rw * 0.44, rw * 0.56].forEach((tx) => {
+        const g = mctx.createLinearGradient(tx - 24, 0, tx + 24, 0);
+        g.addColorStop(0, 'rgba(30,30,30,0)');
+        g.addColorStop(0.5, 'rgba(26,26,25,0.28)');
+        g.addColorStop(1, 'rgba(30,30,30,0)');
+        mctx.fillStyle = g;
+        mctx.fillRect(tx - 24, 0, 48, rh);
+      });
+
+      // Subtle interlocking conblock brick joints across the lane
+      mctx.strokeStyle = 'rgba(28, 28, 26, 0.28)';
+      mctx.lineWidth = 2;
+      bctx.strokeStyle = '#383838';
+      bctx.lineWidth = 2;
+      const rowH = 32;
+      const brickW = 42;
+      for (let y = 0; y < rh; y += rowH) {
+        mctx.beginPath();
+        mctx.moveTo(22, y);
+        mctx.lineTo(rw - 22, y);
+        mctx.stroke();
+        bctx.beginPath();
+        bctx.moveTo(22, y);
+        bctx.lineTo(rw - 22, y);
+        bctx.stroke();
+        const offset = ((y / rowH) % 2) * (brickW * 0.5);
+        for (let x = 22 + offset; x < rw - 22; x += brickW) {
+          mctx.beginPath();
+          mctx.moveTo(x, y);
+          mctx.lineTo(x, y + rowH);
+          mctx.stroke();
+          bctx.beginPath();
+          bctx.moveTo(x, y);
+          bctx.lineTo(x, y + rowH);
+          bctx.stroke();
+        }
+      }
+
+      // Fine asphalt aggregate speckles & loose gravel pebbles near shoulders
+      for (let i = 0; i < 2400; i++) {
+        const px = r() * rw;
+        const py = r() * rh;
+        const sz = 1 + r() * 2.6;
+        const nearEdge = px < 38 || px > rw - 38;
+        const shade = nearEdge ? 90 + Math.floor(r() * 55) : 55 + Math.floor(r() * 48);
+        mctx.fillStyle = nearEdge
+          ? `rgb(${shade + 12}, ${shade + 4}, ${shade - 14})`
+          : `rgb(${shade}, ${shade - 1}, ${shade - 3})`;
+        mctx.fillRect(px, py, sz, sz);
+        const bs = 90 + Math.floor(r() * 90);
+        bctx.fillStyle = `rgb(${bs},${bs},${bs})`;
+        bctx.fillRect(px, py, sz, sz);
+      }
+    }
+    const map = trackTex(new THREE.CanvasTexture(mapC));
+    map.colorSpace = THREE.SRGBColorSpace;
+    map.wrapS = THREE.ClampToEdgeWrapping;
+    map.wrapT = THREE.RepeatWrapping;
+    map.anisotropy = 4;
+    const bump = trackTex(new THREE.CanvasTexture(bumpC));
+    bump.wrapS = THREE.ClampToEdgeWrapping;
+    bump.wrapT = THREE.RepeatWrapping;
+    return { map, bump };
+  };
+
+  const buildCurvedRibbon = (
+    curve: THREE.CatmullRomCurve3,
+    halfW: number,
+    steps: number,
+    yLift: number,
+    uvScale: number,
+  ): THREE.BufferGeometry => {
+    const positions = new Float32Array((steps + 1) * 4 * 3);
+    const uvs = new Float32Array((steps + 1) * 4 * 2);
+    const indices: number[] = [];
+    const totalLen = curve.getLength();
+    const lipDrop = 0.14;
+    let pOff = 0;
+    let uOff = 0;
+    for (let i = 0; i <= steps; i++) {
+      const t = i / steps;
+      const pt = curve.getPoint(t);
+      const tan = curve.getTangent(t);
+      const nx = -tan.z;
+      const nz = tan.x;
+      const nLen = Math.hypot(nx, nz) || 1;
+      const sx = nx / nLen;
+      const sz = nz / nLen;
+      const vCoord = t * totalLen * uvScale;
+
+      // 4 cross-section verts: left skirt -> left edge -> right edge -> right skirt (zero floating seams!)
+      const lx = pt.x - sx * (halfW + 0.14);
+      const lz = pt.z - sz * (halfW + 0.14);
+      const ltx = pt.x - sx * halfW;
+      const ltz = pt.z - sz * halfW;
+      const rtx = pt.x + sx * halfW;
+      const rtz = pt.z + sz * halfW;
+      const rx = pt.x + sx * (halfW + 0.14);
+      const rz = pt.z + sz * (halfW + 0.14);
+
+      const verts: Array<[number, number, number, number]> = [
+        [lx, pt.y - lipDrop, lz, 0],
+        [ltx, pt.y + yLift, ltz, 0.08],
+        [rtx, pt.y + yLift, rtz, 0.92],
+        [rx, pt.y - lipDrop, rz, 1],
+      ];
+      verts.forEach(([vx, vy, vz, uu]) => {
+        positions[pOff++] = vx;
+        positions[pOff++] = vy;
+        positions[pOff++] = vz;
+        uvs[uOff++] = uu;
+        uvs[uOff++] = vCoord;
+      });
+      if (i < steps) {
+        const b = i * 4;
+        for (let q = 0; q < 3; q++) {
+          const i0 = b + q;
+          const i1 = b + q + 1;
+          const i2 = b + 4 + q;
+          const i3 = b + 4 + q + 1;
+          indices.push(i0, i2, i1, i1, i2, i3);
+        }
+      }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    geo.setIndex(indices);
+    geo.computeVertexNormals();
+    return trackGeo(geo);
+  };
+
   const jtCurve = new THREE.CatmullRomCurve3(
-    JALAN_TIKUS_WAYPOINTS.map((wp) => new THREE.Vector3(wp.x, wp.y - 0.01, wp.z)),
+    JALAN_TIKUS_WAYPOINTS.map((wp) => new THREE.Vector3(wp.x, wp.y, wp.z)),
   );
-  const jtSegs = 28;
-  for (let i = 0; i < jtSegs; i++) {
-    const t0 = i / jtSegs;
-    const t1 = (i + 1) / jtSegs;
-    const p0 = jtCurve.getPoint(t0);
-    const p1 = jtCurve.getPoint(t1);
-    const segLen = p0.distanceTo(p1);
-    const mid = p0.clone().add(p1).multiplyScalar(0.5);
-    const segMesh = new THREE.Mesh(jtRibbonGeo, i % 3 === 0 ? jtPebbleMat : asphaltMat);
-    segMesh.position.copy(mid);
-    segMesh.lookAt(p1);
-    segMesh.scale.set(1, 1, segLen + 0.24);
-    segMesh.receiveShadow = true;
-    group.add(segMesh);
+  const jtRoadTex = makeRoadTextures();
+  const jtRoadMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: jtRoadTex.map,
+      bumpMap: jtRoadTex.bump,
+      bumpScale: 0.035,
+      roughness: 0.95,
+      metalness: 0.02,
+      side: THREE.DoubleSide,
+    }),
+  );
+  const jtRoadMesh = new THREE.Mesh(buildCurvedRibbon(jtCurve, 0.94, 56, 0.045, 0.42), jtRoadMat);
+  jtRoadMesh.receiveShadow = true;
+  group.add(jtRoadMesh);
+
+  // Low mossy stone-edge cobbles scattered organically along both shoulders of the lane
+  const cobbleGeo = trackGeo(new THREE.DodecahedronGeometry(0.11, 0));
+  const cobbleRand = seedRand(3344);
+  for (let i = 1; i < 46; i++) {
+    const t = i / 46;
+    const pt = jtCurve.getPoint(t);
+    const tan = jtCurve.getTangent(t);
+    const nLen = Math.hypot(-tan.z, tan.x) || 1;
+    const sx = -tan.z / nLen;
+    const sz = tan.x / nLen;
+    [-1, 1].forEach((side) => {
+      if (cobbleRand() > 0.72) return;
+      const off = 0.98 + cobbleRand() * 0.28;
+      const stone = new THREE.Mesh(cobbleGeo, cobbleRand() > 0.4 ? retainingStoneMat : stoneMat);
+      stone.position.set(pt.x + sx * off * side, pt.y - 0.02, pt.z + sz * off * side);
+      stone.scale.set(0.9 + cobbleRand() * 1.1, 0.42 + cobbleRand() * 0.35, 0.8 + cobbleRand() * 1.1);
+      stone.rotation.set(cobbleRand() * 0.4, cobbleRand() * Math.PI, cobbleRand() * 0.4);
+      stone.receiveShadow = true;
+      group.add(stone);
+    });
   }
   // Low rustic timber fence posts flanking the lane mouth + subtle direction sign (pole stops cleanly under board!)
   [-1.18, 1.18].forEach((dz) => {
