@@ -1585,13 +1585,14 @@ export function sampleTerrainY(x: number, z: number): number {
       const pw = (1 - pt * pt * (3 - 2 * pt)) * THREE.MathUtils.smoothstep(-x, 14.0, 14.8);
       baseY = THREE.MathUtils.lerp(baseY, PARKING_LOT_Y - 0.04, pw);
     }
-    // Grade narrow winding jalan tikus departing west from parking lot
-    if (x < -23.0 && z >= 11.5 && z <= 20.5) {
+    // Grade a gentle shallow shelf around the narrow winding jalan tikus so the 1.78u ribbon sits cleanly proud of grass
+    // (dx/dz of terrain grid is 1.25u, so keep shelf flat out to 2.4u and blend gently to 6.8u to prevent trench clipping)
+    if (x < -22.5 && z >= 8.5 && z <= 23.0) {
       const jt = closestOnJalanTikus(x, z);
-      if (jt.dist < 2.5) {
-        const jtt = THREE.MathUtils.clamp((jt.dist - 0.85) / 1.65, 0, 1);
+      if (jt.dist < 6.8) {
+        const jtt = THREE.MathUtils.clamp((jt.dist - 2.35) / (6.8 - 2.35), 0, 1);
         const jw = 1 - jtt * jtt * (3 - 2 * jtt);
-        baseY = THREE.MathUtils.lerp(baseY, jt.y - 0.02, jw);
+        baseY = THREE.MathUtils.lerp(baseY, jt.y - 0.14, jw);
       }
     }
   }
@@ -3984,10 +3985,10 @@ export function buildBogorOutdoorWorld(
   group.add(curbE);
 
   // Winding narrow "jalan tikus" (conblock/worn asphalt motorbike lane, ~1.8m wide, NOT a wide road)
-  const jtRibbonGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.08, 1.0));
+  const jtRibbonGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.12, 1.0));
   const jtPebbleMat = trackMat(new THREE.MeshStandardMaterial({ color: '#565552', roughness: 0.96, metalness: 0.02 }));
   const jtCurve = new THREE.CatmullRomCurve3(
-    JALAN_TIKUS_WAYPOINTS.map((wp) => new THREE.Vector3(wp.x, wp.y - 0.02, wp.z)),
+    JALAN_TIKUS_WAYPOINTS.map((wp) => new THREE.Vector3(wp.x, wp.y - 0.01, wp.z)),
   );
   const jtSegs = 28;
   for (let i = 0; i < jtSegs; i++) {
@@ -4000,19 +4001,20 @@ export function buildBogorOutdoorWorld(
     const segMesh = new THREE.Mesh(jtRibbonGeo, i % 3 === 0 ? jtPebbleMat : asphaltMat);
     segMesh.position.copy(mid);
     segMesh.lookAt(p1);
-    segMesh.scale.set(1, 1, segLen + 0.22);
+    segMesh.scale.set(1, 1, segLen + 0.24);
     segMesh.receiveShadow = true;
     group.add(segMesh);
   }
-  // Low rustic timber fence posts flanking the lane mouth + subtle direction sign
+  // Low rustic timber fence posts flanking the lane mouth + subtle direction sign (pole stops cleanly under board!)
   [-1.18, 1.18].forEach((dz) => {
     const post = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.065, 0.08, 1.05, 7)), darkWoodMat);
     post.position.set(-24.45, PARKING_LOT_Y + 0.52, 15.6 + dz);
     post.castShadow = true;
     group.add(post);
   });
-  const jtSignPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 2.05, 0.08)), blackMetalMat);
-  jtSignPost.position.set(-24.45, PARKING_LOT_Y + 1.02, 14.3);
+  const jtSignPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 1.72, 0.08)), blackMetalMat);
+  jtSignPost.position.set(-24.45, PARKING_LOT_Y + 0.86, 14.38);
+  jtSignPost.castShadow = true;
   group.add(jtSignPost);
   const jtSignTex = trackTex(makeSignTexture('JALAN TIKUS', 'MOTOR SAJA →'));
   const jtSignMat = trackMat(new THREE.MeshStandardMaterial({ map: jtSignTex, roughness: 0.78 }));
@@ -4023,15 +4025,23 @@ export function buildBogorOutdoorWorld(
   jtSignBoard.position.set(-24.45, PARKING_LOT_Y + 1.88, 14.38);
   jtSignBoard.rotation.y = Math.PI * 0.42;
   group.add(jtSignBoard);
-  // 2 small solar bollard lights guiding the narrow lane into the hillside at night
+  // 2 small solar bollard lights hugging the edge of the narrow lane (never buried in steep banks)
   [
-    [-29.2, 16.9],
-    [-38.2, 15.3],
-  ].forEach(([lx, lz]) => {
+    { t: 0.24, side: 1 },
+    { t: 0.62, side: -1 },
+  ].forEach(({ t, side }) => {
+    const pt = jtCurve.getPoint(t);
+    const tan = jtCurve.getTangent(t);
+    const nx = -tan.z;
+    const nz = tan.x;
+    const nLen = Math.hypot(nx, nz) || 1;
+    const lx = pt.x + (nx / nLen) * 1.18 * side;
+    const lz = pt.z + (nz / nLen) * 1.18 * side;
     const lp = new THREE.Group();
-    lp.position.set(lx, sampleTerrainY(lx, lz), lz);
+    lp.position.set(lx, pt.y - 0.12, lz);
     const p = new THREE.Mesh(trailPostGeo, blackMetalMat);
     p.position.y = 0.28;
+    p.castShadow = true;
     lp.add(p);
     const core = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 0.18, 0.14)), pagodaGlowMat);
     core.position.y = 0.62;
