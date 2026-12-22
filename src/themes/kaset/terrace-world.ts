@@ -122,6 +122,46 @@ export const TRAIL_WAYPOINTS: readonly TrailWaypoint[] = [
 
 export const PARKING_ENTRY_WAYPOINT: TrailWaypoint = { x: -16.8, z: 10.6, y: PARKING_LOT_Y };
 
+/** Winding narrow "jalan tikus" (alleyway/motorbike path) exiting the parking lot west/southwest into the hillside trees. */
+export const JALAN_TIKUS_WAYPOINTS: readonly TrailWaypoint[] = [
+  { x: -24.0, z: 15.6, y: PARKING_LOT_Y },
+  { x: -27.5, z: 16.4, y: -1.52 },
+  { x: -31.8, z: 15.0, y: -1.28 },
+  { x: -36.5, z: 16.6, y: -0.95 },
+  { x: -41.5, z: 14.8, y: -0.52 },
+  { x: -46.8, z: 16.0, y: -0.08 },
+];
+export const JALAN_TIKUS_HALF_WIDTH = 0.92;
+
+function closestOnJalanTikus(x: number, z: number): { dist: number; cx: number; cz: number; y: number } {
+  let bestDist = Infinity;
+  let bestCx = JALAN_TIKUS_WAYPOINTS[0].x;
+  let bestCz = JALAN_TIKUS_WAYPOINTS[0].z;
+  let bestY = JALAN_TIKUS_WAYPOINTS[0].y;
+  for (let i = 0; i < JALAN_TIKUS_WAYPOINTS.length - 1; i++) {
+    const a = JALAN_TIKUS_WAYPOINTS[i];
+    const b = JALAN_TIKUS_WAYPOINTS[i + 1];
+    const dx = b.x - a.x;
+    const dz = b.z - a.z;
+    const lenSq = dx * dx + dz * dz;
+    const t = lenSq > 1e-6 ? THREE.MathUtils.clamp(((x - a.x) * dx + (z - a.z) * dz) / lenSq, 0, 1) : 0;
+    const px = a.x + dx * t;
+    const pz = a.z + dz * t;
+    const dist = Math.hypot(x - px, z - pz);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestCx = px;
+      bestCz = pz;
+      bestY = THREE.MathUtils.lerp(a.y, b.y, t);
+    }
+  }
+  return { dist: bestDist, cx: bestCx, cz: bestCz, y: bestY };
+}
+
+export function isInJalanTikus(x: number, z: number, margin = 0): boolean {
+  return closestOnJalanTikus(x, z).dist <= JALAN_TIKUS_HALF_WIDTH + margin;
+}
+
 export function isInParkingArea(x: number, z: number, margin = 0): boolean {
   return (
     x >= PARKING_LOT_BOUNDS.minX - margin &&
@@ -193,6 +233,7 @@ function closestOnTrail(
 
 export function isInTrailCorridor(x: number, z: number, margin = 0): boolean {
   if (isInParkingArea(x, z, margin)) return true;
+  if (isInJalanTikus(x, z, margin)) return true;
   for (let i = 0; i < TRAIL_WAYPOINTS.length - 1; i++) {
     const a = TRAIL_WAYPOINTS[i];
     const b = TRAIL_WAYPOINTS[i + 1];
@@ -1544,6 +1585,15 @@ export function sampleTerrainY(x: number, z: number): number {
       const pw = (1 - pt * pt * (3 - 2 * pt)) * THREE.MathUtils.smoothstep(-x, 14.0, 14.8);
       baseY = THREE.MathUtils.lerp(baseY, PARKING_LOT_Y - 0.04, pw);
     }
+    // Grade narrow winding jalan tikus departing west from parking lot
+    if (x < -23.0 && z >= 11.5 && z <= 20.5) {
+      const jt = closestOnJalanTikus(x, z);
+      if (jt.dist < 2.5) {
+        const jtt = THREE.MathUtils.clamp((jt.dist - 0.85) / 1.65, 0, 1);
+        const jw = 1 - jtt * jtt * (3 - 2 * jtt);
+        baseY = THREE.MathUtils.lerp(baseY, jt.y - 0.02, jw);
+      }
+    }
   }
 
   if (x >= -14.0 && x <= 14.0 && z >= -3.0 && z <= 14.0) {
@@ -1597,6 +1647,10 @@ export function sampleGroundHeight(x: number, z: number): number {
   }
   // Outdoor motorcycle parking lot
   if (isInParkingArea(x, z)) return PARKING_LOT_Y;
+  // Narrow jalan tikus exiting west from the parking lot
+  if (x <= -23.5 && z >= 12.5 && z <= 19.0) {
+    return closestOnJalanTikus(x, z).y;
+  }
   // Outdoor hillside trail & overlook clearing
   if (x < -14.6 || (x < -12.6 && (z < 8.0 || z > 10.8))) {
     return closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH).y;
@@ -1616,10 +1670,23 @@ export function sampleGroundHeight(x: number, z: number): number {
 }
 
 export function clampExplorePosition(pos: THREE.Vector3): void {
-  // 1. Outdoors west of cafe left wall (x < -12.6): allow walking on trail, overlook, AND motorcycle parking lot
+  // 1. Outdoors west of cafe left wall (x < -12.6): allow walking on trail, overlook, motorcycle parking lot, AND jalan tikus
   if (pos.x < CAFE_HALL_LAYOUT.doorway.wallX) {
+    if (pos.x <= -23.6 && pos.z >= 13.8 && pos.z <= 17.6) {
+      const jt = closestOnJalanTikus(pos.x, pos.z);
+      if (jt.dist > JALAN_TIKUS_HALF_WIDTH && jt.dist > 1e-6) {
+        const s = JALAN_TIKUS_HALF_WIDTH / jt.dist;
+        pos.x = jt.cx + (pos.x - jt.cx) * s;
+        pos.z = jt.cz + (pos.z - jt.cz) * s;
+      }
+      pos.x = Math.max(pos.x, JALAN_TIKUS_WAYPOINTS[JALAN_TIKUS_WAYPOINTS.length - 1].x + 0.4);
+      return;
+    }
     if (isInParkingArea(pos.x, pos.z, 0.05)) {
-      pos.x = THREE.MathUtils.clamp(pos.x, PARKING_LOT_BOUNDS.minX + 0.35, PARKING_LOT_BOUNDS.maxX - 0.35);
+      const inAlleyMouth = pos.z >= 14.5 && pos.z <= 16.7 && pos.x <= PARKING_LOT_BOUNDS.minX + 0.6;
+      if (!inAlleyMouth) {
+        pos.x = THREE.MathUtils.clamp(pos.x, PARKING_LOT_BOUNDS.minX + 0.35, PARKING_LOT_BOUNDS.maxX - 0.35);
+      }
       pos.z = THREE.MathUtils.clamp(pos.z, PARKING_LOT_BOUNDS.minZ, PARKING_LOT_BOUNDS.maxZ - 0.35);
       for (const mb of PARKING_MOTOR_COLLIDERS) {
         pushOutAabb(pos, mb.minX, mb.maxX, mb.minZ, mb.maxZ);
@@ -1906,6 +1973,13 @@ export function buildBogorOutdoorWorld(
       if (edge < 0.85) {
         const tw = 1 - THREE.MathUtils.smoothstep(edge, -0.25, 0.85);
         cTmp.lerp(cTrail, tw * 0.88);
+      }
+      if (x < -23.0 && z >= 12.0 && z <= 20.0) {
+        const jt = closestOnJalanTikus(x, z);
+        if (jt.dist < 1.55) {
+          const jw = 1 - THREE.MathUtils.smoothstep(jt.dist, 0.55, 1.55);
+          cTmp.lerp(cTrail, jw * 0.92);
+        }
       }
     }
     tCols[i * 3] = cTmp.r;
@@ -3893,17 +3967,81 @@ export function buildBogorOutdoorWorld(
   parkApron.receiveShadow = true;
   group.add(parkApron);
 
-  // Subtle concrete wheel-stop curbs around outer edge (leaves north connector open)
+  // Subtle concrete wheel-stop curbs around outer edge (leaves north connector & west "jalan tikus" mouth open)
   const curbH = 0.18;
   const curbS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(parkW, curbH, 0.24)), retainingStoneMat);
   curbS.position.set(parkCx, PARKING_LOT_Y + curbH * 0.5, PARKING_LOT_BOUNDS.maxZ - 0.12);
   group.add(curbS);
-  const curbW = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, parkD)), retainingStoneMat);
-  curbW.position.set(PARKING_LOT_BOUNDS.minX + 0.12, PARKING_LOT_Y + curbH * 0.5, parkCz);
-  group.add(curbW);
+  // Split west curb cleanly around the 2.2u narrow motorbike lane mouth (z ∈ [14.5, 16.7])
+  const curbWN = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, 3.9)), retainingStoneMat);
+  curbWN.position.set(PARKING_LOT_BOUNDS.minX + 0.12, PARKING_LOT_Y + curbH * 0.5, 12.55);
+  group.add(curbWN);
+  const curbWS = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, 2.9)), retainingStoneMat);
+  curbWS.position.set(PARKING_LOT_BOUNDS.minX + 0.12, PARKING_LOT_Y + curbH * 0.5, 18.15);
+  group.add(curbWS);
   const curbE = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, curbH, parkD - 1.2)), retainingStoneMat);
   curbE.position.set(PARKING_LOT_BOUNDS.maxX - 0.12, PARKING_LOT_Y + curbH * 0.5, parkCz + 0.6);
   group.add(curbE);
+
+  // Winding narrow "jalan tikus" (conblock/worn asphalt motorbike lane, ~1.8m wide, NOT a wide road)
+  const jtRibbonGeo = trackGeo(new THREE.BoxGeometry(1.78, 0.08, 1.0));
+  const jtPebbleMat = trackMat(new THREE.MeshStandardMaterial({ color: '#565552', roughness: 0.96, metalness: 0.02 }));
+  const jtCurve = new THREE.CatmullRomCurve3(
+    JALAN_TIKUS_WAYPOINTS.map((wp) => new THREE.Vector3(wp.x, wp.y - 0.02, wp.z)),
+  );
+  const jtSegs = 28;
+  for (let i = 0; i < jtSegs; i++) {
+    const t0 = i / jtSegs;
+    const t1 = (i + 1) / jtSegs;
+    const p0 = jtCurve.getPoint(t0);
+    const p1 = jtCurve.getPoint(t1);
+    const segLen = p0.distanceTo(p1);
+    const mid = p0.clone().add(p1).multiplyScalar(0.5);
+    const segMesh = new THREE.Mesh(jtRibbonGeo, i % 3 === 0 ? jtPebbleMat : asphaltMat);
+    segMesh.position.copy(mid);
+    segMesh.lookAt(p1);
+    segMesh.scale.set(1, 1, segLen + 0.22);
+    segMesh.receiveShadow = true;
+    group.add(segMesh);
+  }
+  // Low rustic timber fence posts flanking the lane mouth + subtle direction sign
+  [-1.18, 1.18].forEach((dz) => {
+    const post = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.065, 0.08, 1.05, 7)), darkWoodMat);
+    post.position.set(-24.45, PARKING_LOT_Y + 0.52, 15.6 + dz);
+    post.castShadow = true;
+    group.add(post);
+  });
+  const jtSignPost = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.08, 2.05, 0.08)), blackMetalMat);
+  jtSignPost.position.set(-24.45, PARKING_LOT_Y + 1.02, 14.3);
+  group.add(jtSignPost);
+  const jtSignTex = trackTex(makeSignTexture('JALAN TIKUS', 'MOTOR SAJA →'));
+  const jtSignMat = trackMat(new THREE.MeshStandardMaterial({ map: jtSignTex, roughness: 0.78 }));
+  const jtSignBoard = new THREE.Mesh(
+    trackGeo(new THREE.BoxGeometry(1.06, 0.36, 0.05)),
+    [blackMetalMat, blackMetalMat, blackMetalMat, blackMetalMat, jtSignMat, jtSignMat],
+  );
+  jtSignBoard.position.set(-24.45, PARKING_LOT_Y + 1.88, 14.38);
+  jtSignBoard.rotation.y = Math.PI * 0.42;
+  group.add(jtSignBoard);
+  // 2 small solar bollard lights guiding the narrow lane into the hillside at night
+  [
+    [-29.2, 16.9],
+    [-38.2, 15.3],
+  ].forEach(([lx, lz]) => {
+    const lp = new THREE.Group();
+    lp.position.set(lx, sampleTerrainY(lx, lz), lz);
+    const p = new THREE.Mesh(trailPostGeo, blackMetalMat);
+    p.position.y = 0.28;
+    lp.add(p);
+    const core = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 0.18, 0.14)), pagodaGlowMat);
+    core.position.y = 0.62;
+    lp.add(core);
+    const cap = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.18, 0.12, 4)), blackMetalMat);
+    cap.position.y = 0.76;
+    cap.rotation.y = Math.PI / 4;
+    lp.add(cap);
+    group.add(lp);
+  });
 
   // White motorcycle bay stripes (compact bays sized strictly for motorcycles — zero car stalls)
   for (let i = 0; i < 5; i++) {

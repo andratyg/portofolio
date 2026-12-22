@@ -4,11 +4,13 @@ import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
 import {
   CAFE_HALL_LAYOUT,
+  JALAN_TIKUS_WAYPOINTS,
   OVERLOOK_CLEARING,
   PARKING_LOT_BOUNDS,
   TRAIL_HALF_WIDTH,
   TRAIL_WAYPOINTS,
   clampExplorePosition,
+  isInJalanTikus,
   isInMountainVistaCorridor,
   isInParkingArea,
   isInTrailCorridor,
@@ -257,6 +259,15 @@ describe('R1: Taman Nara cafe bar & hall clearance', () => {
     expect(parkCenter.z).toBeGreaterThanOrEqual(PARKING_LOT_BOUNDS.minZ);
     expect(parkCenter.z).toBeLessThanOrEqual(PARKING_LOT_BOUNDS.maxZ);
     expect(sampleGroundHeight(-18.2, 14.0)).toBeCloseTo(-1.62, 2);
+
+    // Narrow winding jalan tikus departing west from parking lot is cleared & walkable
+    expect(JALAN_TIKUS_WAYPOINTS.length).toBeGreaterThanOrEqual(5);
+    const jtMid = JALAN_TIKUS_WAYPOINTS[2]!;
+    expect(isInJalanTikus(jtMid.x, jtMid.z)).toBe(true);
+    const jtProbe = new THREE.Vector3(jtMid.x, 0, jtMid.z);
+    clampExplorePosition(jtProbe);
+    expect(Math.hypot(jtProbe.x - jtMid.x, jtProbe.z - jtMid.z)).toBeLessThan(0.05);
+    expect(sampleGroundHeight(jtMid.x, jtMid.z)).toBeCloseTo(jtMid.y, 2);
   });
 });
 
