@@ -354,7 +354,7 @@ function makeSkyDome(initial: MoodPalette) {
       }
     `,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(185, 32, 20), mat);
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(420, 36, 22), mat);
   mesh.renderOrder = -20;
   return { mesh, uniforms };
 }
@@ -394,66 +394,133 @@ function ridgedFbm(x: number, y: number, seed: number, octaves = 4): number {
   return norm > 0 ? sum / norm : 0;
 }
 
-function makeMountainRidge(
+type VolcanoPeakSpec = {
+  x: number;
+  z: number;
+  radius: number;
+  height: number;
+  ridgeFreq?: number;
+  crater?: number;
+  asymmetry?: number;
+};
+
+/**
+ * True horizontal 3D heightfield volcanic mountain range (NOT an upright plane wall).
+ * Each summit grows organically from radial polar coordinates (distance + angle around peak)
+ * with domain-warped FBM erosion ribs, sweeping concave aprons, and genuine 3D parallax.
+ */
+function makeVolcanoRange(
   width: number,
-  height: number,
-  depthZ: number,
-  peakOffsets: Array<{ x: number; w: number; h: number; crater?: number; spire?: number }>,
+  depth: number,
+  centerZ: number,
+  baseY: number,
+  segsX: number,
+  segsZ: number,
+  peaks: VolcanoPeakSpec[],
   baseColor: THREE.Color,
   horizonColor: THREE.Color,
   sunColor: THREE.Color,
   sunDir: THREE.Vector3,
   seed: number,
   hazeStrength: number,
-  reliefDepth = 8.0,
+  fogHeight: number,
+  detailScale = 1.0,
 ) {
-  const geo = new THREE.PlaneGeometry(width, height, 288, 72);
+  const geo = new THREE.PlaneGeometry(width, depth, segsX, segsZ);
+  geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
-  const maxPeakY = new Float32Array(pos.count);
-  const ridgeValAttr = new Float32Array(pos.count);
+  const relHeightAttr = new Float32Array(pos.count);
+  const ridgeAttr = new Float32Array(pos.count);
+  let maxPeakH = 1;
+  for (const p of peaks) {
+    if (p.height > maxPeakH) maxPeakH = p.height;
+  }
+
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    const y = pos.getY(i);
-    const v = (y + height / 2) / height; // 0 bottom skirt, 1 ridgeline
-    const macroNoise = mountainNoise(x * 0.024, seed * 0.21, seed) - 0.5;
-    const midRidge = ridgedFbm(x * 0.048, seed * 0.13, seed + 3.1, 5);
-    const fineDetail = ridgedFbm(x * 0.16, 0.4 + seed * 0.09, seed + 8.7, 3);
-    const warpX = (mountainNoise(x * 0.036, v * 1.4, seed + 2.3) - 0.5) * 6.5;
+    const zLocal = pos.getZ(i);
+    const z = zLocal + centerZ;
 
-    let ridge = 0.04 + midRidge * 0.055 + fineDetail * 0.022;
-    for (const p of peakOffsets) {
-      const dx = (x - p.x) / p.w;
-      const adx = Math.abs(dx);
-      // Towering concave stratovolcano profile: dramatic flaring foot rising to a majestic massif
-      const smoothCone = Math.exp(-Math.pow(adx, p.spire ?? 1.42) * 0.88);
-      const broadApron = Math.exp(-dx * dx * 0.22) * 0.34;
-      let profile = smoothCone * 0.72 + broadApron;
-      if (p.crater && adx < 0.32) {
-        const c = 1 - adx / 0.32;
-        profile -= c * c * p.crater;
+    // Gentle rolling valley floor undulation so feet blend organically
+    const floorNoise =
+      (mountainNoise(x * 0.018, z * 0.018, seed + 1.1) - 0.5) * 4.5 +
+      (ridgedFbm(x * 0.032, z * 0.032, seed + 4.7, 3) - 0.35) * 3.2;
+
+    let h = floorNoise;
+    let bestNorm = 0;
+    let bestRib = 0.5;
+
+    for (let pi = 0; pi < peaks.length; pi++) {
+      const p = peaks[pi];
+      const dx = x - p.x;
+      const dz = z - p.z;
+      const r = Math.hypot(dx * (p.asymmetry ?? 1.0), dz);
+      const t = r / p.radius;
+      if (t >= 1.75) continue;
+
+      const angle = Math.atan2(dz, dx);
+      // Domain-warped radial volcanic spurs (lava ribs / parasitical ridges radiating from summit)
+      const warp = (mountainNoise(x * 0.022, z * 0.022, seed + 17.3 + pi * 5.1) - 0.5) * 0.45;
+      const rFreq = p.ridgeFreq ?? 7.0;
+      const radialWave = ridgedFbm(
+        Math.cos(angle + warp) * 1.35 + pi * 2.1,
+        Math.sin(angle + warp) * 1.35 + t * 0.85,
+        seed + 9.2 + pi * 7.3,
+        4,
+      );
+      const fineSpurs = ridgedFbm(
+        (angle + warp) * rFreq * 0.24,
+        t * 2.1,
+        seed + 31.4 + pi * 3.7,
+        3,
+      );
+
+      // Authentic concave stratovolcano curve: sweeping gentle lower foot rising cleanly to a volcanic crown
+      const cone = Math.pow(Math.max(0, 1 - t / 1.55), 2.15) * 1.12;
+      const apron = Math.exp(-t * t * 1.45) * 0.38;
+      let profile = Math.max(0, cone * 0.72 + apron);
+      // Smoothly clamp skirt at outer edge so no hard rectangular step appears
+      const edgeFade = 1 - THREE.MathUtils.smoothstep(t, 1.05, 1.65);
+      profile *= edgeFade;
+
+      // Subtle crater rim depression characteristic of Mount Salak / Gede / Merbabu
+      if (p.crater && t < 0.22) {
+        const c = 1 - t / 0.22;
+        profile -= c * c * p.crater * 0.72;
       }
-      ridge += p.h * Math.max(0, profile) * (0.9 + macroNoise * 0.14 + midRidge * 0.1);
-    }
-    const maxH = Math.min(1.06, ridge);
-    maxPeakY[i] = maxH;
 
-    // Sweeping amphitheatre arc so the giant massif wraps convincingly behind the entire valley
-    const wrapZ = -Math.min(26, (x * x) / (width * width) * 34);
-    // Deep radial volcanic lava ribs & erosion gullies (parasitic ridges typical of Mount Salak / Gede)
-    const radialAngle = x * 0.052 + warpX * 0.08;
-    const primaryRibs = ridgedFbm(radialAngle * 1.45, v * 1.25, seed + 11.7, 5);
-    const subGullies = ridgedFbm((x + warpX) * 0.11, v * 2.4, seed + 23.1, 4);
-    const spurCurve = Math.pow(1 - v, 1.38);
-    const slopeFlare = (1 - v) * reliefDepth * (0.42 + 0.68 * maxH);
-    const gullyRelief = (primaryRibs - 0.45) * reliefDepth * 0.44 + (subGullies - 0.5) * reliefDepth * 0.18;
-    const reliefZ = wrapZ + spurCurve * slopeFlare + gullyRelief * (0.28 + 0.72 * (1 - v * 0.7));
-    const newY = -height * 0.5 + v * height * maxH;
-    pos.setY(i, newY);
-    pos.setZ(i, reliefZ);
-    ridgeValAttr[i] = primaryRibs;
+      // Carve gullies deepest along mid-flanks, softer at summit & far valley foot
+      const flankMask = THREE.MathUtils.smoothstep(t, 0.08, 0.32) * (1 - THREE.MathUtils.smoothstep(t, 0.82, 1.5));
+      const ribMod = 0.84 + radialWave * 0.24 + (fineSpurs - 0.45) * 0.14 * flankMask;
+      const peakY = Math.max(0, profile) * p.height * ribMod;
+
+      // Smooth max-union so overlapping mountains merge like real geological massifs
+      const k = 4.5;
+      if (peakY > h - k) {
+        const m = Math.max(h, peakY);
+        const d = Math.abs(h - peakY);
+        h = m + (d < k ? Math.pow(1 - d / k, 2) * (k * 0.22) : 0);
+      }
+      const normHere = THREE.MathUtils.clamp(peakY / p.height, 0, 1);
+      if (normHere > bestNorm) {
+        bestNorm = normHere;
+        bestRib = radialWave * 0.65 + fineSpurs * 0.35;
+      }
+    }
+
+    // Smoothly taper front & back edges of the terrain patch beneath the valley floor
+    const uEdge = THREE.MathUtils.smoothstep(Math.abs(x) / (width * 0.5), 0.84, 1.0);
+    const vEdge = THREE.MathUtils.smoothstep(Math.abs(zLocal) / (depth * 0.5), 0.82, 1.0);
+    const finalY = baseY + h - (uEdge + vEdge) * 6.0;
+
+    pos.setY(i, finalY);
+    relHeightAttr[i] = THREE.MathUtils.clamp(h / maxPeakH, 0, 1);
+    ridgeAttr[i] = bestRib;
   }
-  geo.setAttribute('aMaxH', new THREE.BufferAttribute(maxPeakY, 1));
-  geo.setAttribute('aRidge', new THREE.BufferAttribute(ridgeValAttr, 1));
+
+  geo.translate(0, 0, centerZ);
+  geo.setAttribute('aRelH', new THREE.BufferAttribute(relHeightAttr, 1));
+  geo.setAttribute('aRidge', new THREE.BufferAttribute(ridgeAttr, 1));
   geo.computeVertexNormals();
 
   const uniforms = {
@@ -462,25 +529,25 @@ function makeMountainRidge(
     uSunColor: { value: sunColor.clone() },
     uSunDir: { value: sunDir.clone().normalize() },
     uHaze: { value: hazeStrength },
+    uFogHeight: { value: fogHeight },
+    uBaseY: { value: baseY },
     uSeed: { value: seed },
+    uDetailScale: { value: detailScale },
   };
+
   const mat = new THREE.ShaderMaterial({
     uniforms,
     fog: false,
     vertexShader: `
-      attribute float aMaxH;
+      attribute float aRelH;
       attribute float aRidge;
-      varying vec2 vUv;
-      varying float vMaxH;
       varying float vRelH;
       varying float vRidge;
       varying vec3 vNormalW;
       varying vec3 vWorldPos;
       void main() {
-        vUv = uv;
-        vMaxH = aMaxH;
+        vRelH = aRelH;
         vRidge = aRidge;
-        vRelH = clamp(uv.y * aMaxH, 0.0, 1.0);
         vec4 wp = modelMatrix * vec4(position, 1.0);
         vWorldPos = wp.xyz;
         vNormalW = normalize(mat3(modelMatrix) * normal);
@@ -493,9 +560,10 @@ function makeMountainRidge(
       uniform vec3 uSunColor;
       uniform vec3 uSunDir;
       uniform float uHaze;
+      uniform float uFogHeight;
+      uniform float uBaseY;
       uniform float uSeed;
-      varying vec2 vUv;
-      varying float vMaxH;
+      uniform float uDetailScale;
       varying float vRelH;
       varying float vRidge;
       varying vec3 vNormalW;
@@ -521,71 +589,69 @@ function makeMountainRidge(
         float a = 0.5;
         for (int i = 0; i < 4; i++) {
           v += a * n2(p);
-          p *= 2.06;
+          p *= 2.07;
           a *= 0.48;
         }
         return v;
       }
 
       void main() {
-        vec3 nW = normalize(vNormalW);
         vec3 sD = normalize(uSunDir);
         vec3 vD = normalize(cameraPosition - vWorldPos);
         float dayLum = clamp(dot(uHorizon, vec3(0.299, 0.587, 0.114)) * 1.15, 0.12, 1.0);
-        float slope = 1.0 - clamp(abs(nW.y), 0.0, 1.0);
 
-        // Multi-scale rainforest canopy, erosion gullies & rocky volcanic strata
-        float detailFade = 1.0 - smoothstep(0.22, 0.66, uHaze);
-        float canopyFine = n2(vWorldPos.xz * 0.46 + vec2(vWorldPos.y * 0.34, uSeed));
-        float canopyMacro = fbm2(vWorldPos.xy * 0.11 + vec2(uSeed * 0.7, 0.0));
-        float ribNoise = fbm2(vec2(vWorldPos.x * 0.22 + vWorldPos.y * 0.14, vWorldPos.y * 0.08 + uSeed));
-        float strata = sin(vWorldPos.y * 0.75 + ribNoise * 3.8) * 0.5 + 0.5;
-        float forestVar = mix(1.0, mix(0.68, 1.24, canopyFine * 0.45 + canopyMacro * 0.55), 0.45 + 0.55 * detailFade);
+        // Micro-normal bump perturbation so slopes read as textured tropical forest & rock, never smooth plastic
+        vec2 pXZ = vWorldPos.xz * (0.095 * uDetailScale) + vec2(uSeed * 0.6, uSeed * 0.3);
+        float hC = fbm2(pXZ);
+        float hX = fbm2(pXZ + vec2(0.18, 0.0));
+        float hZ = fbm2(pXZ + vec2(0.0, 0.18));
+        float bumpAmt = mix(0.68, 0.32, uHaze);
+        vec3 nW = normalize(vNormalW + vec3((hC - hX) * bumpAmt, 0.0, (hC - hZ) * bumpAmt));
 
-        // Tropical volcano zonation: lush emerald forest base -> dark mossy montane -> exposed slate basalt cliffs on steep/high faces
-        vec3 lowerForest = uBaseColor * vec3(0.76, 1.04, 0.80) * forestVar;
-        vec3 montaneGreen = uBaseColor * vec3(0.74, 0.94, 0.92) * mix(0.76, 1.12, ribNoise);
-        vec3 basaltRock = mix(vec3(0.26, 0.31, 0.37) * dayLum, uBaseColor * vec3(0.76, 0.82, 0.94), 0.42) * mix(0.78, 1.18, strata);
-        float rockMask = clamp(smoothstep(0.54, 0.92, vRelH) * 0.65 + smoothstep(0.46, 0.78, slope) * (0.45 + 0.55 * ribNoise), 0.0, 1.0);
+        float slope = 1.0 - clamp(nW.y, 0.0, 1.0);
+        float canopyFine = n2(vWorldPos.xz * 0.38 * uDetailScale + vec2(vWorldPos.y * 0.18, uSeed));
+        float canopyMacro = fbm2(vWorldPos.xz * 0.045 + vec2(uSeed, 0.0));
+        float forestVar = mix(0.70, 1.24, canopyFine * 0.42 + hC * 0.36 + canopyMacro * 0.22);
 
-        vec3 col = mix(lowerForest, montaneGreen, smoothstep(0.14, 0.56, vRelH));
-        col = mix(col, basaltRock, rockMask * (0.55 + 0.45 * detailFade));
+        // Authentic Javanese stratovolcano vegetation bands (emerald jungle -> mossy cloud forest -> dark andesite rock)
+        vec3 lowlandJungle = uBaseColor * vec3(0.74, 1.08, 0.78) * forestVar;
+        vec3 montaneForest = uBaseColor * vec3(0.72, 0.94, 0.88) * mix(0.76, 1.14, hC);
+        vec3 rockColor = mix(vec3(0.28, 0.33, 0.40) * dayLum, uBaseColor * vec3(0.78, 0.84, 0.94), 0.38) * mix(0.74, 1.20, canopyFine);
 
-        // Dramatic sculpted light vs cool atmospheric blue shadow across radial volcanic ridges
+        vec3 albedo = mix(lowlandJungle, montaneForest, smoothstep(0.16, 0.56, vRelH));
+        float cliffMask = clamp(smoothstep(0.62, 0.94, vRelH) * 0.42 + smoothstep(0.18, 0.44, slope) * (0.55 + 0.45 * hC), 0.0, 1.0);
+        albedo = mix(albedo, rockColor, cliffMask * mix(0.88, 0.42, uHaze));
+
+        // Physically motivated 3D cone shading: warm sunlit flank vs rich cool blue-slate shadow flank
         float ndl = dot(nW, sD);
-        float lit = smoothstep(-0.28, 0.70, ndl);
-        vec3 coolShadow = mix(uBaseColor * vec3(0.48, 0.62, 0.82), uHorizon * 0.58, uHaze * 0.55);
-        vec3 warmLit = col * mix(vec3(1.0), vec3(0.95, 0.96, 0.98) + uSunColor * 0.32, 0.52 + 0.48 * detailFade);
-        col = mix(coolShadow, warmLit, mix(0.22 + uHaze * 0.28, 1.0, lit));
+        float lit = smoothstep(-0.18, 0.72, ndl);
+        float ravineAo = mix(0.68, 1.08, clamp(vRidge * 0.85 + vRelH * 0.22, 0.0, 1.0));
+        vec3 coolShadow = mix(uBaseColor * vec3(0.46, 0.60, 0.80), uHorizon * 0.62, 0.32 + uHaze * 0.35);
+        vec3 sunLit = albedo * (vec3(0.86, 0.90, 0.95) + uSunColor * 0.34);
+        vec3 col = mix(coolShadow, sunLit, mix(0.18 + uHaze * 0.24, 1.0, lit)) * mix(1.0, ravineAo, 0.62);
 
-        // Crisp gully cavity AO (darkens deep erosion ravines, pops sunlit ridges)
-        float ravineAo = mix(0.72, 1.08, clamp(vRidge * 0.9 + vUv.y * 0.25, 0.0, 1.0));
-        col *= mix(1.0, ravineAo, 0.55 + 0.45 * detailFade);
+        // Subtle atmospheric backscatter / golden ridge rim
+        float scatter = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 2.4) * smoothstep(0.35, 0.95, vRelH);
+        col += mix(uHorizon, uSunColor, 0.45) * scatter * 0.16 * dayLum;
 
-        // Subtle sunlit ridge rim glow + wisp of orographic cloud hugging the very tallest summit crown
-        float crestMask = smoothstep(0.84, 0.995, vUv.y);
-        float sunWrap = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 1.8);
-        col += mix(uHorizon, uSunColor, 0.42) * crestMask * (0.08 + 0.18 * sunWrap) * dayLum;
-        float capCloud = smoothstep(0.68, 0.94, vRelH) * smoothstep(0.56, 0.86, fbm2(vec2(vWorldPos.x * 0.032 + uSeed, vWorldPos.y * 0.08))) * uHaze * 0.78;
-        col = mix(col, mix(uHorizon, vec3(0.94, 0.96, 0.99) * dayLum, 0.55), capCloud);
+        // Luminous aerial perspective based on true 3D distance from camera (not a flat sheet!)
+        float camDist = length(vWorldPos - cameraPosition);
+        float distFog = smoothstep(55.0, 340.0, camDist);
+        vec3 airTint = mix(uHorizon, vec3(0.56, 0.71, 0.86) * dayLum, 0.48);
+        col = mix(col, airTint, clamp(distFog * (0.48 + uHaze * 0.46), 0.0, 0.84));
 
-        // Luminous aerial perspective (keeps silhouette huge, crisp & atmospheric)
-        vec3 dayHaze = mix(uHorizon, vec3(0.58, 0.72, 0.88) * dayLum, 0.52);
-        vec3 mistCol = mix(dayHaze, uHorizon, 0.42);
-        col = mix(col, mistCol, uHaze * 0.66);
-
-        // Valley sea-of-clouds hugging the base skirt so ranges separate naturally in depth
-        float mistWave = (fbm2(vec2(vWorldPos.x * 0.03, uSeed * 1.6)) - 0.5) * 0.12;
-        float baseMist = 1.0 - smoothstep(0.02, 0.26 + mistWave, vRelH);
-        float mistAmt = clamp(baseMist * (0.45 + uHaze * 0.48), 0.0, 0.88);
-        col = mix(col, mix(uHorizon, vec3(0.90, 0.94, 0.98) * dayLum, 0.4), mistAmt);
+        // Height-based sea-of-clouds mist pooled inside the valley basin between mountain ranges
+        float mistWave = (fbm2(vWorldPos.xz * 0.018 + vec2(uSeed * 1.9, 0.0)) - 0.5) * 4.5;
+        float valleyPool = 1.0 - smoothstep(uFogHeight - 4.0 + mistWave, uFogHeight + 11.5 + mistWave, vWorldPos.y);
+        vec3 poolCol = mix(uHorizon, vec3(0.90, 0.94, 0.98) * dayLum, 0.42);
+        col = mix(col, poolCol, clamp(valleyPool * (0.58 + uHaze * 0.38), 0.0, 0.92));
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
+
   const mesh = new THREE.Mesh(geo, mat);
-  mesh.position.set(0, height * 0.36, depthZ);
   mesh.frustumCulled = false;
   return { mesh, uniforms };
 }
@@ -1415,7 +1481,7 @@ export function TamanStage({
     scene.fog = fog;
     scene.background = initialMood.horizon.clone();
 
-    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 320);
+    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 680);
     const baseCamPos = new THREE.Vector3(0.18, 2.75, 4.95);
     const baseTarget = new THREE.Vector3(0, 0.48, -0.35);
     const currentCamPos = baseCamPos.clone();
@@ -1473,79 +1539,88 @@ export function TamanStage({
     const sky = makeSkyDome(initialMood);
     scene.add(sky.mesh);
 
-    // Towering 3-layer Salak-scale stratovolcano vista (massive distant massif + deep gullies + valley clouds)
-    const ridgeDistant = makeMountainRidge(
-      340,
-      58,
-      -108,
+    // True horizontal 3D heightfield stratovolcanoes (real depth, radial slopes & parallax — zero wall planes!)
+    const ridgeDistant = makeVolcanoRange(
+      620,
+      260,
+      -235,
+      -10.5,
+      192,
+      96,
       [
-        { x: -115, w: 30.0, h: 0.44 },
-        { x: -72, w: 26.0, h: 0.52, spire: 1.5 },
-        { x: -34, w: 22.0, h: 0.42 },
-        { x: -4.0, w: 46.0, h: 0.92, crater: 0.08, spire: 1.38 },
-        { x: 46.0, w: 34.0, h: 0.76, crater: 0.06, spire: 1.44 },
-        { x: 92.0, w: 30.0, h: 0.48 },
-        { x: 132.0, w: 32.0, h: 0.40 },
+        // Towering Gunung Salak-inspired central stratovolcano (wide sweeping slopes + soft cratered summit)
+        { x: -16, z: -225, radius: 108, height: 52, ridgeFreq: 9, crater: 0.14, asymmetry: 0.92 },
+        // Secondary shoulder cone (Salak II / Sumbul)
+        { x: -64, z: -206, radius: 74, height: 34, ridgeFreq: 8, crater: 0.05, asymmetry: 1.05 },
+        // Distant eastern massif (Pangrango / Gede silhouette)
+        { x: 122, z: -248, radius: 112, height: 48, ridgeFreq: 8, crater: 0.10, asymmetry: 0.96 },
+        // Far western range framing the horizon
+        { x: -168, z: -232, radius: 96, height: 36, ridgeFreq: 7, asymmetry: 1.0 },
       ],
       initialMood.ridgeFar,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
       7.4,
-      0.42,
-      24.0,
+      0.56,
+      -1.5,
+      0.85,
     );
-    ridgeDistant.mesh.position.y = 8.5;
     scene.add(ridgeDistant.mesh);
 
-    const ridgeFar = makeMountainRidge(
-      230,
-      32,
-      -68,
+    // Mid-distance volcanic ridges separating the distant massif across a sea of clouds
+    const ridgeFar = makeVolcanoRange(
+      420,
+      160,
+      -135,
+      -10.0,
+      152,
+      68,
       [
-        { x: -78, w: 22.0, h: 0.42 },
-        { x: -40, w: 19.0, h: 0.48 },
-        { x: -11.0, w: 21.0, h: 0.62, crater: 0.05 },
-        { x: 18.0, w: 20.0, h: 0.54 },
-        { x: 52.0, w: 22.0, h: 0.40 },
-        { x: 88.0, w: 24.0, h: 0.36 },
+        { x: -96, z: -136, radius: 64, height: 24, ridgeFreq: 7, asymmetry: 0.95 },
+        { x: -28, z: -144, radius: 52, height: 17, ridgeFreq: 6, crater: 0.06, asymmetry: 1.08 },
+        { x: 52, z: -138, radius: 60, height: 22, ridgeFreq: 7, asymmetry: 0.94 },
+        { x: 132, z: -132, radius: 68, height: 25, ridgeFreq: 6, asymmetry: 1.0 },
       ],
       initialMood.ridgeFar,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
-      1.3,
-      0.28,
-      16.0,
+      2.1,
+      0.34,
+      -2.6,
+      1.15,
     );
-    ridgeFar.mesh.position.y = -0.2;
     scene.add(ridgeFar.mesh);
 
-    // Open central valley so the balcony looks down across sea-of-clouds to the colossal volcano massif
-    const ridgeNear = makeMountainRidge(
-      168,
-      17,
-      -38,
+    // Closer forested foothills flanking left & right while keeping the central valley open to Salak
+    const ridgeNear = makeVolcanoRange(
+      290,
+      105,
+      -76,
+      -8.8,
+      120,
+      48,
       [
-        { x: -54, w: 18.0, h: 0.50 },
-        { x: -27, w: 15.0, h: 0.38 },
-        { x: 30.0, w: 16.0, h: 0.36 },
-        { x: 58.0, w: 18.0, h: 0.46 },
+        { x: -78, z: -72, radius: 46, height: 15, ridgeFreq: 6, asymmetry: 0.9 },
+        { x: -34, z: -78, radius: 30, height: 8.5, ridgeFreq: 5, asymmetry: 1.1 },
+        { x: 42, z: -76, radius: 36, height: 10.5, ridgeFreq: 6, asymmetry: 1.05 },
+        { x: 92, z: -70, radius: 48, height: 16, ridgeFreq: 6, asymmetry: 0.9 },
       ],
       initialMood.ridgeNear,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
       4.1,
-      0.12,
-      9.5,
+      0.16,
+      -3.8,
+      1.45,
     );
-    ridgeNear.mesh.position.y = -3.8;
     scene.add(ridgeNear.mesh);
 
-    const mistC = makeMistBand(-84, 3.2, 280, 12.5, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.15, 2.3);
-    const mistA = makeMistBand(-52, -0.4, 210, 8.8, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.08, 5.7);
-    const mistB = makeMistBand(-29, -2.4, 145, 6.2, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 0.85, 9.1);
+    const mistC = makeMistBand(-165, 2.5, 420, 18.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.1, 2.3);
+    const mistA = makeMistBand(-98, -1.2, 290, 12.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.0, 5.7);
+    const mistB = makeMistBand(-54, -3.2, 200, 8.5, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 0.78, 9.1);
     scene.add(mistC.mesh, mistA.mesh, mistB.mesh);
 
     const stars = makeStars();
