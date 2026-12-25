@@ -4,7 +4,7 @@ import React, { useMemo, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { m as motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, ArrowUpRight, ChevronLeft, ChevronRight, Github } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Award, ChevronLeft, ChevronRight, Github } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
@@ -20,10 +20,10 @@ import { cn } from '@/lib/utils';
 /** The first four-digit year in a period like "2021 - 2024", for sorting. */
 const startYear = (value?: string) => Number(value?.match(/\d{4}/)?.[0] ?? 0);
 
-/** Section heading for the record shop: a handwritten note in label amber over a large title. */
-export function ShopHeading({ note, title, sub }: { note?: string; title: string; sub?: string }) {
+/** The same plain sign style carries section titles through the garden. */
+export function GardenHeading({ note, title, sub }: { note?: string; title: string; sub?: string }) {
   return (
-    <div className="max-w-3xl">
+    <div className="max-w-3xl border-l-[5px] border-pop bg-brand-deep/95 px-5 py-4 sm:px-7 sm:py-5">
       {note && <p className="font-hand text-2xl text-pop">{note}</p>}
       <h2 className={`${note ? 'mt-1 ' : ''}text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white`}>
         {title}
@@ -38,56 +38,49 @@ const TYPE_LABEL: Record<Project['type'], string> = { web: 'Web', ui: 'UI/UX', b
 const pick = (language: string, id?: string, en?: string) => (language === 'id' ? id || en : en || id) ?? '';
 
 /* ------------------------------------------------------------------ */
-/* The album crate                                                     */
+/* Project display                                                     */
 /* ------------------------------------------------------------------ */
 
-/** The album pulled out of the crate: the sleeve, with its record sliding out to the right. */
-function PulledSleeve({ project, track, title }: { project: Project; track: string; title: string }) {
+/** A project image framed as a garden exhibition board. */
+function ProjectDisplay({ project, track, title }: { project: Project; track: string; title: string }) {
   const reduce = useReducedMotion();
   return (
-    <div data-zoom-root className="relative mx-auto w-full max-w-[460px] pr-[18%]">
-      <motion.span
-        aria-hidden="true"
-        initial={reduce ? false : { x: '-8%', rotate: -40 }}
-        animate={{ x: '0%', rotate: 0 }}
-        transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        className="absolute right-0 top-[4%] grid aspect-square w-[92%] place-items-center rounded-full border-[3px] border-brand-soft/45 bg-ink"
-      >
-        <span className="absolute inset-[8%] rounded-full border border-sheet/25" />
-        <span className="absolute inset-[16%] rounded-full border border-sheet/25" />
-        <span className="absolute inset-[24%] rounded-full border border-sheet/25" />
-        <span className="grid h-[30%] w-[30%] place-items-center rounded-full border-2 border-ink bg-pop font-display text-xs font-extrabold text-ink">
-          {track}
-        </span>
-      </motion.span>
+    <div data-zoom-root className="relative mx-auto w-full max-w-[500px] pb-6">
       <motion.div
-        initial={reduce ? false : { y: 24, rotate: -2 }}
-        animate={{ y: 0, rotate: -1 }}
+        initial={reduce ? false : { y: 18, rotate: -1 }}
+        animate={{ y: 0, rotate: 0 }}
         transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+        className="relative z-10 border-[5px] border-ink bg-sheet p-2 shadow-ink-lg sm:p-3"
       >
+        <div className="mb-2 flex items-center justify-between gap-3 px-0.5 text-ink">
+          <span className="inline-flex h-8 min-w-8 items-center justify-center border-2 border-ink bg-pop px-2 font-display text-sm font-extrabold tabular-nums">
+            {track}
+          </span>
+          <span className="font-code text-[11px] font-bold uppercase tracking-[0.14em] text-ink-muted">
+            {TYPE_LABEL[project.type] ?? project.type}
+          </span>
+        </div>
         <ZoomLink
           href={`/projects/${project.id}`}
           image={project.imageUrl}
           tabIndex={-1}
           aria-hidden="true"
           data-zoom-source
-          className="ink-box relative block aspect-square overflow-hidden bg-brand"
+          className="relative block aspect-[4/3] overflow-hidden border-2 border-ink bg-brand"
         >
           {project.imageUrl ? (
             <Image src={project.imageUrl} alt="" fill loading="lazy" sizes="(max-width: 1024px) 80vw, 400px" className="object-cover object-top" />
           ) : (
             <span className="absolute inset-0 grid place-items-center font-display text-7xl font-extrabold text-white/30">{title.slice(0, 2)}</span>
           )}
-          <span className="absolute left-3 top-3 rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold tabular-nums text-ink">
-            {track}
-          </span>
         </ZoomLink>
       </motion.div>
+      <div aria-hidden="true" className="absolute bottom-0 left-[8%] right-[8%] h-7 border-x-2 border-b-2 border-ink bg-brand" />
     </div>
   );
 }
 
-/** The liner notes of the album in hand: what it is, the problem and answer, the credits, the links. */
+/** The selected project's details, problem, solution, technologies and links. */
 function LinerNotes({ project, track, title, index, total, onStep }: {
   project: Project;
   track: string;
@@ -190,10 +183,15 @@ function LinerNotes({ project, track, title, index, total, onStep }: {
 }
 
 /**
- * The work as albums standing in a crate. Picking one pulls it out: the sleeve
- * on the left, its liner notes on the right. Featured work stands at the front.
+ * Project images sit on a garden exhibition board. Featured work appears first.
  */
-export function AlbumCrate() {
+export function ProjectGarden({
+  onActiveChange,
+  embedded = false,
+}: {
+  onActiveChange?: (index: number) => void;
+  embedded?: boolean;
+}) {
   const t = useT();
   const { language } = useLanguage();
   const { play: sfx } = useAudioFX();
@@ -201,7 +199,30 @@ export function AlbumCrate() {
   const items = useMemo(() => [...projects].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)), [projects]);
   const [active, setActive] = useState(0);
   const crateRef = useRef<HTMLUListElement>(null);
-  if (items.length === 0) return null;
+  const Wrapper = embedded ? 'div' : 'section';
+  const wrapperProps = embedded
+    ? { className: 'relative z-10 bg-transparent py-2' }
+    : { id: 'portfolio', className: 'relative z-10 min-h-[92svh] scroll-mt-20 bg-transparent py-24 sm:py-32' };
+  const containerClass = embedded ? 'mx-auto max-w-6xl' : 'mx-auto max-w-6xl px-4 sm:px-6';
+
+  if (items.length === 0) {
+    return (
+      <Wrapper {...wrapperProps}>
+        <div className={containerClass}>
+          {embedded ? (
+            <p className="text-sm text-brand-soft">
+              {t('Daftar lengkap karya dapat dibuka di halaman proyek.', 'The full project list is available on the projects page.')}
+            </p>
+          ) : (
+            <GardenHeading title={t('Karya', 'Work')} sub={t('Daftar lengkap karya dapat dibuka di halaman proyek.', 'The full project list is available on the projects page.')} />
+          )}
+          <Link href="/projects" className={cn(embedded ? 'mt-5' : 'mt-10', 'inline-flex min-h-[48px] items-center gap-2 border-2 border-ink bg-pop px-5 font-display font-extrabold text-ink')}>
+            {t('Lihat semua karya', 'View all projects')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </Wrapper>
+    );
+  }
 
   const current = Math.min(active, items.length - 1);
   const project = items[current];
@@ -213,6 +234,7 @@ export function AlbumCrate() {
     if (next === current) return;
     sfx('tab');
     setActive(next);
+    onActiveChange?.(next);
     if (focus) crateRef.current?.querySelectorAll<HTMLButtonElement>('button')[next]?.focus();
   };
 
@@ -224,17 +246,23 @@ export function AlbumCrate() {
   };
 
   return (
-    <section id="portfolio" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading title={t('Karya', 'Work')} sub={t(`${items.length} karya.`, `${items.length} projects.`)} />
+    <Wrapper {...wrapperProps}>
+      <div className={containerClass}>
+        {embedded ? (
+          <p className="font-code text-xs font-bold uppercase tracking-[0.14em] text-brand-soft">
+            {t(`${items.length} karya`, `${items.length} projects`)}
+          </p>
+        ) : (
+          <GardenHeading title={t('Karya', 'Work')} sub={t(`${items.length} karya.`, `${items.length} projects.`)} />
+        )}
 
         <p className="sr-only" aria-live="polite">
           {t(`Karya ${current + 1} dari ${items.length}: ${title}`, `Project ${current + 1} of ${items.length}: ${title}`)}
         </p>
 
-        <div className="mt-12 grid items-stretch gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-14">
+        <div className={cn(embedded ? 'mt-4' : 'mt-12', 'grid items-stretch gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-12')}>
           <div className="self-center">
-            <PulledSleeve key={project.id} project={project} track={track} title={title} />
+            <ProjectDisplay key={project.id} project={project} track={track} title={title} />
           </div>
           <LinerNotes
             project={project}
@@ -251,7 +279,7 @@ export function AlbumCrate() {
           <ul
             ref={crateRef}
             onKeyDown={onCrateKey}
-            className="mt-12 flex gap-3 overflow-x-auto pb-2 pt-1 [scrollbar-width:none] sm:gap-4"
+            className={cn(embedded ? 'mt-6' : 'mt-12', 'flex gap-3 overflow-x-auto pb-2 pt-1 [scrollbar-width:none] sm:gap-4')}
           >
             {items.map((p, i) => {
               const name = pick(language, p.titleId, p.titleEn);
@@ -280,16 +308,16 @@ export function AlbumCrate() {
           </ul>
         )}
       </div>
-    </section>
+    </Wrapper>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* The back cover                                                      */
+/* Journey terrace                                                     */
 /* ------------------------------------------------------------------ */
 
-/** About and the route as the back cover of a record: side A is the liner notes, side B the tracklist and credits. */
-export function BackCover() {
+/** Profile, experience and technologies as the garden's quiet terrace. */
+export function JourneyTerrace({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const { language } = useLanguage();
   const { profile, experiences, projects } = useProjectStore();
@@ -319,13 +347,24 @@ export function BackCover() {
   }, [projects]);
 
   const sideLabel = 'font-display text-sm font-extrabold uppercase tracking-[0.12em] text-ink-muted';
+  const Wrapper = embedded ? 'div' : 'section';
+  const wrapperProps = embedded
+    ? { className: 'relative z-10 bg-transparent py-2' }
+    : { id: 'journey', className: 'relative z-10 min-h-[92svh] scroll-mt-20 bg-transparent py-24 sm:py-32' };
+  const containerClass = embedded ? 'mx-auto max-w-6xl' : 'mx-auto max-w-6xl px-4 sm:px-6';
 
   return (
-    <section id="journey" className="scroll-mt-20 bg-brand py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading title={t('Tentang dan riwayat', 'About and history')} />
+    <Wrapper {...wrapperProps}>
+      <div className={containerClass}>
+        {embedded ? (
+          <p className="font-code text-xs font-bold uppercase tracking-[0.14em] text-brand-soft">
+            {t('Tentang, riwayat, & teknologi', 'About, history & tools')}
+          </p>
+        ) : (
+          <GardenHeading title={t('Tentang dan riwayat', 'About and history')} />
+        )}
 
-        <div className="ink-box mt-12 bg-sheet text-ink">
+        <div className={cn('ink-box bg-sheet text-ink', embedded ? 'mt-4' : 'mt-12')}>
           <div className="grid lg:grid-cols-2">
             <div className="p-6 sm:p-10 lg:border-r-2 lg:border-ink">
               <p className={sideLabel}>{t('Tentang saya', 'About me')}</p>
@@ -367,27 +406,37 @@ export function BackCover() {
                   {tracks.map((exp, i) => {
                     const title = pick(language, exp.titleId, exp.titleEn);
                     const description = language === 'id' ? exp.descriptionId : exp.descriptionEn;
+                    const row = (
+                      <button
+                        type="button"
+                        onClick={() => setSelected(exp)}
+                        aria-haspopup="dialog"
+                        className="flex min-h-[44px] w-full cursor-pointer items-start gap-4 px-2 py-4 text-left transition-colors hover:bg-brand-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
+                      >
+                        <ExperienceThumb exp={exp} className="h-12 w-12" />
+                        <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-4">
+                          <span className="min-w-0">
+                            <span className="block font-display text-lg font-extrabold leading-tight">{title}</span>
+                            {exp.company && <span className="mt-0.5 block text-ink-muted">{exp.company}</span>}
+                            {description && <span className="mt-2 block text-sm leading-relaxed">{description}</span>}
+                            <span className="mt-2 inline-block text-sm font-semibold underline decoration-2 underline-offset-4">
+                              {t('Lihat detail', 'View details')}
+                            </span>
+                          </span>
+                          <span className="pt-1 text-right text-sm font-semibold tabular-nums">{exp.year}</span>
+                        </span>
+                      </button>
+                    );
+                    if (embedded) {
+                      return (
+                        <li key={exp.id} className="border-b-2 border-line last:border-b-0">
+                          {row}
+                        </li>
+                      );
+                    }
                     return (
                       <Reveal as="li" key={exp.id} delay={i * 0.06} className="border-b-2 border-line last:border-b-0">
-                        <button
-                          type="button"
-                          onClick={() => setSelected(exp)}
-                          aria-haspopup="dialog"
-                          className="flex min-h-[44px] w-full cursor-pointer items-start gap-4 px-2 py-4 text-left transition-colors hover:bg-brand-soft/30 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ink"
-                        >
-                          <ExperienceThumb exp={exp} className="h-12 w-12" />
-                          <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)_auto] gap-x-4">
-                            <span className="min-w-0">
-                              <span className="block font-display text-lg font-extrabold leading-tight">{title}</span>
-                              {exp.company && <span className="mt-0.5 block text-ink-muted">{exp.company}</span>}
-                              {description && <span className="mt-2 block text-sm leading-relaxed">{description}</span>}
-                              <span className="mt-2 inline-block text-sm font-semibold underline decoration-2 underline-offset-4">
-                                {t('Lihat detail', 'View details')}
-                              </span>
-                            </span>
-                            <span className="pt-1 text-right text-sm font-semibold tabular-nums">{exp.year}</span>
-                          </span>
-                        </button>
+                        {row}
                       </Reveal>
                     );
                   })}
@@ -425,18 +474,18 @@ export function BackCover() {
         open={Boolean(selected)}
         onOpenChange={(open) => { if (!open) setSelected(null); }}
       />
-    </section>
+    </Wrapper>
   );
 }
 
 /* ------------------------------------------------------------------ */
-/* The tape rack                                                       */
+/* Certificate plaques                                                 */
 /* ------------------------------------------------------------------ */
 
 const FRONT = 8;
 
-/** One certificate as a cassette: a paper label, two reels, and an amber strip holding the year. */
-function Cassette({ cert, tilt, onOpen }: { cert: Certificate; tilt: boolean; onOpen: () => void }) {
+/** A certificate plaque in a warm paper frame. */
+function CertificatePlaque({ cert, tilt, onOpen }: { cert: Certificate; tilt: boolean; onOpen: () => void }) {
   const { language } = useLanguage();
   const title = certificateTitle(cert, language);
   return (
@@ -444,44 +493,53 @@ function Cassette({ cert, tilt, onOpen }: { cert: Certificate; tilt: boolean; on
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className={cn('ink-box ink-press group flex h-full w-full flex-col bg-brand p-2.5 text-left', tilt ? 'rotate-[0.6deg]' : '-rotate-[0.6deg]')}
+      className={cn('ink-box ink-press group relative flex min-h-[220px] h-full w-full flex-col overflow-hidden bg-sheet p-4 text-left text-ink', tilt ? 'rotate-[0.35deg]' : '-rotate-[0.35deg]')}
     >
-      <span className="flex flex-1 flex-col rounded-[4px] border-2 border-ink bg-sheet text-ink">
-        <span className="flex items-center justify-between gap-2 border-b-2 border-ink bg-pop px-3 py-1 font-display text-sm font-extrabold tabular-nums">
-          <span>{certificateYear(cert.year)}</span>
-        </span>
-        <span className="flex-1 px-3 pb-3 pt-2">
-          <span className="line-clamp-3 block font-semibold leading-snug group-hover:underline">{title}</span>
-          {cert.issuer && <span className="mt-1 block text-sm text-ink-muted">{cert.issuer}</span>}
-        </span>
+      <span aria-hidden="true" className="absolute right-0 top-0 h-2 w-full bg-pop" />
+      <span className="flex items-center gap-3 border-b-2 border-line pb-3">
+        <span className="grid h-11 w-11 shrink-0 place-items-center border-2 border-ink bg-pop"><Award className="h-6 w-6" aria-hidden="true" /></span>
+        <span className="font-display text-sm font-extrabold tabular-nums">{certificateYear(cert.year)}</span>
       </span>
-      {/* The tape window, with its two reels */}
-      <span aria-hidden="true" className="mx-auto mt-2.5 flex h-9 w-[70%] items-center justify-between rounded-full border-2 border-ink bg-brand-deep px-2">
-        {[0, 1].map((k) => (
-          <span
-            key={k}
-            className="grid h-6 w-6 place-items-center rounded-full border-2 border-ink bg-sheet transition-transform duration-700 group-hover:rotate-180 motion-reduce:transition-none"
-          >
-            <span className="h-2.5 w-0.5 bg-ink" />
-          </span>
-        ))}
-      </span>
+      <span className="mt-3 line-clamp-3 font-display text-lg font-extrabold leading-snug group-hover:underline">{title}</span>
+      {cert.issuer && <span className="mt-auto pt-3 text-sm text-ink-muted">{cert.issuer}</span>}
     </button>
   );
 }
 
 /**
- * Certificates on a tape rack: the newest face out on two shelves, the rest
- * stacked spine-out below. Any tape opens its certificate.
+ * Recent certificates appear as plaques. Each one opens the shared detail sheet.
  */
-export function CassetteRack() {
+export function CertificateGarden({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const { language } = useLanguage();
   const { play: sfx } = useAudioFX();
   const { certificates } = useProjectStore();
   const [opened, setOpened] = useState<Certificate | null>(null);
   const rows = useMemo(() => [...certificates].sort((a, b) => startYear(b.year) - startYear(a.year)), [certificates]);
-  if (rows.length === 0) return null;
+  const Wrapper = embedded ? 'div' : 'section';
+  const wrapperProps = embedded
+    ? { className: 'relative z-10 bg-transparent py-2' }
+    : { id: 'certificates', className: 'relative z-10 min-h-[92svh] scroll-mt-20 bg-transparent py-24 sm:py-32' };
+  const containerClass = embedded ? 'mx-auto max-w-6xl' : 'mx-auto max-w-6xl px-4 sm:px-6';
+
+  if (rows.length === 0) {
+    return (
+      <Wrapper {...wrapperProps}>
+        <div className={containerClass}>
+          {embedded ? (
+            <p className="text-sm text-brand-soft">
+              {t('Daftar sertifikat lengkap dapat dibuka di halamannya.', 'The full certificate list is available on its page.')}
+            </p>
+          ) : (
+            <GardenHeading title={t('Sertifikat', 'Certificates')} sub={t('Daftar sertifikat lengkap dapat dibuka di halamannya.', 'The full certificate list is available on its page.')} />
+          )}
+          <Link href="/certificates" className={cn(embedded ? 'mt-5' : 'mt-10', 'inline-flex min-h-[48px] items-center gap-2 border-2 border-ink bg-pop px-5 font-display font-extrabold text-ink')}>
+            {t('Lihat semua sertifikat', 'View all certificates')} <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        </div>
+      </Wrapper>
+    );
+  }
 
   const open = (cert: Certificate) => {
     sfx('modal');
@@ -492,30 +550,42 @@ export function CassetteRack() {
   const spines = rows.slice(FRONT);
 
   return (
-    <section id="certificates" className="scroll-mt-20 bg-brand-deep py-24 sm:py-32">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <ShopHeading
-          title={t('Sertifikat', 'Certificates')}
-          sub={t(`${rows.length} sertifikat, yang terbaru lebih dulu.`, `${rows.length} certificates, newest first.`)}
-        />
+    <Wrapper {...wrapperProps}>
+      <div className={containerClass}>
+        {embedded ? (
+          <p className="font-code text-xs font-bold uppercase tracking-[0.14em] text-brand-soft">
+            {t(`${rows.length} sertifikat, yang terbaru lebih dulu`, `${rows.length} certificates, newest first`)}
+          </p>
+        ) : (
+          <GardenHeading
+            title={t('Sertifikat', 'Certificates')}
+            sub={t(`${rows.length} sertifikat, yang terbaru lebih dulu.`, `${rows.length} certificates, newest first.`)}
+          />
+        )}
 
-        <div className="mt-12 space-y-10">
+        <div className={cn(embedded ? 'mt-4 space-y-8' : 'mt-12 space-y-10')}>
           {shelves.map((shelf, s) => (
             <div key={s}>
               <ul className="grid gap-6 px-1 sm:grid-cols-2 lg:grid-cols-4">
-                {shelf.map((cert, i) => (
-                  <Reveal as="li" key={cert.id} delay={i * 0.05}>
-                    <Cassette cert={cert} tilt={(i + s) % 2 === 1} onOpen={() => open(cert)} />
-                  </Reveal>
-                ))}
+                {shelf.map((cert, i) => {
+                  const plaque = <CertificatePlaque cert={cert} tilt={(i + s) % 2 === 1} onOpen={() => open(cert)} />;
+                  if (embedded) {
+                    return <li key={cert.id}>{plaque}</li>;
+                  }
+                  return (
+                    <Reveal as="li" key={cert.id} delay={i * 0.05}>
+                      {plaque}
+                    </Reveal>
+                  );
+                })}
               </ul>
-              <div aria-hidden="true" className="mt-4 h-4 rounded-sm border-2 border-ink bg-brand shadow-[0_6px_0_rgb(var(--ink))]" />
+              <div aria-hidden="true" className="mt-4 h-4 border-2 border-ink bg-brand shadow-[0_6px_0_rgb(var(--ink))]" />
             </div>
           ))}
         </div>
 
         {spines.length > 0 && (
-          <div className="mt-14">
+          <div className={embedded ? 'mt-10' : 'mt-14'}>
             <p className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-brand-soft">
               {t(`Lainnya · ${spines.length} sertifikat`, `More · ${spines.length} certificates`)}
             </p>
@@ -552,6 +622,6 @@ export function CassetteRack() {
       </div>
 
       <CertificateSheet cert={opened} onClose={() => setOpened(null)} />
-    </section>
+    </Wrapper>
   );
 }

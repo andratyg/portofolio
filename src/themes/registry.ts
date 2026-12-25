@@ -58,10 +58,10 @@ export const THEMES: readonly ThemeInfo[] = [
   },
   {
     id: 'kaset',
-    nameId: 'Rak kaset & vinyl',
-    nameEn: 'Tapes & vinyl',
-    noteId: 'Pemutar piringan dan karya sebagai album.',
-    noteEn: 'A record player, and the work as albums.',
+    nameId: 'Taman Nara',
+    nameEn: "Nara's garden",
+    noteId: 'Taman 3D dengan karya dan riwayat saya.',
+    noteEn: 'A 3D garden with my work and experience.',
     ready: true,
   },
   {

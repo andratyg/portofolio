@@ -9,15 +9,14 @@ import { contactChannels } from '@/components/sections/Contact';
 import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { sendMessage } from '@/lib/send-message';
 import { cn } from '@/lib/utils';
-import { ShopHeading } from './sections';
+import { GardenHeading } from './sections';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
 /**
- * Contact for the record shop: a request card that goes into the message box,
- * and the direct lines beside it. Same Firestore collection as the other themes.
+ * Contact area with the existing message handling and direct contact channels.
  */
-export function RequestLine() {
+export function GardenContact({ embedded = false }: { embedded?: boolean }) {
   const t = useT();
   const { play: sfx } = useAudioFX();
   const { profile } = useProjectStore();
@@ -87,17 +86,36 @@ export function RequestLine() {
   const field =
     'mt-1 block w-full border-0 border-b-2 border-ink bg-transparent px-0 py-2 text-lg text-ink placeholder:text-ink-muted focus:border-b-[3px]';
 
+  const Wrapper = embedded ? 'div' : 'section';
+  const wrapperProps = embedded
+    ? { className: 'relative z-10 bg-transparent py-2' }
+    : { id: 'contact', className: 'relative z-10 min-h-[92svh] scroll-mt-20 bg-transparent py-24 sm:py-32' };
+
   return (
-    <section id="contact" className="scroll-mt-20 bg-brand py-24 sm:py-32">
-      <div className="mx-auto grid max-w-6xl gap-14 px-4 sm:px-6 lg:grid-cols-12">
-        <div className="min-w-0 lg:col-span-5">
-          <ShopHeading
-            title={t('Kontak', 'Contact')}
-            sub={t(
-              'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
-              'A project or an internship opening? Send a message and I will reply by email.',
-            )}
-          />
+    <Wrapper {...wrapperProps}>
+      <div className={cn('mx-auto grid max-w-6xl lg:grid-cols-12', embedded ? 'gap-6 lg:gap-8' : 'gap-14 px-4 sm:px-6')}>
+        <div className="min-w-0 border-l-[5px] border-pop bg-brand-deep/95 p-6 text-white shadow-ink-lg sm:p-8 lg:col-span-5">
+          {embedded ? (
+            <div>
+              <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
+                {t('Kontak', 'Contact')}
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-brand-soft">
+                {t(
+                  'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
+                  'A project or an internship opening? Send a message and I will reply by email.',
+                )}
+              </p>
+            </div>
+          ) : (
+            <GardenHeading
+              title={t('Kontak', 'Contact')}
+              sub={t(
+                'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
+                'A project or an internship opening? Send a message and I will reply by email.',
+              )}
+            />
+          )}
 
           {channels.length > 0 && (
             <div className="mt-10">
@@ -118,7 +136,7 @@ export function RequestLine() {
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block text-sm text-brand-soft">{c.label}</span>
-                        <span className="block truncate font-semibold group-hover:underline">{c.value}</span>
+                        <span className="block break-all text-sm font-semibold group-hover:underline sm:text-base">{c.value}</span>
                       </span>
                       <ArrowUpRight className="h-5 w-5 shrink-0 text-brand-soft" aria-hidden="true" />
                     </a>
@@ -133,7 +151,7 @@ export function RequestLine() {
           <form onSubmit={onSubmit} className="ink-box relative bg-sheet text-ink">
             <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
             {/* Top of the card, torn along the dashes */}
-            <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-ink px-6 py-4 sm:px-8">
+            <div className="flex items-center justify-between gap-4 border-b-2 border-line px-6 py-4 sm:px-8">
               <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em]">{t('Kirim pesan', 'Send a message')}</p>
             </div>
 
@@ -190,6 +208,6 @@ export function RequestLine() {
           </form>
         </div>
       </div>
-    </section>
+    </Wrapper>
   );
 }
