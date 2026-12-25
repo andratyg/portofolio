@@ -1,221 +1,150 @@
 "use client";
 
-import React, { useState } from 'react';
-import {
-  Armchair,
-  ArrowDown,
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  CornerUpLeft,
-  ExternalLink,
-  FileText,
-  Footprints,
-  Headphones,
-  Loader2,
-  Moon,
-  Pause,
-  Play,
-  RotateCw,
-  Sparkles,
-  Sun,
-  Sunrise,
-  Sunset,
-  Volume2,
-  VolumeX,
-  X,
-} from 'lucide-react';
+import React, { useEffect, useId, useRef, useState } from 'react';
+import * as Dialog from '@radix-ui/react-dialog';
+import { Armchair, ExternalLink, Footprints, Loader2, Music, Pause, Play, Signpost, SlidersHorizontal } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
-import { useFavouriteSong, useSpotifyPlayer } from '@/components/site/use-spotify-player';
-import { useProjectStore } from '@/stores/ProjectStore';
-import { resolveSafeCvUrl } from '@/lib/cv-storage';
+import { useFavouriteSong, useSpotifyPlayer, type Song } from '@/components/site/use-spotify-player';
 import { spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
-import type { InspectableId, ResolvedTime, TimeMode } from './terrace-textures';
-import type { CameraMode, InteractTarget } from './terrace-world';
-import type { WorkspaceTab } from './workspace-modal';
+import { cn } from '@/lib/utils';
+import { labelOn, mainLabel, paperLabel, paperPanel, woodBoard } from './labels';
+import {
+  SECTIONS,
+  type CameraMode,
+  type HoverTargetId,
+  type InspectableId,
+  type InteractTarget,
+  type StageStatus,
+  type TimeMode,
+  type WorkspaceTab,
+} from './scene-types';
+import { WalkStick } from './walk-stick';
 
 export interface GardenHeroProps {
+  ownerName: string;
+  status: StageStatus;
   timeMode: TimeMode;
-  resolvedTime: ResolvedTime;
   inspectedId: InspectableId | null;
-  hoveredId: InspectableId | 'laptop' | null;
+  hoveredId: HoverTargetId | null;
   flipped: boolean;
   easterEggOpen: boolean;
-  workspaceOpen?: boolean;
-  cameraMode?: CameraMode;
-  pointerLocked?: boolean;
-  nearbyTarget?: InteractTarget | null;
-  onCycleTime: () => void;
+  cameraMode: CameraMode;
+  pointerLocked: boolean;
+  nearbyTarget: InteractTarget | null;
+  onTimeChange: (mode: TimeMode) => void;
   onToggleFlip: () => void;
   onPutBack: () => void;
+  onQuickInspect: (id: InspectableId) => void;
+  /** With the click itself, because the browser only gives the mouse away inside one. */
+  onToggleCameraMode: (event: MouseEvent) => void;
+  onMoveInput: (x: number, y: number) => void;
+  onGoTo: (tab: WorkspaceTab, event: MouseEvent) => void;
   onOpenWorkspace: (tab: WorkspaceTab) => void;
   onCloseEasterEgg: () => void;
-  onQuickInspect: (id: InspectableId) => void;
-  onToggleCameraMode?: () => void;
-  onInteractNearby?: () => void;
-  onMoveInput?: (x: number, y: number) => void;
 }
 
-type QuickInspectItem = InspectableId | 'laptop';
-
-const QUICK_INSPECT_ORDER: readonly QuickInspectItem[] = ['nametag', 'laptop', 'notebook', 'sketch', 'mug'];
-
-const PROP_META: Record<
-  InspectableId,
+const DESK_PROPS: readonly {
+  id: InspectableId;
+  labelId: string;
+  labelEn: string;
+  flippable: boolean;
+  action?: { tab: WorkspaceTab; labelId: string; labelEn: string };
+}[] = [
   {
-    shortId: string;
-    shortEn: string;
-    titleId: string;
-    titleEn: string;
-    subId: string;
-    subEn: string;
-    flippable: boolean;
-    actionTab: WorkspaceTab;
-    actionLabelId: string;
-    actionLabelEn: string;
-  }
-> = {
-  nametag: {
-    shortId: 'ID Card',
-    shortEn: 'ID Card',
-    titleId: 'ID Developer',
-    titleEn: 'Developer ID',
-    subId: 'Kartu pelajar & tech stack',
-    subEn: 'Student pass & tech stack',
+    id: 'nametag',
+    labelId: 'ID Card',
+    labelEn: 'ID Card',
     flippable: true,
-    actionTab: 'contact',
-    actionLabelId: 'Kontak Saya',
-    actionLabelEn: 'Contact Me',
+    action: { tab: 'contact', labelId: 'Kontak saya', labelEn: 'Contact me' },
   },
-  notebook: {
-    shortId: 'Jurnal',
-    shortEn: 'Journal',
-    titleId: 'Jurnal Proyek',
-    titleEn: 'Project Journal',
-    subId: 'Riwayat & checklist',
-    subEn: 'Journey & checklist',
+  {
+    id: 'notebook',
+    labelId: 'Jurnal',
+    labelEn: 'Journal',
     flippable: true,
-    actionTab: 'journey',
-    actionLabelId: 'Lihat Riwayat & Sertifikat',
-    actionLabelEn: 'View Journey & Certs',
+    action: { tab: 'journey', labelId: 'Lihat riwayat', labelEn: 'See my journey' },
   },
-  sketch: {
-    shortId: 'Sketsa',
-    shortEn: 'Sketch',
-    titleId: 'Sketsa Proyek',
-    titleEn: 'Project Sketch',
-    subId: 'Karya unggulan',
-    subEn: 'Featured work',
+  {
+    id: 'sketch',
+    labelId: 'Sketsa',
+    labelEn: 'Sketch',
     flippable: true,
-    actionTab: 'portfolio',
-    actionLabelId: 'Lihat Semua Karya',
-    actionLabelEn: 'View All Work',
+    action: { tab: 'portfolio', labelId: 'Lihat semua karya', labelEn: 'See all my work' },
   },
-  mug: {
-    shortId: 'Kopi',
-    shortEn: 'Coffee',
-    titleId: 'Kopi Bogor',
-    titleEn: 'Bogor Coffee',
-    subId: 'Teman ngoding malam',
-    subEn: 'Late-night coding fuel',
-    flippable: false,
-    actionTab: 'journey',
-    actionLabelId: 'Tentang & Stack',
-    actionLabelEn: 'About & Stack',
-  },
+  { id: 'mug', labelId: 'Kopi', labelEn: 'Coffee', flippable: false },
+];
+
+const TIMES: readonly { id: TimeMode; labelId: string; labelEn: string }[] = [
+  { id: 'auto', labelId: 'Otomatis, ikut jam kamu', labelEn: 'Automatic, follows your clock' },
+  { id: 'pagi', labelId: 'Pagi', labelEn: 'Morning' },
+  { id: 'siang', labelId: 'Siang', labelEn: 'Noon' },
+  { id: 'sore', labelId: 'Sore', labelEn: 'Dusk' },
+  { id: 'malam', labelId: 'Malam', labelEn: 'Night' },
+];
+
+/** Where each sign stands, so the menu reads like directions. */
+const PLACES: Record<WorkspaceTab, { id: string; en: string }> = {
+  portfolio: { id: 'Sisi kanan teras', en: 'Right side of the terrace' },
+  journey: { id: 'Saung di tepi sawah', en: 'The hut by the rice paddies' },
+  certificates: { id: 'Ujung jalur bukit', en: 'End of the hill trail' },
+  contact: { id: 'Sisi kiri teras', en: 'Left side of the terrace' },
 };
 
-const TIME_LABELS: Record<TimeMode, { id: string; en: string }> = {
-  auto: { id: 'Otomatis', en: 'Auto' },
-  pagi: { id: 'Pagi', en: 'Morning' },
-  siang: { id: 'Siang', en: 'Noon' },
-  sore: { id: 'Sore', en: 'Sunset' },
-  malam: { id: 'Malam', en: 'Night' },
-};
+const KEYS: readonly [key: string, id: string, en: string][] = [
+  ['WASD', 'jalan', 'walk'],
+  ['Shift', 'lari', 'run'],
+  ['E', 'buka papan', 'open a sign'],
+  ['R', 'duduk', 'sit down'],
+  ['Esc', 'buka menu', 'open the menu'],
+];
 
-const TIME_ICON: Record<ResolvedTime, typeof Sun> = {
-  pagi: Sunrise,
-  siang: Sun,
-  sore: Sunset,
-  malam: Moon,
-};
-
-const PILL_CHROME =
-  'pointer-events-auto inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-full border-2 border-ink text-xs font-extrabold tracking-tight shadow-[2px_2px_0_rgb(var(--ink))] transition-[transform,box-shadow,background-color,color] duration-150 hover:-translate-x-px hover:-translate-y-px hover:shadow-[3px_3px_0_rgb(var(--ink))] active:translate-x-[2px] active:translate-y-[2px] active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2 sm:min-h-[38px]';
-
-const PILL_BASE = `${PILL_CHROME} px-3.5`;
-const PILL_ICON_SHEET = `${PILL_CHROME} h-11 w-11 shrink-0 bg-sheet text-ink sm:h-auto sm:w-auto sm:px-3.5`;
-const PILL_SHEET = `${PILL_BASE} bg-sheet text-ink`;
-const PILL_POP = `${PILL_BASE} bg-pop text-ink`;
-
-function SpotifyMiniChip({ compact = false }: { compact?: boolean }) {
-  const t = useT();
-  const { play: sfx } = useAudioFX();
-  const song = useFavouriteSong();
-  const { phase, playing, iframeRef, press } = useSpotifyPlayer();
-  const [expanded, setExpanded] = useState(false);
-
-  const playLabel =
-    phase === 'idle'
-      ? t(`Putar ${song.title} dari ${song.artist} di Spotify`, `Play ${song.title} by ${song.artist} on Spotify`)
-      : playing
-        ? t('Jeda lagu', 'Pause the song')
-        : t('Lanjutkan lagu', 'Resume the song');
-
-  const handleToggleOpen = () => {
-    sfx('click');
-    setExpanded((prev) => !prev);
-  };
-
-  const handlePlay = () => {
-    sfx('click');
-    press();
-  };
-
-  if (!expanded) {
-    return (
-      <button
-        type="button"
-        onClick={handleToggleOpen}
-        aria-expanded={false}
-        aria-label={t(`Buka pemutar lagu: ${song.title}`, `Open song player: ${song.title}`)}
-        className={`relative ${
-          compact
-            ? `${PILL_ICON_SHEET} sm:max-w-[200px]`
-            : `${PILL_SHEET} max-w-[200px]`
-        }`}
-      >
-        <Headphones className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-        <span className={`${compact ? 'hidden sm:inline' : ''} truncate font-display`}>
-          {playing ? t('Diputar', 'Playing') : song.title}
-        </span>
-        {playing && (
-          <span
-            aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full bg-brand ${
-              compact ? 'absolute right-1.5 top-1.5 sm:static' : ''
-            }`}
-          />
-        )}
-      </button>
-    );
-  }
-
+/**
+ * A menu that folds out above the board. It stays in the page while closed, so a
+ * song playing in it does not stop.
+ */
+function Flyout({ id, label, open, className, children }: {
+  id: string;
+  label: string;
+  open: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
   return (
     <div
-      role="region"
-      aria-label={t('Pemutar lagu favorit', 'Favourite song player')}
-      className="pointer-events-auto w-full max-w-[290px] rounded-2xl border-2 border-ink bg-sheet p-3 text-ink shadow-[3px_3px_0_rgb(var(--ink))]"
+      id={id}
+      role="group"
+      aria-label={label}
+      data-flyout
+      className={cn(
+        paperPanel,
+        'absolute bottom-full right-0 z-10 mb-2 max-h-[calc(100svh-14.5rem)] w-full overflow-y-auto overscroll-contain sm:w-[22rem] lg:max-h-[calc(100svh-12rem)] [@media(max-height:500px)]:inset-x-0 [@media(max-height:500px)]:mx-auto [@media(max-height:500px)]:max-h-[calc(100svh-10.75rem)] [@media(max-height:500px)]:w-[min(40rem,100%)]',
+        open
+          ? // No transition: it would keep the menu hidden for a moment, and nothing hidden can take focus
+            'pointer-events-auto animate-in fade-in-0 slide-in-from-bottom-1 duration-150 transition-none motion-reduce:animate-none'
+          : 'pointer-events-none invisible',
+        className,
+      )}
     >
-      <div className="flex items-center gap-2.5">
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-1 font-code text-[10px] font-bold uppercase tracking-[0.1em] text-ink-muted">
-            <Headphones className="h-3 w-3 shrink-0" aria-hidden="true" />
-            {playing ? t('Lagi diputar', 'Now playing') : t('Lagu favorit', 'Favourite song')}
+      {children}
+    </div>
+  );
+}
+
+function SongPlayer({ song, player }: { song: Song; player: ReturnType<typeof useSpotifyPlayer> }) {
+  const t = useT();
+  const { play: sfx } = useAudioFX();
+  const { phase, playing, iframeRef, press } = player;
+
+  return (
+    <div className="border-t-2 border-line pt-3">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-sm text-ink-muted">
+            {playing ? t('Sedang diputar', 'Now playing') : t('Lagu favorit saya', 'My favourite song')}
           </p>
-          <p className="truncate font-display text-sm font-extrabold leading-tight">{song.title}</p>
-          {song.artist && <p className="truncate text-xs text-ink-muted">{song.artist}</p>}
+          <p className="truncate font-display text-sm font-extrabold">{song.title}</p>
+          {song.artist && <p className="truncate text-sm text-ink-muted">{song.artist}</p>}
         </div>
 
         {phase === 'standalone' ? (
@@ -224,459 +153,506 @@ function SpotifyMiniChip({ compact = false }: { compact?: boolean }) {
             target="_blank"
             rel="noopener noreferrer"
             aria-label={t(`Buka ${song.title} di Spotify (tab baru)`, `Open ${song.title} on Spotify (new tab)`)}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink shadow-[1px_1px_0_rgb(var(--ink))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2"
+            className={cn(paperLabel, 'shrink-0 px-3')}
           >
             <ExternalLink className="h-4 w-4" aria-hidden="true" />
+            Spotify
           </a>
         ) : (
           <button
             type="button"
-            onClick={handlePlay}
+            onClick={() => {
+              sfx('click');
+              press();
+            }}
             disabled={phase === 'loading'}
-            aria-label={playLabel}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink shadow-[1px_1px_0_rgb(var(--ink))] transition-transform active:translate-x-px active:translate-y-px disabled:cursor-wait focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2"
+            aria-label={
+              playing
+                ? t('Jeda lagu', 'Pause the song')
+                : t(`Putar ${song.title} di Spotify`, `Play ${song.title} on Spotify`)
+            }
+            className={cn(paperLabel, 'shrink-0 px-3 disabled:cursor-wait')}
           >
             {phase === 'loading' ? (
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
             ) : playing ? (
               <Pause className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Play className="h-4 w-4 translate-x-px" aria-hidden="true" />
+              <Play className="h-4 w-4" aria-hidden="true" />
             )}
+            {phase === 'loading' ? t('Memuat', 'Loading') : playing ? t('Jeda', 'Pause') : t('Putar', 'Play')}
           </button>
         )}
-
-        <button
-          type="button"
-          onClick={handleToggleOpen}
-          aria-label={t('Tutup pemutar lagu', 'Close song player')}
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border-2 border-ink/40 text-ink hover:border-ink hover:bg-line/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
       </div>
 
       {phase !== 'idle' && (
-        <div className="relative mt-2.5 h-20 overflow-hidden rounded-lg border-2 border-line bg-line">
-          {phase === 'loading' && (
-            <span className="absolute inset-0 grid place-items-center text-[11px] font-semibold text-ink-muted">
-              {t('Memuat pemutar Spotify...', 'Loading Spotify player...')}
-            </span>
-          )}
-          <iframe
-            ref={iframeRef}
-            title={`Spotify: ${song.title}, ${song.artist}`}
-            src={spotifyTrackEmbedUrl(song.id)}
-            width="100%"
-            height="80"
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            className="relative block border-0"
-          />
-        </div>
+        <iframe
+          ref={iframeRef}
+          title={`Spotify: ${song.title}, ${song.artist}`}
+          src={spotifyTrackEmbedUrl(song.id)}
+          width="100%"
+          height="80"
+          allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+          className="mt-3 block rounded-md border-0 bg-line"
+        />
       )}
     </div>
   );
 }
 
-const DPAD_BTN =
-  'pointer-events-auto inline-flex h-11 w-11 touch-none select-none items-center justify-center rounded-xl border-2 border-ink bg-sheet text-ink shadow-[2px_2px_0_rgb(var(--ink))] active:translate-x-px active:translate-y-px active:bg-pop active:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2';
-
-function TouchDPad({ onMoveInput }: { onMoveInput: (x: number, y: number) => void }) {
+/** Time of day, button sounds and the song: everything that is not needed to look around. */
+function Settings({ timeMode, onTimeChange, song, player }: {
+  timeMode: TimeMode;
+  onTimeChange: (mode: TimeMode) => void;
+  song: Song;
+  player: ReturnType<typeof useSpotifyPlayer>;
+}) {
   const t = useT();
-  const stop = () => onMoveInput(0, 0);
-  const bind = (x: number, y: number) => ({
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture?.(e.pointerId);
-      onMoveInput(x, y);
-    },
-    onPointerUp: stop,
-    onPointerCancel: stop,
-    onLostPointerCapture: stop,
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-  });
+  const { soundEnabled, toggleSound, play: sfx } = useAudioFX();
 
   return (
-    <div
-      role="group"
-      aria-label={t('Kendali jalan sentuh', 'Touch walking controls')}
-      className="pointer-events-none grid grid-cols-3 gap-1.5 sm:hidden"
-    >
-      <span aria-hidden="true" />
-      <button type="button" aria-label={t('Maju', 'Forward')} className={DPAD_BTN} {...bind(0, 1)}>
-        <ArrowUp className="h-4 w-4" aria-hidden="true" />
+    <div className="grid gap-3 p-4 [@media(max-height:500px)]:grid-cols-[3fr_2fr] [@media(max-height:500px)]:gap-x-6">
+      <fieldset className="min-w-0 [@media(max-height:500px)]:row-span-2">
+        <legend className="font-display text-sm font-extrabold">{t('Waktu di teras', 'Time on the terrace')}</legend>
+        <div className="mt-2 grid grid-cols-2 gap-2 min-[360px]:grid-cols-4">
+          {TIMES.map(({ id, labelId, labelEn }) => (
+            <label key={id} className={cn('relative', id === 'auto' && 'col-span-full')}>
+              <input
+                type="radio"
+                name="taman-time"
+                value={id}
+                checked={timeMode === id}
+                onChange={() => onTimeChange(id)}
+                className="peer sr-only"
+              />
+              <span
+                className={cn(
+                  paperLabel,
+                  'w-full cursor-pointer px-1 text-[13px] peer-checked:bg-pop [@media(hover:hover)]:hover:peer-checked:bg-pop peer-checked:shadow-[inset_0_0_0_2px_rgb(var(--ink))] peer-focus-visible:[outline:3px_solid_rgb(var(--ink))] peer-focus-visible:outline-offset-2',
+                )}
+              >
+                {t(labelId, labelEn)}
+              </span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <button
+        type="button"
+        role="switch"
+        aria-checked={soundEnabled}
+        onClick={() => {
+          sfx('click');
+          toggleSound();
+        }}
+        className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md text-left font-display text-sm font-extrabold"
+      >
+        {t('Suara tombol', 'Button sounds')}
+        <span
+          aria-hidden="true"
+          className={cn('h-7 w-12 shrink-0 rounded-full border-2 border-ink p-0.5', soundEnabled ? 'bg-pop' : 'bg-line')}
+        >
+          <span
+            className={cn(
+              'block h-5 w-5 rounded-full border-2 border-ink bg-sheet transition-transform duration-150 motion-reduce:transition-none',
+              soundEnabled && 'translate-x-5',
+            )}
+          />
+        </span>
       </button>
-      <span aria-hidden="true" />
-      <button type="button" aria-label={t('Geser kiri', 'Strafe left')} className={DPAD_BTN} {...bind(-1, 0)}>
-        <ArrowLeft className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <button type="button" aria-label={t('Mundur', 'Backward')} className={DPAD_BTN} {...bind(0, -1)}>
-        <ArrowDown className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <button type="button" aria-label={t('Geser kanan', 'Strafe right')} className={DPAD_BTN} {...bind(1, 0)}>
-        <ArrowRight className="h-4 w-4" aria-hidden="true" />
-      </button>
+
+      <SongPlayer song={song} player={player} />
     </div>
+  );
+}
+
+/** What can be done with the prop in hand. It takes the place of the board. */
+function InspectCard({ prop, flipped, onToggleFlip, onPutBack, onOpenWorkspace }: {
+  prop: (typeof DESK_PROPS)[number];
+  flipped: boolean;
+  onToggleFlip: () => void;
+  onPutBack: () => void;
+  onOpenWorkspace: (tab: WorkspaceTab) => void;
+}) {
+  const t = useT();
+  const titleId = useId();
+  const cardRef = useRef<HTMLElement>(null);
+  const { action } = prop;
+
+  // The button that was pressed is gone with the board, so the keyboard carries on from here
+  useEffect(() => {
+    cardRef.current?.focus({ preventScroll: true });
+  }, [prop.id]);
+
+  return (
+    <section
+      ref={cardRef}
+      tabIndex={-1}
+      aria-labelledby={titleId}
+      className={cn(
+        paperPanel,
+        'pointer-events-auto mx-auto w-full max-w-md p-3 focus-visible:shadow-ink focus-visible:outline-none lg:flex lg:w-auto lg:max-w-none lg:items-center lg:gap-6 lg:pl-5 [@media(max-height:500px)]:flex [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-none [@media(max-height:500px)]:items-center [@media(max-height:500px)]:gap-4',
+      )}
+    >
+      <div className="px-1">
+        <h2 id={titleId} className="font-display text-lg font-extrabold leading-tight">
+          {t(prop.labelId, prop.labelEn)}
+        </h2>
+        <p className="text-sm text-ink-muted">
+          {t('Geser untuk memutarnya', 'Drag to turn it around')}
+          <span className="[@media(pointer:coarse)]:hidden">{t(', scroll untuk mendekat', ', scroll to get closer')}</span>
+        </p>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 lg:mt-0 lg:flex [@media(max-height:500px)]:mt-0 [@media(max-height:500px)]:flex [@media(max-height:500px)]:whitespace-nowrap">
+        {prop.flippable && (
+          <button type="button" onClick={onToggleFlip} aria-pressed={flipped} className={paperLabel}>
+            {t('Balik', 'Flip')}
+          </button>
+        )}
+        <button type="button" onClick={onPutBack} className={cn(paperLabel, !prop.flippable && 'col-span-2')}>
+          {t('Taruh lagi', 'Put it back')}
+        </button>
+        {action && (
+          <button type="button" onClick={() => onOpenWorkspace(action.tab)} className={cn(mainLabel, 'col-span-2')}>
+            {t(action.labelId, action.labelEn)}
+          </button>
+        )}
+      </div>
+    </section>
   );
 }
 
 /**
- * Floating pill-chrome HUD layered over the interactive 3D terrace desk.
- * Root stays pointer-events-none so clicks and drags pass through to Three.js.
+ * Everything to press around the 3D scene, on one walnut board at the bottom so the
+ * view stays free. The root lets the pointer through to the scene.
  */
 export function GardenHero({
+  ownerName,
+  status,
   timeMode,
-  resolvedTime,
   inspectedId,
   hoveredId,
   flipped,
   easterEggOpen,
-  workspaceOpen = false,
-  cameraMode = 'seated',
-  pointerLocked = false,
-  nearbyTarget = null,
-  onCycleTime,
+  cameraMode,
+  pointerLocked,
+  nearbyTarget,
+  onTimeChange,
   onToggleFlip,
   onPutBack,
-  onOpenWorkspace,
-  onCloseEasterEgg,
   onQuickInspect,
   onToggleCameraMode,
-  onInteractNearby,
   onMoveInput,
+  onGoTo,
+  onOpenWorkspace,
+  onCloseEasterEgg,
 }: GardenHeroProps) {
   const t = useT();
-  const { profile } = useProjectStore();
-  const cvUrl = resolveSafeCvUrl(profile?.cvUrl);
-  const { soundEnabled, toggleSound, play: sfx } = useAudioFX();
+  const { play: sfx } = useAudioFX();
+  const song = useFavouriteSong();
+  const player = useSpotifyPlayer();
+  const boardRef = useRef<HTMLDivElement>(null);
+  const menuId = useId();
+  const [menu, setMenu] = useState<'places' | 'settings' | null>(null);
+  const openedByKey = useRef(false);
 
-  const TimeIcon = TIME_ICON[resolvedTime];
-  const timeText = t(TIME_LABELS[timeMode].id, TIME_LABELS[timeMode].en);
-  const resolvedText = t(TIME_LABELS[resolvedTime].id, TIME_LABELS[resolvedTime].en);
-  const inspectedMeta = inspectedId ? PROP_META[inspectedId] : null;
   const exploring = cameraMode === 'explore';
+  const held = DESK_PROPS.find(({ id }) => id === inspectedId);
+  const nearbySign = exploring && nearbyTarget?.kind === 'workspace' ? nearbyTarget : null;
 
-  const handleCycleTime = () => {
-    sfx('toggle');
-    onCycleTime();
-  };
+  // A menu belongs to the board it was opened from
+  useEffect(() => setMenu(null), [cameraMode, inspectedId, pointerLocked]);
 
-  const handleToggleSound = () => {
-    if (!soundEnabled) {
-      toggleSound();
-      return;
+  // Escape or a press anywhere else closes the open menu
+  useEffect(() => {
+    if (!menu) return;
+    // The menus come after the board in the page, so the keyboard is taken there
+    if (openedByKey.current) {
+      document.getElementById(`${menuId}-${menu}`)?.querySelector<HTMLElement>('input:checked, button')?.focus();
     }
-    sfx('click');
-    toggleSound();
+    const onPointerDown = (event: PointerEvent) => {
+      if (!(event.target instanceof Element && event.target.closest('[data-flyout]'))) setMenu(null);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      setMenu(null);
+      boardRef.current?.querySelector<HTMLElement>(`[aria-controls="${menuId}-${menu}"]`)?.focus();
+    };
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [menu, menuId]);
+
+  // After putting a prop back, the keyboard returns to the button it was picked with
+  const lastHeld = useRef<InspectableId | null>(null);
+  useEffect(() => {
+    const previous = lastHeld.current;
+    lastHeld.current = inspectedId;
+    const focused = document.activeElement;
+    if (previous && !inspectedId && (focused === document.body || focused?.id === 'main')) {
+      boardRef.current?.querySelector<HTMLElement>(`[data-prop="${previous}"]`)?.focus({ preventScroll: true });
+    }
+  }, [inspectedId]);
+
+  const menuButton = (name: 'places' | 'settings') => ({
+    type: 'button' as const,
+    'aria-expanded': menu === name,
+    'aria-controls': `${menuId}-${name}`,
+    'data-flyout': true,
+    onClick: (event: React.MouseEvent) => {
+      sfx('click');
+      openedByKey.current = event.detail === 0;
+      setMenu((open) => (open === name ? null : name));
+    },
+  });
+
+  const goTo = (tab: WorkspaceTab, event: MouseEvent) => {
+    setMenu(null);
+    onGoTo(tab, event);
+    boardRef.current?.querySelector<HTMLElement>(`[aria-controls="${menuId}-places"]`)?.focus({ preventScroll: true });
   };
 
-  return (
-    <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between px-3 pb-3 pt-20 sm:px-5 sm:pb-5">
-      {/* Top row: identity pill + lighting/audio/portfolio pills */}
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="pointer-events-none inline-flex min-h-[44px] items-center gap-2 rounded-full border-2 border-ink bg-brand-deep px-3.5 text-xs font-bold text-white shadow-[2px_2px_0_rgb(var(--ink))] sm:min-h-[38px]">
-          <span aria-hidden="true" className="h-2 w-2 rounded-full bg-pop" />
-          <span className="font-display font-extrabold tracking-tight sm:hidden">Nara</span>
-          <span className="hidden font-display font-extrabold tracking-tight sm:inline">Nara Andra Tyaga</span>
-          <span aria-hidden="true" className="hidden text-brand-soft sm:inline">·</span>
-          <span className="hidden text-brand-soft sm:inline">{t('Teras Bogor', 'Bogor Terrace')}</span>
+  let board: React.ReactNode;
+  if (status === 'failed') {
+    board = (
+      <div className={cn(woodBoard, 'pointer-events-auto mx-auto w-full max-w-md p-3 shadow-ink')}>
+        <p className="text-sm font-semibold">
+          {t(
+            `Browser ini belum bisa menampilkan 3D. Karya dan kontak ${ownerName} tetap bisa dibuka dari sini.`,
+            `This browser cannot show the 3D scene. The work and contacts of ${ownerName} are still here to open.`,
+          )}
+        </p>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {SECTIONS.map(({ id, labelId, labelEn }) => (
+            <button key={id} type="button" onClick={() => onOpenWorkspace(id)} className={paperLabel}>
+              {t(labelId, labelEn)}
+            </button>
+          ))}
         </div>
+      </div>
+    );
+  } else if (held) {
+    board = (
+      <InspectCard
+        prop={held}
+        flipped={flipped}
+        onToggleFlip={onToggleFlip}
+        onPutBack={onPutBack}
+        onOpenWorkspace={onOpenWorkspace}
+      />
+    );
+  } else if (pointerLocked) {
+    board = (
+      <p className={cn(woodBoard, 'mx-auto flex flex-wrap justify-center gap-x-5 gap-y-1 px-4 py-2.5 text-sm shadow-ink [@media(max-height:500px)]:w-fit')}>
+        {KEYS.map(([key, id, en]) => (
+          <span key={key}>
+            <kbd className="mr-1.5 font-code font-bold text-pop">{key}</kbd>
+            {t(id, en)}
+          </span>
+        ))}
+      </p>
+    );
+  } else {
+    board = (
+      <div
+        ref={boardRef}
+        className={cn(
+          woodBoard,
+          'pointer-events-auto mx-auto w-full max-w-md p-2 shadow-ink lg:w-auto lg:max-w-none [@media(max-height:500px)]:w-fit [@media(max-height:500px)]:max-w-none',
+        )}
+      >
+        <div className="flex flex-col gap-2 lg:flex-row lg:items-center [@media(max-height:500px)]:flex-row [@media(max-height:500px)]:items-center">
+          {!exploring && (
+            <div
+              role="group"
+              aria-label={t('Benda di meja', 'Things on the desk')}
+              className="lg:flex lg:items-center lg:gap-2"
+            >
+              <p
+                aria-hidden={status === 'ready' || undefined}
+                className="mb-1.5 px-1 text-sm font-semibold lg:mb-0 lg:px-2 [@media(max-height:500px)]:sr-only"
+              >
+                {/* A phone has no room for the name in the header, so it stands here */}
+                <span className="sm:hidden">
+                  {status === 'ready'
+                    ? t(`Meja kerja ${ownerName}`, `${ownerName}'s desk`)
+                    : t(`Menyiapkan meja ${ownerName}...`, `Setting up ${ownerName}'s desk...`)}
+                </span>
+                <span className="max-sm:hidden">
+                  {status === 'ready' ? t('Di meja', 'On the desk') : t('Menyiapkan teras...', 'Setting up the terrace...')}
+                </span>
+              </p>
+              <div className="grid grid-cols-4 gap-2 lg:flex">
+                {DESK_PROPS.map(({ id, labelId, labelEn }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    data-prop={id}
+                    disabled={status !== 'ready'}
+                    onClick={() => onQuickInspect(id)}
+                    className={cn(paperLabel, 'px-1 lg:px-4 [@media(max-height:500px)]:px-2.5', hoveredId === id && labelOn)}
+                  >
+                    {t(labelId, labelEn)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-        <nav aria-label={t('Kontrol meja 3D', '3D desk controls')} className="flex flex-wrap items-center justify-end gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={handleCycleTime}
-            aria-label={
-              timeMode === 'auto'
-                ? t(`Waktu: ${timeText} (${resolvedText}). Ubah pencahayaan`, `Time: ${timeText} (${resolvedText}). Change lighting`)
-                : t(`Waktu: ${timeText}. Ubah pencahayaan`, `Time: ${timeText}. Change lighting`)
-            }
-            className={PILL_ICON_SHEET}
-          >
-            <TimeIcon className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-            <span className="hidden font-code sm:inline">
-              {t('Waktu', 'Time')}: {timeText}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={handleToggleSound}
-            aria-pressed={soundEnabled}
-            aria-label={soundEnabled ? t('Matikan suara efek', 'Mute sound effects') : t('Nyalakan suara efek', 'Enable sound effects')}
-            className={
-              soundEnabled
-                ? PILL_ICON_SHEET
-                : `${PILL_CHROME} h-11 w-11 shrink-0 bg-brand-deep text-white sm:h-auto sm:w-auto sm:px-3.5`
-            }
-          >
-            {soundEnabled ? (
-              <Volume2 className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
-            ) : (
-              <VolumeX className="h-4 w-4 shrink-0 sm:h-3.5 sm:w-3.5" aria-hidden="true" />
+          <div className={cn('flex gap-2 lg:items-center', exploring && 'w-full')}>
+            {exploring && (
+              <button {...menuButton('places')} className={cn(paperLabel, 'flex-1 whitespace-nowrap px-2 min-[360px]:px-4')}>
+                <Signpost className="h-4 w-4 shrink-0" aria-hidden="true" />
+                {t('Pergi ke', 'Go to')}
+              </button>
             )}
-            <span className="hidden font-code sm:inline">
-              {t('Suara', 'Sound')}: {soundEnabled ? 'on' : 'off'}
-            </span>
-          </button>
-
-          {onToggleCameraMode && (
             <button
               type="button"
-              onClick={() => {
-                sfx('toggle');
-                onToggleCameraMode();
-              }}
-              aria-pressed={exploring}
-              className={`${PILL_CHROME} px-3 sm:px-3.5 ${exploring ? 'bg-pop text-ink' : 'bg-sheet text-ink'}`}
+              disabled={status !== 'ready'}
+              onClick={(event) => onToggleCameraMode(event.nativeEvent)}
+              className={cn(
+                exploring
+                  ? cn(paperLabel, 'px-2 min-[360px]:px-4')
+                  : cn(mainLabel, 'disabled:cursor-not-allowed disabled:opacity-60 lg:flex-none'),
+                'flex-1 whitespace-nowrap',
+              )}
             >
               {exploring ? (
-                <Armchair className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Armchair className="h-4 w-4 shrink-0" aria-hidden="true" />
               ) : (
-                <Footprints className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <Footprints className="h-5 w-5 shrink-0" aria-hidden="true" />
               )}
-              <span className="font-display sm:hidden">
-                {exploring ? t('Duduk', 'Sit') : t('Jelajah', 'Explore')}
-              </span>
-              <span className="hidden font-display sm:inline">
-                {exploring
-                  ? t('Duduk di Meja', 'Sit at Desk')
-                  : t('Berdiri & Jelajah', 'Stand & Explore')}
-              </span>
+              {exploring ? t('Duduk', 'Sit down') : t('Jelajah', 'Explore')}
             </button>
-          )}
+            {/* The header shows the sections from `md` up; below it they are behind a menu button */}
+            {!exploring && (
+              <button type="button" onClick={() => onOpenWorkspace('portfolio')} className={cn(paperLabel, 'md:hidden')}>
+                {t('Karya', 'Work')}
+              </button>
+            )}
+            <button {...menuButton('settings')} className={cn(paperLabel, 'relative w-12 shrink-0 px-0 md:w-auto md:px-4 [@media(max-height:500px)]:w-12 [@media(max-height:500px)]:px-0')}>
+              <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="sr-only md:not-sr-only [@media(max-height:500px)]:sr-only">{t('Pengaturan', 'Settings')}</span>
+              {player.playing && (
+                <span className="absolute -right-1.5 -top-1.5 grid h-5 w-5 place-items-center rounded-full border-2 border-ink bg-pop text-ink">
+                  <Music className="h-3 w-3" aria-hidden="true" />
+                  <span className="sr-only">{t('lagu sedang diputar', 'a song is playing')}</span>
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
 
-          {cvUrl && (
-            <a
-              href={cvUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t('Unduh CV (PDF, tab baru)', 'Download CV (PDF, new tab)')}
-              className={`${PILL_CHROME} bg-sheet px-3 text-ink sm:px-3.5`}
-            >
-              <FileText className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              <span className="font-display sm:hidden">CV</span>
-              <span className="hidden font-display sm:inline">{t('Unduh CV', 'Download CV')}</span>
-            </a>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              sfx('modal');
-              onOpenWorkspace('portfolio');
-            }}
-            className={`${PILL_CHROME} bg-pop px-3 text-ink sm:px-3.5`}
-          >
-            <span className="font-display sm:hidden">{t('Arsip', 'Archive')}</span>
-            <span className="hidden font-display sm:inline">{t('Buka Arsip', 'Open Archive')}</span>
-            <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          </button>
-        </nav>
+        {exploring && (
+          <p className="mt-2 px-1 text-sm font-semibold lg:text-center [@media(max-height:500px)]:sr-only">
+            <span className="hidden [@media(pointer:coarse)]:inline">
+              {t('Geser layar untuk menoleh.', 'Drag the screen to look around.')}
+            </span>
+            <span className="[@media(pointer:coarse)]:hidden">
+              {t(
+                'Jalan pakai WASD. Klik layar untuk menoleh dengan mouse.',
+                'Walk with WASD. Click the scene to look around with the mouse.',
+              )}
+            </span>
+          </p>
+        )}
       </div>
+    );
+  }
 
-      {/* First-person crosshair dot */}
-      {exploring && !workspaceOpen && (
+  return (
+    <div className="pointer-events-none absolute inset-0 z-10 text-ink">
+      {pointerLocked && (
         <span
           aria-hidden="true"
-          className="pointer-events-none fixed left-1/2 top-1/2 z-10 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-white"
+          className="absolute left-1/2 top-1/2 h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-ink bg-white"
         />
       )}
 
-      {/* Bottom row: Spotify chip (left on lg+) and mutually exclusive inspect/explore HUD (center) */}
-      <div
-        aria-hidden={workspaceOpen || undefined}
-        className={`relative flex flex-col-reverse items-center gap-2 transition-[opacity,visibility] duration-150 lg:flex-row lg:items-end lg:justify-center ${
-          workspaceOpen ? 'invisible opacity-0 [&_*]:pointer-events-none' : ''
-        }`}
-      >
-        <div className="flex w-full items-end justify-between gap-2 lg:contents">
-          <div className="lg:absolute lg:bottom-0 lg:left-0">
-            <SpotifyMiniChip compact={exploring} />
-          </div>
-          {exploring && onMoveInput && <TouchDPad onMoveInput={onMoveInput} />}
-        </div>
-
-        {exploring ? (
-          <div className="flex max-w-full flex-col items-center gap-2">
-            {nearbyTarget && (
-              <button
-                type="button"
-                onClick={() => {
-                  sfx('modal');
-                  onInteractNearby?.();
-                }}
-                aria-live="polite"
-                className={`${PILL_POP} px-4 text-sm`}
-              >
-                <span className="rounded border border-ink bg-sheet px-1.5 py-0.5 font-code text-[10px] font-extrabold leading-none">
-                  E
-                </span>
-                <span className="font-display">{t(nearbyTarget.labelId, nearbyTarget.labelEn)}</span>
-              </button>
-            )}
-
-            <p className="pointer-events-none max-w-full rounded-full border-2 border-ink bg-sheet px-3.5 py-1.5 text-center font-code text-[11px] font-bold text-ink shadow-[2px_2px_0_rgb(var(--ink))]">
-              {pointerLocked
-                ? t(
-                    'WASD jalan · Shift lari · Mouse nengok · E interaksi · Esc lepas kursor · R duduk',
-                    'WASD walk · Shift sprint · Mouse look · E interact · Esc unlock cursor · R sit',
-                  )
-                : t(
-                    'Klik layar kunci kursor · WASD jalan · Shift lari · R duduk',
-                    'Click screen to lock cursor · WASD walk · Shift sprint · R sit',
-                  )}
-            </p>
-          </div>
-        ) : inspectedId && inspectedMeta ? (
-          <div
-            role="region"
-            aria-live="polite"
-            aria-label={t(`Sedang memeriksa ${inspectedMeta.titleId}`, `Inspecting ${inspectedMeta.titleEn}`)}
-            className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-2 rounded-2xl border-2 border-ink bg-sheet px-4 py-2.5 text-ink shadow-[3px_3px_0_rgb(var(--ink))]"
-          >
-            <div className="min-w-0 text-center sm:text-left">
-              <p className="font-display text-sm font-extrabold leading-tight">
-                {t(inspectedMeta.titleId, inspectedMeta.titleEn)}
-              </p>
-              <p className="text-xs font-semibold text-ink-muted">
-                {t(inspectedMeta.subId, inspectedMeta.subEn)}
-              </p>
-            </div>
-
-            <span className="hidden font-code text-[11px] font-bold text-ink-muted xl:inline">
-              {t('Seret putar 360° · Scroll zoom · Esc', 'Drag to rotate 360° · Scroll zoom · Esc')}
-            </span>
-
-            <div className="flex flex-wrap items-center justify-center gap-1.5">
-              {inspectedMeta.flippable && (
+      <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:pb-5">
+        {/* On a phone the stick and the sign's button share a row, one for each thumb */}
+        {exploring && status !== 'failed' && (
+          <div className="flex w-full items-end justify-between gap-3 md:contents">
+            <WalkStick
+              onMove={onMoveInput}
+              className="pointer-events-auto hidden md:absolute md:bottom-5 md:left-5 [@media(pointer:coarse)]:grid"
+            />
+            <div
+              aria-live="polite"
+              className="flex flex-1 justify-end [@media(pointer:fine)]:justify-center md:[@media(max-height:500px)]:absolute md:[@media(max-height:500px)]:bottom-5 md:[@media(max-height:500px)]:right-5"
+            >
+              {nearbySign && (
                 <button
                   type="button"
-                  onClick={() => {
-                    sfx('toggle');
-                    onToggleFlip();
-                  }}
-                  aria-pressed={flipped}
-                  className={flipped ? PILL_POP : PILL_SHEET}
+                  onClick={() => onOpenWorkspace(nearbySign.tab)}
+                  className={cn(mainLabel, 'pointer-events-auto')}
                 >
-                  <RotateCw className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{t('Balik 180°', 'Flip 180°')}</span>
+                  <kbd
+                    aria-hidden="true"
+                    className="rounded-sm border-2 border-ink bg-sheet px-1.5 font-code text-sm leading-snug [@media(pointer:coarse)]:hidden"
+                  >
+                    E
+                  </kbd>
+                  {t(`Buka ${nearbySign.labelId}`, `Open ${nearbySign.labelEn}`)}
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => {
-                  sfx('click');
-                  onPutBack();
-                }}
-                className={PILL_SHEET}
-              >
-                <CornerUpLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{t('Kembalikan', 'Put back')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  sfx('modal');
-                  onOpenWorkspace(inspectedMeta.actionTab);
-                }}
-                className={PILL_POP}
-              >
-                <span>{t(inspectedMeta.actionLabelId, inspectedMeta.actionLabelEn)}</span>
-                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-              </button>
             </div>
-          </div>
-        ) : (
-          <div
-            role="group"
-            aria-label={t('Pilih cepat objek di meja', 'Quick inspect desk props')}
-            className="pointer-events-auto flex max-w-full flex-nowrap items-center justify-start gap-1.5 overflow-x-auto rounded-full border-2 border-ink bg-sheet px-2.5 py-1.5 text-ink shadow-[2px_2px_0_rgb(var(--ink))] [scrollbar-width:none] sm:flex-wrap sm:justify-center [&::-webkit-scrollbar]:hidden"
-          >
-            <span className="shrink-0 whitespace-nowrap pl-1 pr-0.5 font-code text-[11px] font-bold text-ink-muted sm:hidden">
-              {t('Pilih:', 'Pick:')}
-            </span>
-            <span className="hidden shrink-0 whitespace-nowrap pl-1.5 pr-1 font-code text-[11px] font-bold text-ink-muted sm:inline">
-              {t('Klik objek di meja:', 'Inspect desk prop:')}
-            </span>
-            {QUICK_INSPECT_ORDER.map((id) => {
-              const isLaptop = id === 'laptop';
-              const isHovered = hoveredId === id;
-              const label = isLaptop ? 'Laptop' : t(PROP_META[id].shortId, PROP_META[id].shortEn);
-              const ariaLabel = isLaptop
-                ? t('Buka Laptop · Arsip Karya & Kontak', 'Open Laptop · Archive & Contact')
-                : t(`Periksa ${PROP_META[id].titleId}`, `Inspect ${PROP_META[id].titleEn}`);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  onClick={() => {
-                    if (isLaptop) {
-                      sfx('modal');
-                      onOpenWorkspace('portfolio');
-                      return;
-                    }
-                    sfx('click');
-                    onQuickInspect(id);
-                  }}
-                  aria-label={ariaLabel}
-                  className={`inline-flex min-h-[40px] shrink-0 items-center whitespace-nowrap rounded-full border-2 px-3 font-display text-xs font-extrabold transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pop focus-visible:ring-offset-2 sm:min-h-[34px] ${
-                    isHovered
-                      ? 'border-ink bg-pop text-ink'
-                      : 'border-transparent bg-brand-deep/10 text-ink hover:border-ink hover:bg-pop'
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
-            <span className="hidden shrink-0 whitespace-nowrap border-l border-line pl-2.5 pr-1 font-code text-[11px] font-bold text-ink-muted xl:inline">
-              {t('Klik kanan + geser: tengok · R: reset', 'Right-drag: look · R: reset')}
-            </span>
           </div>
         )}
+
+        <div className="relative w-full max-w-md lg:w-auto lg:max-w-none [@media(max-height:500px)]:w-full [@media(max-height:500px)]:max-w-none">
+          {board}
+
+          <Flyout id={`${menuId}-places`} label={t('Pergi ke', 'Go to')} open={menu === 'places'} className="left-0 right-auto">
+            <ul className="grid gap-0.5 bg-line [@media(max-height:500px)]:grid-cols-2">
+              {SECTIONS.map(({ id, labelId, labelEn }) => (
+                <li key={id} className="bg-sheet">
+                  <button
+                    type="button"
+                    onClick={(event) => goTo(id, event.nativeEvent)}
+                    className="flex min-h-[56px] w-full flex-col justify-center px-4 py-2 text-left [@media(hover:hover)]:hover:bg-white focus-visible:-outline-offset-4 active:bg-white"
+                  >
+                    <span className="font-display text-base font-extrabold leading-tight">{t(labelId, labelEn)}</span>
+                    <span className="text-sm text-ink-muted">{t(PLACES[id].id, PLACES[id].en)}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </Flyout>
+
+          <Flyout id={`${menuId}-settings`} label={t('Pengaturan', 'Settings')} open={menu === 'settings'}>
+            <Settings timeMode={timeMode} onTimeChange={onTimeChange} song={song} player={player} />
+          </Flyout>
+        </div>
       </div>
 
-      {/* Dismissible Easter Egg overlay */}
-      {easterEggOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('Dibuat di Bogor · Arsip Teras Nara', 'Made in Bogor · Teras Nara Archive')}
-          onClick={onCloseEasterEgg}
-          className="pointer-events-auto fixed inset-0 z-50 flex items-center justify-center bg-brand-deep/75 p-4"
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-sm rounded-2xl border-2 border-ink bg-sheet p-6 text-center text-ink shadow-[4px_4px_0_rgb(var(--ink))]"
+      <Dialog.Root open={easterEggOpen} onOpenChange={(open) => !open && onCloseEasterEgg()}>
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-ink/60" />
+          <Dialog.Content
+            className={cn(
+              paperPanel,
+              'fixed left-1/2 top-1/2 z-50 w-[min(92vw,24rem)] -translate-x-1/2 -translate-y-1/2 p-6 text-center',
+            )}
           >
-            <span className="mx-auto inline-flex h-11 w-11 items-center justify-center rounded-full border-2 border-ink bg-pop text-ink">
-              <Sparkles className="h-5 w-5" aria-hidden="true" />
-            </span>
-            <h2 className="mt-4 font-display text-xl font-extrabold tracking-tight">
-              {t('Dibuat di Bogor · Arsip Teras Nara', 'Made in Bogor · Teras Nara Archive')}
-            </h2>
-            <p className="mt-2 text-sm font-medium text-ink-muted">
+            <Dialog.Title className="font-display text-xl font-extrabold tracking-tight">
+              {t('Dibuat di Bogor', 'Made in Bogor')}
+            </Dialog.Title>
+            <Dialog.Description className="mt-2 text-ink-muted">
               {t(
-                'Meja kerja virtual berlatar Gunung Salak, dirakit dengan Three.js tanpa aset eksternal.',
-                'A virtual desk facing Mount Salak, crafted in Three.js with zero external assets.',
+                'Kamu menemukan catatan di balik ID card. Meja, kafe, sawah, dan Gunung Salak di sini semuanya digambar lewat kode.',
+                'You found the note behind the ID card. The desk, café, paddies, and Mount Salak here are all drawn in code.',
               )}
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                sfx('click');
-                onCloseEasterEgg();
-              }}
-              className={`${PILL_POP} mt-5 px-5`}
-            >
-              {t('Tutup', 'Close')}
-            </button>
-          </div>
-        </div>
-      )}
+            </Dialog.Description>
+            <Dialog.Close className={cn(mainLabel, 'mt-5')}>{t('Tutup', 'Close')}</Dialog.Close>
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }

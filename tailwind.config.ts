@@ -37,6 +37,7 @@ export default {
         pop: 'rgb(var(--pop) / <alpha-value>)',
         tray: 'rgb(var(--tray) / <alpha-value>)',
         fixer: 'rgb(var(--fixer) / <alpha-value>)',
+        wood: 'rgb(var(--wood) / <alpha-value>)',
         ink: 'rgb(var(--ink) / <alpha-value>)',
         'ink-muted': 'rgb(var(--ink-muted) / <alpha-value>)',
         sheet: 'rgb(var(--sheet) / <alpha-value>)',

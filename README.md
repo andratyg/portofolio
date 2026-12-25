@@ -31,7 +31,7 @@ Pengunjung dapat mengganti tampilan beranda melalui pemilih tema di Navbar (disi
 | `meja` *(default)* | **Meja Nara** | Kanvas desain biru dengan meja kerja interaktif |
 | `malam` | **Kamar malam** | Tampilan malam hari dengan efek sorot senter |
 | `kamar-gelap` | **Ruang gelap** | Galeri karya bergaya cetakan foto kamar gelap |
-| `kaset` | **Rak kaset & vinyl** | Pemutar piringan hitam dan karya sebagai sampul album |
+| `kaset` | **Taman Nara** | Teras kafe 3D di Bogor: benda di meja bisa diperiksa, terasnya bisa dijelajahi, dan tiap papan membuka satu bagian portofolio |
 
 ---
 
@@ -40,7 +40,7 @@ Pengunjung dapat mengganti tampilan beranda melalui pemilih tema di Navbar (disi
 | Route | Tipe | Keterangan |
 |---|---|---|
 | `/` | Server Component + ISR (`300s`) | Beranda sesuai tema aktif (default `Meja Nara`, rewrite via middleware) |
-| `/tema/[id]` | Static + ISR (`300s`) | Target rewrite internal untuk tema `malam`, `kamar-gelap`, dan `kaset` |
+| `/tema/malam`, `/tema/kamar-gelap`, `/tema/kaset` | Static + ISR (`300s`) | Target rewrite internal, satu halaman per tema supaya pengunjung hanya mengunduh tema yang dipilih |
 | `/projects` | Server Component + ISR (`300s`) | Daftar proyek dari Firestore |
 | `/projects/[slug]` | Dynamic Server Component | Detail & studi kasus proyek |
 | `/certificates` | Server Component + ISR (`300s`) | Koleksi sertifikat dan pencarian/filter |

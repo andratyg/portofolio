@@ -8,7 +8,7 @@ import { AnimatePresence, m as motion, useReducedMotion } from 'framer-motion';
 import { Menu, Search, X } from 'lucide-react';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
-import { READY_THEME_IDS } from '@/themes/registry';
+import { READY_THEME_IDS, isHomePath } from '@/themes/registry';
 import { cn } from '@/lib/utils';
 
 // Its own chunk, and none at all while Meja Nara is the only ready theme, so the
@@ -38,7 +38,7 @@ export const Navbar = () => {
   const { language, setLanguage } = useLanguage();
   const t = useT();
   const reduce = useReducedMotion();
-  const isHome = pathname === '/';
+  const isHome = isHomePath(pathname);
 
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
@@ -124,22 +124,22 @@ export const Navbar = () => {
       >
         <nav
           aria-label={t('Navigasi utama', 'Main navigation')}
-          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6"
+          className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 lg:gap-4"
         >
           <Link href="/" onClick={onLogo} className="group flex min-h-[44px] items-center gap-3">
             <span className="rounded-md border-2 border-ink bg-pop px-2 py-0.5 font-display text-sm font-extrabold text-ink transition-transform group-hover:-rotate-3">
               NAT
             </span>
-            <span className="hidden font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
+            <span className="hidden whitespace-nowrap font-display text-sm font-extrabold sm:inline">Nara Andra Tyaga</span>
             {/* The design-file name belongs to the desk themes, not the darkroom. */}
             <span className="hidden font-code text-xs text-brand-soft lg:inline [[data-tema=kamar-gelap]_&]:!hidden">/ nara.fig</span>
           </Link>
 
-          <ul className="hidden items-center gap-1 md:flex">
+          <ul className="hidden items-center md:flex lg:gap-1">
             {NAV.map((item) => {
               const itemActive = isActive(item);
               const linkClass = cn(
-                'relative inline-flex min-h-[44px] items-center px-3 font-display text-[15px] font-bold transition-colors',
+                'relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 font-display text-[15px] font-bold transition-colors lg:px-3',
                 itemActive ? 'text-white' : 'text-brand-soft hover:text-white',
               );
               const inner = (
@@ -150,7 +150,7 @@ export const Navbar = () => {
                   {itemActive && (
                     <motion.span
                       layoutId="nav-underline"
-                      className="absolute inset-x-3 bottom-2 h-[3px] bg-pop"
+                      className="absolute inset-x-2 bottom-2 h-[3px] bg-pop lg:inset-x-3"
                       transition={{ type: 'spring', stiffness: 500, damping: 40 }}
                     />
                   )}

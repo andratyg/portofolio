@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useCallback, useState } from 'react';
-import { ArrowUpRight, Check, Loader2, Send } from 'lucide-react';
+import { Check, Loader2, Send } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
@@ -9,14 +9,12 @@ import { contactChannels } from '@/components/sections/Contact';
 import { TurnstileField, isTurnstileClientEnabled } from '@/components/security/TurnstileField';
 import { sendMessage } from '@/lib/send-message';
 import { cn } from '@/lib/utils';
-import { GardenHeading } from './sections';
+import { mainLabel, paperPanel } from './labels';
 
 type Status = 'idle' | 'sending' | 'sent' | 'error';
 
-/**
- * Contact area with the existing message handling and direct contact channels.
- */
-export function GardenContact({ embedded = false }: { embedded?: boolean }) {
+/** A message form on paper, next to the direct ways to reach Nara. */
+export function GardenContact() {
   const t = useT();
   const { play: sfx } = useAudioFX();
   const { profile } = useProjectStore();
@@ -86,128 +84,100 @@ export function GardenContact({ embedded = false }: { embedded?: boolean }) {
   const field =
     'mt-1 block w-full border-0 border-b-2 border-ink bg-transparent px-0 py-2 text-lg text-ink placeholder:text-ink-muted focus:border-b-[3px]';
 
-  const Wrapper = embedded ? 'div' : 'section';
-  const wrapperProps = embedded
-    ? { className: 'relative z-10 bg-transparent py-2' }
-    : { id: 'contact', className: 'relative z-10 min-h-[92svh] scroll-mt-20 bg-transparent py-24 sm:py-32' };
-
   return (
-    <Wrapper {...wrapperProps}>
-      <div className={cn('mx-auto grid max-w-6xl lg:grid-cols-12', embedded ? 'gap-6 lg:gap-8' : 'gap-14 px-4 sm:px-6')}>
-        <div className="min-w-0 border-l-[5px] border-pop bg-brand-deep/95 p-6 text-white shadow-ink-lg sm:p-8 lg:col-span-5">
-          {embedded ? (
-            <div>
-              <h3 className="font-display text-2xl font-extrabold tracking-tight text-white">
-                {t('Kontak', 'Contact')}
-              </h3>
-              <p className="mt-2 text-sm leading-relaxed text-brand-soft">
-                {t(
-                  'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
-                  'A project or an internship opening? Send a message and I will reply by email.',
-                )}
-              </p>
-            </div>
-          ) : (
-            <GardenHeading
-              title={t('Kontak', 'Contact')}
-              sub={t(
-                'Ada proyek atau lowongan magang? Kirim pesan, saya balas lewat email.',
-                'A project or an internship opening? Send a message and I will reply by email.',
-              )}
-            />
-          )}
+    <div className="grid gap-8 lg:grid-cols-12 lg:gap-10">
+      <div className="min-w-0 lg:col-span-5">
+        <h3 className="text-[clamp(1.6rem,3vw,2.25rem)] font-extrabold leading-[1.05] tracking-[-0.03em]">
+          {t('Ada proyek atau lowongan magang?', 'Got a project or an internship?')}
+        </h3>
+        <p className="mt-3 leading-relaxed text-brand-soft">
+          {t('Kirim pesan, saya balas lewat email.', 'Send a message and I will reply by email.')}
+        </p>
 
-          {channels.length > 0 && (
-            <div className="mt-10">
-              <p className="font-display text-sm font-extrabold uppercase tracking-[0.12em] text-brand-soft">
-                {t('Atau langsung', 'Or directly')}
-              </p>
-              <ul className="mt-3 border-t-2 border-brand-soft/30">
-                {channels.map((c) => (
-                  <li key={c.label} className="border-b-2 border-brand-soft/30">
-                    <a
-                      href={c.href}
-                      target={c.href.startsWith('mailto:') ? undefined : '_blank'}
-                      rel="noopener noreferrer"
-                      className="group flex min-h-[56px] items-center gap-4 py-2 text-white"
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full border-2 border-ink bg-pop text-ink">
-                        <c.icon className="h-5 w-5" />
+        {channels.length > 0 && (
+          <>
+            <p className="mt-7 font-semibold">{t('Atau langsung lewat', 'Or reach me directly')}</p>
+            <ul className={cn(paperPanel, 'mt-3 divide-y-2 divide-line')}>
+              {channels.map((c) => (
+                <li key={c.label}>
+                  <a
+                    href={c.href}
+                    target={c.href.startsWith('mailto:') ? undefined : '_blank'}
+                    rel="noopener noreferrer"
+                    className="group flex min-h-[56px] items-center gap-4 px-4 py-2 [@media(hover:hover)]:hover:bg-white active:bg-white"
+                  >
+                    <c.icon className="h-6 w-6 shrink-0" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm text-ink-muted">{c.label}</span>
+                      <span className="block break-words font-semibold leading-snug group-hover:underline">
+                        {c.value.split(/(?<=.@)/).map((part, i) => (
+                          <React.Fragment key={i}>
+                            {i > 0 && <wbr />}
+                            {part}
+                          </React.Fragment>
+                        ))}
                       </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm text-brand-soft">{c.label}</span>
-                        <span className="block break-all text-sm font-semibold group-hover:underline sm:text-base">{c.value}</span>
-                      </span>
-                      <ArrowUpRight className="h-5 w-5 shrink-0 text-brand-soft" aria-hidden="true" />
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-
-        <div className="min-w-0 lg:col-span-7">
-          <form onSubmit={onSubmit} className="ink-box relative bg-sheet text-ink">
-            <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
-            {/* Top of the card, torn along the dashes */}
-            <div className="flex items-center justify-between gap-4 border-b-2 border-line px-6 py-4 sm:px-8">
-              <p className="font-display text-sm font-extrabold uppercase tracking-[0.14em]">{t('Kirim pesan', 'Send a message')}</p>
-            </div>
-
-            <div className="grid gap-6 px-6 py-6 sm:px-8 sm:py-8">
-              <div className="grid gap-6 sm:grid-cols-2">
-                <label className="block text-sm font-bold text-ink-muted">
-                  {t('Nama', 'Name')}
-                  <input name="name" required minLength={2} maxLength={100} autoComplete="name" placeholder={t('Nama kamu', 'Your name')} className={field} />
-                </label>
-                <label className="block text-sm font-bold text-ink-muted">
-                  {t('Email', 'Email')}
-                  <input name="email" type="email" required maxLength={150} autoComplete="email" placeholder="nama@email.com" className={field} />
-                </label>
-              </div>
-              <label className="block text-sm font-bold text-ink-muted">
-                {t('Pesan', 'Message')}
-                <textarea
-                  name="message"
-                  required
-                  minLength={5}
-                  maxLength={5000}
-                  rows={5}
-                  placeholder={t('Ceritakan proyek atau posisinya...', 'Tell me about the project or role...')}
-                  className={cn(field, 'resize-y leading-relaxed')}
-                />
-              </label>
-
-              <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} />
-
-              <div className="flex flex-wrap items-center justify-between gap-4">
-                <p aria-live="polite" className={cn('text-sm font-semibold', status === 'error' ? 'text-ink' : 'text-ink-muted')}>
-                  {status === 'sending' && t('Mengirim...', 'Sending...')}
-                  {status === 'sent' && (
-                    <span className="inline-flex items-center gap-1.5 text-ink">
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                      {t('Terkirim. Saya balas lewat email.', 'Sent. I will reply by email.')}
                     </span>
-                  )}
-                  {status === 'error' && (errorText || t('Belum terkirim. Isinya masih ada, coba kirim lagi.', 'Not sent. What you wrote is still here, try again.'))}
-                </p>
-                <button
-                  type="submit"
-                  disabled={status === 'sending' || (turnstileEnabled && !turnstileToken)}
-                  className={cn(
-                    'ink-press inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 border-ink bg-pop px-6 font-display font-extrabold text-ink disabled:opacity-70',
-                    status === 'sending' ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed'
-                  )}
-                >
-                  {status === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
-                  {t('Kirim pesan', 'Send message')}
-                </button>
-              </div>
-            </div>
-          </form>
-        </div>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
-    </Wrapper>
+
+      <div className="min-w-0 lg:col-span-7">
+        <form onSubmit={onSubmit} className={cn(paperPanel, 'relative p-5 sm:p-7')}>
+          <input type="text" name="_honey" tabIndex={-1} autoComplete="off" aria-hidden="true" className="hidden" />
+          <div className="grid gap-6">
+            <div className="grid gap-6 sm:grid-cols-2">
+              <label className="block text-sm font-bold text-ink-muted">
+                {t('Nama', 'Name')}
+                <input name="name" required minLength={2} maxLength={100} autoComplete="name" placeholder={t('Nama kamu', 'Your name')} className={field} />
+              </label>
+              <label className="block text-sm font-bold text-ink-muted">
+                {t('Email', 'Email')}
+                <input name="email" type="email" required maxLength={150} autoComplete="email" placeholder={t('nama@email.com', 'name@email.com')} className={field} />
+              </label>
+            </div>
+            <label className="block text-sm font-bold text-ink-muted">
+              {t('Pesan', 'Message')}
+              <textarea
+                name="message"
+                required
+                minLength={5}
+                maxLength={5000}
+                rows={5}
+                placeholder={t('Ceritakan proyek atau posisinya...', 'Tell me about the project or role...')}
+                className={cn(field, 'resize-y leading-relaxed')}
+              />
+            </label>
+
+            <TurnstileField onToken={handleTurnstileToken} resetKey={turnstileResetKey} />
+
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <p aria-live="polite" className={cn('text-sm font-semibold', status === 'error' ? 'text-ink' : 'text-ink-muted')}>
+                {status === 'sending' && t('Mengirim...', 'Sending...')}
+                {status === 'sent' && (
+                  <span className="inline-flex items-center gap-1.5 text-ink">
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                    {t('Terkirim. Saya balas lewat email.', 'Sent. I will reply by email.')}
+                  </span>
+                )}
+                {status === 'error' && (errorText || t('Belum terkirim. Isinya masih ada, coba kirim lagi.', 'Not sent. What you wrote is still here, try again.'))}
+              </p>
+              <button
+                type="submit"
+                disabled={status === 'sending' || (turnstileEnabled && !turnstileToken)}
+                className={cn(mainLabel, 'disabled:opacity-60', status === 'sending' ? 'disabled:cursor-wait' : 'disabled:cursor-not-allowed')}
+              >
+                {status === 'sending' ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : <Send className="h-5 w-5" aria-hidden="true" />}
+                {t('Kirim pesan', 'Send message')}
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
   );
 }
