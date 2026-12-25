@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { isAdminToken } from '@/lib/require-admin';
+import { homePathFor, READY_THEME_IDS } from '@/themes/registry';
 
 /**
  * Revalidasi on-demand untuk rute portofolio.
@@ -44,7 +45,8 @@ export async function revalidatePortfolio(path: string = '/', idToken?: string) 
     }
 
     if (cleanPath === '/' || cleanPath === 'all') {
-      revalidatePath('/');
+      // `/` shows the page of the visitor's theme, and each theme has its own.
+      READY_THEME_IDS.forEach((theme) => revalidatePath(homePathFor(theme)));
       revalidatePath('/about');
       revalidatePath('/projects');
       revalidatePath('/certificates');

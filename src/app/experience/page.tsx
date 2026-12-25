@@ -13,6 +13,7 @@ import { Contact } from '@/components/sections/Contact';
 import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchExperiences } from '@/lib/server-firebase';
 import { Footer } from '@/components/layout/Footer';
+import { sortJourney } from '@/lib/journey';
 import { Experience } from '@/lib/types';
 import { personRef } from '@/lib/seo';
 
@@ -118,7 +119,7 @@ function generateExperienceJsonLd(experiences: Experience[]) {
 
 // ─── Page Component ──────────────────────────────────────────────────────────
 export default async function ExperiencePage() {
-  const initialExperiences = await fetchExperiences();
+  const initialExperiences = sortJourney(await fetchExperiences());
   const jsonLd = generateExperienceJsonLd(initialExperiences);
 
   return (

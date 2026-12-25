@@ -19,6 +19,7 @@ import {
   certificateTitle,
   certificateYear,
   isHttpUrl,
+  relatedCertificates,
 } from '@/lib/certificate';
 import { OWNER_NAME, PERSON_ID, SITE_URL, WEBSITE_ID } from '@/lib/seo';
 import type { Certificate } from '@/lib/types';
@@ -93,15 +94,7 @@ export default async function CertificateDetailPage({ params }: PageProps) {
   const { title, issuer, year, url, description, image } = summarize(cert);
   const credentialId = `${url}#credential`;
 
-  // Same issuer first, then the newest, so the links stay related.
-  const others = all
-    .filter((c) => c.id !== cert.id)
-    .sort(
-      (a, b) =>
-        Number((b.issuer?.trim() || '') === issuer) - Number((a.issuer?.trim() || '') === issuer) ||
-        Number(certificateYear(b.year)) - Number(certificateYear(a.year)),
-    )
-    .slice(0, 4);
+  const others = relatedCertificates(cert, all);
 
   // The credential hangs off the same Person @id as the rest of the site, so Google
   // files it under Nara Andra Tyaga rather than as a loose document.

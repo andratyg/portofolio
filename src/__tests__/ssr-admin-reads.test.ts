@@ -108,6 +108,19 @@ describe('SSR Admin REST reads (server-firebase & server-shortlinks)', () => {
     expect(await fetchProfile()).toEqual(DEFAULT_PROFILE);
   });
 
+  it('fetchProfile keeps a fact that was cleared in the admin empty, and only defaults one that was never saved', async () => {
+    mockGetFirestoreDocument.mockResolvedValueOnce(
+      makeDoc('profile', { highlight1ValueId: 'SMK Wikrama Bogor', highlight4LabelId: '', highlight4ValueId: '' })
+    );
+
+    expect(await fetchProfile()).toMatchObject({
+      highlight1ValueId: 'SMK Wikrama Bogor',
+      highlight2ValueId: DEFAULT_PROFILE.highlight2ValueId,
+      highlight4LabelId: '',
+      highlight4ValueId: '',
+    });
+  });
+
   it('fetchPublicDataFromServer loads profile and all public collections via Admin REST', async () => {
     mockGetFirestoreDocument.mockResolvedValueOnce(
       makeDoc('profile', {

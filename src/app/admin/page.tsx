@@ -1941,11 +1941,11 @@ function AdminContent() {
                         <div className="grid md:grid-cols-2 gap-6">
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (ID)</label>
-                            <Input value={profileFormData.aboutHeadingId || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Mengenal Lebih Dekat" />
+                            <Input value={profileFormData.aboutHeadingId || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Sedikit tentang saya" />
                           </div>
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (EN)</label>
-                            <Input value={profileFormData.aboutHeadingEn || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Behind The Code" />
+                            <Input value={profileFormData.aboutHeadingEn || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="A bit about me" />
                           </div>
                         </div>
                       </div>
@@ -2012,7 +2012,7 @@ function AdminContent() {
                               <Sparkles className="h-6 w-6 text-primary" /> 4 Kartu Sorotan Tentang Saya (Bento Highlights)
                             </h3>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Sesuaikan 4 kotak sorotan informasi profil (Edukasi, Domisili, Fokus Utama, Gaya Kerja) yang tampil di samping foto pada seluruh 9 tema portofolio.
+                              Tampil di bagian Tentang semua tema, misalnya di kartu Properti Meja Nara. Kosongkan label atau nilainya di kedua bahasa untuk menyembunyikan satu baris. Jumlah karya dan sertifikat dihitung otomatis.
                             </p>
                           </div>
                         </div>

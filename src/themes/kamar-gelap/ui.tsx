@@ -74,7 +74,7 @@ export function RoomHeading({
       className={cn('room-heading flex flex-wrap items-end justify-between gap-x-8 gap-y-4', className)}
     >
       <div className="max-w-3xl">
-        <h2 className="room-rule text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white">
+        <h2 className="room-rule text-[clamp(2.25rem,5.5vw,4rem)] font-extrabold leading-[0.98] tracking-[-0.035em] text-white [overflow-wrap:anywhere]">
           <span className="room-sweep">{title}</span>
         </h2>
         {sub && <p className="room-sub mt-5 max-w-xl text-lg text-brand-soft">{sub}</p>}
@@ -83,9 +83,3 @@ export function RoomHeading({
     </div>
   );
 }
-
-/** First four-digit year in free text such as "2023 - 2026". */
-export const startYear = (value?: string) => {
-  const match = (value ?? '').match(/\d{4}/);
-  return match ? Number(match[0]) : 0;
-};

@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import {
   Project,
   Certificate,
@@ -18,6 +18,7 @@ import {
   Theme,
   resolveOwnerName
 } from '@/lib/types';
+import { savedFacts } from '@/lib/profile';
 import { useFirestore, useCollection, useDoc, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -198,7 +199,9 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     safetyStatus: l.safetyStatus || 'unverified'
   }))) : [];
 
-  const profile: ProfileData = isAdmin ? (adminProfile ? {
+  // `profile` and `stats` have to stay the same objects until the saved data changes. The admin forms
+  // start over when they get a new one, so a toast or a new message would wipe what is being typed.
+  const profile = useMemo<ProfileData>(() => isAdmin ? (adminProfile ? {
     name: resolveOwnerName(adminProfile.name),
     roleId: adminProfile.roleId || defaultProfile.roleId,
     roleEn: adminProfile.roleEn || defaultProfile.roleEn,
@@ -219,26 +222,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     cvFileName: adminProfile.cvFileName || '',
     cvUpdatedAt: adminProfile.cvUpdatedAt || '',
     cvStoragePath: adminProfile.cvStoragePath || '',
-    highlight1Icon: adminProfile.highlight1Icon || defaultProfile.highlight1Icon,
-    highlight1LabelId: adminProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
-    highlight1LabelEn: adminProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
-    highlight1ValueId: adminProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
-    highlight1ValueEn: adminProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
-    highlight2Icon: adminProfile.highlight2Icon || defaultProfile.highlight2Icon,
-    highlight2LabelId: adminProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
-    highlight2LabelEn: adminProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
-    highlight2ValueId: adminProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
-    highlight2ValueEn: adminProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
-    highlight3Icon: adminProfile.highlight3Icon || defaultProfile.highlight3Icon,
-    highlight3LabelId: adminProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
-    highlight3LabelEn: adminProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
-    highlight3ValueId: adminProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
-    highlight3ValueEn: adminProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
-    highlight4Icon: adminProfile.highlight4Icon || defaultProfile.highlight4Icon,
-    highlight4LabelId: adminProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
-    highlight4LabelEn: adminProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
-    highlight4ValueId: adminProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
-    highlight4ValueEn: adminProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+    ...savedFacts(adminProfile),
     greetingEmoji: adminProfile.greetingEmoji !== undefined ? adminProfile.greetingEmoji : defaultProfile.greetingEmoji,
     songUrl: adminProfile.songUrl || defaultProfile.songUrl,
     songTitle: adminProfile.songTitle || defaultProfile.songTitle,
@@ -285,14 +269,14 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     resumeEmail: adminProfile.resumeEmail || '',
     resumeTitleId: adminProfile.resumeTitleId || '',
     resumeTitleEn: adminProfile.resumeTitleEn || '',
-  } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile);
+  } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile), [isAdmin, adminProfile, publicData, initialProfile]);
 
-  const stats: PortfolioStats = isAdmin ? (adminProfile ? {
+  const stats = useMemo<PortfolioStats>(() => isAdmin ? (adminProfile ? {
     completedProjects: String(adminProfile.totalProjectsCompleted || defaultStats.completedProjects),
     yearsExperience: String(adminProfile.codingExperienceYears || defaultStats.yearsExperience),
     techMastered: String(adminProfile.totalTechnologiesMastered || defaultStats.techMastered),
     clientSatisfaction: adminProfile.clientSatisfaction || defaultStats.clientSatisfaction
-  } : defaultStats) : (publicData?.stats || defaultStats);
+  } : defaultStats) : (publicData?.stats || defaultStats), [isAdmin, adminProfile, publicData]);
 
   const isLoading = isAdmin
     ? (loadingProjects || loadingCerts || loadingTests || loadingJourney || loadingProfile || loadingMessages || loadingTechSkills || loadingBlogs)
@@ -563,26 +547,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
       cvFileName: newProfile.cvFileName || '',
       cvUpdatedAt: newProfile.cvUpdatedAt || '',
       cvStoragePath: newProfile.cvStoragePath || '',
-      highlight1Icon: newProfile.highlight1Icon || defaultProfile.highlight1Icon,
-      highlight1LabelId: newProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
-      highlight1LabelEn: newProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
-      highlight1ValueId: newProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
-      highlight1ValueEn: newProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
-      highlight2Icon: newProfile.highlight2Icon || defaultProfile.highlight2Icon,
-      highlight2LabelId: newProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
-      highlight2LabelEn: newProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
-      highlight2ValueId: newProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
-      highlight2ValueEn: newProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
-      highlight3Icon: newProfile.highlight3Icon || defaultProfile.highlight3Icon,
-      highlight3LabelId: newProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
-      highlight3LabelEn: newProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
-      highlight3ValueId: newProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
-      highlight3ValueEn: newProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
-      highlight4Icon: newProfile.highlight4Icon || defaultProfile.highlight4Icon,
-      highlight4LabelId: newProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
-      highlight4LabelEn: newProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
-      highlight4ValueId: newProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
-      highlight4ValueEn: newProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+      ...savedFacts(newProfile),
       greetingEmoji: newProfile.greetingEmoji !== undefined ? newProfile.greetingEmoji : defaultProfile.greetingEmoji,
       songUrl: newProfile.songUrl || defaultProfile.songUrl,
       songTitle: newProfile.songTitle || defaultProfile.songTitle,

@@ -85,7 +85,7 @@ export default async function AboutPage() {
   };
 
   return (
-    <ProjectStoreProvider>
+    <ProjectStoreProvider initialProfile={profile}>
       <JsonLd data={jsonLd} />
       <main className="min-h-screen bg-brand">
         <Navbar />
