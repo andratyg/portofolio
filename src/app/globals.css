@@ -13,6 +13,7 @@
     --brand-soft: 223 228 255;/* #dfe4ff, 4.7:1 on brand */
     --pop: 255 210 63;        /* #ffd23f, ink on it 13.2:1 */
     --tray: 255 181 71;       /* #ffb547 amber tray light, Ruang gelap only: 10.5:1 on #141414 */
+    --wood: 74 50 35;         /* #4a3223 walnut board, Taman Nara only: paper on it 10.6:1 */
     --fixer: 45 212 191;      /* #2dd4bf developer green-blue, Ruang gelap only: 9.9:1 on #141414 */
     --ink: 15 15 20;          /* #0f0f14 */
     --sheet: 251 250 245;     /* #fbfaf5 */
@@ -132,7 +133,7 @@
     --taman-ridge-light: 112 136 145;
   }
 
-  /* Ink on burgundy is 1.4:1, so focus is mustard with an ink ring inside it. */
+  /* Ink on dark green is too close to see, so focus is mustard with an ink ring inside it. */
   [data-tema='kaset'] :focus-visible {
     outline-color: rgb(var(--pop));
     box-shadow: 0 0 0 2px rgb(var(--ink));

@@ -23,7 +23,7 @@ export const Footer = () => {
 
   const pages = [
     { href: '/projects', label: t('Karya', 'Work') },
-    { href: '/experience', label: t('Rute', 'Route') },
+    { href: '/experience', label: t('Riwayat', 'Journey') },
     { href: '/certificates', label: t('Sertifikat', 'Certificates') },
     { href: '/blog', label: 'Blog' },
     { href: '/resume', label: 'CV' },

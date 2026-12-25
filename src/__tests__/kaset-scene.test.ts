@@ -1,24 +1,31 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import * as THREE from 'three';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   CAFE_HALL_LAYOUT,
   JALAN_TIKUS_WAYPOINTS,
   OVERLOOK_CLEARING,
   PARKING_LOT_BOUNDS,
+  SIGN_POSTS,
   TRAIL_HALF_WIDTH,
   TRAIL_WAYPOINTS,
+  buildBogorOutdoorWorld,
   clampExplorePosition,
   isInJalanTikus,
   isInMountainVistaCorridor,
   isInParkingArea,
   isInTrailCorridor,
+  outsideCafe,
+  plantBackHills,
   sampleGroundHeight,
   sampleTerrainY,
+  signPinScale,
   type Aabb2D,
   type Circle2D,
 } from '@/themes/kaset/terrace-world';
+import { heldRotation } from '@/themes/kaset/held-pose';
+import { QUALITY } from '@/themes/kaset/quality';
 
 const KASET_DIR = resolve(process.cwd(), 'src/themes/kaset');
 
@@ -414,6 +421,200 @@ describe('R3: Walkable cafe exit doorway, threshold steps & overlook trail', () 
       expect(heights[i]!).toBeLessThanOrEqual(heights[i - 1]! + 1e-5);
       expect(heights[i - 1]! - heights[i]!).toBeLessThanOrEqual(0.15);
     }
+  });
+});
+
+describe('heldRotation', () => {
+  // On the desk the front of a sheet points up and its top edge points away from the visitor
+  const front = new THREE.Vector3(0, 1, 0);
+  const topEdge = new THREE.Vector3(0, 0, -1);
+  const pose = (turn: number) => heldRotation(new THREE.Quaternion(), new THREE.Euler(), true, turn, 0);
+
+  it('holds a sheet from the desk upright, with its front to the visitor', () => {
+    expect(front.clone().applyQuaternion(pose(0)).z).toBeCloseTo(1);
+    expect(topEdge.clone().applyQuaternion(pose(0)).y).toBeCloseTo(1);
+  });
+
+  it('shows the back when flipped, not the front upside down', () => {
+    expect(front.clone().applyQuaternion(pose(Math.PI)).z).toBeCloseTo(-1);
+    expect(topEdge.clone().applyQuaternion(pose(Math.PI)).y).toBeCloseTo(1);
+  });
+
+  it('turns a prop that already stands the same way', () => {
+    const q = heldRotation(new THREE.Quaternion(), new THREE.Euler(), false, Math.PI, 0);
+    expect(new THREE.Vector3(0, 0, 1).applyQuaternion(q).z).toBeCloseTo(-1);
+    expect(new THREE.Vector3(0, 1, 0).applyQuaternion(q).y).toBeCloseTo(1);
+  });
+});
+
+describe('Signposts', () => {
+  it('stops the visitor in front of every sign, from any side', () => {
+    for (const [tab, sign] of Object.entries(SIGN_POSTS)) {
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
+        const pos = new THREE.Vector3(sign.x + Math.cos(angle) * 0.2, 0, sign.z + Math.sin(angle) * 0.2);
+        clampExplorePosition(pos);
+        expect(Math.hypot(pos.x - sign.x, pos.z - sign.z), tab).toBeGreaterThan(0.49);
+      }
+    }
+  });
+
+  it('has room to stand and read every sign, and stops whoever walks on from there', () => {
+    for (const [tab, { x, z, approach }] of Object.entries(SIGN_POSTS)) {
+      const front = { x: Math.sin(approach), z: Math.cos(approach) };
+      const arrival = new THREE.Vector3(x + front.x * 2.6, 0, z + front.z * 2.6);
+      const allowed = arrival.clone();
+      clampExplorePosition(allowed);
+      expect(allowed.distanceTo(arrival), tab).toBeLessThan(0.2);
+
+      for (const offset of [0, 0.3, -0.3]) {
+        // Not quite in the middle, and then straight ahead for four units
+        const pos = new THREE.Vector3(arrival.x + front.z * offset, 0, arrival.z - front.x * offset);
+        for (let step = 0; step < 40; step += 1) {
+          pos.x -= front.x * 0.1;
+          pos.z -= front.z * 0.1;
+          clampExplorePosition(pos);
+        }
+        expect((pos.x - x) * front.x + (pos.z - z) * front.z, `${tab} ${offset}`).toBeGreaterThan(1.6);
+      }
+    }
+  });
+
+  it('can all be reached on foot from the desk', () => {
+    const key = (p: THREE.Vector3) => `${Math.round(p.x * 4)},${Math.round(p.z * 4)}`;
+    const start = new THREE.Vector3(5.4, 0, 3.3);
+    const seen = new Map([[key(start), start]]);
+    const queue = [start];
+    for (let from = queue.shift(); from; from = queue.shift()) {
+      for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 4) {
+        const next = new THREE.Vector3(from.x + Math.cos(angle) * 0.25, 0, from.z + Math.sin(angle) * 0.25);
+        clampExplorePosition(next);
+        // A step that is thrown far away is a jump, not walking
+        if (next.distanceTo(from) > 0.6 || seen.has(key(next))) continue;
+        seen.set(key(next), next);
+        queue.push(next);
+      }
+    }
+    for (const [tab, { x, z, approach }] of Object.entries(SIGN_POSTS)) {
+      const spot = new THREE.Vector3(x + Math.sin(approach) * 2.6, 0, z + Math.cos(approach) * 2.6);
+      const nearest = Math.min(...[...seen.values()].map((p) => p.distanceTo(spot)));
+      expect(nearest, tab).toBeLessThan(0.4);
+    }
+  });
+
+  it('leaves the stairs beside the Work sign open', () => {
+    const pos = new THREE.Vector3(7.2, 0, -1.4);
+    clampExplorePosition(pos);
+    expect(pos.x).toBeCloseTo(7.2);
+    expect(pos.z).toBeCloseTo(-1.4);
+  });
+
+  it('takes the marker away when the visitor stands at the sign, so it cannot fill the view', () => {
+    expect(signPinScale(2.6)).toBe(1);
+    expect(signPinScale(1.6)).toBeGreaterThan(0);
+    expect(signPinScale(1.6)).toBeLessThan(1);
+    expect(signPinScale(0.5)).toBe(0);
+  });
+});
+
+describe('Café from outside', () => {
+  it('is lit up for who stands outside, and as it was for who sits or walks inside', () => {
+    for (const [x, z] of [[0, 4.6], [-12, 0], [12, 12], [0, 12.4], [5.4, -2.4]]) {
+      expect(outsideCafe(x, z), `inside at ${x}, ${z}`).toBe(0);
+    }
+    const { minX, maxX, minZ, maxZ } = PARKING_LOT_BOUNDS;
+    const laneEnd = JALAN_TIKUS_WAYPOINTS[JALAN_TIKUS_WAYPOINTS.length - 1];
+    const parking = { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2 };
+    for (const { x, z } of [parking, laneEnd, OVERLOOK_CLEARING, { x: 2, z: -11 }]) {
+      expect(outsideCafe(x, z), `outside at ${x}, ${z}`).toBeGreaterThan(0.8);
+    }
+  });
+});
+
+describe('Time of day with reduced motion', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('shows at once, because the scene draws a single frame after the change', () => {
+    // The world paints its own textures; here the canvas only has to accept the calls
+    const pen: object = new Proxy({}, { get: () => () => ({ addColorStop: () => {}, data: [] }), set: () => true });
+    vi.stubGlobal('document', { createElement: () => ({ getContext: () => pen }) });
+
+    const mood = (lampEmissive: number, sky: string) => ({
+      mistColor: new THREE.Color(sky),
+      mistOpacity: 0.5,
+      lampEmissive,
+      sunColor: new THREE.Color(sky),
+      horizon: new THREE.Color(sky),
+    });
+    const texture = new THREE.CanvasTexture({} as HTMLCanvasElement);
+    const world = buildBogorOutdoorWorld(texture, texture, mood(0.1, '#ffffff'), QUALITY.light.plants);
+    const look = () => {
+      const seen: number[] = [];
+      world.group.traverse((object) => {
+        if (object instanceof THREE.PointLight) seen.push(object.intensity);
+        if (!(object instanceof THREE.Mesh)) return;
+        for (const material of [object.material].flat()) {
+          if (material.color) seen.push(material.color.getHex());
+          if (material.emissive) seen.push(material.emissiveIntensity);
+        }
+      });
+      return seen;
+    };
+    const lane = new THREE.Vector3(-30, 2, 20);
+    world.update(0, 0.016, mood(0.1, '#ffffff'), true, lane);
+    const day = look();
+
+    const night = mood(1.4, '#1c2a6b');
+    world.update(0, 0.016, night, true, lane);
+    const firstFrame = look();
+    for (let i = 0; i < 300; i++) world.update(0, 0.016, night, true, lane);
+
+    expect(firstFrame).not.toEqual(day);
+    expect(firstFrame).toEqual(look());
+    world.dispose();
+  });
+});
+
+describe('Hills behind the café', () => {
+  const full = plantBackHills(QUALITY.full.plants);
+  const light = plantBackHills(QUALITY.light.plants);
+
+  it('keeps trees and bushes off the walk, the parking lot and the café', () => {
+    for (const { trees, bushes } of [full, light]) {
+      for (const { x, z } of [...trees, ...bushes]) {
+        expect(isInTrailCorridor(x, z, 2.9), `on the walk at ${x}, ${z}`).toBe(false);
+        expect(Math.abs(x) < 16 && z < 18, `in the café at ${x}, ${z}`).toBe(false);
+        // The ground is 160 by 120
+        expect(Math.abs(x) < 80 && z > -66 && z < 54, `off the ground at ${x}, ${z}`).toBe(true);
+      }
+    }
+  });
+
+  it('leaves room for the trees that were already there', () => {
+    const taken = full.trees.filter((_, i) => i % 3 === 0);
+    for (const tree of plantBackHills(QUALITY.full.plants, taken).trees) {
+      expect(Math.min(...taken.map(({ x, z }) => Math.hypot(tree.x - x, tree.z - z)))).toBeGreaterThanOrEqual(1.6);
+    }
+  });
+
+  it('closes off the horizon to the south, the west and the east, also on a phone', () => {
+    const widestGap = (at: number[]) => {
+      const sorted = [...at].sort((a, b) => a - b);
+      return Math.max(...sorted.slice(1).map((v, i) => v - sorted[i]));
+    };
+    for (const { trees, bushes } of [full, light]) {
+      const crest = [...trees, ...bushes];
+      const south = crest.filter(({ z }) => z > 40).map(({ x }) => x);
+      const west = crest.filter(({ x }) => x < -59).map(({ z }) => z);
+      const east = crest.filter(({ x }) => x > 56).map(({ z }) => z);
+      // About as wide as the crown of one tree
+      expect(widestGap(south)).toBeLessThan(4);
+      expect(widestGap(west)).toBeLessThan(4);
+      expect(widestGap(east)).toBeLessThan(4);
+      expect(Math.min(...east)).toBeLessThan(-16);
+      expect([Math.min(...south), Math.max(...south)].map(Math.abs).every((x) => x > 60)).toBe(true);
+    }
+    expect(light.bushes).toHaveLength(full.bushes.length);
+    expect(light.trees.length).toBeLessThan(full.trees.length);
   });
 });
 

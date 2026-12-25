@@ -1,23 +1,5 @@
 import * as THREE from 'three';
-
-export type TimeMode = 'auto' | 'pagi' | 'siang' | 'sore' | 'malam';
-export type ResolvedTime = 'pagi' | 'siang' | 'sore' | 'malam';
-export type InspectableId = 'nametag' | 'notebook' | 'sketch' | 'mug';
-
-export interface TerraceData {
-  ownerName: string;
-  roleLine: string;
-  schoolLine: string;
-  email?: string;
-  avatarUrl?: string;
-  fallbackAvatarUrl?: string;
-  projectCount: number;
-  certCount: number;
-  topTechs: string[];
-  topProject?: { title: string; type: string; desc: string; techs: string[] };
-  recentCert?: { title: string; issuer?: string; year?: string };
-  experiences: Array<{ title: string; org?: string; year?: string }>;
-}
+import type { InspectableId, TerraceData } from './scene-types';
 
 const PALETTE = {
   woodLight: '#b58356',
@@ -42,28 +24,20 @@ const PALETTE = {
 const FONT_SANS = '"Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
 const FONT_MONO = '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace';
 
-const INSPECTABLE_LABELS: Record<InspectableId | 'laptop', string> = {
-  nametag: 'KARTU DEV',
-  notebook: 'JURNAL PROYEK',
-  sketch: 'LEMBAR SKETSA',
-  mug: 'KOPI BOGOR',
-  laptop: 'LAPTOP ARSIP',
-};
+/** What is written on the props follows the visitor's language, like the rest of the page. */
+const say = (data: TerraceData, id: string, en: string) => (data.language === 'id' ? id : en);
 
-const CHECKLIST_ITEMS: Array<{ id: InspectableId; label: string }> = [
-  { id: 'nametag', label: 'ID Card' },
-  { id: 'notebook', label: 'Jurnal' },
-  { id: 'sketch', label: 'Sketsa' },
-  { id: 'mug', label: 'Kopi' },
+/** The props, by the name on their button. */
+const PROPS: readonly { id: InspectableId; labelId: string; labelEn: string }[] = [
+  { id: 'nametag', labelId: 'ID Card', labelEn: 'ID Card' },
+  { id: 'notebook', labelId: 'Jurnal', labelEn: 'Journal' },
+  { id: 'sketch', labelId: 'Sketsa', labelEn: 'Sketch' },
+  { id: 'mug', labelId: 'Kopi', labelEn: 'Coffee' },
 ];
 
-export function resolveTimeMode(mode: TimeMode): ResolvedTime {
-  if (mode !== 'auto') return mode;
-  const hour = new Date().getHours();
-  if (hour >= 5 && hour <= 10) return 'pagi';
-  if (hour >= 11 && hour <= 14) return 'siang';
-  if (hour >= 15 && hour <= 18) return 'sore';
-  return 'malam';
+function propName(data: TerraceData, id: InspectableId): string {
+  const prop = PROPS.find((p) => p.id === id);
+  return prop ? say(data, prop.labelId, prop.labelEn) : '';
 }
 
 function makeCanvas(width: number, height: number): {
@@ -570,7 +544,7 @@ export function makeNametagFrontTexture(
   ctx.font = `800 21px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('KARTU DEV · PPLG', w / 2, 92);
+  ctx.fillText(say(data, 'KARTU DEV · PPLG', 'DEV CARD · PPLG'), w / 2, 92);
 
   ctx.fillStyle = 'rgba(247, 242, 229, 0.72)';
   ctx.font = `600 15px ${FONT_MONO}`;
@@ -635,8 +609,8 @@ export function makeNametagFrontTexture(
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = `600 15px ${FONT_MONO}`;
-  ctx.fillText('KARYA', 54, 574);
-  ctx.fillText('SERTIFIKAT', 220, 574);
+  ctx.fillText(say(data, 'KARYA', 'PROJECTS'), 54, 574);
+  ctx.fillText(say(data, 'SERTIFIKAT', 'CERTIFICATES'), 220, 574);
 
   ctx.fillStyle = PALETTE.forest;
   ctx.font = `800 30px ${FONT_MONO}`;
@@ -661,7 +635,7 @@ export function makeNametagFrontTexture(
   ctx.font = `700 16px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.fillText('BOGOR · JAWA BARAT', w / 2, h - 24);
+  ctx.fillText(say(data, 'BOGOR · JAWA BARAT', 'BOGOR · WEST JAVA'), w / 2, h - 24);
 
   const texture = finalizeTexture(canvas);
 
@@ -828,7 +802,7 @@ export function makeNametagBackTexture(data: TerraceData): THREE.CanvasTexture {
   if (data.email) {
     ctx.fillStyle = PALETTE.inkMuted;
     ctx.font = `700 15px ${FONT_MONO}`;
-    ctx.fillText('KONTAK', 40, nextY);
+    ctx.fillText(say(data, 'KONTAK', 'CONTACT'), 40, nextY);
     ctx.fillStyle = PALETTE.ink;
     ctx.font = `700 20px ${FONT_MONO}`;
     drawWrappedText(ctx, data.email, 40, nextY + 26, w - 80, 26, 2);
@@ -841,7 +815,7 @@ export function makeNametagBackTexture(data: TerraceData): THREE.CanvasTexture {
   ctx.font = `600 17px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'bottom';
-  ctx.fillText('Balik lagi · Teras Nara', w / 2, h - 34);
+  ctx.fillText(say(data, 'Balik lagi · Teras Nara', 'Flip back · Teras Nara'), w / 2, h - 34);
 
   return finalizeTexture(canvas);
 }
@@ -897,7 +871,7 @@ export function makeNotebookCoverTexture(data: TerraceData): THREE.CanvasTexture
   ctx.font = `800 18px ${FONT_MONO}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('JURNAL PROYEK // 01', 0, 0);
+  ctx.fillText(say(data, 'JURNAL PROYEK // 01', 'PROJECT JOURNAL // 01'), 0, 0);
   ctx.restore();
 
   // Tiny mustard sticky square tab
@@ -926,7 +900,7 @@ export function makeNotebookCoverTexture(data: TerraceData): THREE.CanvasTexture
   ctx.font = `700 18px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('CATATAN · BOGOR', 168, 288);
+  ctx.fillText(say(data, 'CATATAN · BOGOR', 'NOTES · BOGOR'), 168, 288);
 
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `800 58px ${FONT_SANS}`;
@@ -1002,7 +976,7 @@ export function makeNotebookLeftPageTexture(data: TerraceData): THREE.CanvasText
   ctx.font = `800 20px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('CATATAN BOGOR', 94, 48);
+  ctx.fillText(say(data, 'CATATAN BOGOR', 'BOGOR NOTES'), 94, 48);
 
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = `600 16px ${FONT_MONO}`;
@@ -1012,14 +986,14 @@ export function makeNotebookLeftPageTexture(data: TerraceData): THREE.CanvasText
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `800 30px ${FONT_SANS}`;
   ctx.textAlign = 'left';
-  ctx.fillText('Riwayat & Perjalanan', 94, 80);
+  ctx.fillText(say(data, 'Riwayat & Perjalanan', 'School and experience'), 94, 80);
 
   const items = data.experiences.slice(0, 4);
   let y = 148;
   if (items.length === 0) {
     ctx.fillStyle = PALETTE.inkMuted;
     ctx.font = `600 22px ${FONT_SANS}`;
-    drawWrappedText(ctx, 'Belum ada catatan pengalaman tercatat.', 94, y, w - 164, 30, 2);
+    drawWrappedText(ctx, say(data, 'Belum ada catatan pengalaman tercatat.', 'No experience noted yet.'), 94, y, w - 164, 30, 2);
     y += 120;
   } else {
     for (const exp of items) {
@@ -1058,7 +1032,7 @@ export function makeNotebookLeftPageTexture(data: TerraceData): THREE.CanvasText
 
     ctx.fillStyle = PALETTE.forest;
     ctx.font = `800 16px ${FONT_MONO}`;
-    ctx.fillText('SERTIFIKAT TERBARU', 118, boxY + 22);
+    ctx.fillText(say(data, 'SERTIFIKAT TERBARU', 'NEWEST CERTIFICATE'), 118, boxY + 22);
 
     ctx.fillStyle = PALETTE.ink;
     ctx.font = `800 23px ${FONT_SANS}`;
@@ -1085,25 +1059,25 @@ export function makeNotebookRightPageTexture(
 
   drawRuledPage(ctx, w, h, 405, 'left');
 
-  const doneCount = CHECKLIST_ITEMS.filter((item) => inspected[item.id]).length;
+  const doneCount = PROPS.filter((item) => inspected[item.id]).length;
 
   ctx.fillStyle = PALETTE.forest;
   ctx.font = `800 20px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('CEKLIS MEJA', 68, 48);
+  ctx.fillText(say(data, 'CEKLIS MEJA', 'DESK CHECKLIST'), 68, 48);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = PALETTE.terracotta;
-  ctx.fillText(`${doneCount}/${CHECKLIST_ITEMS.length} · 02`, w - 48, 50);
+  ctx.fillText(`${doneCount}/${PROPS.length} · 02`, w - 48, 50);
 
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `800 30px ${FONT_SANS}`;
-  ctx.fillText('Objek yang Dicek', 68, 80);
+  ctx.fillText(say(data, 'Objek yang Dicek', 'Things you looked at'), 68, 80);
 
   let y = 160;
-  for (const item of CHECKLIST_ITEMS) {
+  for (const item of PROPS) {
     const checked = Boolean(inspected[item.id]);
     // Checkbox
     roundRect(ctx, 72, y, 36, 36, 8);
@@ -1122,7 +1096,7 @@ export function makeNotebookRightPageTexture(
     ctx.textAlign = 'left';
     ctx.fillStyle = checked ? PALETTE.forestDark : PALETTE.ink;
     ctx.font = `700 26px ${FONT_SANS}`;
-    ctx.fillText(`[${checked ? 'x' : ' '}]  ${item.label}`, 128, y + 19);
+    ctx.fillText(`[${checked ? 'x' : ' '}]  ${propName(data, item.id)}`, 128, y + 19);
     y += 72;
   }
 
@@ -1138,11 +1112,19 @@ export function makeNotebookRightPageTexture(
   ctx.font = `700 17px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('RINGKASAN ARSIP', 94, 504);
+  ctx.fillText(say(data, 'RINGKASAN ARSIP', 'IN THE ARCHIVE'), 94, 504);
 
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `800 24px ${FONT_SANS}`;
-  ctx.fillText(`${data.projectCount} proyek · ${data.certCount} sertifikat`, 94, 538);
+  ctx.fillText(
+    say(
+      data,
+      `${data.projectCount} proyek · ${data.certCount} sertifikat`,
+      `${data.projectCount} projects · ${data.certCount} certificates`,
+    ),
+    94,
+    538,
+  );
 
   // Bold mustard callout box
   roundRect(ctx, 68, 632, w - 116, 134, 14);
@@ -1156,10 +1138,10 @@ export function makeNotebookRightPageTexture(
 
   ctx.fillStyle = PALETTE.ink;
   ctx.font = `800 17px ${FONT_MONO}`;
-  ctx.fillText('LANJUT EKSPLORASI', 96, 658);
+  ctx.fillText(say(data, 'LANJUT EKSPLORASI', 'KEEP EXPLORING'), 96, 658);
 
   ctx.font = `800 26px ${FONT_MONO}`;
-  drawWrappedText(ctx, 'KLIK [ BUKA ARSIP KARYA ]', 96, 694, w - 168, 32, 2);
+  drawWrappedText(ctx, say(data, 'KLIK DI SINI: SEMUA KARYA', 'CLICK HERE: ALL MY WORK'), 96, 694, w - 168, 32, 2);
 
   return finalizeTexture(canvas);
 }
@@ -1202,7 +1184,11 @@ export function makeSketchTexture(data: TerraceData): THREE.CanvasTexture {
   const project = data.topProject ?? {
     title: 'Teras Nara Portfolio',
     type: 'WEB APP',
-    desc: 'Antarmuka interaktif dengan detail meja kayu dan sistem tema bilingual.',
+    desc: say(
+      data,
+      'Antarmuka interaktif dengan detail meja kayu dan sistem tema bilingual.',
+      'An interactive desk in 3D, with themes in two languages.',
+    ),
     techs: data.topTechs.slice(0, 4),
   };
 
@@ -1219,7 +1205,7 @@ export function makeSketchTexture(data: TerraceData): THREE.CanvasTexture {
   ctx.font = `700 16px ${FONT_MONO}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText('LEMBAR SKETSA // 01', w - 44, 60);
+  ctx.fillText(say(data, 'LEMBAR SKETSA // 01', 'SKETCH SHEET // 01'), w - 44, 60);
 
   // Title
   ctx.textAlign = 'left';
@@ -1272,7 +1258,7 @@ export function makeSketchTexture(data: TerraceData): THREE.CanvasTexture {
   // Right column description
   ctx.fillStyle = PALETTE.forest;
   ctx.font = `800 15px ${FONT_MONO}`;
-  ctx.fillText('RINGKASAN KONSEP', 432, boxY + 4);
+  ctx.fillText(say(data, 'RINGKASAN KONSEP', 'CONCEPT SUMMARY'), 432, boxY + 4);
 
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = `600 20px ${FONT_SANS}`;
@@ -1311,7 +1297,7 @@ export function makeSketchBackTexture(data: TerraceData): THREE.CanvasTexture {
   ctx.font = `800 22px ${FONT_MONO}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  ctx.fillText('ALUR ARSITEKTUR', 46, 46);
+  ctx.fillText(say(data, 'ALUR ARSITEKTUR', 'ARCHITECTURE FLOW'), 46, 46);
 
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = `600 16px ${FONT_MONO}`;
@@ -1355,10 +1341,10 @@ export function makeSketchBackTexture(data: TerraceData): THREE.CanvasTexture {
   };
 
   const mainTech = data.topTechs.slice(0, 2).join(' + ') || 'Next.js + TS';
-  drawNode(56, 178, 184, 106, '01 · DATA', 'Firestore / Konten', PALETTE.creamWarm, PALETTE.ink);
+  drawNode(56, 178, 184, 106, '01 · DATA', say(data, 'Firestore / Konten', 'Firestore / Content'), PALETTE.creamWarm, PALETTE.ink);
   drawNode(292, 178, 184, 106, '02 · UI/WEB', mainTech, PALETTE.forest, PALETTE.cream);
   drawNode(528, 178, 184, 106, '03 · DEPLOY', 'Edge & Caching', PALETTE.mustard, PALETTE.ink);
-  drawNode(292, 358, 184, 96, 'AUTH & GUARD', 'Validasi · Rate Limit', PALETTE.terracotta, PALETTE.cream);
+  drawNode(292, 358, 184, 96, 'AUTH & GUARD', say(data, 'Validasi · Rate Limit', 'Validation · Rate Limit'), PALETTE.terracotta, PALETTE.cream);
 
   drawArrow(240, 231, 290, 231);
   drawArrow(476, 231, 526, 231);
@@ -1367,7 +1353,12 @@ export function makeSketchBackTexture(data: TerraceData): THREE.CanvasTexture {
   ctx.textAlign = 'left';
   ctx.fillStyle = PALETTE.inkMuted;
   ctx.font = `600 16px ${FONT_MONO}`;
-  const note = `CATATAN: ${data.projectCount} proyek aktif · ${data.schoolLine || 'SMK Wikrama Bogor'}`;
+  const school = data.schoolLine || 'SMK Wikrama Bogor';
+  const note = say(
+    data,
+    `CATATAN: ${data.projectCount} proyek aktif · ${school}`,
+    `NOTE: ${data.projectCount} active projects · ${school}`,
+  );
   drawWrappedText(ctx, note, 46, h - 66, w - 92, 22, 1);
 
   return finalizeTexture(canvas);
@@ -1495,16 +1486,17 @@ export function makeLaptopScreenController(data: TerraceData, initialTimeLabel: 
 
     ctx.fillStyle = PALETTE.inkMuted;
     ctx.font = `700 22px ${FONT_SANS}`;
-    drawWrappedText(ctx, `${data.ownerName} — ${data.roleLine}`, 44, 140, w - 88, 28, 1);
+    drawWrappedText(ctx, `${data.ownerName} · ${data.roleLine}`, 44, 140, w - 88, 28, 1);
 
     // Status line
+    const clickLaptop = say(data, 'KLIK LAPTOP · BUKA KARYA & KONTAK', 'CLICK THE LAPTOP · WORK & CONTACT');
     const statusText = inspected
-      ? `INSPEKSI // ${INSPECTABLE_LABELS[inspected]}`
+      ? `${say(data, 'INSPEKSI', 'IN HAND')} // ${propName(data, inspected).toUpperCase()}`
       : hovered === 'laptop'
-        ? 'KLIK LAPTOP · BUKA KARYA & KONTAK'
+        ? clickLaptop
         : hovered
-          ? `SOROT // ${INSPECTABLE_LABELS[hovered]}`
-          : 'STANDBY // KLIK OBJEK ATAU LAPTOP';
+          ? `${say(data, 'SOROT', 'POINTING AT')} // ${propName(data, hovered).toUpperCase()}`
+          : say(data, 'STANDBY // KLIK OBJEK ATAU LAPTOP', 'STANDBY // CLICK AN OBJECT OR THE LAPTOP');
 
     roundRect(ctx, 44, 188, w - 88, 52, 10);
     ctx.fillStyle = inspected || hovered === 'laptop' ? PALETTE.mustard : hovered ? PALETTE.creamWarm : '#eae2cd';
@@ -1526,7 +1518,15 @@ export function makeLaptopScreenController(data: TerraceData, initialTimeLabel: 
     ctx.textBaseline = 'top';
     ctx.fillStyle = PALETTE.ink;
     ctx.font = `800 17px ${FONT_MONO}`;
-    ctx.fillText(`ARSIP PORTOFOLIO  ·  ${data.projectCount} KARYA + ${data.certCount} SERTIFIKAT`, 44, 268);
+    ctx.fillText(
+      say(
+        data,
+        `ARSIP PORTOFOLIO  ·  ${data.projectCount} KARYA + ${data.certCount} SERTIFIKAT`,
+        `PORTFOLIO ARCHIVE  ·  ${data.projectCount} PROJECTS + ${data.certCount} CERTIFICATES`,
+      ),
+      44,
+      268,
+    );
 
     roundRect(ctx, 44, 298, w - 88, 26, 8);
     ctx.fillStyle = '#ddd4bd';
@@ -1552,16 +1552,20 @@ export function makeLaptopScreenController(data: TerraceData, initialTimeLabel: 
 
     const termLines = [
       '$ nara --status ready',
-      'lokasi: Bogor // Salak view',
-      `karya: ${data.projectCount} | sertifikat: ${data.certCount}`,
-      `waktu: ${timeLabel}`,
+      say(data, 'lokasi: Bogor // Salak view', 'location: Bogor // Salak view'),
+      say(
+        data,
+        `karya: ${data.projectCount} | sertifikat: ${data.certCount}`,
+        `projects: ${data.projectCount} | certificates: ${data.certCount}`,
+      ),
+      `${say(data, 'waktu', 'time')}: ${timeLabel}`,
       hovered === 'laptop'
-        ? 'klik laptop · buka karya & kontak'
+        ? clickLaptop.toLowerCase()
         : hovered
-          ? `fokus: ${INSPECTABLE_LABELS[hovered].toLowerCase()} (klik untuk detail)`
+          ? `${say(data, 'fokus', 'focus')}: ${propName(data, hovered).toLowerCase()} (${say(data, 'klik untuk detail', 'click for details')})`
           : inspected
-            ? `aktif: ${INSPECTABLE_LABELS[inspected].toLowerCase()}`
-            : 'KLIK LAPTOP · BUKA KARYA & KONTAK',
+            ? `${say(data, 'aktif', 'open')}: ${propName(data, inspected).toLowerCase()}`
+            : clickLaptop,
     ];
 
     const charRate = 26;

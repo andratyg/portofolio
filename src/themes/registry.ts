@@ -2,8 +2,9 @@
  * The site's homepage themes. Plain data and pure functions only: the middleware
  * imports this file, so it must not pull in React or anything browser-only.
  *
- * A theme is only offered to visitors once `ready` is true. Until then its id is
- * treated like an unknown one and the visitor gets the default theme.
+ * A theme is only offered to visitors once `ready` is true, which also needs its
+ * page at src/app/tema/<id>/page.tsx. Until then its id is treated like an unknown
+ * one and the visitor gets the default theme.
  */
 
 export const THEME_COOKIE = 'nara-tema';
@@ -84,6 +85,11 @@ export function resolveTheme(value: string | null | undefined, ready: readonly s
 /** Where a theme's homepage is rendered. The default theme is the real `/` page. */
 export function homePathFor(theme: ThemeId): string {
   return theme === DEFAULT_THEME ? '/' : `/tema/${theme}`;
+}
+
+/** Whether a page is the homepage: seen at `/`, but prerendered at the address of its theme. */
+export function isHomePath(pathname: string | null): boolean {
+  return pathname === '/' || THEMES.some(({ id }) => pathname === `/tema/${id}`);
 }
 
 export type ThemeRoute =

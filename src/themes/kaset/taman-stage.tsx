@@ -3,12 +3,25 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react';
 import * as THREE from 'three';
 import { useT } from '@/components/site/ui';
+import { heldRotation } from './held-pose';
+import { QUALITY, makeResolutionGovernor, pickPixelRatio, pickQuality } from './quality';
+import { makeLampPool, mergeStaticMeshes, sliceAcross } from './scene-optimize';
 import {
-  buildBogorOutdoorWorld,
-  buildThinkPadKeyboard,
+  resolveTimeMode,
   type CameraMode,
+  type HoverTargetId,
+  type InspectableId,
   type InteractTarget,
-} from './terrace-world';
+  type ResolvedTime,
+  type StageApi,
+  type StageStatus,
+  type TerraceData,
+  type TimeMode,
+  type WorkspaceTab,
+} from './scene-types';
+import { ABOVE_SCENE, isLookingAround, makeMouseLook } from './mouse-look';
+import { buildRiceValley } from './rice-valley';
+import { SIGN_POSTS, buildBogorOutdoorWorld, buildThinkPadKeyboard } from './terrace-world';
 import {
   makeDeskMatTexture,
   makeLaptopScreenController,
@@ -24,15 +37,7 @@ import {
   makeSoftDotTexture,
   makeStickyTexture,
   makeWoodTexture,
-  resolveTimeMode,
-  type InspectableId,
-  type ResolvedTime,
-  type TerraceData,
-  type TimeMode,
 } from './terrace-textures';
-
-export type WorkspaceTabId = 'portfolio' | 'journey' | 'certificates' | 'contact';
-export type HoverTargetId = InspectableId | 'laptop';
 
 export interface TamanStageProps {
   data: TerraceData;
@@ -42,16 +47,19 @@ export interface TamanStageProps {
   workspaceOpen?: boolean;
   cameraMode?: CameraMode;
   moveInputRef?: MutableRefObject<{ x: number; y: number }>;
+  /** Filled in while the scene is running. */
+  apiRef?: MutableRefObject<StageApi | null>;
   soundPlay?: (kind: 'click' | 'hover' | 'toggle' | 'modal') => void;
   onInspectChange: (id: InspectableId | null) => void;
   onInspectedSetChange?: (inspected: Record<InspectableId, boolean>) => void;
   onHoverChange?: (id: HoverTargetId | null) => void;
   onResolvedTimeChange?: (resolved: ResolvedTime) => void;
-  onOpenWorkspace?: (tab?: WorkspaceTabId) => void;
+  onOpenWorkspace?: (tab?: WorkspaceTab) => void;
   onCameraModeChange?: (mode: CameraMode) => void;
   onNearbyTargetChange?: (target: InteractTarget | null) => void;
   onPointerLockChange?: (locked: boolean) => void;
   onEasterEgg?: () => void;
+  onStatusChange?: (status: StageStatus) => void;
 }
 
 type MoodPalette = {
@@ -86,8 +94,12 @@ type InspectableRig = {
   restRot: THREE.Euler;
   hoverLift: number;
   inspectDist: number;
+  /** Half its width when held, to keep all of it on a narrow screen. */
+  halfWidth: number;
   inspectScale: number;
   inspectBaseRot: THREE.Euler;
+  /** It lies on the desk, so it has to be stood up to be read. */
+  liesFlat: boolean;
   hinge?: THREE.Group;
   hingeClosed?: number;
   hingeOpen?: number;
@@ -108,6 +120,12 @@ type SteamPuff = {
 
 const INSPECT_ORDER: InspectableId[] = ['nametag', 'notebook', 'sketch', 'mug'];
 
+/** Nothing to follow for this long: the rice, mist and steam look the same at half the frames. */
+const IDLE_AFTER_MS = 1500;
+const IDLE_FRAME_MS = 29;
+/** Keeps 120 and 144 Hz screens from drawing twice as often as anyone needs. */
+const MIN_FRAME_MS = 10.5;
+
 const MOODS: Record<ResolvedTime, MoodPalette> = {
   pagi: {
     zenith: new THREE.Color('#356aa8'),
@@ -121,10 +139,10 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     hemiSky: new THREE.Color('#e2eef8'),
     hemiGround: new THREE.Color('#6f5a44'),
     hemiIntensity: 1.15,
-    ridgeNear: new THREE.Color('#27473d'),
-    ridgeFar: new THREE.Color('#5a7e96'),
-    mistColor: new THREE.Color('#eef2ee'),
-    mistOpacity: 0.28,
+    ridgeNear: new THREE.Color('#1e4637'),
+    ridgeFar: new THREE.Color('#497494'),
+    mistColor: new THREE.Color('#edf3f7'),
+    mistOpacity: 0.30,
     lampIntensity: 0.35,
     lampEmissive: 0.25,
     laptopGlow: 0.35,
@@ -145,10 +163,10 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     hemiSky: new THREE.Color('#e9f4ff'),
     hemiGround: new THREE.Color('#7c6750'),
     hemiIntensity: 1.28,
-    ridgeNear: new THREE.Color('#275043'),
-    ridgeFar: new THREE.Color('#5a86a3'),
-    mistColor: new THREE.Color('#eaf4f8'),
-    mistOpacity: 0.18,
+    ridgeNear: new THREE.Color('#1f4e3c'),
+    ridgeFar: new THREE.Color('#5080a4'),
+    mistColor: new THREE.Color('#eef6fa'),
+    mistOpacity: 0.20,
     lampIntensity: 0,
     lampEmissive: 0.06,
     laptopGlow: 0.22,
@@ -169,10 +187,10 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     hemiSky: new THREE.Color('#f5c9a8'),
     hemiGround: new THREE.Color('#5b4536'),
     hemiIntensity: 0.92,
-    ridgeNear: new THREE.Color('#2f3548'),
-    ridgeFar: new THREE.Color('#5c5870'),
-    mistColor: new THREE.Color('#f0c299'),
-    mistOpacity: 0.28,
+    ridgeNear: new THREE.Color('#1f3938'),
+    ridgeFar: new THREE.Color('#475c82'),
+    mistColor: new THREE.Color('#e7d8de'),
+    mistOpacity: 0.30,
     lampIntensity: 1.65,
     lampEmissive: 0.82,
     laptopGlow: 0.65,
@@ -193,9 +211,9 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     hemiSky: new THREE.Color('#4a6999'),
     hemiGround: new THREE.Color('#2c241d'),
     hemiIntensity: 0.72,
-    ridgeNear: new THREE.Color('#152230'),
-    ridgeFar: new THREE.Color('#23374d'),
-    mistColor: new THREE.Color('#324861'),
+    ridgeNear: new THREE.Color('#12232c'),
+    ridgeFar: new THREE.Color('#1f3652'),
+    mistColor: new THREE.Color('#2c4666'),
     mistOpacity: 0.24,
     lampIntensity: 6.8,
     lampEmissive: 2.2,
@@ -289,6 +307,8 @@ function makeSkyDome(initial: MoodPalette) {
       varying vec3 vDir;
 
       float hash(vec2 p) {
+        // Whole numbers only: some GPUs round the same corner differently from two cells, which cuts the clouds
+        p = floor(p + 0.5);
         return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
       }
 
@@ -329,33 +349,57 @@ function makeSkyDome(initial: MoodPalette) {
         col += uSunColor * halo * 0.42;
         col += mix(uSunColor, vec3(1.0), 0.55) * disc * 0.95;
 
-        // Stratified highland stratocumulus bands with warm sunlit undersides & slate tops
-        if (d.y > 0.015) {
-          vec2 uvHigh = d.xz / (d.y + 0.19) * vec2(0.75, 1.65);
-          float c1 = fbm(uvHigh + vec2(uTime * 0.010, uTime * 0.002));
-          float band1 = smoothstep(0.47, 0.74, c1) * smoothstep(0.02, 0.18, d.y) * (1.0 - smoothstep(0.46, 0.82, d.y));
-          float shadeGrad = clamp(fbm(uvHigh + vec2(0.0, 0.18)) - c1 + 0.5, 0.0, 1.0);
-          vec3 cloudLight = mix(uHorizon, vec3(1.0, 0.96, 0.90), 0.52);
-          vec3 cloudShade = mix(uMid * 0.78, vec3(0.42, 0.49, 0.60), 0.45);
-          vec3 cloudCol = mix(cloudLight, cloudShade, shadeGrad * 0.68);
-          cloudCol += uSunColor * pow(sunDot, 6.0) * 0.34 * (1.0 - uNightMix);
-          cloudCol = mix(cloudCol, vec3(0.14, 0.21, 0.33), uNightMix);
-          col = mix(col, cloudCol, band1 * (0.58 - uNightMix * 0.32));
+        // Subtle horizon atmospheric haze softening distant mountain bases
+        float horizHaze = (1.0 - smoothstep(0.0, 0.14, h)) * (1.0 - uNightMix * 0.65);
+        col = mix(col, mix(uHorizon, uMid, 0.25), horizHaze * 0.32);
 
-          // Low horizon wisps receding behind mountain peaks
-          vec2 uvLow = d.xz / (d.y + 0.09) * vec2(0.42, 2.2);
-          float c2 = fbm(uvLow * 1.15 - vec2(uTime * 0.007, 0.0));
-          float band2 = smoothstep(0.46, 0.72, c2) * smoothstep(0.015, 0.09, d.y) * (1.0 - smoothstep(0.14, 0.34, d.y));
+        // Delicate highland cirrus & wispy morning/evening horizon bands
+        if (d.y > 0.015) {
+          vec2 uvCirrus = d.xz / (d.y + 0.36) * vec2(1.55, 0.48);
+          float cHigh = fbm(uvCirrus + vec2(uTime * 0.006, -uTime * 0.002));
+          float cirrus = smoothstep(0.58, 0.86, cHigh) * smoothstep(0.14, 0.38, d.y) * (1.0 - smoothstep(0.60, 0.92, d.y));
+          vec3 cirrusCol = mix(mix(uHorizon, vec3(0.97, 0.98, 1.0), 0.72), vec3(0.18, 0.25, 0.38), uNightMix);
+          col = mix(col, cirrusCol, cirrus * (0.24 - uNightMix * 0.16));
+
+          vec2 uvHigh = d.xz / (d.y + 0.24) * vec2(0.68, 1.95);
+          float c1 = fbm(uvHigh + vec2(uTime * 0.009, uTime * 0.002));
+          float band1 = smoothstep(0.52, 0.80, c1) * smoothstep(0.03, 0.18, d.y) * (1.0 - smoothstep(0.40, 0.72, d.y));
+          float shadeGrad = clamp(fbm(uvHigh + vec2(0.0, 0.14)) - c1 + 0.5, 0.0, 1.0);
+          vec3 cloudLight = mix(uHorizon, vec3(0.99, 0.98, 0.95), 0.64);
+          vec3 cloudShade = mix(uMid * 0.86, vec3(0.52, 0.60, 0.72), 0.40);
+          vec3 cloudCol = mix(cloudLight, cloudShade, shadeGrad * 0.45);
+          cloudCol += uSunColor * pow(sunDot, 6.0) * 0.26 * (1.0 - uNightMix);
+          cloudCol = mix(cloudCol, vec3(0.14, 0.21, 0.33), uNightMix);
+          col = mix(col, cloudCol, band1 * (0.36 - uNightMix * 0.20));
+
+          // Delicate wispy horizon streaks behind mountain silhouettes
+          vec2 uvLow = d.xz / (d.y + 0.11) * vec2(0.38, 2.8);
+          float c2 = fbm(uvLow * 1.15 - vec2(uTime * 0.006, 0.0));
+          float band2 = smoothstep(0.50, 0.78, c2) * smoothstep(0.015, 0.075, d.y) * (1.0 - smoothstep(0.11, 0.26, d.y));
           vec3 wispCol = mix(mix(uHorizon, uSunColor, 0.35), vec3(0.20, 0.28, 0.40), uNightMix);
-          col = mix(col, wispCol, band2 * (0.44 - uNightMix * 0.22));
+          col = mix(col, wispCol, band2 * (0.32 - uNightMix * 0.16));
+        }
+
+        // Subtle Milky Way dust band & faint highland cosmic glow on clear nights
+        if (uNightMix > 0.01 && d.y > 0.02) {
+          float horizonFade = smoothstep(0.03, 0.16, d.y);
+          vec3 mwNormal = normalize(vec3(0.42, 0.72, -0.55));
+          float bandDist = abs(dot(d, mwNormal));
+          float mwBand = exp(-bandDist * bandDist * 14.0);
+          float mwNoise = fbm(d.xz / (d.y + 0.45) * vec2(2.6, 2.2) + vec2(3.1, -1.7));
+          float mwDetail = fbm(d.xz / (d.y + 0.35) * vec2(5.4, 4.8) + vec2(-2.3, 4.1));
+          float mwStrength = mwBand * smoothstep(0.32, 0.80, mwNoise * 0.72 + mwDetail * 0.28) * horizonFade * uNightMix;
+          vec3 mwCol = mix(vec3(0.24, 0.36, 0.58), vec3(0.46, 0.54, 0.70), mwDetail);
+          col += mwCol * mwStrength * 0.38;
         }
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
-  const mesh = new THREE.Mesh(new THREE.SphereGeometry(420, 36, 22), mat);
-  mesh.renderOrder = -20;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(480, 40, 24), mat);
+  // Drawn after everything solid, so only the sky that is really visible gets shaded
+  mesh.renderOrder = 20;
   return { mesh, uniforms };
 }
 
@@ -376,6 +420,20 @@ function mountainNoise(x: number, y: number, seed: number): number {
   const c = mountainHash(ix, iy + 1, seed);
   const d = mountainHash(ix + 1, iy + 1, seed);
   return a + (b - a) * ux + (c - a) * uy + (a - b - c + d) * ux * uy;
+}
+
+function smoothFbm(x: number, y: number, seed: number, octaves = 3): number {
+  let sum = 0;
+  let amp = 0.5;
+  let freq = 1;
+  let norm = 0;
+  for (let i = 0; i < octaves; i++) {
+    sum += mountainNoise(x * freq, y * freq, seed + i * 17.9) * amp;
+    norm += amp;
+    freq *= 2.02;
+    amp *= 0.46;
+  }
+  return norm > 0 ? sum / norm : 0.5;
 }
 
 function ridgedFbm(x: number, y: number, seed: number, octaves = 4): number {
@@ -404,172 +462,12 @@ type VolcanoPeakSpec = {
   asymmetry?: number;
 };
 
-/**
- * True horizontal 3D heightfield volcanic mountain range (NOT an upright plane wall).
- * Each summit grows organically from radial polar coordinates (distance + angle around peak)
- * with domain-warped FBM erosion ribs, sweeping concave aprons, and genuine 3D parallax.
- */
-function makeVolcanoRange(
-  width: number,
-  depth: number,
-  centerZ: number,
-  baseY: number,
-  segsX: number,
-  segsZ: number,
-  peaks: VolcanoPeakSpec[],
-  baseColor: THREE.Color,
-  horizonColor: THREE.Color,
-  sunColor: THREE.Color,
-  sunDir: THREE.Vector3,
-  seed: number,
-  hazeStrength: number,
-  fogHeight: number,
-  detailScale = 1.0,
-) {
-  const geo = new THREE.PlaneGeometry(width, depth, segsX, segsZ);
-  geo.rotateX(-Math.PI / 2);
-  const pos = geo.attributes.position as THREE.BufferAttribute;
-  const relHeightAttr = new Float32Array(pos.count);
-  const ridgeAttr = new Float32Array(pos.count);
-  let maxPeakH = 1;
-  for (const p of peaks) {
-    if (p.height > maxPeakH) maxPeakH = p.height;
-  }
-
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const zLocal = pos.getZ(i);
-    const z = zLocal + centerZ;
-
-    // Gentle rolling valley floor undulation so feet blend organically
-    const floorNoise =
-      (mountainNoise(x * 0.018, z * 0.018, seed + 1.1) - 0.5) * 4.5 +
-      (ridgedFbm(x * 0.032, z * 0.032, seed + 4.7, 3) - 0.35) * 3.2;
-
-    let h = floorNoise;
-    let bestNorm = 0;
-    let bestRib = 0.5;
-
-    for (let pi = 0; pi < peaks.length; pi++) {
-      const p = peaks[pi];
-      const dx = x - p.x;
-      const dz = z - p.z;
-      const r = Math.hypot(dx * (p.asymmetry ?? 1.0), dz);
-      const t = r / p.radius;
-      if (t >= 1.75) continue;
-
-      const angle = Math.atan2(dz, dx);
-      // Domain-warped radial volcanic spurs (lava ribs / parasitical ridges radiating from summit)
-      const warp = (mountainNoise(x * 0.022, z * 0.022, seed + 17.3 + pi * 5.1) - 0.5) * 0.45;
-      const rFreq = p.ridgeFreq ?? 7.0;
-      const radialWave = ridgedFbm(
-        Math.cos(angle + warp) * 1.35 + pi * 2.1,
-        Math.sin(angle + warp) * 1.35 + t * 0.85,
-        seed + 9.2 + pi * 7.3,
-        4,
-      );
-      const fineSpurs = ridgedFbm(
-        (angle + warp) * rFreq * 0.24,
-        t * 2.1,
-        seed + 31.4 + pi * 3.7,
-        3,
-      );
-
-      // Authentic concave stratovolcano curve: sweeping gentle lower foot rising cleanly to a volcanic crown
-      const cone = Math.pow(Math.max(0, 1 - t / 1.55), 2.15) * 1.12;
-      const apron = Math.exp(-t * t * 1.45) * 0.38;
-      let profile = Math.max(0, cone * 0.72 + apron);
-      // Smoothly clamp skirt at outer edge so no hard rectangular step appears
-      const edgeFade = 1 - THREE.MathUtils.smoothstep(t, 1.05, 1.65);
-      profile *= edgeFade;
-
-      // Subtle crater rim depression characteristic of Mount Salak / Gede / Merbabu
-      if (p.crater && t < 0.22) {
-        const c = 1 - t / 0.22;
-        profile -= c * c * p.crater * 0.72;
-      }
-
-      // Carve gullies deepest along mid-flanks, softer at summit & far valley foot
-      const flankMask = THREE.MathUtils.smoothstep(t, 0.08, 0.32) * (1 - THREE.MathUtils.smoothstep(t, 0.82, 1.5));
-      const ribMod = 0.84 + radialWave * 0.24 + (fineSpurs - 0.45) * 0.14 * flankMask;
-      const peakY = Math.max(0, profile) * p.height * ribMod;
-
-      // Smooth max-union so overlapping mountains merge like real geological massifs
-      const k = 4.5;
-      if (peakY > h - k) {
-        const m = Math.max(h, peakY);
-        const d = Math.abs(h - peakY);
-        h = m + (d < k ? Math.pow(1 - d / k, 2) * (k * 0.22) : 0);
-      }
-      const normHere = THREE.MathUtils.clamp(peakY / p.height, 0, 1);
-      if (normHere > bestNorm) {
-        bestNorm = normHere;
-        bestRib = radialWave * 0.65 + fineSpurs * 0.35;
-      }
-    }
-
-    // Smoothly taper front & back edges of the terrain patch beneath the valley floor
-    const uEdge = THREE.MathUtils.smoothstep(Math.abs(x) / (width * 0.5), 0.84, 1.0);
-    const vEdge = THREE.MathUtils.smoothstep(Math.abs(zLocal) / (depth * 0.5), 0.82, 1.0);
-    const finalY = baseY + h - (uEdge + vEdge) * 6.0;
-
-    pos.setY(i, finalY);
-    relHeightAttr[i] = THREE.MathUtils.clamp(h / maxPeakH, 0, 1);
-    ridgeAttr[i] = bestRib;
-  }
-
-  geo.translate(0, 0, centerZ);
-  geo.setAttribute('aRelH', new THREE.BufferAttribute(relHeightAttr, 1));
-  geo.setAttribute('aRidge', new THREE.BufferAttribute(ridgeAttr, 1));
-  geo.computeVertexNormals();
-
-  const uniforms = {
-    uBaseColor: { value: baseColor.clone() },
-    uHorizon: { value: horizonColor.clone() },
-    uSunColor: { value: sunColor.clone() },
-    uSunDir: { value: sunDir.clone().normalize() },
-    uHaze: { value: hazeStrength },
-    uFogHeight: { value: fogHeight },
-    uBaseY: { value: baseY },
-    uSeed: { value: seed },
-    uDetailScale: { value: detailScale },
-  };
-
-  const mat = new THREE.ShaderMaterial({
-    uniforms,
-    fog: false,
-    vertexShader: `
-      attribute float aRelH;
-      attribute float aRidge;
-      varying float vRelH;
-      varying float vRidge;
-      varying vec3 vNormalW;
-      varying vec3 vWorldPos;
-      void main() {
-        vRelH = aRelH;
-        vRidge = aRidge;
-        vec4 wp = modelMatrix * vec4(position, 1.0);
-        vWorldPos = wp.xyz;
-        vNormalW = normalize(mat3(modelMatrix) * normal);
-        gl_Position = projectionMatrix * viewMatrix * wp;
-      }
-    `,
-    fragmentShader: `
-      uniform vec3 uBaseColor;
-      uniform vec3 uHorizon;
-      uniform vec3 uSunColor;
-      uniform vec3 uSunDir;
-      uniform float uHaze;
-      uniform float uFogHeight;
-      uniform float uBaseY;
+const RIDGE_NOISE = `
       uniform float uSeed;
       uniform float uDetailScale;
-      varying float vRelH;
-      varying float vRidge;
-      varying vec3 vNormalW;
-      varying vec3 vWorldPos;
 
       float h2(vec2 p) {
+        p = floor(p + 0.5);
         return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed * 13.3) * 43758.5453123);
       }
 
@@ -594,66 +492,351 @@ function makeVolcanoRange(
         }
         return v;
       }
+`;
+
+/** Draws a mountain's relief into a texture: slope along x and z, height, and gullies. */
+const RELIEF_VERTEX = `
+      attribute float aRelH;
+      varying float vRelH;
+      varying vec2 vGround;
+      void main() {
+        vRelH = aRelH;
+        vGround = position.xz;
+        gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+      }
+`;
+const RELIEF_FRAGMENT = `
+      varying float vRelH;
+      varying vec2 vGround;
+      ${RIDGE_NOISE}
+      float ridged2(vec2 p) {
+        float v = 0.0;
+        float a = 0.55;
+        for (int i = 0; i < 3; i++) {
+          float r = 1.0 - abs(n2(p) * 2.0 - 1.0);
+          v += r * r * a;
+          p *= 2.12;
+          a *= 0.48;
+        }
+        return v;
+      }
+
+      float reliefField(vec2 p, float flankMask) {
+        float macroRib = fbm2(p * 0.48 + vec2(uSeed * 0.25, 0.0)) * 0.75;
+        float base = fbm2(p);
+        float gully = ridged2(p * 1.45 + vec2(uSeed * 0.4, 0.0));
+        return macroRib + base * 0.85 + gully * (0.36 + flankMask * 0.68);
+      }
 
       void main() {
-        vec3 sD = normalize(uSunDir);
-        vec3 vD = normalize(cameraPosition - vWorldPos);
-        float dayLum = clamp(dot(uHorizon, vec3(0.299, 0.587, 0.114)) * 1.15, 0.12, 1.0);
+        float flankMask = smoothstep(0.10, 0.40, vRelH);
+        vec2 p = vGround * (0.095 * uDetailScale) + vec2(uSeed * 0.6, uSeed * 0.3);
+        float hC = reliefField(p, flankMask);
+        float hX = reliefField(p + vec2(0.14, 0.0), flankMask);
+        float hZ = reliefField(p + vec2(0.0, 0.14), flankMask);
+        gl_FragColor = vec4(vec2(hC - hX, hC - hZ) / 3.0 + 0.5, hC * 0.41, ridged2(p * 1.9));
+      }
+`;
 
-        // Micro-normal bump perturbation so slopes read as textured tropical forest & rock, never smooth plastic
-        vec2 pXZ = vWorldPos.xz * (0.095 * uDetailScale) + vec2(uSeed * 0.6, uSeed * 0.3);
-        float hC = fbm2(pXZ);
-        float hX = fbm2(pXZ + vec2(0.18, 0.0));
-        float hZ = fbm2(pXZ + vec2(0.0, 0.18));
-        float bumpAmt = mix(0.68, 0.32, uHaze);
-        vec3 nW = normalize(vNormalW + vec3((hC - hX) * bumpAmt, 0.0, (hC - hZ) * bumpAmt));
+/**
+ * True horizontal 3D heightfield volcanic mountain range (NOT an upright plane wall).
+ * Vertex-level contours stay silky smooth (zero triangle stair-stepping), while sharp
+ * lava-rib erosion gullies and micro-cliff facets are shaded per pixel. Their relief never
+ * changes, so `bake` draws it once into a texture instead of computing it every frame.
+ */
+function makeVolcanoRange(
+  width: number,
+  depth: number,
+  centerZ: number,
+  baseY: number,
+  segsX: number,
+  segsZ: number,
+  peaks: VolcanoPeakSpec[],
+  baseColor: THREE.Color,
+  midColor: THREE.Color,
+  horizonColor: THREE.Color,
+  sunColor: THREE.Color,
+  sunDir: THREE.Vector3,
+  nightMix: number,
+  seed: number,
+  hazeStrength: number,
+  fogHeight: number,
+  detailScale = 1.0,
+) {
+  const geo = new THREE.PlaneGeometry(width, depth, segsX, segsZ);
+  geo.rotateX(-Math.PI / 2);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const relHeightAttr = new Float32Array(pos.count);
+  const ridgeAttr = new Float32Array(pos.count);
+  let maxPeakH = 1;
+  for (const p of peaks) {
+    if (p.height > maxPeakH) maxPeakH = p.height;
+  }
+
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const zLocal = pos.getZ(i);
+    const z = zLocal + centerZ;
+
+    // Gentle rolling valley floor undulation so feet blend organically
+    const floorNoise =
+      (mountainNoise(x * 0.016, z * 0.016, seed + 1.1) - 0.5) * 4.2 +
+      (smoothFbm(x * 0.030, z * 0.030, seed + 4.7, 2) - 0.5) * 2.6;
+
+    let peakH = 0;
+    let hasPeak = false;
+    let bestNorm = 0;
+    let bestRib = 0.5;
+
+    for (let pi = 0; pi < peaks.length; pi++) {
+      const p = peaks[pi];
+      const dx = x - p.x;
+      const dz = z - p.z;
+      const r = Math.hypot(dx * (p.asymmetry ?? 1.0), dz);
+      const t = r / p.radius;
+      if (t >= 1.85) continue;
+
+      const angle = Math.atan2(dz, dx);
+      const warp = (mountainNoise(x * 0.018, z * 0.018, seed + 17.3 + pi * 5.1) - 0.5) * 0.42;
+      const rFreq = p.ridgeFreq ?? 7.0;
+
+      // Smooth vertex-level shoulder lobes (no harsh Math.abs sub-grid aliasing on silhouettes)
+      const radialWave = smoothFbm(
+        Math.cos(angle + warp) * 1.25 + pi * 2.1,
+        Math.sin(angle + warp) * 1.25 + t * 0.72,
+        seed + 9.2 + pi * 7.3,
+        3,
+      );
+      const fineSpurs = smoothFbm(
+        Math.cos((angle + warp) * 2.0) * (rFreq * 0.16) + pi * 1.7,
+        Math.sin((angle + warp) * 2.0) * (rFreq * 0.16) + t * 1.35,
+        seed + 31.4 + pi * 3.7,
+        2,
+      );
+
+      // Sleek pointed Javanese stratovolcano curve (Sindoro / Merbabu / Salak):
+      // crisp sloped upper cone sweeping into a graceful concave lower apron
+      const tSmooth = Math.sqrt(t * t + 0.0042) - Math.sqrt(0.0042);
+      const cone = Math.pow(Math.max(0, 1 - tSmooth / 1.52), 1.72) * 0.62;
+      const spire = Math.exp(-tSmooth * 2.15) * 0.46;
+      let profile = Math.max(0, cone + spire);
+      const edgeFade = 1 - THREE.MathUtils.smoothstep(t, 0.92, 1.72);
+      profile *= edgeFade;
+
+      // Subtle volcanic summit crater notch without flattening the cone into a dome
+      if (p.crater && t < 0.14) {
+        const c = 1 - t / 0.14;
+        profile -= c * c * p.crater * 0.42;
+      }
+
+      // Modulate vertex shoulders smoothly so radial ribs catch directional light
+      const flankMask = THREE.MathUtils.smoothstep(t, 0.07, 0.28) * (1 - THREE.MathUtils.smoothstep(t, 0.85, 1.55));
+      const ribMod = 0.88 + (radialWave - 0.5) * 0.30 + (fineSpurs - 0.5) * 0.16 * flankMask;
+      const peakY = Math.max(0, profile) * p.height * ribMod;
+
+      if (peakY > 0.001) {
+        if (!hasPeak) {
+          peakH = peakY;
+          hasPeak = true;
+        } else {
+          // Bound smooth-max radius by min(peakH, peakY) so zero-height skirt overlaps never pop up +k/4 mesas
+          const k = Math.min(9.0, Math.min(peakH, peakY));
+          if (k > 0.001) {
+            const hDiff = Math.abs(peakH - peakY);
+            const blend = Math.max(0, k - hDiff);
+            peakH = Math.max(peakH, peakY) + (blend * blend) / (4 * k);
+          } else {
+            peakH = Math.max(peakH, peakY);
+          }
+        }
+      }
+
+      const normHere = THREE.MathUtils.clamp(peakY / p.height, 0, 1);
+      if (normHere > bestNorm) {
+        bestNorm = normHere;
+        bestRib = radialWave * 0.62 + fineSpurs * 0.38;
+      }
+    }
+
+    const h = floorNoise * (1 - THREE.MathUtils.clamp(peakH / 12, 0, 0.65)) + peakH;
+
+    // Smoothly taper front, back & side skirts beneath the foreground valley plunge
+    const uEdge = THREE.MathUtils.smoothstep(Math.abs(x) / (width * 0.5), 0.82, 1.0);
+    const vEdge = THREE.MathUtils.smoothstep(Math.abs(zLocal) / (depth * 0.5), 0.72, 1.0);
+    const finalY = baseY + h - (uEdge + vEdge) * 7.5;
+
+    pos.setY(i, finalY);
+    relHeightAttr[i] = THREE.MathUtils.clamp(h / maxPeakH, 0, 1);
+    ridgeAttr[i] = bestRib;
+  }
+
+  geo.translate(0, 0, centerZ);
+  geo.setAttribute('aRelH', new THREE.BufferAttribute(relHeightAttr, 1));
+  geo.setAttribute('aRidge', new THREE.BufferAttribute(ridgeAttr, 1));
+  geo.computeVertexNormals();
+
+  const uniforms = {
+    uBaseColor: { value: baseColor.clone() },
+    uMid: { value: midColor.clone() },
+    uHorizon: { value: horizonColor.clone() },
+    uSunColor: { value: sunColor.clone() },
+    uSunDir: { value: sunDir.clone().normalize() },
+    uNightMix: { value: nightMix },
+    uHaze: { value: hazeStrength },
+    uFogHeight: { value: fogHeight },
+    uBaseY: { value: baseY },
+    uSeed: { value: seed },
+    uDetailScale: { value: detailScale },
+    uRelief: { value: null as THREE.Texture | null },
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
+    fog: false,
+    vertexShader: `
+      attribute float aRelH;
+      attribute float aRidge;
+      varying float vRelH;
+      varying float vRidge;
+      varying float vCanopy;
+      varying float vMistWave;
+      varying vec2 vReliefUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      ${RIDGE_NOISE}
+      void main() {
+        vRelH = aRelH;
+        vRidge = aRidge;
+        vReliefUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        vCanopy = fbm2(wp.xz * 0.045 + vec2(uSeed, 0.0));
+        vMistWave = (fbm2(wp.xz * 0.016 + vec2(uSeed * 1.9, 0.0)) - 0.5) * 5.0 + (n2(wp.xz * 0.042) - 0.5) * 2.2;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uBaseColor;
+      uniform vec3 uMid;
+      uniform vec3 uHorizon;
+      uniform vec3 uSunColor;
+      uniform vec3 uSunDir;
+      uniform float uNightMix;
+      uniform float uHaze;
+      uniform float uFogHeight;
+      uniform float uBaseY;
+      uniform sampler2D uRelief;
+      varying float vRelH;
+      varying float vRidge;
+      varying float vCanopy;
+      varying float vMistWave;
+      varying vec2 vReliefUv;
+      varying vec3 vNormalW;
+      varying vec3 vWorldPos;
+      ${RIDGE_NOISE}
+      void main() {
+        vec3 sD = normalize(uSunDir);
+        // Side-grazing ridge light derived from sun azimuth so front volcano ribs show crisp sunlit vs shadowed flanks
+        vec3 ridgeSun = normalize(vec3(
+          sD.x * 1.35 + (sD.x >= 0.0 ? 0.24 : -0.24),
+          max(sD.y, 0.34),
+          sD.z * 0.24 + 0.28
+        ));
+        vec3 vD = normalize(cameraPosition - vWorldPos);
+        float dayLum = clamp(dot(uHorizon, vec3(0.299, 0.587, 0.114)) * 1.15, 0.16, 1.0);
+
+        // Per-pixel jagged lava-rib gullies & micro-cliff facets (sharp detail with silky smooth silhouettes!)
+        vec4 relief = texture2D(uRelief, vReliefUv);
+        float hC = relief.z / 0.41;
+        float gullyFacets = relief.w;
+        vec2 bump = (relief.xy - 0.5) * 3.0 * mix(0.98, 0.54, uHaze);
+        vec3 nW = normalize(vNormalW + vec3(bump.x, 0.0, bump.y));
 
         float slope = 1.0 - clamp(nW.y, 0.0, 1.0);
-        float canopyFine = n2(vWorldPos.xz * 0.38 * uDetailScale + vec2(vWorldPos.y * 0.18, uSeed));
-        float canopyMacro = fbm2(vWorldPos.xz * 0.045 + vec2(uSeed, 0.0));
-        float forestVar = mix(0.70, 1.24, canopyFine * 0.42 + hC * 0.36 + canopyMacro * 0.22);
+        float canopyFine = n2(vWorldPos.xz * 0.42 * uDetailScale + vec2(vWorldPos.y * 0.18, uSeed));
+        float forestVar = mix(0.68, 1.24, canopyFine * 0.42 + clamp(hC * 0.45, 0.0, 1.0) * 0.36 + vCanopy * 0.22);
 
-        // Authentic Javanese stratovolcano vegetation bands (emerald jungle -> mossy cloud forest -> dark andesite rock)
-        vec3 lowlandJungle = uBaseColor * vec3(0.74, 1.08, 0.78) * forestVar;
-        vec3 montaneForest = uBaseColor * vec3(0.72, 0.94, 0.88) * mix(0.76, 1.14, hC);
-        vec3 rockColor = mix(vec3(0.28, 0.33, 0.40) * dayLum, uBaseColor * vec3(0.78, 0.84, 0.94), 0.38) * mix(0.74, 1.20, canopyFine);
+        // Javanese stratovolcano vegetation zones (lush dark jungle -> cloud forest -> volcanic andesite facets)
+        vec3 lowlandJungle = uBaseColor * vec3(0.72, 1.06, 0.78) * forestVar;
+        vec3 montaneForest = uBaseColor * vec3(0.68, 0.92, 0.90) * mix(0.76, 1.14, clamp(hC * 0.48, 0.0, 1.0));
+        vec3 rockColor = mix(vec3(0.24, 0.30, 0.39) * dayLum, uBaseColor * vec3(0.74, 0.84, 0.96), 0.36) * mix(0.74, 1.22, canopyFine);
 
-        vec3 albedo = mix(lowlandJungle, montaneForest, smoothstep(0.16, 0.56, vRelH));
-        float cliffMask = clamp(smoothstep(0.62, 0.94, vRelH) * 0.42 + smoothstep(0.18, 0.44, slope) * (0.55 + 0.45 * hC), 0.0, 1.0);
-        albedo = mix(albedo, rockColor, cliffMask * mix(0.88, 0.42, uHaze));
+        vec3 albedo = mix(lowlandJungle, montaneForest, smoothstep(0.18, 0.58, vRelH));
+        float cliffMask = clamp(smoothstep(0.58, 0.94, vRelH) * 0.44 + smoothstep(0.15, 0.40, slope) * (0.50 + 0.50 * gullyFacets), 0.0, 1.0);
+        albedo = mix(albedo, rockColor, cliffMask * mix(0.88, 0.50, uHaze));
 
-        // Physically motivated 3D cone shading: warm sunlit flank vs rich cool blue-slate shadow flank
-        float ndl = dot(nW, sD);
-        float lit = smoothstep(-0.18, 0.72, ndl);
-        float ravineAo = mix(0.68, 1.08, clamp(vRidge * 0.85 + vRelH * 0.22, 0.0, 1.0));
-        vec3 coolShadow = mix(uBaseColor * vec3(0.46, 0.60, 0.80), uHorizon * 0.62, 0.32 + uHaze * 0.35);
-        vec3 sunLit = albedo * (vec3(0.86, 0.90, 0.95) + uSunColor * 0.34);
-        vec3 col = mix(coolShadow, sunLit, mix(0.18 + uHaze * 0.24, 1.0, lit)) * mix(1.0, ravineAo, 0.62);
+        // Crisp 3D ridge lighting: sunlit emerald/rock flanks vs cool mountain-slate shadow flanks
+        float ndl = dot(nW, ridgeSun);
+        float lit = smoothstep(-0.26, 0.44, ndl);
+        float ravineAo = mix(0.54, 1.14, clamp(vRidge * 0.58 + gullyFacets * 0.34 + vRelH * 0.14, 0.0, 1.0));
+        vec3 coolShadow = mix(uBaseColor * vec3(0.36, 0.50, 0.72), uMid * 0.58, 0.34 + uHaze * 0.24);
+        coolShadow = mix(coolShadow, vec3(0.07, 0.12, 0.21), uNightMix * 0.78);
+        vec3 sunLit = albedo * (vec3(0.92, 0.96, 1.0) + uSunColor * 0.34);
+        vec3 col = mix(coolShadow, sunLit, mix(0.12 + uHaze * 0.14, 1.0, lit)) * mix(1.0, ravineAo, 0.72);
 
-        // Subtle atmospheric backscatter / golden ridge rim
-        float scatter = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 2.4) * smoothstep(0.35, 0.95, vRelH);
-        col += mix(uHorizon, uSunColor, 0.45) * scatter * 0.16 * dayLum;
+        // Subtle sunlit ridge backscatter
+        float scatter = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 2.6) * smoothstep(0.38, 0.95, vRelH);
+        col += mix(uMid, uSunColor, 0.55) * scatter * 0.14 * dayLum * (1.0 - uNightMix * 0.75);
 
-        // Luminous aerial perspective based on true 3D distance from camera (not a flat sheet!)
+        // Cool atmospheric mountain-blue aerial perspective (upper sunlit ridges punch cleanly through valley haze)
         float camDist = length(vWorldPos - cameraPosition);
-        float distFog = smoothstep(55.0, 340.0, camDist);
-        vec3 airTint = mix(uHorizon, vec3(0.56, 0.71, 0.86) * dayLum, 0.48);
-        col = mix(col, airTint, clamp(distFog * (0.48 + uHaze * 0.46), 0.0, 0.84));
+        float distFog = smoothstep(58.0, 350.0, camDist);
+        vec3 mtnBlue = mix(vec3(0.40, 0.58, 0.80) * max(dayLum, 0.24), uMid * 0.88, 0.46);
+        mtnBlue = mix(mtnBlue, vec3(0.09, 0.15, 0.26), uNightMix);
+        float sunRim = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 3.0) * (1.0 - uNightMix);
+        vec3 airTint = mix(mtnBlue, uHorizon, 0.12 + sunRim * 0.14);
+        float ridgeContrastHold = 1.0 - lit * smoothstep(0.28, 0.85, vRelH) * 0.34;
+        col = mix(col, airTint, clamp(distFog * (0.38 + uHaze * 0.44) * ridgeContrastHold, 0.0, 0.82));
 
-        // Height-based sea-of-clouds mist pooled inside the valley basin between mountain ranges
-        float mistWave = (fbm2(vWorldPos.xz * 0.018 + vec2(uSeed * 1.9, 0.0)) - 0.5) * 4.5;
-        float valleyPool = 1.0 - smoothstep(uFogHeight - 4.0 + mistWave, uFogHeight + 11.5 + mistWave, vWorldPos.y);
-        vec3 poolCol = mix(uHorizon, vec3(0.90, 0.94, 0.98) * dayLum, 0.42);
-        col = mix(col, poolCol, clamp(valleyPool * (0.58 + uHaze * 0.38), 0.0, 0.92));
+        // Distance-gated, altitude-faded sea-of-clouds valley mist (never covers foreground/midground foothills!)
+        float distMistGate = smoothstep(85.0, 195.0, camDist);
+        float altMist = 1.0 - smoothstep(uFogHeight - 4.0 + vMistWave, uFogHeight + 10.5 + vMistWave, vWorldPos.y);
+        float valleyMist = distMistGate * altMist;
+        vec3 mistTint = mix(vec3(0.84, 0.90, 0.96) * max(dayLum, 0.26), airTint, 0.36);
+        mistTint = mix(mistTint, uHorizon, 0.14 * (1.0 - uNightMix));
+        mistTint = mix(mistTint, vec3(0.14, 0.21, 0.33), uNightMix);
+        col = mix(col, mistTint, clamp(valleyMist * (0.48 + uHaze * 0.34), 0.0, 0.82));
 
         gl_FragColor = vec4(col, 1.0);
       }
     `,
   });
 
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.frustumCulled = false;
-  return { mesh, uniforms };
+  const group = new THREE.Group();
+  group.add(...sliceAcross(geo, Math.ceil(width / 180)).map((slice) => new THREE.Mesh(slice, mat)));
+
+  let target: THREE.WebGLRenderTarget | null = null;
+  const bake = (renderer: THREE.WebGLRenderer, textureWidth: number) => {
+    target ??= new THREE.WebGLRenderTarget(textureWidth, Math.round((textureWidth * depth) / width), {
+      depthBuffer: false,
+      generateMipmaps: true,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      anisotropy: 4,
+    });
+    const reliefMat = new THREE.ShaderMaterial({
+      uniforms: { uSeed: uniforms.uSeed, uDetailScale: uniforms.uDetailScale },
+      vertexShader: RELIEF_VERTEX,
+      fragmentShader: RELIEF_FRAGMENT,
+      side: THREE.DoubleSide,
+      depthTest: false,
+    });
+    const flat = new THREE.Mesh(geo, reliefMat);
+    flat.frustumCulled = false;
+    const stage = new THREE.Scene();
+    stage.add(flat);
+    renderer.setRenderTarget(target);
+    renderer.render(stage, new THREE.Camera());
+    renderer.setRenderTarget(null);
+    reliefMat.dispose();
+    uniforms.uRelief.value = target.texture;
+  };
+
+  const dispose = () => {
+    geo.dispose();
+    target?.dispose();
+  };
+  return { group, uniforms, bake, dispose };
 }
 
 function makeMistBand(
@@ -695,6 +878,7 @@ function makeMistBand(
       varying vec2 vUv;
 
       float mh(vec2 p) {
+        p = floor(p + 0.5);
         return fract(sin(dot(p, vec2(127.1, 311.7)) + uSeed * 17.1) * 43758.5453123);
       }
 
@@ -721,18 +905,22 @@ function makeMistBand(
       }
 
       void main() {
-        vec2 uv1 = vec2(vUv.x * 5.2 + uTime * 0.018 + uSeed, vUv.y * 2.4);
-        vec2 uv2 = vec2(vUv.x * 9.6 - uTime * 0.011, vUv.y * 3.8 + uSeed);
-        float wisp = mfbm(uv1) * 0.65 + mfbm(uv2) * 0.35;
-        float cloud = smoothstep(0.32, 0.78, wisp);
-
         // Soft feather to zero alpha at top, bottom, and side edges — zero hard seams
-        float maskX = smoothstep(0.0, 0.22, vUv.x) * (1.0 - smoothstep(0.78, 1.0, vUv.x));
-        float maskY = smoothstep(0.0, 0.36, vUv.y) * (1.0 - smoothstep(0.62, 1.0, vUv.y));
-        float alpha = cloud * maskX * maskY * uOpacity;
-        if (alpha < 0.005) discard;
+        float maskX = smoothstep(0.0, 0.24, vUv.x) * (1.0 - smoothstep(0.76, 1.0, vUv.x));
+        float maskY = smoothstep(0.0, 0.38, vUv.y) * (1.0 - smoothstep(0.58, 1.0, vUv.y));
+        float mask = maskX * maskY * uOpacity;
+        if (mask < 0.004) discard;
 
-        vec3 col = mix(uColor, uSunColor, smoothstep(0.45, 0.92, vUv.y) * 0.28);
+        vec2 uv1 = vec2(vUv.x * 4.8 + uTime * 0.016 + uSeed, vUv.y * 2.2);
+        vec2 uv2 = vec2(vUv.x * 9.2 - uTime * 0.010, vUv.y * 3.6 + uSeed);
+        vec2 uv3 = vec2(vUv.x * 16.5 + uTime * 0.006, vUv.y * 5.2 - uSeed * 0.5);
+        float wisp = mfbm(uv1) * 0.54 + mfbm(uv2) * 0.30 + mfbm(uv3) * 0.16;
+        float cloud = smoothstep(0.35, 0.80, wisp);
+
+        float alpha = cloud * mask;
+        if (alpha < 0.004) discard;
+
+        vec3 col = mix(uColor * 0.94, mix(uColor, uSunColor, 0.22), smoothstep(0.38, 0.86, vUv.y));
         gl_FragColor = vec4(col, alpha);
       }
     `,
@@ -749,7 +937,8 @@ function makeTropicalPlant() {
   const soilMat = new THREE.MeshStandardMaterial({ color: '#3b2b20', roughness: 0.96, metalness: 0 });
   const leafDark = new THREE.MeshStandardMaterial({ color: '#2b5f41', roughness: 0.72, metalness: 0.02, side: THREE.DoubleSide });
   const leafLight = new THREE.MeshStandardMaterial({ color: '#458357', roughness: 0.68, metalness: 0.02, side: THREE.DoubleSide });
-  const stemMat = new THREE.MeshStandardMaterial({ color: '#2e573a', roughness: 0.82 });
+  // Two-sided like the leaves, so a stem is drawn together with its leaf
+  const stemMat = new THREE.MeshStandardMaterial({ color: '#2e573a', roughness: 0.82, side: THREE.DoubleSide });
 
   const potProfile = [
     new THREE.Vector2(0, 0),
@@ -1092,7 +1281,7 @@ function makeInspectableNametag(frontTex: THREE.CanvasTexture, backTex: THREE.Ca
   tray.receiveShadow = true;
   tray.castShadow = true;
 
-  return { group, frontMat, backMat, tray };
+  return { group, frontMat, backMat, tray, eggBadge };
 }
 
 function makeInspectableNotebook(
@@ -1162,7 +1351,7 @@ function makeInspectableNotebook(
 
   group.add(hinge);
   tagInspectable(group, 'notebook');
-  return { group, hinge, coverMat, leftMat, rightMat };
+  return { group, hinge, coverMat, leftMat, rightMat, rightPage };
 }
 
 function makeInspectableSketch(frontTex: THREE.CanvasTexture, backTex: THREE.CanvasTexture) {
@@ -1183,12 +1372,13 @@ function makeInspectableSketch(frontTex: THREE.CanvasTexture, backTex: THREE.Can
   front.position.y = 0.028;
   group.add(front);
 
+  // On the lower sheet, which is the one seen from behind
   const backMat = new THREE.MeshStandardMaterial({ map: backTex, roughness: 0.88 });
   const back = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 0.74), backMat);
   back.rotation.x = Math.PI / 2;
   back.rotation.z = Math.PI;
-  back.position.y = 0.012;
-  group.add(back);
+  back.position.y = -0.008;
+  underSheet.add(back);
 
   tagInspectable(group, 'sketch');
   return { group, frontMat, backMat };
@@ -1267,29 +1457,136 @@ function makeInspectableMug(labelTex: THREE.CanvasTexture, softDotTex: THREE.Can
   return { group, labelMat, steam, coaster };
 }
 
-function makeStars() {
-  const count = 180;
+function makeStars(pixelRatio = 1) {
+  const count = 2400;
   const positions = new Float32Array(count * 3);
+  const sizes = new Float32Array(count);
+  const brightness = new Float32Array(count);
+  const colors = new Float32Array(count * 3);
+  const phases = new Float32Array(count);
+  const r = 420;
+
+  // Deterministic pseudo-random spread concentrated softly across visible sky above mountain silhouettes
+  let seed = 1337;
+  const rand = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+
   for (let i = 0; i < count; i++) {
-    const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.42;
-    const r = 68;
-    positions[i * 3] = Math.sin(phi) * Math.cos(theta) * r;
-    positions[i * 3 + 1] = Math.cos(phi) * r + 4;
-    positions[i * 3 + 2] = -Math.abs(Math.sin(phi) * Math.sin(theta) * r) - 4;
+    const theta = rand() * Math.PI * 2;
+    // Skew elevation toward 0.08..0.52 rad so the band right above the volcanoes is richly populated
+    const u = rand();
+    const elev = u < 0.78 ? 0.075 + Math.pow(rand(), 1.05) * 0.48 : 0.50 + rand() * 1.02;
+    const cosE = Math.cos(elev);
+    positions[i * 3] = Math.cos(theta) * cosE * r;
+    positions[i * 3 + 1] = Math.sin(elev) * r;
+    positions[i * 3 + 2] = Math.sin(theta) * cosE * r;
+
+    // Multi-magnitude distribution: fine crisp pinpoints, ~20% medium, ~7% bright accents
+    const mag = rand();
+    if (mag > 0.93) {
+      sizes[i] = 5.4 + rand() * 2.8;
+      brightness[i] = 1.0;
+    } else if (mag > 0.73) {
+      sizes[i] = 3.2 + rand() * 1.8;
+      brightness[i] = 0.85 + rand() * 0.15;
+    } else {
+      sizes[i] = 1.8 + rand() * 1.3;
+      brightness[i] = 0.58 + rand() * 0.30;
+    }
+
+    // Natural stellar color temperatures (cool blue-white, pure white, warm gold)
+    const tint = rand();
+    if (tint < 0.30) {
+      colors[i * 3] = 0.80;
+      colors[i * 3 + 1] = 0.90;
+      colors[i * 3 + 2] = 1.0;
+    } else if (tint < 0.80) {
+      colors[i * 3] = 0.98;
+      colors[i * 3 + 1] = 0.99;
+      colors[i * 3 + 2] = 1.0;
+    } else {
+      colors[i * 3] = 1.0;
+      colors[i * 3 + 1] = 0.90;
+      colors[i * 3 + 2] = 0.72;
+    }
+
+    phases[i] = rand() * Math.PI * 2;
   }
+
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const mat = new THREE.PointsMaterial({
-    color: '#fff6de',
-    size: 0.42,
+  geo.setAttribute('aSize', new THREE.BufferAttribute(sizes, 1));
+  geo.setAttribute('aBrightness', new THREE.BufferAttribute(brightness, 1));
+  geo.setAttribute('aColor', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('aPhase', new THREE.BufferAttribute(phases, 1));
+
+  const uniforms = {
+    uOpacity: { value: 0 },
+    uTime: { value: 0 },
+    uPixelRatio: { value: pixelRatio },
+  };
+
+  const mat = new THREE.ShaderMaterial({
+    uniforms,
     transparent: true,
-    opacity: 0,
     depthWrite: false,
+    depthTest: true,
+    blending: THREE.AdditiveBlending,
     fog: false,
+    vertexShader: `
+      attribute float aSize;
+      attribute float aBrightness;
+      attribute vec3 aColor;
+      attribute float aPhase;
+      uniform float uTime;
+      uniform float uPixelRatio;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vElev;
+
+      void main() {
+        vec3 dir = normalize(position);
+        vElev = dir.y;
+        vColor = aColor;
+        // Individual gentle twinkle; freezes cleanly when uTime == 0 (prefers-reduced-motion)
+        float tw = uTime > 0.0
+          ? 0.74 + 0.26 * sin(uTime * (0.9 + fract(aPhase) * 1.4) + aPhase)
+          : 1.0;
+        vAlpha = tw * aBrightness;
+        vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+        gl_PointSize = aSize * uPixelRatio;
+        gl_Position = projectionMatrix * mvPosition;
+      }
+    `,
+    fragmentShader: `
+      uniform float uOpacity;
+      varying vec3 vColor;
+      varying float vAlpha;
+      varying float vElev;
+
+      void main() {
+        vec2 c = gl_PointCoord - vec2(0.5);
+        float dist = length(c) * 2.0;
+        if (dist > 1.0) discard;
+        // Crisp bright pinpoint core with soft natural optical halo
+        float core = exp(-dist * dist * 3.8);
+        float halo = smoothstep(1.0, 0.0, dist) * 0.42;
+        // Fade stars smoothly near the horizon so they never bleed into mountain haze
+        float horizonFade = smoothstep(0.05, 0.14, vElev);
+        float a = clamp((core + halo) * vAlpha * horizonFade * uOpacity * 1.35, 0.0, 1.0);
+        if (a < 0.006) discard;
+        gl_FragColor = vec4(vColor * (0.95 + core * 0.45), a);
+      }
+    `,
   });
+
   const points = new THREE.Points(geo, mat);
-  return { points, mat };
+  points.name = 'nightStars';
+  points.renderOrder = -15;
+  points.frustumCulled = false;
+  return { points, uniforms };
 }
 
 function makeDustOrFireflies(dotTex: THREE.CanvasTexture) {
@@ -1321,13 +1618,10 @@ function makeDustOrFireflies(dotTex: THREE.CanvasTexture) {
   return { points, mat, basePositions, seeds, count };
 }
 
-function getTimeLabel(resolved: ResolvedTime): string {
-  switch (resolved) {
-    case 'pagi': return 'PAGI · BOGOR';
-    case 'siang': return 'SIANG · BOGOR';
-    case 'sore': return 'SORE · BOGOR';
-    case 'malam': return 'MALAM · BOGOR';
-  }
+const TIME_IN_ENGLISH: Record<ResolvedTime, string> = { pagi: 'MORNING', siang: 'NOON', sore: 'DUSK', malam: 'NIGHT' };
+
+function getTimeLabel(resolved: ResolvedTime, language: TerraceData['language']): string {
+  return `${language === 'id' ? resolved.toUpperCase() : TIME_IN_ENGLISH[resolved]} · BOGOR`;
 }
 
 export function TamanStage({
@@ -1338,6 +1632,7 @@ export function TamanStage({
   workspaceOpen = false,
   cameraMode = 'seated',
   moveInputRef,
+  apiRef,
   soundPlay,
   onInspectChange,
   onInspectedSetChange,
@@ -1348,6 +1643,7 @@ export function TamanStage({
   onNearbyTargetChange,
   onPointerLockChange,
   onEasterEgg,
+  onStatusChange,
 }: TamanStageProps) {
   const t = useT();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -1363,6 +1659,7 @@ export function TamanStage({
     workspaceOpen,
     cameraMode,
     moveInputRef,
+    apiRef,
     soundPlay,
     onInspectChange,
     onInspectedSetChange,
@@ -1373,6 +1670,7 @@ export function TamanStage({
     onNearbyTargetChange,
     onPointerLockChange,
     onEasterEgg,
+    onStatusChange,
   });
   propsRef.current = {
     data,
@@ -1382,6 +1680,7 @@ export function TamanStage({
     workspaceOpen,
     cameraMode,
     moveInputRef,
+    apiRef,
     soundPlay,
     onInspectChange,
     onInspectedSetChange,
@@ -1392,6 +1691,7 @@ export function TamanStage({
     onNearbyTargetChange,
     onPointerLockChange,
     onEasterEgg,
+    onStatusChange,
   };
 
   const inspectedSetRef = useRef<Record<InspectableId, boolean>>({
@@ -1435,7 +1735,7 @@ export function TamanStage({
     hooksRef.current.requestRender?.();
   }, [flipped]);
 
-  // Freeze hover/interactions cleanly while WorkspaceModal is open
+  // Let go of keys and pointers, and stop drawing, while WorkspaceModal is open
   useEffect(() => {
     hooksRef.current.onWorkspaceToggle?.(workspaceOpen);
     hooksRef.current.requestRender?.();
@@ -1462,6 +1762,7 @@ export function TamanStage({
     try {
       renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
     } catch {
+      propsRef.current.onStatusChange?.('failed');
       return;
     }
 
@@ -1469,10 +1770,19 @@ export function TamanStage({
     const initialMood = MOODS[initialResolved];
     let targetResolved: ResolvedTime = initialResolved;
 
-    const isMobile = () => window.innerWidth < 640;
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile() ? 1 : 1.35));
+    const quality = pickQuality({
+      touch: window.matchMedia('(pointer: coarse)').matches,
+      memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+      cores: navigator.hardwareConcurrency,
+    });
+    const preset = QUALITY[quality];
+    const governor = makeResolutionGovernor();
+
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFShadowMap;
+    // Only the desk casts moving shadows; the loop asks for a new map when something on it moves
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = true;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = initialMood.exposure;
 
@@ -1481,9 +1791,10 @@ export function TamanStage({
     scene.fog = fog;
     scene.background = initialMood.horizon.clone();
 
-    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 680);
-    const baseCamPos = new THREE.Vector3(0.18, 2.75, 4.95);
-    const baseTarget = new THREE.Vector3(0, 0.48, -0.35);
+    const camera = new THREE.PerspectiveCamera(34, 16 / 9, 0.1, 760);
+    // Low enough to see Gunung Salak over the laptop
+    const baseCamPos = new THREE.Vector3(0.1, 2.15, 5.6);
+    const baseTarget = new THREE.Vector3(0, 1.23, -0.35);
     const currentCamPos = baseCamPos.clone();
     const currentTarget = baseTarget.clone();
     camera.position.copy(baseCamPos);
@@ -1515,13 +1826,8 @@ export function TamanStage({
     const stickyPplg = trackTex(makeStickyTexture('PPLG', ['Next.js · 3D', 'TypeScript'], '#f4c6a8', '#2c1e16'));
     const stickyNote = trackTex(makeStickyTexture('CEK MEJA', ['ID · Jurnal', 'Sketsa · Kopi'], '#cfe5d8', '#182921'));
 
-    let requestRenderBridge = () => {
-      dirty = true;
-    };
-    const onImageReady = () => {
-      dirty = true;
-      requestRenderBridge();
-    };
+    let requestRenderBridge = () => {};
+    const onImageReady = () => requestRenderBridge();
 
     const nametagFrontTex = trackTex(makeNametagFrontTexture(propsRef.current.data, onImageReady));
     const nametagBackTex = trackTex(makeNametagBackTexture(propsRef.current.data));
@@ -1532,7 +1838,10 @@ export function TamanStage({
     const sketchBackTex = trackTex(makeSketchBackTexture(propsRef.current.data));
     const mugLabelTex = trackTex(makeMugLabelTexture(propsRef.current.data.ownerName));
 
-    let laptopCtrl = makeLaptopScreenController(propsRef.current.data, getTimeLabel(initialResolved));
+    let laptopCtrl = makeLaptopScreenController(
+      propsRef.current.data,
+      getTimeLabel(initialResolved, propsRef.current.data.language),
+    );
     ownedTextures.add(laptopCtrl.texture);
 
     // Sky, ridges, valley mist, stars, outdoor world
@@ -1540,87 +1849,109 @@ export function TamanStage({
     scene.add(sky.mesh);
 
     // True horizontal 3D heightfield stratovolcanoes (real depth, radial slopes & parallax — zero wall planes!)
+    const segments = (full: number) => Math.round(full * preset.ridgeDetail);
     const ridgeDistant = makeVolcanoRange(
-      620,
-      260,
-      -235,
-      -10.5,
-      192,
-      96,
+      720,
+      280,
+      -258,
+      -14.0,
+      segments(280),
+      segments(116),
       [
-        // Towering Gunung Salak-inspired central stratovolcano (wide sweeping slopes + soft cratered summit)
-        { x: -16, z: -225, radius: 108, height: 52, ridgeFreq: 9, crater: 0.14, asymmetry: 0.92 },
-        // Secondary shoulder cone (Salak II / Sumbul)
-        { x: -64, z: -206, radius: 74, height: 34, ridgeFreq: 8, crater: 0.05, asymmetry: 1.05 },
-        // Distant eastern massif (Pangrango / Gede silhouette)
-        { x: 122, z: -248, radius: 112, height: 48, ridgeFreq: 8, crater: 0.10, asymmetry: 0.96 },
+        // Towering Gunung Salak / Sindoro central-left stratovolcano (sleek pointed cone + subtle crater)
+        { x: -34, z: -260, radius: 102, height: 55, ridgeFreq: 9, crater: 0.06, asymmetry: 1.05 },
+        // Western twin shoulder cone (Salak II / Sumbul)
+        { x: -116, z: -246, radius: 86, height: 39, ridgeFreq: 8, crater: 0.04, asymmetry: 1.0 },
         // Far western range framing the horizon
-        { x: -168, z: -232, radius: 96, height: 36, ridgeFreq: 7, asymmetry: 1.0 },
+        { x: -205, z: -252, radius: 92, height: 42, ridgeFreq: 7, asymmetry: 1.0 },
+        // Eastern massif (Pangrango / Merbabu silhouette across wide scenic valley saddle)
+        { x: 112, z: -256, radius: 104, height: 51, ridgeFreq: 8, crater: 0.07, asymmetry: 1.02 },
+        // Far eastern shoulder framing the right horizon
+        { x: 196, z: -244, radius: 88, height: 37, ridgeFreq: 7, asymmetry: 1.0 },
       ],
       initialMood.ridgeFar,
+      initialMood.mid,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
+      initialMood.starOpacity,
       7.4,
       0.56,
-      -1.5,
+      -2.0,
       0.85,
     );
-    scene.add(ridgeDistant.mesh);
+    ridgeDistant.group.name = 'ridgeDistant';
+    scene.add(ridgeDistant.group);
 
     // Mid-distance volcanic ridges separating the distant massif across a sea of clouds
     const ridgeFar = makeVolcanoRange(
-      420,
-      160,
-      -135,
-      -10.0,
-      152,
-      68,
+      480,
+      170,
+      -154,
+      -12.0,
+      segments(216),
+      segments(88),
       [
-        { x: -96, z: -136, radius: 64, height: 24, ridgeFreq: 7, asymmetry: 0.95 },
-        { x: -28, z: -144, radius: 52, height: 17, ridgeFreq: 6, crater: 0.06, asymmetry: 1.08 },
-        { x: 52, z: -138, radius: 60, height: 22, ridgeFreq: 7, asymmetry: 0.94 },
-        { x: 132, z: -132, radius: 68, height: 25, ridgeFreq: 6, asymmetry: 1.0 },
+        { x: -118, z: -150, radius: 68, height: 26, ridgeFreq: 7, asymmetry: 0.98 },
+        { x: -46, z: -162, radius: 52, height: 15, ridgeFreq: 6, crater: 0.04, asymmetry: 1.06 },
+        { x: 56, z: -154, radius: 64, height: 23, ridgeFreq: 7, asymmetry: 0.96 },
+        { x: 146, z: -146, radius: 74, height: 28, ridgeFreq: 6, asymmetry: 1.0 },
       ],
       initialMood.ridgeFar,
+      initialMood.mid,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
+      initialMood.starOpacity,
       2.1,
       0.34,
-      -2.6,
+      -3.2,
       1.15,
     );
-    scene.add(ridgeFar.mesh);
+    ridgeFar.group.name = 'ridgeFar';
+    scene.add(ridgeFar.group);
 
-    // Closer forested foothills flanking left & right while keeping the central valley open to Salak
+    // Closer forested foothills flanking left & right while hiding cleanly beneath the foreground valley plunge
     const ridgeNear = makeVolcanoRange(
-      290,
-      105,
-      -76,
-      -8.8,
-      120,
-      48,
+      340,
+      108,
+      -94,
+      -11.5,
+      segments(168),
+      segments(64),
       [
-        { x: -78, z: -72, radius: 46, height: 15, ridgeFreq: 6, asymmetry: 0.9 },
-        { x: -34, z: -78, radius: 30, height: 8.5, ridgeFreq: 5, asymmetry: 1.1 },
-        { x: 42, z: -76, radius: 36, height: 10.5, ridgeFreq: 6, asymmetry: 1.05 },
-        { x: 92, z: -70, radius: 48, height: 16, ridgeFreq: 6, asymmetry: 0.9 },
+        { x: -92, z: -92, radius: 48, height: 17, ridgeFreq: 6, asymmetry: 0.94 },
+        { x: -48, z: -96, radius: 28, height: 8.5, ridgeFreq: 5, asymmetry: 1.1 },
+        { x: 52, z: -94, radius: 32, height: 10.5, ridgeFreq: 6, asymmetry: 1.05 },
+        { x: 104, z: -90, radius: 50, height: 18, ridgeFreq: 6, asymmetry: 0.92 },
       ],
       initialMood.ridgeNear,
+      initialMood.mid,
       initialMood.horizon,
       initialMood.sunColor,
       initialMood.sunPos,
+      initialMood.starOpacity,
       4.1,
-      0.16,
-      -3.8,
+      0.12,
+      -4.8,
       1.45,
     );
-    scene.add(ridgeNear.mesh);
+    ridgeNear.group.name = 'ridgeNear';
+    scene.add(ridgeNear.group);
 
-    const mistC = makeMistBand(-165, 2.5, 420, 18.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.1, 2.3);
-    const mistA = makeMistBand(-98, -1.2, 290, 12.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.0, 5.7);
-    const mistB = makeMistBand(-54, -3.2, 200, 8.5, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 0.78, 9.1);
+    // Nearest first and after the café, so slopes hidden behind something are never shaded
+    const ridges = [ridgeNear, ridgeFar, ridgeDistant];
+    ridges.forEach(({ group }, i) => {
+      group.children.forEach((slice) => {
+        slice.renderOrder = 10 + i;
+      });
+    });
+    const bakeRidges = () => ridges.forEach((ridge) => ridge.bake(renderer, preset.reliefWidth));
+    bakeRidges();
+
+    const mistC = makeMistBand(-175, 1.8, 520, 22.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 1.12, 2.3);
+    const mistA = makeMistBand(-116, -2.0, 380, 14.5, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 0.96, 5.7);
+    const mistB = makeMistBand(-74, -4.6, 260, 10.0, initialMood.mistColor, initialMood.sunColor, initialMood.mistOpacity * 0.68, 9.1);
     scene.add(mistC.mesh, mistA.mesh, mistB.mesh);
 
     const stars = makeStars();
@@ -1632,8 +1963,10 @@ export function TamanStage({
       lampEmissive: initialMood.lampEmissive,
       sunColor: initialMood.sunColor,
       horizon: initialMood.horizon,
-    });
+    }, preset.plants);
     scene.add(worldHandle.group);
+    const riceValley = buildRiceValley(worldHandle.hillside, initialMood.horizon, preset.plants);
+    scene.add(riceValley.group);
 
     // Lights
     const hemi = new THREE.HemisphereLight(initialMood.hemiSky.clone(), initialMood.hemiGround.clone(), initialMood.hemiIntensity);
@@ -1642,7 +1975,7 @@ export function TamanStage({
     const sun = new THREE.DirectionalLight(initialMood.sunColor.clone(), initialMood.sunIntensity);
     sun.position.copy(initialMood.sunPos);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(preset.shadowMap, preset.shadowMap);
     sun.shadow.camera.near = 1;
     sun.shadow.camera.far = 32;
     const d = 5.4;
@@ -1653,7 +1986,8 @@ export function TamanStage({
     sun.shadow.bias = -0.0005;
     scene.add(sun);
 
-    const fill = new THREE.DirectionalLight('#d7ebe5', 0.28);
+    const FILL_INTENSITY = 0.28;
+    const fill = new THREE.DirectionalLight('#d7ebe5', FILL_INTENSITY);
     fill.position.set(4, 3.5, 6);
     scene.add(fill);
 
@@ -1795,8 +2129,10 @@ export function TamanStage({
         restRot: nametag.group.rotation.clone(),
         hoverLift: 0.055,
         inspectDist: 2.68,
+        halfWidth: 0.3,
         inspectScale: 0.9,
         inspectBaseRot: new THREE.Euler(0, 0, 0),
+        liesFlat: false,
         userYaw: 0,
         userPitch: 0,
         currentFlip: 0,
@@ -1810,8 +2146,10 @@ export function TamanStage({
         restRot: notebook.group.rotation.clone(),
         hoverLift: 0.055,
         inspectDist: 2.75,
+        halfWidth: 0.81,
         inspectScale: 0.9,
-        inspectBaseRot: new THREE.Euler(Math.PI / 2, 0, 0),
+        inspectBaseRot: new THREE.Euler(0, 0, 0),
+        liesFlat: true,
         hinge: notebook.hinge,
         hingeClosed: 0,
         hingeOpen: Math.PI * 0.88,
@@ -1828,8 +2166,10 @@ export function TamanStage({
         restRot: sketch.group.rotation.clone(),
         hoverLift: 0.055,
         inspectDist: 2.38,
+        halfWidth: 0.58,
         inspectScale: 0.96,
-        inspectBaseRot: new THREE.Euler(Math.PI / 2, 0, 0),
+        inspectBaseRot: new THREE.Euler(0, 0, 0),
+        liesFlat: true,
         userYaw: 0,
         userPitch: 0,
         currentFlip: 0,
@@ -1842,9 +2182,11 @@ export function TamanStage({
         restPos: mug.group.position.clone(),
         restRot: mug.group.rotation.clone(),
         hoverLift: 0.055,
-        inspectDist: 1.85,
+        inspectDist: 2.2,
+        halfWidth: 0.41,
         inspectScale: 1.05,
         inspectBaseRot: new THREE.Euler(0.18, 0.45, 0),
+        liesFlat: false,
         userYaw: 0,
         userPitch: 0,
         currentFlip: 0,
@@ -1853,8 +2195,30 @@ export function TamanStage({
       },
     };
 
+    // Everything on the desk that never moves becomes a few meshes, drawn first: it hides most of the view behind it
+    const stillLife = new THREE.Group();
+    stillLife.add(desk, deskPad, lamp.group, pencilCup, ruler, eraser, mouse, deskSticky, nametag.tray, mug.coaster);
+    scene.add(stillLife);
+    mergeStaticMeshes(stillLife);
+    // Parts that only move together are joined too. What answers to a click of its own stays apart.
+    const joinParts = (whole: THREE.Object3D, apart: THREE.Object3D[] = []) =>
+      mergeStaticMeshes(whole, new Set(apart)).forEach((mesh) => Object.assign(mesh.userData, whole.userData));
+    const leaves = plant.swayNodes.map(({ pivot }) => pivot);
+    [laptop.lid, notebook.hinge, sketch.group, mug.group, ...leaves].forEach((whole) => joinParts(whole));
+    joinParts(laptop.group, [laptop.lid]);
+    joinParts(notebook.group, [notebook.hinge, notebook.rightPage]);
+    joinParts(nametag.group, [nametag.eggBadge]);
+    joinParts(plant.group, leaves);
+    [stillLife, laptop.group, plant.group, ...INSPECT_ORDER.map((id) => rigs[id].group)].forEach((group) =>
+      group.traverse((object) => {
+        object.renderOrder = -1;
+      }),
+    );
+
     const dust = makeDustOrFireflies(dotTex);
     scene.add(dust.points);
+
+    const updateLamps = makeLampPool(scene, preset.lamps);
 
     const pickables: THREE.Object3D[] = [nametag.group, notebook.group, sketch.group, mug.group, laptop.group];
 
@@ -1880,8 +2244,15 @@ export function TamanStage({
     let docHidden = document.hidden;
     let rafId = 0;
     let lastTime = performance.now();
+    let lastActive = lastTime;
     let elapsed = 0;
-    let dirty = true;
+    let started = false;
+    let disposed = false;
+    let shadowPose = 0;
+    /** Seated and exploring fields of view, and how much closer a prop is held to look as big as before. */
+    let seatedFov = 44;
+    let exploreFov = 45;
+    let holdCloser = 1;
 
     const raycaster = new THREE.Raycaster();
     const ndc = new THREE.Vector2();
@@ -1891,6 +2262,11 @@ export function TamanStage({
     let pointerDown = false;
     let rightDrag = false;
     let dragMoved = false;
+    let pressedAt = 0;
+    /** How far the captured mouse went during this press. It has no position to compare. */
+    let lookTravel = 0;
+    /** The mouse or finger doing the dragging, so a second finger on the walking stick is not mistaken for it. */
+    let dragPointer: number | null = null;
     let lastPointer = { x: 0, y: 0 };
     let downPointer = { x: 0, y: 0 };
     let zoomOffset = 0;
@@ -1906,7 +2282,7 @@ export function TamanStage({
     const tmpRight = new THREE.Vector3();
     const tmpPos = new THREE.Vector3();
     const tmpQuat = new THREE.Quaternion();
-    const tmpEuler = new THREE.Euler();
+    const tmpHeldQuat = new THREE.Quaternion();
     const tmpDustColorA = new THREE.Color('#ffefc2');
     const tmpDustColorB = new THREE.Color('#ffd36b');
 
@@ -1933,15 +2309,13 @@ export function TamanStage({
       horizon: initialMood.horizon.clone(),
     };
 
-    const releasePointerLock = () => {
-      if (document.pointerLockElement === canvas) {
-        try {
-          document.exitPointerLock?.();
-        } catch {
-          // ignore browser exit errors
-        }
-      }
-    };
+    const mouseLook = makeMouseLook(canvas, (locked) => {
+      isPointerLocked = locked;
+      propsRef.current.onPointerLockChange?.(locked);
+      // The press that took the mouse has done its work
+      dropPointer();
+      requestRender();
+    });
 
     const setNearby = (id: string | null, target: InteractTarget | null) => {
       if (id === activeNearbyId) return;
@@ -1957,41 +2331,72 @@ export function TamanStage({
       walkPhase = 0;
     };
 
-    const updateResponsiveCamera = () => {
+    /** Puts the visitor in front of the sign for `tab`, facing it. */
+    const arriveAt = (tab: WorkspaceTab) => {
+      const { x, z, approach } = SIGN_POSTS[tab];
+      playerPos.set(x + Math.sin(approach) * 2.6, 0, z + Math.cos(approach) * 2.6);
+      worldHandle.clampPlayerPosition(playerPos);
+      playerPos.y = worldHandle.getGroundHeight(playerPos.x, playerPos.z);
+      fpsYaw = Math.atan2(playerPos.x - x, playerPos.z - z);
+      // Looking down a little keeps the sign above the button that opens it
+      fpsPitch = -0.16;
+      walkPhase = 0;
+      exploreBlend = 1;
+      // Up from dark, not from transparent: the drawing behind the canvas would show through
+      if (!reduced) {
+        canvas.animate([{ filter: 'brightness(0)' }, { filter: 'brightness(1)' }], { duration: 320, easing: 'ease-out' });
+      }
+      requestRender();
+    };
+
+    /** What E does next to a sign or the chair. */
+    const pressNearby = () => {
+      if (activeNearbyTarget?.kind === 'workspace') propsRef.current.onOpenWorkspace?.(activeNearbyTarget.tab);
+      else if (activeNearbyTarget) propsRef.current.onCameraModeChange?.('seated');
+    };
+
+    const isFacingSign = (tab: WorkspaceTab) => {
+      const { x, z } = SIGN_POSTS[tab];
+      return Math.cos(Math.atan2(playerPos.x - x, playerPos.z - z) - fpsYaw) > 0.9;
+    };
+
+    const resize = () => {
       const w = root.clientWidth || 1;
       const h = root.clientHeight || 1;
-      const aspect = w / h;
-      camera.aspect = aspect;
-      if (aspect < 0.72) {
-        camera.fov = 44;
-        baseCamPos.set(0.05, 3.2, 6.75);
-        baseTarget.set(0, 0.35, -0.2);
-      } else if (aspect < 1.05) {
-        camera.fov = 39;
-        baseCamPos.set(0.1, 2.95, 5.85);
-        baseTarget.set(0, 0.42, -0.28);
-      } else {
-        camera.fov = 34;
-        baseCamPos.set(0.18, 2.75, 4.95);
-        baseTarget.set(0, 0.48, -0.35);
-      }
-      camera.updateProjectionMatrix();
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, w < 640 ? 1 : 1.35));
+      const ratio = pickPixelRatio(quality, w, h, window.devicePixelRatio) * governor.scale;
+      renderer.setPixelRatio(ratio);
       renderer.setSize(w, h, false);
-      dirty = true;
+      stars.uniforms.uPixelRatio.value = ratio;
+    };
+
+    const updateResponsiveCamera = () => {
+      const aspect = (root.clientWidth || 1) / (root.clientHeight || 1);
+      camera.aspect = aspect;
+      // From an upright phone (0) to a landscape screen (1): a tall screen needs a taller view to fit the desk's width
+      const wide = THREE.MathUtils.clamp((aspect - 0.46) / 0.74, 0, 1);
+      seatedFov = THREE.MathUtils.lerp(60, 44, wide);
+      exploreFov = THREE.MathUtils.lerp(68, 45, wide);
+      baseTarget.y = THREE.MathUtils.lerp(0.9, 1.23, wide);
+      // The view angle each prop's holding distance was measured with
+      const propFov = aspect < 0.72 ? 44 : aspect < 1.05 ? 39 : 34;
+      holdCloser = Math.tan(THREE.MathUtils.degToRad(propFov / 2)) / Math.tan(THREE.MathUtils.degToRad(seatedFov / 2));
+      // On a phone held sideways the header and the inspect card leave less height for the prop
+      if (root.clientHeight <= 500) holdCloser *= 1.3;
+      resize();
+      requestRender();
     };
 
     const setCursor = () => {
       if (propsRef.current.workspaceOpen) {
         canvas.style.cursor = 'default';
-      } else if (rightDrag) {
+      } else if (rightDrag || dragMoved) {
         canvas.style.cursor = 'grabbing';
       } else if (propsRef.current.cameraMode === 'explore') {
         canvas.style.cursor = isPointerLocked ? 'none' : pointerDown ? 'grabbing' : 'grab';
       } else if (propsRef.current.inspectedId) {
         canvas.style.cursor = pointerDown ? 'grabbing' : hoveredId && hoveredId !== 'laptop' ? 'grab' : 'default';
       } else {
-        canvas.style.cursor = hoveredId ? 'pointer' : 'default';
+        canvas.style.cursor = hoveredId ? 'pointer' : 'grab';
       }
     };
 
@@ -2020,15 +2425,11 @@ export function TamanStage({
       };
     };
 
-    const startLoop = () => {
-      if (rafId || docHidden || !visible) return;
-      lastTime = performance.now();
-      rafId = requestAnimationFrame(tick);
-    };
-
     const requestRender = () => {
-      dirty = true;
-      startLoop();
+      lastActive = performance.now();
+      if (rafId || !started || docHidden || !visible) return;
+      lastTime = lastActive - 16;
+      rafId = requestAnimationFrame(tick);
     };
     requestRenderBridge = requestRender;
 
@@ -2036,12 +2437,21 @@ export function TamanStage({
       rafId = 0;
       if (docHidden || !visible) return;
 
-      const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
+      const sinceLast = now - lastTime;
+      const idle = now - lastActive > IDLE_AFTER_MS;
+      if (sinceLast < (idle ? IDLE_FRAME_MS : MIN_FRAME_MS)) {
+        rafId = requestAnimationFrame(tick);
+        return;
+      }
+      if (!idle && governor.sample(sinceLast)) resize();
+
+      const dt = Math.min(0.05, Math.max(0.001, sinceLast / 1000));
       lastTime = now;
       if (!reduced) elapsed += dt;
 
       const mood = MOODS[targetResolved];
-      const mLambda = reduced ? 100 : 3.2;
+      // With reduced motion the loop stops after one frame, so that frame has to show the new time of day
+      const mLambda = reduced ? Infinity : 3.2;
 
       curZenith.lerp(mood.zenith, 1 - Math.exp(-mLambda * dt));
       curMid.lerp(mood.mid, 1 - Math.exp(-mLambda * dt));
@@ -2084,15 +2494,21 @@ export function TamanStage({
       curRidgeFar.lerp(mood.ridgeFar, 1 - Math.exp(-mLambda * dt));
       curRidgeDist.lerp(mood.ridgeFar, 1 - Math.exp(-mLambda * dt));
 
+      ridgeNear.uniforms.uMid.value.copy(curMid);
       ridgeNear.uniforms.uHorizon.value.copy(curHorizon);
       ridgeNear.uniforms.uSunColor.value.copy(curSunCol);
       ridgeNear.uniforms.uSunDir.value.copy(curSunPos).normalize();
+      ridgeNear.uniforms.uNightMix.value = curStarOp;
+      ridgeFar.uniforms.uMid.value.copy(curMid);
       ridgeFar.uniforms.uHorizon.value.copy(curHorizon);
       ridgeFar.uniforms.uSunColor.value.copy(curSunCol);
       ridgeFar.uniforms.uSunDir.value.copy(curSunPos).normalize();
+      ridgeFar.uniforms.uNightMix.value = curStarOp;
+      ridgeDistant.uniforms.uMid.value.copy(curMid);
       ridgeDistant.uniforms.uHorizon.value.copy(curHorizon);
       ridgeDistant.uniforms.uSunColor.value.copy(curSunCol);
       ridgeDistant.uniforms.uSunDir.value.copy(curSunPos).normalize();
+      ridgeDistant.uniforms.uNightMix.value = curStarOp;
 
       const mistTime = reduced ? 0 : elapsed;
       mistC.uniforms.uColor.value.copy(curMistCol);
@@ -2113,6 +2529,11 @@ export function TamanStage({
       const activeId = isExplore ? null : propsRef.current.inspectedId;
       const laptopHoverTarget = !isModalOpen && !isExplore && !activeId && hoveredId === 'laptop' ? 1 : 0;
       curLaptopHover = damp(curLaptopHover, laptopHoverTarget, reduced ? 100 : 8.5, dt);
+
+      // A held prop turns its back to the sun, so the light from the visitor's side is what it is read by.
+      // At night the desk lamp already does that.
+      const fillTarget = activeId ? 1.7 - curStarOp * 1.3 : FILL_INTENSITY;
+      fill.intensity = reduced ? fillTarget : damp(fill.intensity, fillTarget, 6, dt);
 
       lamp.lampLight.intensity = curLampInt;
       lamp.bulbMat.emissiveIntensity = curLampEm;
@@ -2213,7 +2634,12 @@ export function TamanStage({
         tmpFpsQuat.setFromEuler(tmpFpsEuler);
         camera.quaternion.slerpQuaternions(tmpSeatedQuat, tmpFpsQuat, exploreBlend);
       }
+      const fov = THREE.MathUtils.lerp(seatedFov, exploreFov, exploreBlend);
+      if (Math.abs(fov - camera.fov) > 0.01) camera.fov = fov;
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
       sky.mesh.position.copy(camera.position);
+      stars.points.position.copy(camera.position);
 
       camera.getWorldDirection(tmpForward);
       tmpRight.crossVectors(tmpForward, camera.up).normalize();
@@ -2248,13 +2674,16 @@ export function TamanStage({
         }
 
         if (isActive || rig.currentLift > 0.002 || prevLift > 0.002) {
-          const dist = THREE.MathUtils.clamp(rig.inspectDist + (isActive ? zoomOffset : 0), 1.32, 3.0);
+          // As close as it was designed for, but far enough to fit the width of a phone
+          const fit = rig.halfWidth / (0.92 * camera.aspect * Math.tan(THREE.MathUtils.degToRad(seatedFov / 2)));
+          const dist = Math.max(rig.inspectDist * holdCloser, fit) + (isActive ? zoomOffset * holdCloser : 0);
           tmpPos.copy(camera.position).addScaledVector(tmpForward, dist);
-          // Shift slightly up on desktop to stay cleanly above the bottom inspection pill bar
-          tmpPos.y += 0.08;
-          // Slight centering offset when hinged notebook cover swings left
+          // Clear of the inspect card at the bottom; the mug is measured from its base, the rest from their middle
+          tmpPos.y += id === 'mug' ? -0.26 : 0.08;
+          // The open cover swings to the left of the pages, and to their right seen from the back
+          const turn = rig.currentFlip + rig.userYaw;
           if (id === 'notebook' && rig.currentLift > 0.2) {
-            tmpPos.addScaledVector(tmpRight, 0.42 * rig.currentLift);
+            tmpPos.addScaledVector(tmpRight, 0.42 * rig.currentLift * Math.cos(turn));
           }
           rig.group.position.lerpVectors(rig.restPos, tmpPos, rig.currentLift);
           rig.group.position.y += rig.currentHover * rig.hoverLift * (1 - rig.currentLift);
@@ -2263,13 +2692,8 @@ export function TamanStage({
           rig.group.scale.setScalar(scale);
 
           const restQ = tmpQuat.setFromEuler(rig.restRot).clone();
-          tmpEuler.set(
-            rig.inspectBaseRot.x + rig.userPitch,
-            rig.inspectBaseRot.y + rig.currentFlip + rig.userYaw,
-            rig.inspectBaseRot.z,
-          );
-          const inspQ = new THREE.Quaternion().setFromEuler(tmpEuler);
-          rig.group.quaternion.slerpQuaternions(restQ, inspQ, rig.currentLift);
+          heldRotation(tmpHeldQuat, rig.inspectBaseRot, rig.liesFlat, turn, rig.userPitch);
+          rig.group.quaternion.slerpQuaternions(restQ, tmpHeldQuat, rig.currentLift);
         } else {
           rig.group.position.copy(rig.restPos);
           rig.group.position.y += rig.currentHover * rig.hoverLift;
@@ -2309,8 +2733,11 @@ export function TamanStage({
         s.sprite.scale.setScalar(sc);
       });
 
-      // Stars & dust/fireflies
-      stars.mat.opacity = curStarOp * (reduced ? 1 : 0.86 + Math.sin(elapsed * 1.8) * 0.14);
+      // Stars & dust/fireflies (keep pagi/siang completely clear; subtle twilight in sore; rich sky in malam)
+      const nightStarFactor = THREE.MathUtils.smoothstep(curStarOp, 0.12, 0.85);
+      stars.uniforms.uOpacity.value = nightStarFactor;
+      stars.uniforms.uTime.value = reduced ? 0 : elapsed;
+      stars.points.visible = nightStarFactor > 0.005;
       dust.mat.color.copy(tmpDustColorA).lerp(tmpDustColorB, curFireflyMix);
       dust.mat.size = THREE.MathUtils.lerp(0.11, 0.21, curFireflyMix);
       dust.mat.opacity = reduced ? 0 : curDustOp * (0.72 + Math.sin(elapsed * 1.3) * 0.18);
@@ -2340,29 +2767,45 @@ export function TamanStage({
       tmpWorldMood.lampEmissive = curLampEm;
       tmpWorldMood.sunColor.copy(curSunCol);
       tmpWorldMood.horizon.copy(curHorizon);
-      worldHandle.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced);
+      worldHandle.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced, camera.position);
+      riceValley.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced);
+      updateLamps(camera, dt, reduced);
 
       // Live typing laptop terminal
       laptopCtrl.update(
         reduced ? 0 : elapsed,
         isModalOpen || isExplore ? null : hoveredId,
         activeId,
-        getTimeLabel(targetResolved),
+        getTimeLabel(targetResolved, propsRef.current.data.language),
       );
 
-      renderer.render(scene, camera);
-      dirty = false;
-
-      if (!reduced || moving) {
-        rafId = requestAnimationFrame(tick);
+      let pose = laptop.lid.rotation.x + curSunPos.x + curSunPos.y * 3 + curSunPos.z * 7;
+      INSPECT_ORDER.forEach((id) => {
+        const { group, hinge } = rigs[id];
+        const { position: p, quaternion: q } = group;
+        pose += p.x + p.y * 3 + p.z * 7 + q.x * 11 + q.y * 13 + q.z * 17 + (hinge ? hinge.rotation.z * 19 : 0);
+      });
+      if (Math.abs(pose - shadowPose) > 1e-5) {
+        shadowPose = pose;
+        renderer.shadowMap.needsUpdate = true;
       }
+
+      renderer.render(scene, camera);
+
+      if (moving) lastActive = now;
+      // Behind the open workspace a single frame is enough
+      if (!isModalOpen && (!reduced || moving)) rafId = requestAnimationFrame(tick);
     };
 
     const onPointerMove = (e: PointerEvent) => {
       if (propsRef.current.workspaceOpen) return;
+      if (dragPointer !== null && e.pointerId !== dragPointer) return;
+      // A tap with a finger wobbles more than a click
+      const isDrag = Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) > (e.pointerType === 'mouse' ? 4 : 10);
 
       if (propsRef.current.cameraMode === 'explore') {
         if (isPointerLocked) {
+          lookTravel += Math.hypot(e.movementX, e.movementY);
           fpsYaw -= e.movementX * 0.0026;
           fpsPitch = THREE.MathUtils.clamp(fpsPitch - e.movementY * 0.0022, -1.15, 1.15);
           requestRender();
@@ -2370,9 +2813,7 @@ export function TamanStage({
           const dx = e.clientX - lastPointer.x;
           const dy = e.clientY - lastPointer.y;
           lastPointer = { x: e.clientX, y: e.clientY };
-          if (Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) > 4) {
-            dragMoved = true;
-          }
+          if (isDrag) dragMoved = true;
           fpsYaw -= dx * 0.0055;
           fpsPitch = THREE.MathUtils.clamp(fpsPitch - dy * 0.0045, -1.15, 1.15);
           requestRender();
@@ -2384,13 +2825,17 @@ export function TamanStage({
       pointerParallax.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
       pointerParallax.y = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
 
-      // Right-click drag orbits/pans around the desk while seated
-      if (rightDrag) {
+      const activeId = propsRef.current.inspectedId;
+
+      // Dragging looks around from the chair; with a prop in hand that takes the right button
+      if (rightDrag || (pointerDown && !activeId)) {
         const dx = e.clientX - lastPointer.x;
         const dy = e.clientY - lastPointer.y;
         lastPointer = { x: e.clientX, y: e.clientY };
-        if (Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) > 4) {
+        if (!isDrag && !dragMoved) return;
+        if (!dragMoved) {
           dragMoved = true;
+          setCursor();
         }
         seatedYawTarget = THREE.MathUtils.clamp(seatedYawTarget - dx * 0.0055, -1.05, 1.05);
         seatedPitchTarget = THREE.MathUtils.clamp(seatedPitchTarget - dy * 0.004, -0.52, 0.36);
@@ -2398,14 +2843,11 @@ export function TamanStage({
         return;
       }
 
-      const activeId = propsRef.current.inspectedId;
       if (pointerDown && activeId) {
         const dx = e.clientX - lastPointer.x;
         const dy = e.clientY - lastPointer.y;
         lastPointer = { x: e.clientX, y: e.clientY };
-        if (Math.hypot(e.clientX - downPointer.x, e.clientY - downPointer.y) > 4) {
-          dragMoved = true;
-        }
+        if (isDrag) dragMoved = true;
         const rig = rigs[activeId];
         rig.userYaw += dx * 0.011;
         rig.userPitch = THREE.MathUtils.clamp(rig.userPitch + dy * 0.009, -Math.PI, Math.PI);
@@ -2413,9 +2855,9 @@ export function TamanStage({
         return;
       }
 
-      if (e.target !== canvas) return;
-      const hit = getHit(e.clientX, e.clientY);
-      const nextHover = activeId && hit.id === 'laptop' ? null : hit.id;
+      // Over a button the pointer is no longer on anything in the scene
+      const hit = e.target === canvas ? getHit(e.clientX, e.clientY).id : null;
+      const nextHover = activeId && hit === 'laptop' ? null : hit;
       if (nextHover !== hoveredId) {
         hoveredId = nextHover;
         if (hoveredId && !activeId) {
@@ -2429,7 +2871,9 @@ export function TamanStage({
 
     const onPointerDown = (e: PointerEvent) => {
       if (propsRef.current.workspaceOpen) return;
+      if (dragPointer !== null && e.pointerId !== dragPointer) return;
       if (e.button === 2 && propsRef.current.cameraMode !== 'explore') {
+        dragPointer = e.pointerId;
         rightDrag = true;
         pointerDown = false;
         dragMoved = false;
@@ -2439,11 +2883,16 @@ export function TamanStage({
         return;
       }
       if (e.button !== 0) return;
+      dragPointer = e.pointerId;
       pointerDown = true;
       dragMoved = false;
+      pressedAt = e.timeStamp;
+      lookTravel = 0;
       downPointer = { x: e.clientX, y: e.clientY };
       lastPointer = { x: e.clientX, y: e.clientY };
       setCursor();
+      // On the press, not on the release: a hand that is already looking around never holds still for a click
+      if (e.pointerType === 'mouse' && propsRef.current.cameraMode === 'explore' && !isPointerLocked) mouseLook.take();
     };
 
     const onContextMenu = (e: MouseEvent) => {
@@ -2453,27 +2902,23 @@ export function TamanStage({
     };
 
     const onPointerUp = (e: PointerEvent) => {
-      if (rightDrag && (e.button === 2 || e.buttons === 0)) {
+      if (e.pointerId !== dragPointer) return;
+      dragPointer = null;
+      if (rightDrag) {
         rightDrag = false;
         dragMoved = false;
         setCursor();
         return;
       }
-      const wasDrag = dragMoved;
+      const wasDrag = dragMoved || (isPointerLocked && isLookingAround(lookTravel, e.timeStamp - pressedAt));
       pointerDown = false;
       dragMoved = false;
       setCursor();
       if (wasDrag || propsRef.current.workspaceOpen) return;
 
       if (propsRef.current.cameraMode === 'explore') {
-        if (!isPointerLocked && e.target === canvas) {
-          try {
-            const req = canvas.requestPointerLock?.() as Promise<void> | undefined;
-            req?.catch?.(() => {});
-          } catch {
-            // fallback drag-to-look remains active
-          }
-        }
+        // While the mouse turns the view, there is no cursor to press the button under the sign with
+        if (isPointerLocked && activeNearbyTarget?.kind === 'workspace' && isFacingSign(activeNearbyTarget.tab)) pressNearby();
         return;
       }
 
@@ -2482,20 +2927,17 @@ export function TamanStage({
       const activeId = propsRef.current.inspectedId;
 
       if (hit.easterEgg && activeId === 'nametag' && propsRef.current.flipped) {
-        propsRef.current.soundPlay?.('modal');
         propsRef.current.onEasterEgg?.();
         return;
       }
 
       if (hit.notebookCallout && activeId === 'notebook') {
-        propsRef.current.soundPlay?.('modal');
         propsRef.current.onOpenWorkspace?.('portfolio');
         return;
       }
 
       if (hit.id === 'laptop') {
         if (!activeId) {
-          propsRef.current.soundPlay?.('modal');
           propsRef.current.onOpenWorkspace?.('portfolio');
         } else {
           propsRef.current.soundPlay?.('toggle');
@@ -2520,16 +2962,10 @@ export function TamanStage({
       const activeId = propsRef.current.inspectedId;
       if (activeId === 'nametag' && propsRef.current.flipped) {
         const hit = getHit(e.clientX, e.clientY);
-        if (hit.id === 'nametag') {
-          propsRef.current.soundPlay?.('modal');
-          propsRef.current.onEasterEgg?.();
-        }
+        if (hit.id === 'nametag') propsRef.current.onEasterEgg?.();
       } else if (activeId === 'notebook') {
         const hit = getHit(e.clientX, e.clientY);
-        if (hit.id === 'notebook') {
-          propsRef.current.soundPlay?.('modal');
-          propsRef.current.onOpenWorkspace?.('portfolio');
-        }
+        if (hit.id === 'notebook') propsRef.current.onOpenWorkspace?.('portfolio');
       }
     };
 
@@ -2541,11 +2977,10 @@ export function TamanStage({
     };
 
     const onKeyDown = (e: KeyboardEvent) => {
-      if (propsRef.current.workspaceOpen) return;
+      if (propsRef.current.workspaceOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.target instanceof Element && e.target.closest(ABOVE_SCENE)) return;
 
       if (propsRef.current.cameraMode === 'explore') {
-        const tag = (e.target as HTMLElement | null)?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
         if (
           e.code === 'KeyW' || e.code === 'KeyA' || e.code === 'KeyS' || e.code === 'KeyD' ||
           e.code === 'ArrowUp' || e.code === 'ArrowDown' || e.code === 'ArrowLeft' || e.code === 'ArrowRight' ||
@@ -2556,35 +2991,12 @@ export function TamanStage({
           requestRender();
           return;
         }
-        if (e.code === 'KeyE' && activeNearbyTarget) {
-          if (activeNearbyTarget.kind === 'workspace') {
-            releasePointerLock();
-            keysDown.clear();
-            propsRef.current.soundPlay?.('modal');
-            propsRef.current.onOpenWorkspace?.(activeNearbyTarget.tab);
-          } else if (activeNearbyTarget.kind === 'seat') {
-            releasePointerLock();
-            keysDown.clear();
-            propsRef.current.soundPlay?.('toggle');
-            propsRef.current.onCameraModeChange?.('seated');
-          }
-          return;
-        }
-        if (e.code === 'KeyR') {
-          releasePointerLock();
-          keysDown.clear();
-          propsRef.current.soundPlay?.('toggle');
-          propsRef.current.onCameraModeChange?.('seated');
-          return;
-        }
+        if (e.code === 'KeyE') pressNearby();
+        else if (e.code === 'KeyR') propsRef.current.onCameraModeChange?.('seated');
         return;
       }
 
-      if (e.key === 'Escape' && propsRef.current.inspectedId) {
-        propsRef.current.onInspectChange(null);
-      } else if (e.code === 'KeyR' && !propsRef.current.inspectedId) {
-        const tag = (e.target as HTMLElement | null)?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (e.code === 'KeyR' && !propsRef.current.inspectedId) {
         seatedYawTarget = 0;
         seatedPitchTarget = 0;
         requestRender();
@@ -2595,17 +3007,27 @@ export function TamanStage({
       keysDown.delete(e.code);
     };
 
-    const onWindowBlur = () => {
-      keysDown.clear();
-      rightDrag = false;
+    const dropPointer = () => {
+      dragPointer = null;
       pointerDown = false;
+      rightDrag = false;
+      dragMoved = false;
       setCursor();
     };
 
-    const onPointerLockChange = () => {
-      isPointerLocked = document.pointerLockElement === canvas;
-      propsRef.current.onPointerLockChange?.(isPointerLocked);
-      setCursor();
+    const onWindowBlur = () => {
+      keysDown.clear();
+      dropPointer();
+    };
+
+    const onPointerCancel = (e: PointerEvent) => {
+      if (e.pointerId === dragPointer) dropPointer();
+    };
+
+    // The graphics card can drop everything it holds, for example after the laptop sleeps
+    const onContextRestored = () => {
+      bakeRidges();
+      renderer.shadowMap.needsUpdate = true;
       requestRender();
     };
 
@@ -2658,25 +3080,23 @@ export function TamanStage({
       },
       onWorkspaceToggle: (open) => {
         if (open) {
-          releasePointerLock();
+          mouseLook.lend();
           keysDown.clear();
-          pointerDown = false;
-          rightDrag = false;
-          dragMoved = false;
+          dropPointer();
           if (hoveredId !== null) {
             hoveredId = null;
             propsRef.current.onHoverChange?.(null);
           }
           setNearby(null, null);
+        } else {
+          mouseLook.takeBack();
         }
         setCursor();
         requestRender();
       },
       onCameraModeSwitch: (mode) => {
         keysDown.clear();
-        pointerDown = false;
-        rightDrag = false;
-        dragMoved = false;
+        dropPointer();
         seatedYawTarget = 0;
         seatedPitchTarget = 0;
         if (mode === 'explore') {
@@ -2686,7 +3106,7 @@ export function TamanStage({
             propsRef.current.onHoverChange?.(null);
           }
         } else {
-          releasePointerLock();
+          mouseLook.release();
           setNearby(null, null);
         }
         setCursor();
@@ -2709,7 +3129,7 @@ export function TamanStage({
         const prevLaptopTex = laptopCtrl.texture;
         ownedTextures.delete(prevLaptopTex);
         laptopCtrl.dispose();
-        laptopCtrl = makeLaptopScreenController(nextData, getTimeLabel(targetResolved));
+        laptopCtrl = makeLaptopScreenController(nextData, getTimeLabel(targetResolved, nextData.language));
         ownedTextures.add(laptopCtrl.texture);
         laptop.screenMat.map = laptopCtrl.texture;
         laptop.screenMat.emissiveMap = laptopCtrl.texture;
@@ -2717,7 +3137,19 @@ export function TamanStage({
       },
     };
 
+    const { apiRef: api } = propsRef.current;
+    if (api) {
+      api.current = {
+        goTo: (tab) => {
+          if (propsRef.current.cameraMode === 'explore') arriveAt(tab);
+        },
+        takeMouse: mouseLook.take,
+      };
+    }
+
     window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointercancel', onPointerCancel);
+    canvas.addEventListener('webglcontextrestored', onContextRestored);
     canvas.addEventListener('pointerdown', onPointerDown);
     canvas.addEventListener('contextmenu', onContextMenu);
     window.addEventListener('pointerup', onPointerUp);
@@ -2726,21 +3158,33 @@ export function TamanStage({
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onWindowBlur);
-    document.addEventListener('pointerlockchange', onPointerLockChange);
     document.addEventListener('visibilitychange', onVisibility);
     reducedMedia.addEventListener('change', onReducedChange);
 
     updateResponsiveCamera();
-    if (dirty) requestRender();
-    setReady(true);
+    camera.fov = seatedFov;
+
+    // Compile the shaders in the background, so the page around the scene answers from the start
+    const start = () => {
+      if (disposed) return;
+      started = true;
+      requestRender();
+      setReady(true);
+      propsRef.current.onStatusChange?.('ready');
+    };
+    renderer.compileAsync(scene, camera).then(start, start);
 
     return () => {
+      disposed = true;
+      if (api) api.current = null;
       if (rafId) cancelAnimationFrame(rafId);
-      releasePointerLock();
+      mouseLook.dispose();
       hooksRef.current = {};
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointercancel', onPointerCancel);
+      canvas.removeEventListener('webglcontextrestored', onContextRestored);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('contextmenu', onContextMenu);
       window.removeEventListener('pointerup', onPointerUp);
@@ -2749,12 +3193,13 @@ export function TamanStage({
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('keyup', onKeyUp);
       window.removeEventListener('blur', onWindowBlur);
-      document.removeEventListener('pointerlockchange', onPointerLockChange);
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMedia.removeEventListener('change', onReducedChange);
 
-      scene.remove(worldHandle.group);
+      scene.remove(worldHandle.group, riceValley.group);
       worldHandle.dispose();
+      riceValley.dispose();
+      ridges.forEach((ridge) => ridge.dispose());
 
       const disposeMaterial = (mat: THREE.Material) => {
         if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.PointsMaterial || mat instanceof THREE.SpriteMaterial) {
@@ -2794,30 +3239,15 @@ export function TamanStage({
       role="img"
       aria-label={cameraMode === 'explore'
         ? t(
-            'Mode jelajah orang pertama di teras dan sawah Bogor. Klik untuk mengunci kursor, gunakan WASD atau panah untuk berjalan, Shift untuk berlari, E untuk interaksi, dan R untuk duduk kembali.',
-            'First-person exploration of the Bogor terrace and rice paddies. Click to lock cursor, use WASD or arrows to walk, Shift to sprint, E to interact, and R to sit back down.',
+            'Jalan-jalan di teras kafe dan sawah Bogor. Papan penunjuk membuka karya, riwayat, sertifikat, dan kontak.',
+            'A walk around the café terrace and rice paddies in Bogor. The signposts open the work, journey, certificates, and contact.',
           )
         : t(
-            'Meja Teras Taman Nara 3D menghadap Gunung Salak. Klik ID Card, Laptop, Jurnal, Sketsa, atau Kopi di meja.',
-            'Interactive 3D Nara Terrace Desk overlooking Gunung Salak. Click the ID Card, Laptop, Notebook, Sketch, or Coffee Mug.',
+            'Meja di teras kafe, menghadap Gunung Salak. Di atasnya ada laptop, ID card, jurnal, sketsa, dan kopi.',
+            'A desk on a café terrace facing Mount Salak, with a laptop, ID card, notebook, sketch, and coffee on it.',
           )}
-      className="relative h-full min-h-svh w-full overflow-hidden bg-brand-deep outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-pop"
+      className="relative h-full w-full overflow-hidden"
     >
-      {/* Static vector backdrop shown while WebGL initializes or if WebGL is unavailable */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 1200 760"
-        preserveAspectRatio="xMidYMid slice"
-        className={`pointer-events-none absolute inset-0 h-full w-full transition-opacity duration-500 ${ready ? 'opacity-0' : 'opacity-100'}`}
-      >
-        <path d="M0 0h1200v760H0z" fill="rgb(var(--brand-deep))" />
-        <path d="M0 300 180 180 370 250 560 115 760 228 960 138 1200 265V760H0Z" fill="rgb(var(--brand-soft))" opacity="0.55" />
-        <path d="M0 400 210 300 410 345 640 265 890 355 1200 290V760H0Z" fill="rgb(var(--brand))" />
-        <path d="M0 490h1200v270H0z" fill="#8f623d" />
-        <rect x="260" y="510" width="680" height="210" rx="18" fill="#284c3d" stroke="rgb(var(--sheet))" strokeDasharray="10 8" strokeWidth="4" />
-        <rect x="460" y="390" width="280" height="175" rx="14" fill="#394048" stroke="rgb(var(--ink))" strokeWidth="6" />
-        <rect x="478" y="408" width="244" height="132" rx="6" fill="rgb(var(--sheet))" />
-      </svg>
       <canvas
         ref={canvasRef}
         aria-hidden="true"

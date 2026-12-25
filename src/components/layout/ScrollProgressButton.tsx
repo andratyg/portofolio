@@ -2,10 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp } from 'lucide-react';
+import { useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 import { smoothScrollTo } from '@/lib/smooth-scroll';
 
 export const ScrollProgressButton = () => {
+  const t = useT();
   const [isVisible, setIsVisible] = useState(false);
   const [isAtBottom, setIsAtBottom] = useState(false);
   const progressCircleRef = useRef<SVGCircleElement>(null);
@@ -56,11 +58,11 @@ export const ScrollProgressButton = () => {
   return (
     <button
       onClick={scrollToTop}
-      aria-label="Scroll to top"
+      aria-label={t('Kembali ke atas', 'Back to top')}
       className={cn(
         'fixed bottom-4 right-4 sm:bottom-6 sm:right-6 z-50 h-12 w-12 rounded-full border-2 border-ink shadow-ink flex items-center justify-center',
-        'transition-[opacity,transform,background-color] duration-300 ease-out active:translate-x-1 active:translate-y-1 active:shadow-none',
-        isVisible ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8 pointer-events-none',
+        'transition-[opacity,transform,background-color,visibility] duration-300 ease-out active:translate-x-1 active:translate-y-1 active:shadow-none',
+        isVisible ? 'opacity-100 translate-y-0' : 'invisible opacity-0 translate-y-8',
         isAtBottom ? 'bg-pop' : 'bg-sheet'
       )}
     >

@@ -3,7 +3,7 @@ import { SITE_URL, OWNER_NAME, PERSON_ID, WEBSITE_ID, PHOTO_ID } from '@/lib/seo
 
 /*
  * Data and structured data shared by every homepage theme: `/` (the default theme)
- * and `/tema/[id]` (the others, served at `/` by the middleware).
+ * and `/tema/<id>` (the others, served at `/` by the middleware).
  */
 
 // Fetch featured project for LCP optimization: tight timeout to not block render

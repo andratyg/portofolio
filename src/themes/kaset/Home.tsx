@@ -1,27 +1,32 @@
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Navbar } from '@/components/layout/Navbar';
 import { SectionErrorBoundary } from '@/components/utils/SectionErrorBoundary';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useProjectStore } from '@/stores/ProjectStore';
-import { certificateTitle, certificateYear } from '@/lib/certificate';
+import { certificateTime, certificateTitle, certificateYear } from '@/lib/certificate';
 import { resolveOwnerName } from '@/lib/types';
 import type { ThemeHomeProps } from '@/themes/home-page';
 import { GardenHero } from './garden-hero';
-import { TamanStage } from './taman-stage';
-import type { CameraMode, InteractTarget } from './terrace-world';
-import { WorkspaceModal, type WorkspaceTab } from './workspace-modal';
-import {
-  resolveTimeMode,
-  type InspectableId,
-  type ResolvedTime,
-  type TerraceData,
-  type TimeMode,
-} from './terrace-textures';
+import { isMouseClick } from './mouse-look';
+import type {
+  CameraMode,
+  HoverTargetId,
+  InspectableId,
+  InteractTarget,
+  StageApi,
+  StageStatus,
+  TerraceData,
+  TimeMode,
+  WorkspaceTab,
+} from './scene-types';
 
-const TIME_MODES: readonly TimeMode[] = ['auto', 'pagi', 'siang', 'sore', 'malam'];
+// three.js and the scene are most of this theme's download, so the page shows up first
+const TamanStage = dynamic(() => import('./taman-stage').then((m) => m.TamanStage), { ssr: false });
+const WorkspaceModal = dynamic(() => import('./workspace-modal').then((m) => m.WorkspaceModal), { ssr: false });
 
 const HASH_TO_TAB: Record<string, WorkspaceTab> = {
   '#portfolio': 'portfolio',
@@ -30,18 +35,52 @@ const HASH_TO_TAB: Record<string, WorkspaceTab> = {
   '#contact': 'contact',
 };
 
+/** The address names the open section, so a reload and the Back button return to it. */
+function nameInAddress(tab: WorkspaceTab | null) {
+  const hash = tab ? `#${tab}` : '';
+  if (window.location.hash === hash) return;
+  window.history.replaceState(null, '', hash || window.location.pathname + window.location.search);
+}
+
 const startYear = (value?: string) => Number(value?.match(/\d{4}/)?.[0] ?? 0);
 
-/** Single-screen 3D Meja Teras Taman Nara — Bogor explorer with modal workspace. */
+/** The desk and Gunung Salak as flat shapes, seen until the scene is ready and when it cannot run. */
+function SceneBackdrop() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 1200 675"
+      preserveAspectRatio="xMidYMid slice"
+      className="absolute inset-0 h-full w-full"
+    >
+      <path d="M0 0h1200v675H0z" fill="rgb(var(--taman-haze))" />
+      <path d="M0 190 220 128 330 176 505 82 700 196 830 176 1000 98 1110 142 1200 120V420H0Z" fill="rgb(var(--taman-ridge-light))" />
+      <path d="M0 244 230 184 420 262 640 232 860 268 1050 204 1200 246V420H0Z" fill="rgb(var(--taman-ridge))" />
+      <path d="M0 300q300-60 620-20t580-10v170H0Z" fill="rgb(var(--brand-deep))" />
+      <path d="M110 428h980l110 60v187H0V488Z" fill="rgb(var(--taman-soil))" />
+      <path d="M330 470h540l130 140H200Z" fill="rgb(var(--brand))" />
+      <path d="M480 288h246v164H480Z M456 520l24-68h246l28 68Z" fill="rgb(var(--ink))" />
+      <path d="M494 302h218v134H494Z" fill="rgb(var(--sheet))" />
+    </svg>
+  );
+}
+
+/** Stands in for the scene when it crashed or its file did not download. */
+function StageMissing({ onMount }: { onMount: () => void }) {
+  useEffect(onMount, [onMount]);
+  return null;
+}
+
+/** A desk on a café terrace in Bogor: look around, pick things up, or walk to a sign and open it. */
 export default function TamanHome({ initialProfile }: ThemeHomeProps) {
   const { profile, projects, experiences, certificates } = useProjectStore();
   const { language } = useLanguage();
   const { play } = useAudioFX();
 
+  const [status, setStatus] = useState<StageStatus>('loading');
   const [timeMode, setTimeMode] = useState<TimeMode>('auto');
-  const [resolvedTime, setResolvedTime] = useState<ResolvedTime>(() => resolveTimeMode('auto'));
   const [inspectedId, setInspectedId] = useState<InspectableId | null>(null);
-  const [hoveredId, setHoveredId] = useState<InspectableId | 'laptop' | null>(null);
+  const [hoveredId, setHoveredId] = useState<HoverTargetId | null>(null);
   const [flipped, setFlipped] = useState(false);
   const [easterEggOpen, setEasterEggOpen] = useState(false);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -49,88 +88,50 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
   const [cameraMode, setCameraMode] = useState<CameraMode>('seated');
   const [nearbyTarget, setNearbyTarget] = useState<InteractTarget | null>(null);
   const [pointerLocked, setPointerLocked] = useState(false);
-  const moveInputRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const moveInputRef = useRef({ x: 0, y: 0 });
+  const stageRef = useRef<StageApi | null>(null);
 
-  // Reset flip whenever a different prop is picked up or put back.
+  // A prop is always picked up with its front facing the visitor.
   useEffect(() => {
     setFlipped(false);
   }, [inspectedId]);
 
+  // Nobody keeps walking behind the workspace or after sitting down.
+  useEffect(() => {
+    moveInputRef.current = { x: 0, y: 0 };
+  }, [workspaceOpen, cameraMode]);
+
   const openWorkspace = useCallback(
     (tab: WorkspaceTab = 'portfolio') => {
       setInspectedId(null);
-      setFlipped(false);
-      moveInputRef.current = { x: 0, y: 0 };
       setWorkspaceTab(tab);
       setWorkspaceOpen(true);
+      nameInAddress(tab);
       play('modal');
     },
     [play],
   );
 
-  // Clear any held touch movement whenever the workspace modal opens.
-  useEffect(() => {
-    if (workspaceOpen) {
-      moveInputRef.current = { x: 0, y: 0 };
-    }
-  }, [workspaceOpen]);
-
-  const handleToggleCameraMode = useCallback(() => {
+  const putBack = useCallback(() => {
     setInspectedId(null);
-    setFlipped(false);
-    setNearbyTarget(null);
-    moveInputRef.current = { x: 0, y: 0 };
-    setCameraMode((prev) => (prev === 'seated' ? 'explore' : 'seated'));
-    play('toggle');
+    play('click');
   }, [play]);
 
-  const handleMoveInput = useCallback((x: number, y: number) => {
-    moveInputRef.current = { x, y };
-  }, []);
-
-  const handleInteractNearby = useCallback(() => {
-    if (!nearbyTarget) return;
-    if (nearbyTarget.kind === 'workspace') {
-      openWorkspace(nearbyTarget.tab);
-      return;
-    }
-    setInspectedId(null);
-    setFlipped(false);
-    setNearbyTarget(null);
-    moveInputRef.current = { x: 0, y: 0 };
-    setCameraMode('seated');
-    play('toggle');
-  }, [nearbyTarget, openWorkspace, play]);
-
-  // Escape closes the easter egg first, then the workspace modal, then puts back the inspected prop.
+  // Escape puts the prop back, unless a menu or dialog on top already used it.
   useEffect(() => {
+    if (!inspectedId) return;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (easterEggOpen) {
-        setEasterEggOpen(false);
-      } else if (workspaceOpen) {
-        setWorkspaceOpen(false);
-      } else if (inspectedId !== null) {
-        setInspectedId(null);
-      }
+      if (event.key === 'Escape' && !event.defaultPrevented) putBack();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [easterEggOpen, workspaceOpen, inspectedId]);
+  }, [inspectedId, putBack]);
 
-  // Route hash navigation and header anchor clicks into WorkspaceModal tabs without scrolling.
+  // The header links and #addresses open a section over the scene instead of scrolling.
   useEffect(() => {
-    const openFromHash = (hash: string) => {
-      const tab = HASH_TO_TAB[hash];
-      if (!tab) return false;
-      openWorkspace(tab);
-      return true;
-    };
-
-    openFromHash(window.location.hash);
-
-    const onHashChange = () => {
-      openFromHash(window.location.hash);
+    const openFromHash = () => {
+      const tab = HASH_TO_TAB[window.location.hash];
+      if (tab) openWorkspace(tab);
     };
     const onDocumentClick = (event: MouseEvent) => {
       if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -138,16 +139,15 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
       const href = target?.getAttribute('href');
       if (!href || !HASH_TO_TAB[href]) return;
       event.preventDefault();
+      event.stopPropagation(); // the smooth scroll listens on window and would look for a section to go to
       openWorkspace(HASH_TO_TAB[href]);
-      if (window.location.hash !== href) {
-        window.history.replaceState(null, '', href);
-      }
     };
 
-    window.addEventListener('hashchange', onHashChange);
+    openFromHash();
+    window.addEventListener('hashchange', openFromHash);
     document.addEventListener('click', onDocumentClick);
     return () => {
-      window.removeEventListener('hashchange', onHashChange);
+      window.removeEventListener('hashchange', openFromHash);
       document.removeEventListener('click', onDocumentClick);
     };
   }, [openWorkspace]);
@@ -167,14 +167,13 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
       .map(([name]) => name);
 
     const featured = projects.find((p) => p.featured) ?? projects[0];
-    const newestCert = [...certificates].sort(
-      (a, b) => startYear(certificateYear(b.year)) - startYear(certificateYear(a.year)),
-    )[0];
+    const newestCert = [...certificates].sort((a, b) => certificateTime(b.year) - certificateTime(a.year))[0];
     const sortedExperiences = [...experiences]
       .sort((a, b) => startYear(b.year) - startYear(a.year))
       .slice(0, 4);
 
     return {
+      language,
       ownerName: resolveOwnerName(activeProfile?.name),
       roleLine:
         language === 'id'
@@ -213,86 +212,113 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
     };
   }, [profile, initialProfile, projects, experiences, certificates, language]);
 
-  const handleCycleTime = useCallback(() => {
-    setTimeMode((prev) => TIME_MODES[(TIME_MODES.indexOf(prev) + 1) % TIME_MODES.length]);
+  const changeTime = (mode: TimeMode) => {
+    setTimeMode(mode);
     play('toggle');
-  }, [play]);
+  };
 
-  const handleToggleFlip = useCallback(() => {
+  const toggleFlip = () => {
     setFlipped((prev) => !prev);
     play('toggle');
-  }, [play]);
+  };
 
-  const handlePutBack = useCallback(() => {
-    setInspectedId(null);
+  const inspect = (id: InspectableId) => {
+    setInspectedId(id);
     play('click');
-  }, [play]);
+  };
 
-  const handleQuickInspect = useCallback(
-    (id: InspectableId) => {
-      setInspectedId(id);
-      play('click');
-    },
-    [play],
-  );
+  const toggleCameraMode = (event: MouseEvent) => {
+    setInspectedId(null);
+    setCameraMode(cameraMode === 'seated' ? 'explore' : 'seated');
+    if (cameraMode === 'seated' && isMouseClick(event)) stageRef.current?.takeMouse();
+    play('toggle');
+  };
+
+  const goTo = (tab: WorkspaceTab, event: MouseEvent) => {
+    stageRef.current?.goTo(tab);
+    if (isMouseClick(event)) stageRef.current?.takeMouse();
+    play('click');
+  };
+
+  const onStageMissing = useCallback(() => setStatus('failed'), []);
 
   return (
     <>
       <Navbar />
       <main
         id="main"
-        data-taman-experience
-        className="relative h-svh w-full overflow-hidden bg-brand-deep"
+        tabIndex={-1}
+        className="relative h-svh w-full overflow-hidden bg-brand-deep focus-visible:shadow-none focus-visible:outline-none"
       >
+        <h1 className="sr-only">
+          {language === 'id'
+            ? `${terraceData.ownerName}, siswa PPLG ${terraceData.schoolLine}`
+            : `${terraceData.ownerName}, software engineering student at ${terraceData.schoolLine}`}
+        </h1>
+        <SceneBackdrop />
         <div className="absolute inset-0">
-          <TamanStage
-            data={terraceData}
-            timeMode={timeMode}
-            inspectedId={inspectedId}
-            flipped={flipped}
-            workspaceOpen={workspaceOpen}
-            cameraMode={cameraMode}
-            moveInputRef={moveInputRef}
-            soundPlay={play}
-            onInspectChange={setInspectedId}
-            onHoverChange={setHoveredId}
-            onResolvedTimeChange={setResolvedTime}
-            onCameraModeChange={setCameraMode}
-            onNearbyTargetChange={setNearbyTarget}
-            onPointerLockChange={setPointerLocked}
-            onOpenWorkspace={openWorkspace}
-            onEasterEgg={() => setEasterEggOpen(true)}
-          />
+          <SectionErrorBoundary sectionName="3D" fallback={<StageMissing onMount={onStageMissing} />}>
+            <TamanStage
+              data={terraceData}
+              timeMode={timeMode}
+              inspectedId={inspectedId}
+              flipped={flipped}
+              workspaceOpen={workspaceOpen}
+              cameraMode={cameraMode}
+              moveInputRef={moveInputRef}
+              apiRef={stageRef}
+              soundPlay={play}
+              onInspectChange={setInspectedId}
+              onHoverChange={setHoveredId}
+              onCameraModeChange={setCameraMode}
+              onNearbyTargetChange={setNearbyTarget}
+              onPointerLockChange={setPointerLocked}
+              onOpenWorkspace={openWorkspace}
+              onEasterEgg={() => setEasterEggOpen(true)}
+              onStatusChange={setStatus}
+            />
+          </SectionErrorBoundary>
         </div>
         <SectionErrorBoundary sectionName="Hero">
           <GardenHero
+            ownerName={terraceData.ownerName}
+            status={status}
             timeMode={timeMode}
-            resolvedTime={resolvedTime}
             inspectedId={inspectedId}
             hoveredId={hoveredId}
             flipped={flipped}
             easterEggOpen={easterEggOpen}
-            workspaceOpen={workspaceOpen}
             cameraMode={cameraMode}
             pointerLocked={pointerLocked}
             nearbyTarget={nearbyTarget}
-            onCycleTime={handleCycleTime}
-            onToggleFlip={handleToggleFlip}
-            onPutBack={handlePutBack}
-            onToggleCameraMode={handleToggleCameraMode}
-            onInteractNearby={handleInteractNearby}
-            onMoveInput={handleMoveInput}
+            onTimeChange={changeTime}
+            onToggleFlip={toggleFlip}
+            onPutBack={putBack}
+            onQuickInspect={inspect}
+            onToggleCameraMode={toggleCameraMode}
+            onMoveInput={(x, y) => {
+              moveInputRef.current = { x, y };
+            }}
+            onGoTo={goTo}
             onOpenWorkspace={openWorkspace}
             onCloseEasterEgg={() => setEasterEggOpen(false)}
-            onQuickInspect={handleQuickInspect}
           />
         </SectionErrorBoundary>
-        <WorkspaceModal
-          open={workspaceOpen}
-          activeTab={workspaceTab}
-          onTabChange={setWorkspaceTab}
-          onClose={() => setWorkspaceOpen(false)}
-        />
+        {/* Downloads once the scene is out of the way, so the first press opens it at once */}
+        {(status !== 'loading' || workspaceOpen) && (
+          <WorkspaceModal
+            open={workspaceOpen}
+            activeTab={workspaceTab}
+            onTabChange={(tab) => {
+              setWorkspaceTab(tab);
+              nameInAddress(tab);
+            }}
+            onClose={() => {
+              setWorkspaceOpen(false);
+              nameInAddress(null);
+            }}
+          />
+        )}
       </main>
     </>
   );

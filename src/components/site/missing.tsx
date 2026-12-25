@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 const ROUTES = [
   { href: '/projects', id: 'Karya', en: 'Work' },
   { href: '/blog', id: 'Blog', en: 'Blog' },
-  { href: '/experience', id: 'Rute', en: 'Route' },
+  { href: '/experience', id: 'Riwayat', en: 'Journey' },
   { href: '/certificates', id: 'Sertifikat', en: 'Certificates' },
   { href: '/about', id: 'Tentang', en: 'About' },
   { href: '/contact', id: 'Kontak', en: 'Contact' },

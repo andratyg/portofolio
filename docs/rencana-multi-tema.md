@@ -26,11 +26,11 @@ Sistem 10 tema lama gagal karena: semua tema dimuat di satu bundel, tema dipilih
 
 - `src/themes/registry.ts`: daftar 6 tema dengan nama ID/EN dan tanda `ready`. Hanya tema yang `ready` yang ditawarkan dan dilayani; id lain dianggap Meja Nara. Fungsi `routeForTheme` menentukan apa yang dilakukan middleware dan diuji di `src/__tests__/themes.test.ts`.
 - `src/middleware.ts`: `/` dengan cookie `nara-tema` berisi tema siap selain `meja` ditulis ulang ke `/tema/<id>`. Membuka `/tema/<id>` langsung (misalnya dari tautan yang dibagikan) menyimpan tema itu bila siap, lalu dialihkan ke `/`, jadi halaman tema tidak pernah tampil sebagai salinan kedua beranda.
-- `src/app/tema/[id]/page.tsx`: halaman statis ISR per tema siap (`generateStaticParams`, `dynamicParams = false`, canonical `/`). Data dan JSON-LD beranda diambil dari `src/lib/home-data.ts`, dipakai bersama `/` lewat `src/themes/home-page.tsx`.
-- Beranda tiap tema didaftarkan di `src/themes/home-page.tsx`. Meja Nara (`src/themes/meja/Home.tsx`) diimpor langsung; tema berikutnya ditambahkan lewat `next/dynamic` supaya jadi chunk sendiri.
+- `src/app/tema/<id>/page.tsx`: satu berkas halaman statis ISR per tema siap (canonical `/`). Data dan JSON-LD beranda diambil dari `src/lib/home-data.ts`, dipakai bersama `/` lewat `src/themes/home-page.tsx`.
+- Tiap berkas halaman hanya mengimpor `Home` temanya sendiri dan meneruskannya ke `ThemeHomePage`. Jangan mengimpor `Home` lain di berkas server yang sama, termasuk lewat `next/dynamic`: Next.js menyuruh pengunjung mengunduh semua komponen klien yang diimpor berkas server sebuah halaman, jadi satu daftar tema bersama membuat semua orang mengunduh three.js. Aturan ini dijaga tes di `src/__tests__/themes.test.ts`.
 - Skrip di `<head>` layout mengisi `data-tema` di `<html>` dari cookie sebelum cat pertama, untuk token halaman lain nanti.
 - Pemilih (`src/components/site/theme-picker.tsx`) baru dimuat navbar saat ada dua tema siap atau lebih, sebagai chunk sendiri. Memilih tema menyimpan cookie setahun lalu memuat ulang halaman.
-- Menambah tema: buat `src/themes/<id>/Home.tsx`, daftarkan di `home-page.tsx`, ubah `ready` jadi `true`.
+- Menambah tema: buat `src/themes/<id>/Home.tsx` dan `src/app/tema/<id>/page.tsx`, lalu ubah `ready` jadi `true`.
 
 Beranda `/` dikirim dengan `Cache-Control: private, no-cache, must-revalidate` dari middleware. Tanpa itu browser bisa memakai beranda tema lama setelah tautan `/tema/<id>` mengganti cookie (ditemukan di fase 6: cookie sudah `malam`, tampilan masih kaset sampai dimuat ulang). Cache server tetap per jalur hasil rewrite (`/tema/<id>`).
 

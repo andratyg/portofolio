@@ -1,14 +1,22 @@
 import * as THREE from 'three';
-
-export type CameraMode = 'seated' | 'explore';
-export type InteractTarget =
-  | {
-      kind: 'workspace';
-      tab: 'portfolio' | 'journey' | 'certificates' | 'contact';
-      labelId: string;
-      labelEn: string;
-    }
-  | { kind: 'seat'; labelId: string; labelEn: string };
+import {
+  buildCafeRoof,
+  cafeCeilingY,
+  cafeWallShape,
+  makeBambooWeaveTexture,
+  makeLanternGeometry,
+  makeRiverStoneTexture,
+  makeShingleTexture,
+} from './cafe-building';
+import {
+  COCONUT_CROWN,
+  POTTED_CROWN,
+  makePalmCrownGeometry,
+  makePalmTrunkGeometry,
+  type Palm,
+} from './coconut-palm';
+import { mergeStaticMeshes, splitInstancesByArea } from './scene-optimize';
+import { SECTIONS, type InteractTarget, type WorkspaceTab } from './scene-types';
 
 export interface TerraceWorldMood {
   mistColor: THREE.Color;
@@ -27,9 +35,11 @@ export interface BogorWorldHandle {
     target: InteractTarget;
     mesh: THREE.Object3D;
   }>;
-  update: (elapsed: number, dt: number, mood: TerraceWorldMood, reducedMotion: boolean) => void;
+  update: (elapsed: number, dt: number, mood: TerraceWorldMood, reducedMotion: boolean, viewer: THREE.Vector3) => void;
   getGroundHeight: (x: number, z: number) => number;
   clampPlayerPosition: (pos: THREE.Vector3) => void;
+  /** The grass on the hills. */
+  hillside: THREE.Texture;
   dispose: () => void;
 }
 
@@ -45,6 +55,18 @@ const TERRACE_Y = -1.15;
 const TIER1_Y = -2.35;
 const TIER2_Y = -2.85;
 const TIER3_Y = -3.45;
+
+/** They frame the view on both sides and lean towards it, except the two that lean away from the roof of the café. */
+export const COCONUT_PALMS: readonly Palm[] = [
+  { x: -14.6, z: -6.8, height: 7.4, lean: [1.0, -0.4], scale: 1.15 },
+  { x: -15.8, z: -12.0, height: 6.8, lean: [0.85, 0.3], scale: 1.2 },
+  { x: -12.2, z: -17.2, height: 6.2, lean: [0.9, -0.35], scale: 1.1, paddy: TIER3_Y },
+  { x: 14.6, z: -6.5, height: 6.9, lean: [-1.0, -0.4], scale: 1.15 },
+  { x: 15.6, z: -11.8, height: 6.6, lean: [-0.9, 0.25], scale: 1.18 },
+  { x: 12.4, z: -17.4, height: 6.1, lean: [-0.8, -0.3], scale: 1.08, paddy: TIER3_Y },
+  { x: -16.6, z: 3.2, height: 6.6, lean: [-0.6, -1.2], scale: 1.15 },
+  { x: 16.4, z: 3.0, height: 6.4, lean: [0.6, -1.1], scale: 1.12 },
+];
 const SAUNG_CENTER = { x: -4.4, z: -8.4 };
 const SAUNG_FLOOR_Y = -1.98;
 
@@ -175,7 +197,25 @@ export const TRAIL_HALF_WIDTH = 1.25;
 export const OVERLOOK_CLEARING: Circle2D = { x: -18.6, z: -5.8, radius: 2.5 };
 
 const OVERLOOK_BENCH_COLLIDER: Aabb2D = { minX: -20.15, maxX: -19.05, minZ: -7.15, maxZ: -5.25 };
-const CERT_SIGN_COLLIDER: Circle2D = { x: -17.6, z: -6.6, radius: 0.35 };
+
+/**
+ * Where the four signposts stand, how far each board is turned, and from which direction it
+ * is read. The hut's sign has the terrace wall close in front, so it is read more from the side.
+ */
+export const SIGN_POSTS: Readonly<Record<WorkspaceTab, { x: number; z: number; turn: number; approach: number }>> = {
+  portfolio: { x: 7.9, z: -1.3, turn: -0.35, approach: -0.35 },
+  journey: { x: -1.6, z: -7.2, turn: 0.42, approach: 1.02 },
+  contact: { x: -6.0, z: -1.2, turn: 0.38, approach: 0.38 },
+  certificates: { x: -17.6, z: -6.6, turn: 0.45, approach: 0.45 },
+};
+/** Around a sign: as wide as its board, and with reading distance on the side it is read from. */
+const SIGN_KEEP_OUT = { side: 0.66, front: 1.7, back: 0.5 };
+
+/** The marker above a sign helps to find it from afar. Up close it would fill the view, so it shrinks away. */
+export function signPinScale(distance: number): number {
+  return THREE.MathUtils.smoothstep(distance, 1.1, 2.2);
+}
+
 const SAUNG_POST_OFFSETS: ReadonlyArray<[number, number]> = [
   [-1.52, -1.52],
   [1.52, -1.52],
@@ -183,8 +223,37 @@ const SAUNG_POST_OFFSETS: ReadonlyArray<[number, number]> = [
   [1.52, 1.52],
 ];
 
+/** 0 at the desk and anywhere under the roof, 1 from a few steps outside. */
+export function outsideCafe(x: number, z: number): number {
+  return THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - 12.6, z - 13.4, -2.6 - z), 0, 7);
+}
+
 export function isInMountainVistaCorridor(x: number, z: number): boolean {
   return z <= -17.5 && Math.abs(x) < 9.5 + Math.max(0, (-18 - z) * 0.22);
+}
+
+/** The slope behind the third paddy, which the rice terraces of `rice-valley.ts` step down. */
+export const PADDY_SLOPE = { from: -18.85, to: -48, halfWidth: 13.2, spread: 0.16 } as const;
+
+/** Where the terraces begin at a distance `x` from the middle: they get wider going down. */
+export function paddySlopeStart(x: number): number {
+  return PADDY_SLOPE.from - Math.max(0, Math.abs(x) - PADDY_SLOPE.halfWidth) / PADDY_SLOPE.spread;
+}
+
+export function isOnPaddySlope(x: number, z: number): boolean {
+  return z <= paddySlopeStart(x) && z >= PADDY_SLOPE.to;
+}
+
+/** The lie of the land under the terraces. At the sides it runs into the hills. */
+export function samplePaddySlopeY(x: number, z: number): number {
+  const down = PADDY_SLOPE.from - z;
+  const middle =
+    -3.95 -
+    down * 0.184 +
+    THREE.MathUtils.smoothstep(down, 0, 7) *
+      (Math.sin(x * 0.17 + z * 0.09 + 0.6) * 0.4 + Math.sin(x * 0.33 - z * 0.06 + 2) * 0.22);
+  const side = THREE.MathUtils.smoothstep(Math.abs(x) / (PADDY_SLOPE.halfWidth + down * PADDY_SLOPE.spread), 0.7, 1);
+  return THREE.MathUtils.lerp(middle, sampleTerrainY(x, z) - 0.05, side);
 }
 
 function closestOnTrail(
@@ -249,7 +318,102 @@ export function isInTrailCorridor(x: number, z: number, margin = 0): boolean {
   return Math.hypot(x - OVERLOOK_CLEARING.x, z - OVERLOOK_CLEARING.z) <= OVERLOOK_CLEARING.radius + margin;
 }
 
-function seedRand(seed: number): () => number {
+/** Stones and leaves close the lane off here, so the visitor sees why the walk stops. */
+const LANE_END = JALAN_TIKUS_WAYPOINTS[JALAN_TIKUS_WAYPOINTS.length - 1];
+
+interface TreeSpot {
+  x: number;
+  z: number;
+  /** How far the trunk is stretched, and the crown. */
+  h: number;
+  s: number;
+}
+
+/**
+ * Trees on the hills behind and beside the café and past the end of the lane: what a visitor
+ * sees when turning away from the mountains. The trees and bushes on the crest hide where the
+ * ground stops, so they stay when `plants` thins out the slopes for a weaker device.
+ */
+export function plantBackHills(
+  plants: number,
+  taken: ReadonlyArray<{ x: number; z: number }> = [],
+): { trees: TreeSpot[]; bushes: Array<{ x: number; z: number; s: number }> } {
+  const rand = seedRand(2417);
+  const spots: TreeSpot[] = [];
+  const plant = (x: number, z: number, h: number, s: number, gap: number): boolean => {
+    const tooClose = (other: { x: number; z: number }) => Math.hypot(other.x - x, other.z - z) < gap;
+    if (Math.abs(x) < 16 && z < 18) return false;
+    if (isInTrailCorridor(x, z, 3) || taken.some(tooClose) || spots.some(tooClose)) return false;
+    spots.push({ x, z, h, s });
+    return true;
+  };
+
+  // Past the last stones of the lane
+  [
+    [-4.9, -1.9],
+    [-5.4, 2.4],
+    [-3.2, 5.0],
+    [-2.6, -4.9],
+    [-8.3, 0.4],
+  ].forEach(([dx, dz]) => plant(LANE_END.x + dx, LANE_END.z + dz, 4 + rand() * 1.2, 1.4 + rand() * 0.4, 2));
+
+  // Along the south and the west crest
+  for (let x = -62; x <= 62; x += 3.2) {
+    plant(x + (rand() - 0.5) * 1.8, 41 + rand() * 5, 4.2 + rand() * 1.6, 1.5 + rand() * 0.5, 1.6);
+  }
+  for (let z = 39; z >= -12; z -= 3.2) {
+    plant(-60 - rand() * 5, z + (rand() - 0.5) * 1.8, 4.2 + rand() * 1.6, 1.5 + rand() * 0.5, 1.6);
+  }
+
+  // Loosely down the slopes in between
+  let left = Math.round(72 * plants);
+  for (let tries = 0; left > 0 && tries < 1600; tries++) {
+    const x = -60 + rand() * 118;
+    const z = -10 + rand() * 51;
+    if (x > -48 && z < 22) continue;
+    if (plant(x, z, 3 + rand() * 2.4, 1.1 + rand() * 0.8, 3.4)) left--;
+  }
+
+  // They are drawn in this order: nearest to the walk first, so leaves behind other leaves are skipped
+  const fromWalk = ({ x, z }: TreeSpot) => Math.max(-44 - x, z - 18);
+  spots.sort((a, b) => fromWalk(a) - fromWalk(b));
+
+  // Low leaves between the trunks on the crest, where the sky would show through
+  const bushes: Array<{ x: number; z: number; s: number }> = [];
+  const bush = (x: number, z: number) => bushes.push({ x, z, s: 1.3 + rand() ** 2 * 2 });
+  for (let x = -63; x <= 63; x += 1.9) bush(x + (rand() - 0.5) * 2.4, 42.5 + rand() * 4);
+  for (let z = 43; z >= -14; z -= 1.9) bush(-61.5 - rand() * 4, z + (rand() - 0.5) * 2.4);
+
+  // The hill east of the terrace, crest first. It comes last so that nothing above changes place
+  const before = spots.length;
+  for (let z = 38; z >= -17; z -= 3.2) {
+    plant(57 + rand() * 6, z + (rand() - 0.5) * 1.8, 4.2 + rand() * 1.6, 1.5 + rand() * 0.5, 1.6);
+  }
+  left = Math.round(16 * plants);
+  for (let tries = 0; left > 0 && tries < 400; tries++) {
+    if (plant(23 + rand() * 32, -9 + rand() * 22, 3 + rand() * 2.4, 1.1 + rand() * 0.8, 3.4)) left--;
+  }
+  spots.push(...spots.splice(before).sort((a, b) => a.x - b.x));
+  for (let z = 40; z >= -18; z -= 1.9) bush(60 + rand() * 4, z + (rand() - 0.5) * 2.4);
+
+  return { trees: spots, bushes };
+}
+
+/** Soft random patches `size` units wide, from 0 to 1. */
+function groundPatches(x: number, z: number, size: number): number {
+  const at = (i: number, j: number) => {
+    const n = Math.sin(i * 127.1 + j * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  };
+  const i = Math.floor(x / size);
+  const j = Math.floor(z / size);
+  const u = THREE.MathUtils.smoothstep(x / size - i, 0, 1);
+  const v = THREE.MathUtils.smoothstep(z / size - j, 0, 1);
+  const { lerp } = THREE.MathUtils;
+  return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+}
+
+export function seedRand(seed: number): () => number {
   let s = (seed >>> 0) || 1;
   return () => {
     s = (s * 1664525 + 1013904223) >>> 0;
@@ -582,6 +746,165 @@ export function buildThinkPadKeyboard(): THREE.Group {
   return group;
 }
 
+/** Where each picture sits in `makeOuterWallTexture()`: left, top, width and height in pixels. */
+const OUTER_WALL_PICTURES = {
+  width: 1024,
+  height: 512,
+  board: [0, 0, 720, 254],
+  /** Half of a sun that rises behind paper: its middle is at the bottom left. */
+  paper: [726, 2, 296, 250],
+  windows: [
+    [0, 256, 256, 256],
+    [256, 256, 256, 256],
+    [512, 256, 256, 256],
+    [768, 256, 256, 256],
+  ],
+} as const;
+
+/**
+ * What the café shows to someone outside: its name, and windows with bamboo blinds, which is also
+ * why nobody can look in through a wall that has none on the inside. `lit` paints the same
+ * pictures as they glow after dark.
+ */
+function makeOuterWallTexture(lit: boolean): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = OUTER_WALL_PICTURES.width;
+  canvas.height = OUTER_WALL_PICTURES.height;
+  const ctx = canvas.getContext('2d');
+  if (ctx) {
+    const rand = seedRand(4127);
+    const [bx, by, bw, bh] = OUTER_WALL_PICTURES.board;
+    ctx.fillStyle = '#4a2f1b';
+    ctx.fillRect(bx, by, bw, bh);
+    for (let i = 0; i < 46; i++) {
+      ctx.strokeStyle = i % 2 === 0 ? 'rgba(30,17,8,0.28)' : 'rgba(186,136,88,0.14)';
+      ctx.lineWidth = 1.5 + rand() * 3;
+      const y = by + rand() * bh;
+      ctx.beginPath();
+      ctx.moveTo(bx, y);
+      ctx.bezierCurveTo(bx + 240, y + (rand() - 0.5) * 12, bx + 480, y + (rand() - 0.5) * 12, bx + bw, y);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = '#eebe54';
+    ctx.lineWidth = 7;
+    makeRoundedRect(ctx, bx + 13, by + 13, bw - 26, bh - 26, 16);
+    ctx.stroke();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#faf3e3';
+    ctx.font = `800 96px ${FONT_SANS}`;
+    ctx.fillText('KOPI TERAS', bx + bw / 2, by + 90, bw - 70);
+    ctx.fillStyle = '#eebe54';
+    ctx.font = `800 78px ${FONT_SANS}`;
+    ctx.fillText('SALAK', bx + bw / 2, by + 178);
+    ctx.fillRect(bx + 60, by + 174, 150, 6);
+    ctx.fillRect(bx + bw - 210, by + 174, 150, 6);
+    if (lit) {
+      // Two lamps above the board: brightest under each, dim at the bottom and the ends
+      ctx.globalCompositeOperation = 'multiply';
+      const pool = ctx.createLinearGradient(bx, by, bx, by + bh);
+      pool.addColorStop(0, '#ffe3b0');
+      pool.addColorStop(1, '#a87a45');
+      ctx.fillStyle = pool;
+      ctx.fillRect(bx, by, bw, bh);
+      ctx.globalCompositeOperation = 'source-over';
+    }
+
+    const [px, py, pw, ph] = OUTER_WALL_PICTURES.paper;
+    const paper = ctx.createRadialGradient(px, py + ph, 20, px, py + ph, pw * 1.1);
+    paper.addColorStop(0, lit ? '#ffe0a0' : '#f6ead0');
+    paper.addColorStop(0.45, lit ? '#f3b765' : '#eadbb9');
+    paper.addColorStop(1, lit ? '#a9642a' : '#d3bf97');
+    ctx.fillStyle = paper;
+    ctx.fillRect(px - 2, py - 2, pw + 4, ph + 4);
+    ctx.fillStyle = lit ? '#ffd070' : '#eebe54';
+    ctx.beginPath();
+    ctx.moveTo(px, py + ph);
+    ctx.ellipse(px, py + ph, pw * 0.162, ph * 0.271, 0, -Math.PI / 2, 0);
+    ctx.fill();
+    // Past the edge as well: the other half of the sun is this one mirrored, and paper would show in between
+    ctx.fillRect(px - 5, py + ph * 0.729, 5, ph * 0.271 + 2);
+    for (let i = 0; i < 90; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.1)' : 'rgba(120,80,40,0.08)';
+      ctx.fillRect(px + rand() * pw, py + rand() * ph, 1 + rand() * 2, 14 + rand() * 60);
+    }
+
+    const drops = [0.72, 0.46, 1, 0.6];
+    OUTER_WALL_PICTURES.windows.forEach(([x, y, w, h], at) => {
+      const room = ctx.createLinearGradient(0, y, 0, y + h);
+      room.addColorStop(0, lit ? '#ffd596' : '#4b3a2b');
+      room.addColorStop(1, lit ? '#e8a052' : '#2a211a');
+      ctx.fillStyle = room;
+      ctx.fillRect(x, y, w, h);
+
+      // Things on the sill inside, dark against the room
+      ctx.fillStyle = lit ? '#4d2c12' : '#17110d';
+      if (at === 0) {
+        [30, 58, 84].forEach((left, i) => {
+          ctx.fillRect(x + left, y + h - 44 - i * 5, 18, 50 + i * 5);
+          ctx.fillRect(x + left + 6, y + h - 58 - i * 5, 6, 16);
+        });
+        ctx.fillRect(x + 168, y + h - 26, 44, 30);
+        for (let i = 0; i < 9; i++) {
+          const lean = (i - 4) * 0.24;
+          ctx.beginPath();
+          ctx.ellipse(x + 190 + lean * 40, y + h - 46, 7, 26, lean, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (at === 1) {
+        ctx.fillRect(x + 126, y, 3, h * 0.6);
+        ctx.beginPath();
+        ctx.ellipse(x + 128, y + h * 0.66, 46, 26, 0, Math.PI, 0);
+        ctx.fill();
+        [26, 176].forEach((left) => {
+          ctx.fillRect(x + left, y + h - 66, 7, 66);
+          ctx.fillRect(x + left + 46, y + h - 66, 7, 66);
+          ctx.fillRect(x + left, y + h - 66, 53, 12);
+          ctx.fillRect(x + left, y + h - 34, 53, 6);
+        });
+      } else if (at === 3) {
+        for (let i = 0; i < 5; i++) ctx.fillRect(x + 34 + i * 26, y + h - 30 - (i % 3) * 8, 19, 40);
+        ctx.fillRect(x + 186, y + h - 62, 40, 62);
+      }
+
+      // The blind, let down more or less far
+      const drop = h * drops[at];
+      const slat = 7;
+      for (let sy = 0; sy < drop; sy += slat) {
+        const glow = lit ? 0.62 + 0.38 * (sy / h) : 1;
+        const tone = (0.9 + rand() * 0.2) * glow;
+        const [r, g, b] = lit ? [246, 170, 86] : [184, 146, 92];
+        ctx.fillStyle = `rgb(${Math.min(255, r * tone)},${Math.min(255, g * tone)},${Math.min(255, b * tone)})`;
+        ctx.fillRect(x, y + sy, w, slat);
+        ctx.fillStyle = lit ? 'rgba(74,38,12,0.55)' : 'rgba(58,40,20,0.5)';
+        ctx.fillRect(x, y + sy + slat - 2, w, 2);
+      }
+      ctx.fillStyle = lit ? 'rgba(74,38,12,0.7)' : 'rgba(70,48,24,0.8)';
+      [0.2, 0.8].forEach((along) => ctx.fillRect(x + w * along, y, 4, drop));
+      ctx.fillStyle = lit ? '#7a4a1e' : '#6d4d2a';
+      if (drop < h) ctx.fillRect(x, y + drop, w, 8);
+      // Daylight on the glass
+      if (!lit) {
+        ctx.fillStyle = 'rgba(214,234,242,0.12)';
+        ctx.beginPath();
+        ctx.moveTo(x + w * 0.42, y);
+        ctx.lineTo(x + w * 0.74, y);
+        ctx.lineTo(x + w * 0.4, y + h);
+        ctx.lineTo(x + w * 0.08, y + h);
+        ctx.fill();
+      }
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** How bright the lit windows and boards are, and the woven lamp shades, compared to the bulbs. */
+const OUTER_WALL_GLOW = 0.55;
+const RATTAN_GLOW = 0.5;
+
 function makeSignTexture(title: string, subtitle: string): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -853,51 +1176,146 @@ function makeHillsideTextures(): { map: THREE.CanvasTexture; bump: THREE.CanvasT
   const ctx = c.getContext('2d');
   const bctx = b.getContext('2d');
   const rand = seedRand(515);
-  if (ctx && bctx) {
-    ctx.fillStyle = '#d4dcc8';
-    ctx.fillRect(0, 0, s, s);
-    bctx.fillStyle = '#7e7e7e';
-    bctx.fillRect(0, 0, s, s);
-    // Subtle organic mossy/soil mottling (multiplied with terrain vertex colors)
-    for (let i = 0; i < 900; i++) {
-      const x = rand() * s;
-      const y = rand() * s;
-      const r = 4 + rand() * 18;
-      const bright = rand() > 0.45;
-      ctx.fillStyle = bright ? 'rgba(242,250,224,0.18)' : 'rgba(130,138,108,0.22)';
-      ctx.beginPath();
-      ctx.arc(x, y, r, 0, Math.PI * 2);
-      ctx.fill();
-      bctx.fillStyle = bright ? 'rgba(195,195,195,0.24)' : 'rgba(72,72,72,0.24)';
-      bctx.beginPath();
-      bctx.arc(x, y, r * 0.85, 0, Math.PI * 2);
-      bctx.fill();
+
+  const drawToroidal = (
+    target: CanvasRenderingContext2D,
+    x: number,
+    y: number,
+    drawFn: (ox: number, oy: number) => void,
+  ) => {
+    for (let dx = -s; dx <= s; dx += s) {
+      for (let dy = -s; dy <= s; dy += s) {
+        const ox = x + dx;
+        const oy = y + dy;
+        if (ox < -64 || ox > s + 64 || oy < -64 || oy > s + 64) continue;
+        drawFn(ox, oy);
+      }
     }
-    // Fine grass blade noise strokes
-    for (let i = 0; i < 1600; i++) {
+  };
+
+  /** A round spot that fades out, ready to be stamped: far cheaper than a gradient for every mark. */
+  const softSpot = (color: string) => {
+    const spot = document.createElement('canvas');
+    spot.width = 64;
+    spot.height = 64;
+    const sctx = spot.getContext('2d');
+    if (sctx) {
+      const g = sctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+      g.addColorStop(0, `rgba(${color}, 1)`);
+      g.addColorStop(1, `rgba(${color}, 0)`);
+      sctx.fillStyle = g;
+      sctx.fillRect(0, 0, 64, 64);
+    }
+    return spot;
+  };
+  const stamp = (target: CanvasRenderingContext2D, spot: HTMLCanvasElement, x: number, y: number, r: number, alpha: number) => {
+    target.globalAlpha = alpha;
+    drawToroidal(target, x, y, (ox, oy) => target.drawImage(spot, ox - r, oy - r, r * 2, r * 2));
+    target.globalAlpha = 1;
+  };
+
+  if (ctx && bctx) {
+    // Mid-bright leafy mossy base so multiplying by dark valley vertexColors stays rich, never black
+    ctx.fillStyle = '#9db58b';
+    ctx.fillRect(0, 0, s, s);
+    bctx.fillStyle = '#767676';
+    bctx.fillRect(0, 0, s, s);
+
+    const shade = softSpot('38, 60, 35');
+    const light = softSpot('182, 208, 148');
+    const low = softSpot('45, 45, 45');
+    const high = softSpot('205, 205, 205');
+
+    // 1. Broad light and shade. Faint: a strong patch would be recognised in every tile
+    for (let i = 0; i < 110; i++) {
       const x = rand() * s;
       const y = rand() * s;
-      const len = 3 + rand() * 7;
-      ctx.strokeStyle = i % 3 === 0 ? 'rgba(255,255,230,0.25)' : 'rgba(104,122,88,0.25)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      ctx.lineTo(x + (rand() - 0.5) * 4, y - len);
-      ctx.stroke();
+      const r = 26 + rand() * 38;
+      const dark = rand() < 0.5;
+      stamp(ctx, dark ? shade : light, x, y, r, 0.2);
+      stamp(bctx, dark ? low : high, x, y, r, 0.2);
+    }
+
+    // 2. Tufts of grass: thin leaves side by side that lean one way out of a soft shadow. A round
+    // tuft looks like a scale on a slope, and leaves from one point look like a star or an arrow
+    for (let i = 0; i < 1500; i++) {
+      const x = rand() * s;
+      const y = rand() * s;
+      const r = 6 + rand() * 10;
+      const warmTip = rand() > 0.42;
+      const lean = rand() * Math.PI * 2;
+      const leaves = Array.from({ length: 5 + Math.floor(rand() * 4) }, () => {
+        const angle = lean + (rand() - 0.5) * 1.3;
+        return {
+          fromX: (rand() - 0.5) * r,
+          fromY: (rand() - 0.5) * r,
+          angle,
+          tip: angle + (rand() - 0.5) * 0.9,
+          length: r * (0.45 + rand() * 0.6),
+        };
+      });
+      const fan = (target: CanvasRenderingContext2D, style: string, width: number, shift: number) =>
+        drawToroidal(target, x, y, (ox, oy) => {
+          target.strokeStyle = style;
+          target.lineWidth = width;
+          target.beginPath();
+          for (const { fromX, fromY, angle, tip, length } of leaves) {
+            const rootX = ox + shift + fromX;
+            const rootY = oy + shift + fromY;
+            target.moveTo(rootX, rootY);
+            target.quadraticCurveTo(
+              rootX + Math.cos(angle) * length * 0.55,
+              rootY + Math.sin(angle) * length * 0.55,
+              rootX + Math.cos(tip) * length,
+              rootY + Math.sin(tip) * length,
+            );
+          }
+          target.stroke();
+        });
+
+      stamp(ctx, shade, x, y, r, 0.34);
+      fan(ctx, 'rgba(48, 72, 42, 0.42)', 2.2, 1);
+      fan(ctx, warmTip ? 'rgba(158, 190, 124, 0.6)' : 'rgba(120, 156, 98, 0.6)', 1.9, 0);
+      fan(ctx, warmTip ? 'rgba(212, 230, 170, 0.42)' : 'rgba(178, 206, 148, 0.38)', 0.8, -0.4);
+      stamp(bctx, low, x, y, r, 0.32);
+      fan(bctx, 'rgba(196, 196, 196, 0.34)', 2, 0);
+    }
+
+    // 3. Grains of soil and single blades of grass
+    for (let i = 0; i < 1900; i++) {
+      const x = rand() * s;
+      const y = rand() * s;
+      const len = 2.5 + rand() * 5.5;
+      const dx = (rand() - 0.5) * 3.8;
+      const light = i % 3 === 0;
+      drawToroidal(ctx, x, y, (ox, oy) => {
+        ctx.strokeStyle = light ? 'rgba(210, 228, 174, 0.28)' : 'rgba(42, 62, 36, 0.34)';
+        ctx.lineWidth = 1.1;
+        ctx.beginPath();
+        ctx.moveTo(ox, oy);
+        ctx.lineTo(ox + dx, oy - len);
+        ctx.stroke();
+      });
+      if (i % 2 === 0) {
+        drawToroidal(bctx, x, y, (ox, oy) => {
+          bctx.fillStyle = light ? 'rgba(225, 225, 225, 0.22)' : 'rgba(45, 45, 45, 0.25)';
+          bctx.fillRect(ox, oy, 1.5, 1.5);
+        });
+      }
     }
   }
   const map = new THREE.CanvasTexture(c);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(10, 8);
-  map.anisotropy = 4;
+  map.repeat.set(20, 16);
+  map.anisotropy = 8;
   map.needsUpdate = true;
 
   const bump = new THREE.CanvasTexture(b);
   bump.wrapS = THREE.RepeatWrapping;
   bump.wrapT = THREE.RepeatWrapping;
-  bump.repeat.set(10, 8);
+  bump.repeat.set(20, 16);
   bump.needsUpdate = true;
   return { map, bump };
 }
@@ -911,14 +1329,14 @@ function makePalmBarkTexture(): THREE.CanvasTexture {
   const ctx = c.getContext('2d');
   const rand = seedRand(618);
   if (ctx) {
-    ctx.fillStyle = '#6f5b46';
+    ctx.fillStyle = '#92806a';
     ctx.fillRect(0, 0, w, h);
-    // Horizontal ringed coconut leaf-scar bands
-    for (let y = 0; y < h; y += 14) {
-      ctx.fillStyle = 'rgba(44,32,20,0.45)';
+    // Every leaf that fell off left a ring
+    for (let y = 0; y < h; y += 16) {
+      ctx.fillStyle = 'rgba(48,36,24,0.55)';
       ctx.fillRect(0, y, w, 4);
-      ctx.fillStyle = 'rgba(156,136,112,0.32)';
-      ctx.fillRect(0, y + 4, w, 3);
+      ctx.fillStyle = 'rgba(206,190,164,0.4)';
+      ctx.fillRect(0, y + 4, w, 4);
     }
     // Vertical fibrous grain
     for (let i = 0; i < 180; i++) {
@@ -930,7 +1348,7 @@ function makePalmBarkTexture(): THREE.CanvasTexture {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 5);
+  tex.repeat.set(1, 3);
   tex.needsUpdate = true;
   return tex;
 }
@@ -1012,7 +1430,8 @@ function makeTropicalTrunkGeometry(variant: 0 | 1): {
     const dir = new THREE.Vector3().subVectors(p1, p0);
     const len = Math.max(0.05, dir.length());
     const segLen = len + Math.max(rBottom, rTop) * 0.45;
-    const seg = new THREE.CylinderGeometry(rTop, rBottom, segLen, radialSegs, 1);
+    // Open ends: every joint is buried in the next segment, the soil or the leaves
+    const seg = new THREE.CylinderGeometry(rTop, rBottom, segLen, radialSegs, 1, true);
     const quat = new THREE.Quaternion().setFromUnitVectors(upVec, dir.normalize());
     const mid = new THREE.Vector3().addVectors(p0, p1).multiplyScalar(0.5);
     const mat = new THREE.Matrix4().compose(mid, quat, new THREE.Vector3(1, 1, 1));
@@ -1276,6 +1695,33 @@ function makeFernClumpGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
+/**
+ * For the ground, stones and plants, which fill most of the view outside. MeshStandardMaterial
+ * takes up to twice as long there, and all it adds to a rough surface is a faint grey sheen,
+ * which is mixed into the colour here.
+ *
+ * Sunlight shines through a `leaf`, so the side turned away from it is lit as well, only dimmer.
+ * three.js leaves that side black, and next to a path the visitor sees little else.
+ */
+export function makeMatte(look: THREE.MeshLambertMaterialParameters, leaf = false): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial(look);
+  if (leaf) material.defines = { LEAF: '' };
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      `#include <normal_fragment_begin>
+       #ifdef LEAF
+         vec3 skyward = viewMatrix[1].xyz;
+         float facingDown = min(dot(normal, skyward), 0.0);
+         normal = normalize(normal + (0.4 - 2.0 * facingDown) * skyward);
+         diffuseColor.rgb *= 1.0 + 0.55 * facingDown;
+       #endif
+       diffuseColor.rgb += 0.016;`,
+    );
+  };
+  return material;
+}
+
 /** Broadleaf taro / heliconia undergrowth cluster with midrib crease. */
 function makeBroadleafClusterGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
@@ -1357,7 +1803,7 @@ function makeRiceTuftGeometry(): THREE.BufferGeometry {
   ];
   const tmp = new THREE.Color();
   specs.forEach((s) => {
-    const g = new THREE.PlaneGeometry(s.w, s.h, 1, 4);
+    const g = new THREE.PlaneGeometry(s.w, s.h, 1, 3);
     const pos = g.attributes.position as THREE.BufferAttribute;
     const cols = new Float32Array(pos.count * 3);
     for (let i = 0; i < pos.count; i++) {
@@ -1383,72 +1829,10 @@ function makeRiceTuftGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-/** Feathered pinnate coconut palm frond: curved rachis spine + 10 pairs of tapered leaflets. */
-function makePinnateFrondGeometry(): THREE.BufferGeometry {
-  const parts: THREE.BufferGeometry[] = [];
-  const length = 2.95;
-  const spineCol = new THREE.Color('#3b6e2c');
-  const leafDark = new THREE.Color('#225c2d');
-  const leafLight = new THREE.Color('#4a8d3c');
-
-  // Curved central rachis stem
-  const spine = new THREE.PlaneGeometry(0.06, length, 1, 10);
-  const sPos = spine.attributes.position as THREE.BufferAttribute;
-  const sCols = new Float32Array(sPos.count * 3);
-  for (let i = 0; i < sPos.count; i++) {
-    const t = THREE.MathUtils.clamp((sPos.getY(i) + length * 0.5) / length, 0, 1);
-    sPos.setX(i, sPos.getX(i) * (1 - t * 0.72));
-    sPos.setY(i, t * length);
-    sPos.setZ(i, -t * t * 1.12);
-    sCols[i * 3] = spineCol.r;
-    sCols[i * 3 + 1] = spineCol.g;
-    sCols[i * 3 + 2] = spineCol.b;
-  }
-  spine.setAttribute('color', new THREE.BufferAttribute(sCols, 3));
-  spine.computeVertexNormals();
-  parts.push(spine);
-
-  // 10 pairs of angled tapered leaflets on both sides of the spine
-  const pairs = 10;
-  const cTmp = new THREE.Color();
-  for (let p = 0; p < pairs; p++) {
-    const t = 0.14 + (p / (pairs - 1)) * 0.82;
-    const envelope = Math.sin(t * Math.PI * 0.94);
-    const lLen = 0.28 + envelope * 0.58;
-    const lWid = 0.085;
-    const spineY = t * length;
-    const spineZ = -t * t * 1.12;
-    [-1, 1].forEach((side) => {
-      const lg = new THREE.PlaneGeometry(lWid, lLen, 1, 2);
-      const lp = lg.attributes.position as THREE.BufferAttribute;
-      const lc = new Float32Array(lp.count * 3);
-      for (let i = 0; i < lp.count; i++) {
-        const lt = THREE.MathUtils.clamp((lp.getY(i) + lLen * 0.5) / lLen, 0, 1);
-        lp.setX(i, lp.getX(i) * (1 - lt * 0.9));
-        lp.setY(i, lt * lLen);
-        lp.setZ(i, -lt * lt * 0.22);
-        cTmp.copy(leafDark).lerp(leafLight, lt * 0.8 + t * 0.2);
-        lc[i * 3] = cTmp.r;
-        lc[i * 3 + 1] = cTmp.g;
-        lc[i * 3 + 2] = cTmp.b;
-      }
-      lg.setAttribute('color', new THREE.BufferAttribute(lc, 3));
-      lg.rotateZ(side * -(1.12 - t * 0.32));
-      lg.rotateX(0.28);
-      lg.translate(side * 0.02, spineY, spineZ);
-      lg.computeVertexNormals();
-      parts.push(lg);
-    });
-  }
-  const merged = mergeSimpleGeos(parts);
-  parts.forEach((g) => g.dispose());
-  return merged;
-}
-
 /** Curved broad banana leaf with raised midrib fold, tapered outline & vertex colors. */
-function makeBananaLeafGeometry(): THREE.BufferGeometry {
+function makeBananaLeafGeometry(segments = 8): THREE.BufferGeometry {
   // Curved broad banana leaf: arched outward & downward from stem so it never looks like upward spikes
-  const g = new THREE.PlaneGeometry(0.68, 1.95, 2, 8);
+  const g = new THREE.PlaneGeometry(0.68, 1.95, 2, segments);
   const pos = g.attributes.position as THREE.BufferAttribute;
   const cols = new Float32Array(pos.count * 3);
   const baseC = new THREE.Color('#275f28');
@@ -1473,6 +1857,65 @@ function makeBananaLeafGeometry(): THREE.BufferGeometry {
   g.setAttribute('color', new THREE.BufferAttribute(cols, 3));
   g.computeVertexNormals();
   return g;
+}
+
+/** A banana clump: a tall plant with fruit, a half-grown one and a young shoot. */
+export function makeBananaClumpGeometry(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = [];
+  const paint = (geometry: THREE.BufferGeometry, at: (y: number, i: number) => THREE.Color) => {
+    const position = geometry.attributes.position;
+    const colors = new Float32Array(position.count * 3);
+    for (let i = 0; i < position.count; i++) at(position.getY(i), i).toArray(colors, i * 3);
+    geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+    parts.push(geometry);
+    return geometry;
+  };
+  const tone = new THREE.Color();
+  const blend = (from: string, to: string, t: number) =>
+    tone.set(from).lerp(new THREE.Color(to), THREE.MathUtils.clamp(t, 0, 1));
+
+  const plant = (x: number, z: number, height: number, leaves: number, size: number, turn: number) => {
+    const stem = new THREE.CylinderGeometry(0.07 * size, 0.15 * size, height, 7, 2).translate(0, height / 2, 0);
+    paint(stem, (y) => blend('#75693f', '#9db457', (y / height) * 1.6)).translate(x, 0, z);
+    for (let i = 0; i < leaves; i++) {
+      // The youngest leaf stands up in the middle, the oldest hang down around it
+      const age = i / (leaves - 1);
+      const leaf = makeBananaLeafGeometry(6);
+      leaf.scale(size * (0.86 + age * 0.2), size * (0.78 + age * 0.3), size * (0.78 + age * 0.3));
+      leaf.rotateX(-1.1 + Math.sqrt(age) * 1.12);
+      leaf.rotateY(turn + i * 2.4);
+      leaf.translate(x, height * (1 - age * 0.09), z);
+      parts.push(leaf);
+    }
+  };
+  plant(0, 0, 1.75, 9, 1, 0);
+  plant(0.5, 0.26, 1.15, 7, 0.78, 1.1);
+  plant(-0.4, 0.36, 0.5, 5, 0.52, 2.3);
+
+  // Dead leaves along the stem
+  [0.7, 3.4].forEach((turn, i) => {
+    const dry = makeBananaLeafGeometry(3);
+    dry.scale(0.5, 0.62, 0.62);
+    dry.rotateX(1.2 + i * 0.12);
+    dry.rotateY(turn);
+    dry.translate(0, 1.5 - i * 0.12, 0);
+    dry.deleteAttribute('color');
+    paint(dry, () => blend('#8a7042', '#5e4a2c', i * 0.6));
+  });
+
+  // The bunch of fruit with the flower below it
+  const stalk = new THREE.CylinderGeometry(0.028, 0.028, 0.62, 5).rotateX(-1.05).translate(0.1, 1.66, 0.3);
+  paint(stalk, () => tone.set('#7e9143'));
+  for (let hand = 0; hand < 4; hand++) {
+    const fingers = new THREE.CylinderGeometry(0.06, 0.17 - hand * 0.018, 0.17, 8, 1, true);
+    paint(fingers, (y) => blend('#c3c95e', '#6f8a3a', y / 0.17 + 0.5)).translate(0.12, 1.38 - hand * 0.13, 0.56);
+  }
+  const flower = new THREE.ConeGeometry(0.075, 0.24, 6).rotateX(Math.PI).translate(0.12, 0.76, 0.57);
+  paint(flower, () => tone.set('#6d2743'));
+
+  const merged = mergeSimpleGeos(parts);
+  parts.forEach((g) => g.dispose());
+  return merged;
 }
 
 /** Layered arched tropical leaf-fan cluster (replaces boxy/icosahedron shrub blobs). */
@@ -1522,50 +1965,95 @@ export function sampleTerrainY(x: number, z: number): number {
   const inDeckZ = z > 13.7 ? z - 13.7 : z < -2.55 ? -2.55 - z : 0;
   const deckDist = Math.hypot(inDeckX, inDeckZ);
 
+  const absX = Math.abs(x);
+  // Preserve exact flank profile inside |x| <= 36; softly crest distant flanks beyond |x| > 36
+  const effAbsX = absX <= 36 ? absX : 36 + Math.tanh((absX - 36) / 18) * 14;
+
+  const computeFlankBaseY = (pz: number): number => {
+    // Sweeping rolling valley flanks north of the deck (z < -2.55) so no raised mesa walls or U-notch
+    // frame the sawah pocket; trail/overlook grading below cleanly holds W1..W5 & OVERLOOK_CLEARING.
+    const sawahDropT = THREE.MathUtils.smoothstep(-pz, 2.55, 22.0);
+    const tierBaseY = THREE.MathUtils.lerp(TERRACE_Y - 0.62, TIER3_Y - 0.62, sawahDropT);
+    const flankScale = 1 - 0.85 * THREE.MathUtils.smoothstep(-pz, 2.55, 22.0);
+    const flankLift = Math.pow(Math.max(0, (effAbsX - 13.3) / 44), 1.6) * 4.8 * flankScale;
+    const rearLift = Math.pow(Math.max(0, (pz - 13.7) / 26), 1.25) * 5.2;
+    const undulateScale = 1 - 0.65 * sawahDropT;
+    const rawTargetY = tierBaseY + flankLift + rearLift + Math.max(0, undulate * 0.65) * undulateScale;
+
+    // Wide gentle side blend (30..36u north of deck) so horizon angle stays < 0.55°/step out past x = ±45
+    const northWideT = THREE.MathUtils.smoothstep(-pz, -0.5, 6.0);
+    const blendWidth = 6.2 + 28.0 * northWideT;
+    if (absX > 13.3 && absX < 13.3 + blendWidth && pz >= -19.5 && pz <= 14.2) {
+      const tx = (absX - 13.3) / blendWidth;
+      const sx = tx * tx * (3 - 2 * tx);
+      const edgeY =
+        pz >= -2.55
+          ? TERRACE_Y - 0.62
+          : pz >= -9.6
+            ? THREE.MathUtils.lerp(TERRACE_Y - 0.62, TIER1_Y - 0.55, THREE.MathUtils.smoothstep(-pz, 2.55, 6.2))
+            : pz >= -14.1
+              ? THREE.MathUtils.lerp(TIER1_Y - 0.55, TIER3_Y - 0.62, THREE.MathUtils.smoothstep(-pz, 9.6, 14.1))
+              : TIER3_Y - 0.62;
+      return THREE.MathUtils.lerp(edgeY, rawTargetY, sx);
+    }
+    if (deckDist < 5.0 && pz > 13.7) {
+      const td = deckDist / 5.0;
+      const sd = td * td * (3 - 2 * td);
+      return THREE.MathUtils.lerp(TERRACE_Y - 0.62, rawTargetY, sd);
+    }
+    return rawTargetY;
+  };
+
+  // Unified wide smooth valley slope for z < -19.2 (continuous with z = -19.2 across ALL x)
+  const computeNorthValleyY = (px: number, pz: number): number => {
+    const dz = Math.max(0, -19.2 - pz);
+    const dropRatio =
+      0.56 * THREE.MathUtils.smoothstep(dz, 0, 26) +
+      0.44 * THREE.MathUtils.smoothstep(dz, 16, 44.8);
+    const ridgeWave =
+      Math.sin(px * 0.068 + pz * 0.048) * 1.0 +
+      Math.cos(px * 0.115 - pz * 0.085) * 0.5 +
+      Math.sin(px * 0.036 - pz * 0.072) * 0.7;
+    const detailWeight =
+      THREE.MathUtils.smoothstep(dz, 2, 14) *
+      (1 - 0.72 * THREE.MathUtils.smoothstep(-pz, 48, 64));
+
+    const startProfileY = absX <= 13.3 ? TIER3_Y - 0.62 : computeFlankBaseY(-19.2);
+    const shoulderDecay = 1 - THREE.MathUtils.smoothstep(dz, 0, 34);
+    const valleyBase = THREE.MathUtils.lerp(TIER3_Y - 0.62, startProfileY, shoulderDecay);
+
+    return valleyBase - dropRatio * 7.8 + ridgeWave * 0.72 * detailWeight;
+  };
+
   let baseY: number;
 
   // Sawah pocket (z ∈ [-19.2, 13.8], |x| <= 13.8) stays smoothly beneath deck & paddy tiers
-  if (Math.abs(x) <= 13.8 && z >= -19.2 && z <= 13.8) {
+  if (absX <= 13.8 && z >= -19.2 && z <= 13.8) {
     if (z >= -2.55) baseY = TERRACE_Y - 0.62;
     else if (z >= -5.4) {
       const t = (z - -2.55) / (-5.4 - -2.55);
       const s = t * t * (3 - 2 * t);
       baseY = THREE.MathUtils.lerp(TERRACE_Y - 0.62, TIER1_Y - 0.55, s);
     } else if (z >= -9.6) baseY = TIER1_Y - 0.55;
-    else if (z >= -14.1) baseY = TIER2_Y - 0.55;
-    else baseY = TIER3_Y - 0.62;
+    else if (z >= -14.1) {
+      const t = THREE.MathUtils.smoothstep(-z, 9.6, 10.6);
+      baseY = THREE.MathUtils.lerp(TIER1_Y - 0.55, TIER2_Y - 0.55, t);
+      if (z < -12.4) {
+        const t2 = THREE.MathUtils.smoothstep(-z, 12.4, 14.1);
+        baseY = THREE.MathUtils.lerp(baseY, TIER3_Y - 0.62, t2);
+      }
+    } else baseY = TIER3_Y - 0.62;
+  } else if (z < -19.2) {
+    baseY = computeNorthValleyY(x, z);
   } else {
-    // Smooth outward blend into rolling Bogor hillside flanks & misty lower valley
-    let targetY: number;
-    if (z < -19.2) {
-      const valleyDrop = Math.min(1, (-19.2 - z) / 22);
-      const farRise = Math.max(0, (-38 - z) / 28) * 1.8;
-      const flankLift = Math.pow(Math.max(0, (Math.abs(x) - 13.8) / 38), 1.45) * 7.8;
-      targetY = TIER3_Y - 0.62 - valleyDrop * 2.1 + farRise + flankLift + undulate * 0.72;
-    } else {
-      const flankLift = Math.pow(Math.max(0, (Math.abs(x) - 13.3) / 34), 1.35) * 6.8;
-      const rearLift = Math.pow(Math.max(0, (z - 13.7) / 26), 1.25) * 5.2;
-      targetY = TERRACE_Y - 0.62 + flankLift + rearLift + Math.max(0, undulate * 0.65);
-    }
-
-    // Softly pin transition near the sawah/deck edges so zero gaps or clipping appear
-    if (Math.abs(x) > 13.3 && Math.abs(x) < 19.0 && z >= -19.5 && z <= 14.2) {
-      const tx = (Math.abs(x) - 13.3) / 5.7;
-      const sx = tx * tx * (3 - 2 * tx);
-      const edgeY = z >= -2.55 ? TERRACE_Y - 0.62 : z >= -9.6 ? TIER1_Y - 0.55 : z >= -14.1 ? TIER2_Y - 0.55 : TIER3_Y - 0.62;
-      baseY = THREE.MathUtils.lerp(edgeY, targetY, sx);
-    } else if (z < -19.0 && z > -24.0 && Math.abs(x) <= 16.0) {
-      const tz = (-19.0 - z) / 5.0;
-      const sz = tz * tz * (3 - 2 * tz);
-      baseY = THREE.MathUtils.lerp(TIER3_Y - 0.62, targetY, sz);
-    } else if (deckDist < 5.0 && z > 13.7) {
-      const td = deckDist / 5.0;
-      const sd = td * td * (3 - 2 * td);
-      baseY = THREE.MathUtils.lerp(TERRACE_Y - 0.62, targetY, sd);
-    } else {
-      baseY = targetY;
-    }
+    baseY = computeFlankBaseY(z);
   }
+
+  // Smoothly taper extreme outer skirts downward so raw plane edges never expose
+  const northSkirt = THREE.MathUtils.smoothstep(-z, 56, 66);
+  const sideSkirt = THREE.MathUtils.smoothstep(absX, 64, 80);
+  const southSkirt = THREE.MathUtils.smoothstep(z, 44, 54);
+  baseY -= northSkirt * 1.1 + sideSkirt * 4.5 + southSkirt * 2.5;
 
   // Grade hillside earth cleanly along W1..W5, OVERLOOK_CLEARING, and motorcycle parking lot
   if (x < -14.0) {
@@ -1670,6 +2158,28 @@ export function sampleGroundHeight(x: number, z: number): number {
   return TIER2_Y;
 }
 
+/** Someone who walks up to a sign stops where it can still be read; closer, the view goes over the board. */
+function pushOutOfSigns(pos: THREE.Vector3): void {
+  const { side, front, back } = SIGN_KEEP_OUT;
+  for (const { x, z, approach } of Object.values(SIGN_POSTS)) {
+    const sin = Math.sin(approach);
+    const cos = Math.cos(approach);
+    let across = (pos.x - x) * cos - (pos.z - z) * sin;
+    let ahead = (pos.x - x) * sin + (pos.z - z) * cos;
+    if (Math.abs(across) >= side || ahead >= front || ahead <= -back) continue;
+
+    // Out through the nearest edge
+    const toSide = side - Math.abs(across);
+    const toFront = front - ahead;
+    const toBack = ahead + back;
+    if (toFront <= toSide && toFront <= toBack) ahead = front;
+    else if (toBack <= toSide) ahead = -back;
+    else across = across < 0 ? -side : side;
+    pos.x = x + across * cos + ahead * sin;
+    pos.z = z - across * sin + ahead * cos;
+  }
+}
+
 export function clampExplorePosition(pos: THREE.Vector3): void {
   // 1. Outdoors west of cafe left wall (x < -12.6): allow walking on trail, overlook, motorcycle parking lot, AND jalan tikus
   if (pos.x < CAFE_HALL_LAYOUT.doorway.wallX) {
@@ -1717,7 +2227,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
       OVERLOOK_BENCH_COLLIDER.minZ,
       OVERLOOK_BENCH_COLLIDER.maxZ,
     );
-    pushOutCircle(pos, CERT_SIGN_COLLIDER.x, CERT_SIGN_COLLIDER.z, CERT_SIGN_COLLIDER.radius);
+    pushOutOfSigns(pos);
     return;
   }
 
@@ -1819,6 +2329,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
           pos.x = palm.x - Math.sqrt(Math.max(0, palm.radius * palm.radius - pdz * pdz));
         }
       }
+      pushOutOfSigns(pos);
     }
   } else if (pos.z <= STAIR_END_Z - 0.36) {
     // 4. Lower Sawah & Saung
@@ -1827,6 +2338,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
     for (const [ox, oz] of SAUNG_POST_OFFSETS) {
       pushOutCircle(pos, SAUNG_CENTER.x + ox, SAUNG_CENTER.z + oz, 0.34);
     }
+    pushOutOfSigns(pos);
   }
 }
 
@@ -1834,12 +2346,14 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
  * Builds the walkable Bogor terrace extension, staircase, terraced sawah with
  * shimmering water & instanced swaying rice stalks, saung bamboo gazebo,
  * framing coconut/banana palms, warm string lights, wooden desk chair, and
- * 3 interactive wooden signposts.
+ * 4 interactive wooden signposts. `plants` thins out rice, forest and undergrowth
+ * (1 = all of it) for devices that cannot draw the full garden.
  */
 export function buildBogorOutdoorWorld(
   woodMap: THREE.CanvasTexture,
   dotTex: THREE.CanvasTexture,
   initialMood: TerraceWorldMood,
+  plants = 1,
 ): BogorWorldHandle {
   const group = new THREE.Group();
   group.name = 'bogor-outdoor-world';
@@ -1898,6 +2412,9 @@ export function buildBogorOutdoorWorld(
   const rattanMat = trackMat(
     new THREE.MeshStandardMaterial({
       map: rattanTex,
+      emissive: '#ffa64f',
+      emissiveMap: rattanTex,
+      emissiveIntensity: initialMood.lampEmissive * RATTAN_GLOW,
       alphaTest: 0.22,
       side: THREE.DoubleSide,
       roughness: 0.86,
@@ -1919,14 +2436,7 @@ export function buildBogorOutdoorWorld(
 
   // ── 1. Continuous Highland Valley Terrain & Grounded Cafe Patio (26 × 16) ──
   const hillsideGrassMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: hillsideTex.map,
-      bumpMap: hillsideTex.bump,
-      bumpScale: 0.08,
-      vertexColors: true,
-      roughness: 0.96,
-      metalness: 0.0,
-    }),
+    makeMatte({ map: hillsideTex.map, bumpMap: hillsideTex.bump, bumpScale: 0.14, vertexColors: true }),
   );
   const hillsideEarthMat = trackMat(
     new THREE.MeshStandardMaterial({ map: soilTex, color: '#4f3f30', roughness: 0.97, metalness: 0.0 }),
@@ -1935,8 +2445,8 @@ export function buildBogorOutdoorWorld(
     new THREE.MeshStandardMaterial({ color: '#61665e', roughness: 0.92, metalness: 0.02 }),
   );
 
-  // ONE continuous vertex-displaced terrain PlaneGeometry(160, 120, 128, 96) spanning x ∈ [-80, 80], z ∈ [-66, 54]
-  const terrainGeo = trackGeo(new THREE.PlaneGeometry(160, 120, 128, 96));
+  // ONE continuous vertex-displaced terrain PlaneGeometry(160, 120, 192, 144) spanning x ∈ [-80, 80], z ∈ [-66, 54]
+  const terrainGeo = trackGeo(new THREE.PlaneGeometry(160, 120, 192, 144));
   terrainGeo.rotateX(-Math.PI / 2);
   terrainGeo.translate(0, 0, -6);
   const tPos = terrainGeo.attributes.position as THREE.BufferAttribute;
@@ -1945,13 +2455,16 @@ export function buildBogorOutdoorWorld(
   const cMeadow = new THREE.Color('#5a7e3a');
   const cEarth = new THREE.Color('#52402d');
   const cTrail = new THREE.Color('#7a6246');
-  const cForest = new THREE.Color('#224628');
+  const cLushSlope = new THREE.Color('#28522b');
+  const cDeepCanopy = new THREE.Color('#1c3d22');
+  const cRavineShadow = new THREE.Color('#132b18');
   const cTmp = new THREE.Color();
 
   for (let i = 0; i < tPos.count; i++) {
     const x = tPos.getX(i);
     const z = tPos.getZ(i);
-    tPos.setY(i, sampleTerrainY(x, z));
+    const y = sampleTerrainY(x, z);
+    tPos.setY(i, isOnPaddySlope(x, z) ? Math.min(y, samplePaddySlopeY(x, z) - 0.6) : y);
   }
   terrainGeo.computeVertexNormals();
   const tNorm = terrainGeo.attributes.normal as THREE.BufferAttribute;
@@ -1962,12 +2475,29 @@ export function buildBogorOutdoorWorld(
     const slope = 1 - Math.abs(tNorm.getY(i));
     const patch = 0.5 + 0.5 * Math.sin(x * 0.14 + z * 0.12) * Math.cos(x * 0.07 - z * 0.16);
     cTmp.copy(cMoss).lerp(cMeadow, patch * 0.65);
-    if (z < -19.5 || Math.abs(x) > 22) {
-      cTmp.lerp(cForest, THREE.MathUtils.clamp((Math.abs(x) - 18) / 28 + (-19 - z) / 36, 0, 0.72));
+
+    if (z < -9.5 || Math.abs(x) > 22) {
+      const northT = THREE.MathUtils.smoothstep(-z, 9.5, 28.0);
+      const flankT = THREE.MathUtils.smoothstep(Math.abs(x), 20.0, 44.0);
+      // Beside and behind the café the visitor stands right at the slope, so it stays lighter there
+      const outerT = Math.max(northT, flankT * 0.85) * (1 - 0.6 * THREE.MathUtils.smoothstep(z, -4, 10));
+      // Rich tropical mountain greens on the steep foreground valley plunge & outer flanks
+      cTmp.lerp(cLushSlope, outerT * 0.88);
+      const canopyMix = THREE.MathUtils.clamp(northT * 0.72 + (1 - patch) * 0.32, 0, 1);
+      cTmp.lerp(cDeepCanopy, outerT * canopyMix * 0.82);
+
+      // Deepen shadowed ravines & steeper north-facing drop-offs without turning slopes brown
+      const ravineDepth = THREE.MathUtils.clamp((slope - 0.04) * 3.4 + Math.max(0, (-6.2 - y) / 7.5) * 0.55, 0, 1);
+      cTmp.lerp(cRavineShadow, outerT * ravineDepth * 0.68);
     }
-    if (slope > 0.14 || y < -5.2) {
-      cTmp.lerp(cEarth, THREE.MathUtils.clamp((slope - 0.12) * 2.4, 0, 0.58));
+
+    if ((slope > 0.14 || y < -5.2) && z >= -9.5) {
+      const bareMost = THREE.MathUtils.lerp(0.58, 0.24, THREE.MathUtils.smoothstep(z, 0, 10));
+      cTmp.lerp(cEarth, THREE.MathUtils.clamp((slope - 0.12) * 2.4, 0, bareMost));
+    } else if (z < -9.5 && slope > 0.24) {
+      cTmp.lerp(cEarth, THREE.MathUtils.clamp((slope - 0.24) * 0.85, 0, 0.22));
     }
+
     if (x < -14.2) {
       const tr = closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH);
       const edge = tr.dist - tr.radius;
@@ -1983,6 +2513,8 @@ export function buildBogorOutdoorWorld(
         }
       }
     }
+    // Uneven light over the whole hill, so the eye does not pick out the repeated texture
+    cTmp.multiplyScalar(0.84 + groundPatches(x, z, 6.5) * 0.2 + groundPatches(x + 90, z, 2.4) * 0.12);
     tCols[i * 3] = cTmp.r;
     tCols[i * 3 + 1] = cTmp.g;
     tCols[i * 3 + 2] = cTmp.b;
@@ -1990,6 +2522,8 @@ export function buildBogorOutdoorWorld(
   terrainGeo.setAttribute('color', new THREE.BufferAttribute(tCols, 3));
   const terrainMesh = new THREE.Mesh(terrainGeo, hillsideGrassMat);
   terrainMesh.receiveShadow = true;
+  // After the café and the garden, which hide most of it
+  terrainMesh.renderOrder = 5;
   group.add(terrainMesh);
 
   // Deep stone/earth foundation skirt anchoring the 26 × 16 cafe deck straight into the hillside
@@ -2178,11 +2712,19 @@ export function buildBogorOutdoorWorld(
     rm.castShadow = true;
     group.add(rm);
   });
+  // Stepped stone side banks hugging each sawah tier so nothing protrudes above Tier 2/3 or terrain
+  const sideBankSteps = [
+    { d: 4.9, z: -7.25, h: 1.8, y: TIER1_Y - 0.96 },
+    { d: 4.7, z: -11.75, h: 1.6, y: TIER2_Y - 0.86 },
+    { d: 4.6, z: -16.25, h: 1.5, y: TIER3_Y - 0.81 },
+  ];
   [-13.55, 13.55].forEach((sx) => {
-    const sideBank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, 2.5, 14.2)), retainingStoneMat);
-    sideBank.position.set(sx, TIER2_Y - 0.85, -11.9);
-    sideBank.receiveShadow = true;
-    group.add(sideBank);
+    sideBankSteps.forEach((step) => {
+      const sideBank = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.15, step.h, step.d)), retainingStoneMat);
+      sideBank.position.set(sx, step.y, step.z);
+      sideBank.receiveShadow = true;
+      group.add(sideBank);
+    });
   });
 
   // Raised earthen bunds (pematang) separating terraces
@@ -2288,7 +2830,7 @@ export function buildBogorOutdoorWorld(
 
   const randRice = seedRand(2026);
   const stalkData: Array<{ x: number; y: number; z: number; sx: number; sy: number; ry: number; color: THREE.Color }> = [];
-  const targetCount = 2200;
+  const targetCount = Math.round(2200 * plants);
   let guard = 0;
   while (stalkData.length < targetCount && guard < 8000) {
     guard++;
@@ -2336,7 +2878,7 @@ export function buildBogorOutdoorWorld(
   group.add(riceMesh);
 
   // Soft grass/weed tufts along the earthen pematang bunds so terraces blend organically
-  const bundTuftCount = 320;
+  const bundTuftCount = Math.round(320 * plants);
   const bundGrassMesh = new THREE.InstancedMesh(bladeGeo, riceMat, bundTuftCount);
   const bgColor = new THREE.Color();
   const bgRand = seedRand(3033);
@@ -2432,96 +2974,37 @@ export function buildBogorOutdoorWorld(
   group.add(saung);
 
   // ── 7. Feathered Coconut Palms, Banana Clumps & Hillside Rainforest ─────────
-  const trunkMat = trackMat(
-    new THREE.MeshStandardMaterial({ map: palmBarkTex, color: '#9c866e', roughness: 0.94 }),
-  );
-  const frondMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      vertexColors: true,
-      roughness: 0.74,
-      side: THREE.DoubleSide,
-    }),
-  );
-  const bananaStemMat = trackMat(new THREE.MeshStandardMaterial({ color: '#4d7332', roughness: 0.88 }));
-  const bananaLeafMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      vertexColors: true,
-      roughness: 0.66,
-      side: THREE.DoubleSide,
-    }),
-  );
-  const coconutMat = trackMat(new THREE.MeshStandardMaterial({ color: '#5b8232', roughness: 0.65 }));
+  const trunkMat = trackMat(makeMatte({ name: 'palm trunk', map: palmBarkTex }));
+  // One material for all of these leaves, so the palms and bananas of an area are drawn together
+  const leafMat = trackMat(makeMatte({ vertexColors: true, side: THREE.DoubleSide }, true));
 
-  // Feathered pinnate coconut palm frond (rachis spine + 10 pairs of leaflets)
-  const frondGeo = trackGeo(makePinnateFrondGeometry());
   // Layered arched tropical leaf-fan geometry (for curved planter)
   const leafFanGeo = trackGeo(makeLeafFanGeometry(9, 0.58, 0.78));
 
-  const addCoconutPalm = (x: number, y: number, z: number, height: number, leanX: number, leanZ: number, scale = 1) => {
-    const palm = new THREE.Group();
-    palm.position.set(x, y, z);
-    const curve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(0, 0, 0),
-      new THREE.Vector3(leanX * 0.35, height * 0.4, leanZ * 0.35),
-      new THREE.Vector3(leanX, height, leanZ),
-    ]);
-    const trunk = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(curve, 14, 0.14 * scale, 8, false)), trunkMat);
+  const palmCrownGeo = trackGeo(makePalmCrownGeometry(COCONUT_CROWN));
+  COCONUT_PALMS.forEach((palm, i) => {
+    const trunk = new THREE.Mesh(trackGeo(makePalmTrunkGeometry(palm)), trunkMat);
+    trunk.position.set(palm.x, palm.paddy ?? sampleTerrainY(palm.x, palm.z) - 0.1, palm.z);
     trunk.castShadow = true;
-    palm.add(trunk);
+    const crown = new THREE.Mesh(palmCrownGeo, leafMat);
+    crown.position.copy(trunk.position).add(new THREE.Vector3(palm.lean[0], palm.height, palm.lean[1]));
+    crown.rotation.y = i * 1.9;
+    crown.scale.setScalar(palm.scale);
+    group.add(trunk, crown);
+  });
 
-    const crown = new THREE.Group();
-    crown.position.set(leanX, height, leanZ);
-    const frondCount = 11;
-    for (let i = 0; i < frondCount; i++) {
-      const fr = new THREE.Mesh(frondGeo, frondMat);
-      fr.rotation.y = (i / frondCount) * Math.PI * 2 + leanX * 0.2;
-      fr.rotation.x = 0.56 + (i % 3) * 0.22;
-      fr.scale.setScalar(scale * (0.88 + (i % 2) * 0.16));
-      crown.add(fr);
-    }
-    const nutGeo = trackGeo(new THREE.SphereGeometry(0.11 * scale, 8, 6));
-    for (let i = 0; i < 3; i++) {
-      const a = (i / 3) * Math.PI * 2;
-      const nut = new THREE.Mesh(nutGeo, coconutMat);
-      nut.position.set(Math.cos(a) * 0.14 * scale, -0.14 * scale, Math.sin(a) * 0.14 * scale);
-      crown.add(nut);
-    }
-    palm.add(crown);
-    group.add(palm);
-  };
-
-  // Frame outer sides (grounded cleanly to continuous terrain & outer sawah tiers)
-  addCoconutPalm(-14.6, sampleTerrainY(-14.6, -6.8) - 0.1, -6.8, 6.2, 1.0, -0.4, 1.15);
-  addCoconutPalm(-15.8, sampleTerrainY(-15.8, -12.0) - 0.1, -12.0, 6.8, 0.85, 0.3, 1.2);
-  addCoconutPalm(-12.2, TIER3_Y, -17.2, 6.2, 0.9, -0.35, 1.1);
-  addCoconutPalm(14.4, sampleTerrainY(14.4, -6.5) - 0.1, -6.5, 6.1, -1.0, -0.4, 1.15);
-  addCoconutPalm(15.6, sampleTerrainY(15.6, -11.8) - 0.1, -11.8, 6.6, -0.9, 0.25, 1.18);
-  addCoconutPalm(12.4, TIER3_Y, -17.4, 6.1, -0.8, -0.3, 1.08);
-
-  // Curved broad banana leaf with midrib crease & tapered outline
-  const bLeafGeo = trackGeo(makeBananaLeafGeometry());
+  const bananaGeo = trackGeo(makeBananaClumpGeometry());
 
   const addBananaClump = (x: number, y: number, z: number, scale = 1) => {
-    const clump = new THREE.Group();
+    const clump = new THREE.Mesh(bananaGeo, leafMat);
     clump.position.set(x, y, z);
-    const stem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.095 * scale, 0.145 * scale, 1.55 * scale, 7)), bananaStemMat);
-    stem.position.y = 0.78 * scale;
-    clump.add(stem);
-    for (let i = 0; i < 8; i++) {
-      const leaf = new THREE.Mesh(bLeafGeo, bananaLeafMat);
-      leaf.position.y = 1.48 * scale + (i % 2) * 0.08 * scale;
-      leaf.rotation.y = (i / 8) * Math.PI * 2 + (i % 3) * 0.18;
-      leaf.rotation.x = -0.14 + (i % 3) * 0.14;
-      leaf.scale.setScalar(scale * (0.82 + (i % 3) * 0.12));
-      clump.add(leaf);
-    }
+    clump.rotation.y = x * 1.7 + z;
+    clump.scale.setScalar(scale);
     group.add(clump);
   };
 
   // Re-space foreground banana clumps well clear of doorway steps & overlook sightlines
-  addBananaClump(-16.2, sampleTerrainY(-16.2, -3.4) - 0.1, -3.4, 0.92);
+  addBananaClump(-15.7, sampleTerrainY(-15.7, -3.9) - 0.1, -3.9, 0.92);
   addBananaClump(-15.8, sampleTerrainY(-15.8, -11.4) - 0.1, -11.4, 1.0);
   addBananaClump(14.2, sampleTerrainY(14.2, -4.4) - 0.1, -4.4, 0.96);
   addBananaClump(14.8, sampleTerrainY(14.8, -10.2) - 0.1, -10.2, 1.02);
@@ -2561,11 +3044,18 @@ export function buildBogorOutdoorWorld(
     [25.0, -19.0, 4.9, 1.72],
     [22.0, -7.0, 4.2, 1.45],
   ];
+  const sampleTerrainSlope = (x: number, z: number): number => {
+    const gx = (sampleTerrainY(x + 0.6, z) - sampleTerrainY(x - 0.6, z)) / 1.2;
+    const gz = (sampleTerrainY(x, z + 0.6) - sampleTerrainY(x, z - 0.6)) / 1.2;
+    return Math.hypot(gx, gz);
+  };
+
   flankCoords.forEach(([fx, fz, fh, fs], i) => {
     if (isBlockedForForest(fx, fz)) return;
+    const slopeSink = Math.min(0.28, sampleTerrainSlope(fx, fz) * 0.35);
     forestPositions.push({
       x: fx,
-      y: sampleTerrainY(fx, fz) - 0.16,
+      y: sampleTerrainY(fx, fz) - 0.16 - slopeSink,
       z: fz,
       h: fh,
       s: fs,
@@ -2574,16 +3064,19 @@ export function buildBogorOutdoorWorld(
     });
   });
 
+  const rootY = (x: number, z: number): number =>
+    sampleTerrainY(x, z) - 0.18 - Math.min(0.32, sampleTerrainSlope(x, z) * 0.38);
+
   let fGuard = 0;
-  while (forestPositions.length < 168 && fGuard < 3200) {
+  const treeCount = Math.round(168 * plants);
+  while (forestPositions.length < treeCount && fGuard < 3400) {
     fGuard++;
     const x = -48 + forestRand() * 96;
-    const z = -44 + forestRand() * 70;
+    const z = -50 + forestRand() * 76;
     if (isBlockedForForest(x, z)) continue;
-    const y = sampleTerrainY(x, z);
     forestPositions.push({
       x,
-      y: y - 0.18,
+      y: rootY(x, z),
       z,
       h: 2.6 + forestRand() * 2.6,
       s: 0.95 + forestRand() * 0.85,
@@ -2592,31 +3085,31 @@ export function buildBogorOutdoorWorld(
     });
   }
 
+  const besideTerraces = ({ x, z }: { x: number; z: number }) => !isOnPaddySlope(x, z);
+  forestPositions.splice(0, Infinity, ...forestPositions.filter(besideTerraces));
+
+  const backHills = plantBackHills(plants, forestPositions);
+  backHills.trees.forEach(({ x, z, h, s }, i) => {
+    forestPositions.push({ x, y: rootY(x, z), z, h, s, ry: (i * 2.4) % (Math.PI * 2), variant: (i % 2) as 0 | 1 });
+  });
+
   const trunkArch0 = makeTropicalTrunkGeometry(0);
   const trunkArch1 = makeTropicalTrunkGeometry(1);
   trackGeo(trunkArch0.geometry);
   trackGeo(trunkArch1.geometry);
-  const fTrunkMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.94 }),
-  );
+  const fTrunkMat = trackMat(makeMatte({ vertexColors: true }));
   const foliageTex = trackTex(makeFoliageClusterTexture());
   const foliageClusterGeo = trackGeo(makeFoliageClusterGeometry());
   const fCrownMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: foliageTex,
-      alphaTest: 0.42,
-      color: '#ffffff',
-      vertexColors: true,
-      roughness: 0.84,
-      side: THREE.DoubleSide,
-    }),
+    makeMatte({ map: foliageTex, alphaTest: 0.42, vertexColors: true, side: THREE.DoubleSide }, true),
   );
 
   const trees0 = forestPositions.filter((t) => t.variant === 0);
   const trees1 = forestPositions.filter((t) => t.variant === 1);
   const fTrunkMesh0 = new THREE.InstancedMesh(trunkArch0.geometry, fTrunkMat, trees0.length);
   const fTrunkMesh1 = new THREE.InstancedMesh(trunkArch1.geometry, fTrunkMat, trees1.length);
-  const fCrownMesh = new THREE.InstancedMesh(foliageClusterGeo, fCrownMat, forestPositions.length * 5);
+  const crownCount = forestPositions.length * 5;
+  const fCrownMesh = new THREE.InstancedMesh(foliageClusterGeo, fCrownMat, crownCount + backHills.bushes.length);
 
   const fPalette = [
     new THREE.Color('#2d612e'),
@@ -2655,6 +3148,15 @@ export function buildBogorOutdoorWorld(
       fCrownMesh.setColorAt(ci, fPalette[(idx + ti) % fPalette.length]);
     });
   });
+  // A bush is a crown without a tree
+  backHills.bushes.forEach(({ x, z, s }, i) => {
+    dummy.position.set(x, rootY(x, z) + s * 0.32, z);
+    dummy.rotation.set(0.1, i * 2.4, -0.08);
+    dummy.scale.set(s, s * 1.15, s);
+    dummy.updateMatrix();
+    fCrownMesh.setMatrixAt(crownCount + i, dummy.matrix);
+    fCrownMesh.setColorAt(crownCount + i, fPalette[i % fPalette.length]);
+  });
   fTrunkMesh0.instanceMatrix.needsUpdate = true;
   fTrunkMesh1.instanceMatrix.needsUpdate = true;
   fCrownMesh.instanceMatrix.needsUpdate = true;
@@ -2663,46 +3165,55 @@ export function buildBogorOutdoorWorld(
 
   // Undergrowth Layer 1-3: Tropical ferns (~300), broadleaf taro/heliconia (~200), mossy boulders (~60)
   const ugRand = seedRand(9191);
-  const ugMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      vertexColors: true,
-      roughness: 0.8,
-      side: THREE.DoubleSide,
-    }),
-  );
-  const boulderMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      color: '#ffffff',
-      vertexColors: true,
-      roughness: 0.93,
-      metalness: 0.02,
-    }),
-  );
+  const ugMat = trackMat(makeMatte({ vertexColors: true, side: THREE.DoubleSide }, true));
+  const boulderMat = trackMat(makeMatte({ vertexColors: true }));
 
   const fernGeo = trackGeo(makeFernClumpGeometry());
   const broadleafGeo = trackGeo(makeBroadleafClusterGeometry());
   const boulderGeo = trackGeo(makeMossyBoulderGeometry());
 
+  // The south edge of the parking lot and both sides of the lane, which the wide scatter below does not reach
+  const edgeRand = seedRand(6203);
+  const plantEdges = (
+    fullCount: number,
+    minScale: number,
+    maxScale: number,
+    laneEnd: ReadonlyArray<readonly [dx: number, dz: number, scale: number]>,
+  ) => {
+    const spots = laneEnd.map(([dx, dz, s]) => ({ x: LANE_END.x + dx, z: LANE_END.z + dz, s }));
+    const target = spots.length + Math.round(fullCount * plants);
+    for (let tries = 0; spots.length < target && tries < fullCount * 30; tries++) {
+      const x = -60 + edgeRand() * 54;
+      const z = 7 + edgeRand() * 25;
+      if ((x > -40 && z < 20) || isInTrailCorridor(x, z, 1) || !isInTrailCorridor(x, z, 9)) continue;
+      if (forestPositions.some((tree) => Math.hypot(tree.x - x, tree.z - z) < 1.5)) continue;
+      spots.push({ x, z, s: minScale + edgeRand() * (maxScale - minScale) });
+    }
+    return spots;
+  };
+
   const populateUndergrowth = (
-    target: number,
+    fullCount: number,
     geo: THREE.BufferGeometry,
     mat: THREE.Material,
     minScale: number,
     maxScale: number,
     palette: THREE.Color[] | null,
     ySink: number,
+    edges: ReadonlyArray<{ x: number; z: number; s: number }>,
   ) => {
-    const pts: Array<{ x: number; y: number; z: number; s: number; ry: number; rx: number; rz: number }> = [];
+    const target = Math.round(fullCount * plants);
+    let pts: Array<{ x: number; y: number; z: number; s: number; ry: number; rx: number; rz: number; stretch?: number }> = [];
     let g = 0;
     while (pts.length < target && g < target * 18) {
       g++;
       const x = -40 + ugRand() * 80;
-      const z = -34 + ugRand() * 54;
+      const z = -42 + ugRand() * 62;
       if (isBlockedForForest(x, z)) continue;
+      const slopeSink = Math.min(0.24, sampleTerrainSlope(x, z) * 0.36);
       pts.push({
         x,
-        y: sampleTerrainY(x, z) - ySink,
+        y: sampleTerrainY(x, z) - ySink - slopeSink,
         z,
         s: minScale + ugRand() * (maxScale - minScale),
         ry: ugRand() * Math.PI * 2,
@@ -2710,11 +3221,24 @@ export function buildBogorOutdoorWorld(
         rz: (ugRand() - 0.5) * 0.16,
       });
     }
+    pts = pts.filter(besideTerraces);
+    for (const { x, z, s } of edges) {
+      pts.push({
+        x,
+        y: sampleTerrainY(x, z) - ySink - Math.min(0.24, sampleTerrainSlope(x, z) * 0.36),
+        z,
+        s,
+        ry: edgeRand() * Math.PI * 2,
+        rx: (edgeRand() - 0.5) * 0.16,
+        rz: (edgeRand() - 0.5) * 0.16,
+        stretch: 0.88 + edgeRand() * 0.24,
+      });
+    }
     const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
     pts.forEach((p, idx) => {
       dummy.position.set(p.x, p.y, p.z);
       dummy.rotation.set(p.rx, p.ry, p.rz);
-      dummy.scale.set(p.s, p.s * (0.88 + ugRand() * 0.24), p.s);
+      dummy.scale.set(p.s, p.s * (p.stretch ?? 0.88 + ugRand() * 0.24), p.s);
       dummy.updateMatrix();
       mesh.setMatrixAt(idx, dummy.matrix);
       if (palette) {
@@ -2734,6 +3258,7 @@ export function buildBogorOutdoorWorld(
     1.55,
     [new THREE.Color('#86c478'), new THREE.Color('#9fd68d'), new THREE.Color('#73b068')],
     0.05,
+    plantEdges(64, 0.9, 1.6, [[-1.3, 0.1, 1.4], [-1.0, -1.9, 1.3], [-1.2, 2.0, 1.35], [-3.3, 1.9, 1.6]]),
   );
   populateUndergrowth(
     200,
@@ -2743,8 +3268,18 @@ export function buildBogorOutdoorWorld(
     1.45,
     [new THREE.Color('#8ac87d'), new THREE.Color('#a4d892'), new THREE.Color('#76b36b')],
     0.06,
+    plantEdges(44, 0.9, 1.5, [[-3.6, 0.1, 1.7], [-2.6, -2.7, 1.5], [-2.9, 3.0, 1.55], [-3.9, -3.5, 1.6]]),
   );
-  populateUndergrowth(60, boulderGeo, boulderMat, 0.75, 1.65, null, 0.18);
+  populateUndergrowth(
+    60,
+    boulderGeo,
+    boulderMat,
+    0.75,
+    1.65,
+    null,
+    0.18,
+    plantEdges(9, 0.8, 1.5, [[-1.9, -1.0, 2.3], [-2.1, 1.2, 2.5], [-1.0, 2.7, 1.4], [-0.9, -2.6, 1.5]]),
+  );
 
   // ── 8. Bali-Bogor Highland Cafe Hall, Cliffside Slate Bar & String Lights ──
   const cableMat = trackMat(new THREE.MeshBasicMaterial({ color: '#1b1d20' }));
@@ -2770,10 +3305,12 @@ export function buildBogorOutdoorWorld(
   const plasterMat = trackMat(new THREE.MeshStandardMaterial({ color: '#ece3d2', roughness: 0.92 }));
   // Thin dark walnut frame around the chalkboard menu
   const menuFrameMat = sideBeamMat;
-  const shingleMat = trackMat(new THREE.MeshStandardMaterial({ color: '#8a4830', roughness: 0.88 }));
+  const shingleMat = trackMat(makeMatte({ map: trackTex(makeShingleTexture(seedRand(311))) }));
   const glassMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: '#dceef2',
+      emissive: '#ff9a45',
+      emissiveIntensity: 0,
       roughness: 0.12,
       metalness: 0.15,
       transparent: true,
@@ -2976,19 +3513,19 @@ export function buildBogorOutdoorWorld(
   });
 
   // ── 8b. Interior Bali-Bogor Wood & Cream Plaster Cafe Hall (z ∈ [4.8, 13.4])
-  // Cream plastered structural columns with dark walnut vertical wainscoting (inner at x = ±6.4)
-  const colGeo = trackGeo(new THREE.BoxGeometry(0.42, 5.05, 0.42));
-  const wainscotColGeo = trackGeo(new THREE.BoxGeometry(0.48, 1.45, 0.48));
-  [-12.4, CAFE_HALL_LAYOUT.innerColumnXs[0], CAFE_HALL_LAYOUT.innerColumnXs[1], 12.4].forEach((px) => {
-    [7.8, 13.1].forEach((pz) => {
-      const col = new THREE.Mesh(colGeo, plasterMat);
-      col.position.set(px, TERRACE_Y + 2.525, pz);
+  // Teak columns on stone feet, as high as the roof above them
+  const columnFootGeo = trackGeo(new THREE.BoxGeometry(0.56, 0.5, 0.56));
+  [-12.4, ...CAFE_HALL_LAYOUT.innerColumnXs, 12.4].forEach((px) => {
+    const height = cafeCeilingY(px) - 0.06;
+    CAFE_HALL_LAYOUT.columnZs.forEach((pz) => {
+      const col = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.36, height, 0.36)), teakMat);
+      col.position.set(px, TERRACE_Y + height / 2, pz);
       col.castShadow = true;
       col.receiveShadow = true;
       group.add(col);
-      const wc = new THREE.Mesh(wainscotColGeo, sideBeamMat);
-      wc.position.set(px, TERRACE_Y + 0.725, pz);
-      group.add(wc);
+      const foot = new THREE.Mesh(columnFootGeo, stoneMat);
+      foot.position.set(px, TERRACE_Y + 0.25, pz);
+      group.add(foot);
     });
   });
 
@@ -3003,37 +3540,11 @@ export function buildBogorOutdoorWorld(
     });
   });
 
-  // Sloped timber & terracotta-shingle cafe roof (z ∈ [7.6, 13.8])
-  const roofPitch = -0.17;
-  const roofPanel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(26.0, 0.18, 6.4)), shingleMat);
-  roofPanel.position.set(0, TERRACE_Y + 5.1, 10.7);
-  roofPanel.rotation.x = roofPitch;
-  roofPanel.castShadow = true;
-  roofPanel.receiveShadow = true;
-  group.add(roofPanel);
-
-  // Exposed dark-timber ceiling rafters, eaves beams & diagonal knee braces
-  [7.85, 13.1].forEach((bz, idx) => {
-    const hBeam = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(25.4, 0.28, 0.26)), sideBeamMat);
-    hBeam.position.set(0, TERRACE_Y + (idx === 0 ? 4.55 : 5.45), bz);
-    hBeam.castShadow = true;
-    group.add(hBeam);
-  });
-  for (let rx = -12.0; rx <= 12.0; rx += 2.0) {
-    const rafter = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.15, 0.22, 6.2)), sideBeamMat);
-    rafter.position.set(rx, TERRACE_Y + 4.94, 10.7);
-    rafter.rotation.x = roofPitch;
-    group.add(rafter);
-  }
-  [-12.4, CAFE_HALL_LAYOUT.innerColumnXs[0], CAFE_HALL_LAYOUT.innerColumnXs[1], 12.4].forEach((px) => {
-    [7.8, 13.1].forEach((pz) => {
-      const dir = px < 0 ? 1 : -1;
-      const brace = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 1.35, 0.14)), sideBeamMat);
-      brace.position.set(px + dir * 0.48, TERRACE_Y + (pz < 10 ? 4.18 : 4.98), pz);
-      brace.rotation.z = dir * -0.78;
-      group.add(brace);
-    });
-  });
+  // The ceiling gets some of the light from above, as if it came back up from the floor
+  const ceilingMat = trackMat(makeMatte({ map: trackTex(makeBambooWeaveTexture(seedRand(52))) }, true));
+  const cafeRoof = buildCafeRoof({ shingle: shingleMat, ceiling: ceilingMat, frame: sideBeamMat }, trackGeo);
+  cafeRoof.position.y = TERRACE_Y;
+  group.add(cafeRoof);
 
   // Tall dark-walnut framed glass windows & physical open double-door garden exit on left wall (x = -12.6, z ∈ [8.1, 10.7])
   [-12.6, 12.6].forEach((wx) => {
@@ -3173,7 +3684,8 @@ export function buildBogorOutdoorWorld(
         trackGeo(new THREE.BoxGeometry(1.18, 0.36, 0.06)),
         [sideBeamMat, sideBeamMat, sideBeamMat, sideBeamMat, exitMat, exitMat],
       );
-      exitPlaque.position.set(wx + 0.18, TERRACE_Y + 3.55, 9.4);
+      // Level with the lintel, so that nothing of it hangs below the board outside
+      exitPlaque.position.set(wx + 0.18, TERRACE_Y + 3.66, 9.4);
       exitPlaque.rotation.y = Math.PI / 2;
       group.add(exitPlaque);
 
@@ -3188,6 +3700,8 @@ export function buildBogorOutdoorWorld(
         const sx = -13.0 - (s + 0.5) * tStepD;
         const step = new THREE.Mesh(tStepGeo, s % 2 === 0 ? stoneMat : darkWoodMat);
         step.position.set(sx, topY - (tStepH + 0.16) * 0.5, 9.4);
+        // The steps overlap: two sides in one plane flicker
+        step.scale.z = s % 2 === 0 ? 1 : 0.99;
         step.receiveShadow = true;
         step.castShadow = true;
         group.add(step);
@@ -3231,7 +3745,7 @@ export function buildBogorOutdoorWorld(
   group.add(planterSoil);
   for (let i = 0; i < 5; i++) {
     const a = (i / 4) * 1.5 - 0.55;
-    const fan = new THREE.Mesh(leafFanGeo, frondMat);
+    const fan = new THREE.Mesh(leafFanGeo, leafMat);
     fan.position.set(-11.15 + Math.cos(a) * 0.36, TERRACE_Y + 0.38, 11.75 + Math.sin(a) * 0.42);
     fan.rotation.y = i * 0.85;
     fan.scale.setScalar(0.84 + (i % 2) * 0.22);
@@ -3244,20 +3758,122 @@ export function buildBogorOutdoorWorld(
   potMesh.position.set(11.55, TERRACE_Y + 0.39, 11.95);
   potMesh.castShadow = true;
   group.add(potMesh);
-  for (let i = 0; i < 7; i++) {
-    const f = new THREE.Mesh(frondGeo, frondMat);
-    f.position.set(11.55, TERRACE_Y + 0.78, 11.95);
-    f.rotation.y = (i / 7) * Math.PI * 2;
-    f.rotation.x = 0.48 + (i % 3) * 0.16;
-    f.scale.setScalar(0.58 + (i % 2) * 0.12);
-    group.add(f);
-  }
+  const pottedPalm = new THREE.Mesh(trackGeo(makePalmCrownGeometry(POTTED_CROWN)), leafMat);
+  pottedPalm.position.set(11.55, TERRACE_Y + 0.74, 11.95);
+  group.add(pottedPalm);
+
+  // ── 8b2. What the café shows to the parking lot and the lane ──
+  // Windows and boards are pictures on one shared material: a single draw call for all of them
+  const outerWallMat = trackMat(
+    new THREE.MeshLambertMaterial({
+      map: trackTex(makeOuterWallTexture(false)),
+      emissive: '#ffffff',
+      emissiveMap: trackTex(makeOuterWallTexture(true)),
+      emissiveIntensity: initialMood.lampEmissive * OUTER_WALL_GLOW,
+    }),
+  );
+  const outerWallParts: THREE.BufferGeometry[] = [];
+  type Picture = readonly [left: number, top: number, width: number, height: number];
+  const pastePicture = <T extends THREE.BufferGeometry>([left, top, w, h]: Picture, shape: T): T => {
+    const uv = shape.attributes.uv as THREE.BufferAttribute;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setXY(
+        i,
+        (left + uv.getX(i) * w) / OUTER_WALL_PICTURES.width,
+        1 - (top + (1 - uv.getY(i)) * h) / OUTER_WALL_PICTURES.height,
+      );
+    }
+    outerWallParts.push(shape);
+    return shape;
+  };
+  const hangPicture = (
+    picture: Picture,
+    width: number,
+    height: number,
+    turn: number,
+    at: readonly [number, number, number],
+  ) => {
+    pastePicture(picture, new THREE.PlaneGeometry(width, height)).rotateY(turn).translate(at[0], TERRACE_Y + at[1], at[2]);
+  };
+  pastePicture(OUTER_WALL_PICTURES.paper, makeLanternGeometry()).translate(0, TERRACE_Y, 0);
+  const addTrim = (w: number, h: number, d: number, x: number, y: number, z: number, mat = sideBeamMat) => {
+    const trim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w, h, d)), mat);
+    trim.position.set(x, TERRACE_Y + y, z);
+    group.add(trim);
+  };
+
+  const riverStoneMat = trackMat(makeMatte({ map: trackTex(makeRiverStoneTexture(seedRand(1937))) }));
+  const faceWithStone = (width: number, turn: number, x: number, z: number) => {
+    const height = 1.44;
+    const face = trackGeo(new THREE.PlaneGeometry(width, height));
+    const uv = face.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * width) / 2.6, (uv.getY(i) * height) / 2.6);
+    const mesh = new THREE.Mesh(face, riverStoneMat);
+    mesh.position.set(x, TERRACE_Y + height / 2, z);
+    mesh.rotation.y = turn;
+    group.add(mesh);
+  };
+  faceWithStone(24.8, 0, 0, 13.25);
+  faceWithStone(8.4, Math.PI / 2, 12.73, 9);
+  faceWithStone(3.3, -Math.PI / 2, -12.73, 6.45);
+  faceWithStone(2.5, -Math.PI / 2, -12.73, 11.95);
+
+  // The floor sticks out past the walls, where the light inside would reach it
+  addTrim(25.9, 0.11, 0.24, 0, 0.055, 13.35);
+  addTrim(0.3, 0.1, 3.32, -12.86, 0.05, 6.44);
+  addTrim(0.3, 0.1, 2.72, -12.86, 0.05, 12.06);
+
+  // Back wall: sill and header meet those of the side walls at the corners, a post covers each column
+  const backZ = 13.24;
+  addTrim(25.54, 0.11, 0.2, 0, 1.48, backZ + 0.06);
+  addTrim(25.52, 0.17, 0.16, 0, 4.48, backZ + 0.05);
+  const [columnW, columnE] = CAFE_HALL_LAYOUT.innerColumnXs;
+  [-12.4, columnW, columnE, 12.4].forEach((x) => {
+    const height = cafeCeilingY(x) - 0.04;
+    addTrim(0.5, height, 0.14, x, height / 2, backZ + 0.05);
+  });
+  const hangWindows = (from: number, to: number, order: readonly number[]) => {
+    const width = (to - from) / order.length;
+    order.forEach((kind, i) => {
+      const x = from + (i + 0.5) * width;
+      hangPicture(OUTER_WALL_PICTURES.windows[kind], width, 2.88, 0, [x, 2.965, backZ + 0.015]);
+      if (i > 0) addTrim(0.1, 2.88, 0.1, x - width / 2, 2.965, backZ + 0.04);
+    });
+  };
+  hangWindows(columnW + 0.25, columnE - 0.25, [1, 0, 3, 2, 1, 0]);
+  hangWindows(columnE + 0.25, 12.15, [3, 0, 1]);
+
+  // The name, in the bay next to the parking lot, under two lamps
+  const boardX = (columnW - 12.4) / 2;
+  addTrim(4.1, 1.5, 0.08, boardX, 3.05, backZ + 0.05);
+  hangPicture(OUTER_WALL_PICTURES.board, 3.98, 1.4, 0, [boardX, 3.05, backZ + 0.095]);
+  [-1.05, 1.05].forEach((dx) => {
+    addTrim(0.035, 0.035, 0.52, boardX + dx, 4.36, backZ + 0.3, blackMetalMat);
+    const shade = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.17, 0.17, 10, 1, true)), blackMetalMat);
+    shade.position.set(boardX + dx, TERRACE_Y + 4.28, backZ + 0.55);
+    group.add(shade);
+    const bulb = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 8, 6)), bulbMat);
+    bulb.position.set(boardX + dx, TERRACE_Y + 4.21, backZ + 0.55);
+    group.add(bulb);
+  });
+
+  // Under the front gable, for who looks up from the paddies
+  addTrim(3.5, 1.28, 0.08, 0, 5.66, 6.24);
+  hangPicture(OUTER_WALL_PICTURES.board, 3.38, 1.18, Math.PI, [0, 5.66, 6.195]);
+
+  // The same board above the door, for who comes walking up the lane
+  addTrim(0.08, 1.06, 2.96, -12.82, 4.04, 9.4);
+  hangPicture(OUTER_WALL_PICTURES.board, 2.84, 1.0, -Math.PI / 2, [-12.865, 4.04, 9.4]);
+  group.add(new THREE.Mesh(trackGeo(mergeSimpleGeos(outerWallParts)), outerWallMat));
 
   // ── 8c. Spacious Barista Espresso Counter Pavilion (z = 11.65, counterRig z = -0.10 -> 11.55)
   const cafeBar = new THREE.Group();
   cafeBar.position.set(0, TERRACE_Y, 11.65);
-  const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(24.8, 5.25, 0.28)), plasterMat);
-  backWall.position.set(0, 2.625, 1.45);
+  const backWall = new THREE.Mesh(
+    trackGeo(new THREE.ExtrudeGeometry(cafeWallShape(), { depth: 0.28, bevelEnabled: false })),
+    plasterMat,
+  );
+  backWall.position.set(0, 0, 1.31);
   backWall.receiveShadow = true;
   cafeBar.add(backWall);
   // Dark walnut vertical wainscoting along entire rear cafe wall
@@ -3714,11 +4330,11 @@ export function buildBogorOutdoorWorld(
   );
   splash.position.set(0, 1.58, 0.54);
   counterRig.add(splash);
-  const beamTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(24.8, 0.22, 0.36)), sideBeamMat);
-  beamTrim.position.set(0, 5.14, 1.38);
+  const beamTrim = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(12.5, 0.2, 0.36)), sideBeamMat);
+  beamTrim.position.set(0, 4.86, 1.38);
   cafeBar.add(beamTrim);
   // 3 woven rattan dome pendant lamps hanging higher & recessed slightly forward so menu stays unobstructed
-  [-2.55, 0, 2.55].forEach((px) => addRattanPendant(cafeBar, px, 4.95, 3.92, -0.35, 0.92));
+  [-2.55, 0, 2.55].forEach((px) => addRattanPendant(cafeBar, px, cafeCeilingY(px), 3.92, -0.35, 0.92));
   group.add(cafeBar);
 
   // ── 8d. 5 Solid-Slab Teak X-Trestle Dining Tables + Wishbone Chairs + Rattan Pendants
@@ -3794,9 +4410,9 @@ export function buildBogorOutdoorWorld(
     addWishboneChair(bGroup, 0, -0.96, 0);
     addWishboneChair(bGroup, 0, 0.96, Math.PI);
 
-    // Woven rattan pendant hanging over every indoor/covered table (z > 4.5)
+    // Woven rattan pendant hanging over every indoor/covered table (z > 4.5), from under the edge of the roof
     if (bz > 4.5) {
-      addRattanPendant(bGroup, 0, 4.92, 3.05, 0, 0.92);
+      addRattanPendant(bGroup, 0, cafeCeilingY(bx), 3.05, Math.abs(bx) < 6.1 ? 0.5 : 0, 0.92);
     }
 
     group.add(bGroup);
@@ -3834,14 +4450,12 @@ export function buildBogorOutdoorWorld(
     ltLeg.position.set(lx, 0.3, lz);
     lounge.add(ltLeg);
   });
-  addRattanPendant(lounge, 0, 5.1, 3.35, -0.2, 0.95);
+  addRattanPendant(lounge, 0, cafeCeilingY(9), 3.35, -0.2, 0.95);
   group.add(lounge);
 
-  // Outer perimeter garden trees grounded cleanly onto the continuous hillside flanks (clear of trail)
-  addCoconutPalm(-16.4, sampleTerrainY(-16.4, 4.2) - 0.12, 4.2, 6.6, 0.8, -0.6, 1.15);
-  addCoconutPalm(16.2, sampleTerrainY(16.2, 3.6) - 0.12, 3.6, 6.4, -0.9, -0.4, 1.12);
-  // Keep parking lot clear of foreground banana clumps
-  addBananaClump(-16.2, sampleTerrainY(-16.2, 20.6) - 0.12, 20.6, 1.12);
+  // Bananas on the hillside around the café, clear of the trail
+  // Far enough from the parking lot to keep its leaves out of a visitor's face
+  addBananaClump(-16.2, sampleTerrainY(-16.2, 22.4) - 0.12, 22.4, 1.12);
   addBananaClump(15.4, sampleTerrainY(15.4, 8.2) - 0.12, 8.2, 1.18);
   addBananaClump(-15.6, sampleTerrainY(-15.6, -0.6) - 0.12, -0.6, 1.15);
   addBananaClump(15.4, sampleTerrainY(15.4, -0.4) - 0.12, -0.4, 1.15);
@@ -4407,9 +5021,7 @@ export function buildBogorOutdoorWorld(
   addOjekDriver(-19.1, 14.6, 2.6, false);
 
   // High Cafe String Lights across open front patio (y = 3.25..3.65, world Y = 4.4..4.8 above floor!)
-  const bulbGeo = trackGeo(new THREE.SphereGeometry(0.075, 10, 8));
-  const sockGeo = trackGeo(new THREE.CylinderGeometry(0.028, 0.036, 0.085, 6));
-  const stringBulbs: THREE.Group[] = [];
+  const bulbPoints: THREE.Vector3[] = [];
 
   [-2.4, 2.6, 7.2].forEach((sz) => {
     const curve = new THREE.CatmullRomCurve3([
@@ -4424,19 +5036,34 @@ export function buildBogorOutdoorWorld(
 
     const bulbCount = 13;
     for (let i = 1; i <= bulbCount; i++) {
-      const pt = curve.getPoint(i / (bulbCount + 1));
-      const b = new THREE.Group();
-      b.position.copy(pt);
-      const sock = new THREE.Mesh(sockGeo, socketMat);
-      sock.position.y = -0.04;
-      b.add(sock);
-      const bulb = new THREE.Mesh(bulbGeo, bulbMat);
-      bulb.position.y = -0.12;
-      b.add(bulb);
-      group.add(b);
-      stringBulbs.push(b);
+      bulbPoints.push(curve.getPoint(i / (bulbCount + 1)));
     }
   });
+
+  // Both parts hang from the cable, so they share one set of transforms
+  const bulbs = new THREE.InstancedMesh(
+    trackGeo(new THREE.SphereGeometry(0.075, 10, 8).translate(0, -0.12, 0)),
+    bulbMat,
+    bulbPoints.length,
+  );
+  const sockets = new THREE.InstancedMesh(
+    trackGeo(new THREE.CylinderGeometry(0.028, 0.036, 0.085, 6).translate(0, -0.04, 0)),
+    socketMat,
+    bulbPoints.length,
+  );
+  sockets.instanceMatrix = bulbs.instanceMatrix;
+  const swingBulbs = (elapsed: number) => {
+    bulbPoints.forEach((point, i) => {
+      dummy.position.copy(point);
+      dummy.rotation.set(0, 0, Math.sin(elapsed * 0.8 + i * 0.7) * 0.04);
+      dummy.scale.setScalar(1);
+      dummy.updateMatrix();
+      bulbs.setMatrixAt(i, dummy.matrix);
+    });
+    bulbs.instanceMatrix.needsUpdate = true;
+  };
+  swingBulbs(0);
+  group.add(bulbs, sockets);
 
   // Warm doorway, saung & trail PointLights so night exploration feels cozy and navigable (never pitch-black)
   const trailGlowLights: THREE.PointLight[] = [];
@@ -4468,6 +5095,10 @@ export function buildBogorOutdoorWorld(
   const stringGlow = new THREE.PointLight('#ffb75c', initialMood.lampEmissive * 1.4, 22, 1.4);
   stringGlow.position.set(0, 3.1, 4.5);
   group.add(stringGlow);
+  // The café as seen from the garden, the parking lot and the lane
+  const hallGlow = new THREE.PointLight('#ffb866', 0, 22, 1);
+  hallGlow.position.set(-5, TERRACE_Y + 3.8, 8.4);
+  group.add(hallGlow);
 
   // ── 9. Valley Mist Sprites over Tier 3 before Gunung Salak ─────────────────
   const mistMat = trackMat(
@@ -4489,7 +5120,7 @@ export function buildBogorOutdoorWorld(
     mistSprites.push({ sprite: sp, baseX: bx, speed: 0.14 + (i % 3) * 0.05, phase: i * 1.1 });
   }
 
-  // ── 10. Three Interactive Wooden Signposts + Chair Seat Interactable ───────
+  // ── 10. Four Interactive Wooden Signposts + Chair Seat Interactable ───────
   const interactables: BogorWorldHandle['interactables'] = [
     {
       id: 'seat-chair',
@@ -4509,76 +5140,21 @@ export function buildBogorOutdoorWorld(
     }),
   );
   const pinGeo = trackGeo(new THREE.OctahedronGeometry(0.11, 0));
-  const animatedPins: Array<{ mesh: THREE.Mesh; baseY: number; phase: number }> = [];
+  const animatedPins: Array<{ mesh: THREE.Mesh; x: number; z: number; baseY: number; phase: number }> = [];
 
-  const signpostSpecs: Array<{
-    id: string;
-    x: number;
-    y: number;
-    z: number;
-    rotY: number;
-    title: string;
-    subtitle: string;
-    target: InteractTarget;
-  }> = [
-    {
-      id: 'sign-portfolio',
-      x: 7.9,
-      y: TERRACE_Y,
-      z: -1.3,
-      rotY: -0.35,
-      title: 'KARYA',
-      subtitle: 'WORK • [E]',
-      target: { kind: 'workspace', tab: 'portfolio', labelId: 'Karya', labelEn: 'Work' },
-    },
-    {
-      id: 'sign-journey',
-      x: -1.6,
-      y: TIER1_Y,
-      z: -7.2,
-      rotY: 0.42,
-      title: 'RIWAYAT',
-      subtitle: 'JOURNEY • [E]',
-      target: { kind: 'workspace', tab: 'journey', labelId: 'Riwayat & Sekolah', labelEn: 'Journey & School' },
-    },
-    {
-      id: 'sign-contact',
-      x: -6.0,
-      y: TERRACE_Y,
-      z: -1.2,
-      rotY: 0.38,
-      title: 'KONTAK',
-      subtitle: 'CONTACT • [E]',
-      target: { kind: 'workspace', tab: 'contact', labelId: 'Kontak', labelEn: 'Contact' },
-    },
-    {
-      id: 'sign-certificates',
-      x: -17.6,
-      y: sampleGroundHeight(-17.6, -6.6),
-      z: -6.6,
-      rotY: 0.45,
-      title: 'SERTIFIKAT',
-      subtitle: 'CERTIFICATES • [E]',
-      target: {
-        kind: 'workspace',
-        tab: 'certificates',
-        labelId: 'Sertifikat & Penghargaan',
-        labelEn: 'Certificates & Awards',
-      },
-    },
-  ];
-
-  signpostSpecs.forEach((s, idx) => {
+  SECTIONS.forEach(({ id: tab, labelId, labelEn }, idx) => {
+    const { x, z, turn } = SIGN_POSTS[tab];
+    const y = sampleGroundHeight(x, z);
     const postGroup = new THREE.Group();
-    postGroup.position.set(s.x, s.y, s.z);
-    postGroup.rotation.y = s.rotY;
+    postGroup.position.set(x, y, z);
+    postGroup.rotation.y = turn;
 
     const pole = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.14, 2.32, 0.14)), darkWoodMat);
     pole.position.y = 1.16;
     pole.castShadow = true;
     postGroup.add(pole);
 
-    const signTex = trackTex(makeSignTexture(s.title, s.subtitle));
+    const signTex = trackTex(makeSignTexture(labelId.toUpperCase(), labelEn.toUpperCase()));
     const plaqueMat = trackMat(new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.82 }));
     const plaque = new THREE.Mesh(
       trackGeo(new THREE.BoxGeometry(1.24, 0.48, 0.08)),
@@ -4591,14 +5167,14 @@ export function buildBogorOutdoorWorld(
     const pin = new THREE.Mesh(pinGeo, pinMat);
     pin.position.y = 2.52;
     postGroup.add(pin);
-    animatedPins.push({ mesh: pin, baseY: 2.52, phase: idx * 1.4 });
+    animatedPins.push({ mesh: pin, x, z, baseY: 2.52, phase: idx * 1.4 });
 
     group.add(postGroup);
     interactables.push({
-      id: s.id,
-      position: new THREE.Vector3(s.x, s.y + 1.5, s.z),
+      id: `sign-${tab}`,
+      position: new THREE.Vector3(x, y + 1.5, z),
       radius: 2.8,
-      target: s.target,
+      target: { kind: 'workspace', tab, labelId, labelEn },
       mesh: postGroup,
     });
   });
@@ -4612,13 +5188,19 @@ export function buildBogorOutdoorWorld(
   const tmpWater2 = new THREE.Color();
   let curLampEmissive = initialMood.lampEmissive;
 
-  const update = (elapsed: number, dt: number, mood: TerraceWorldMood, reducedMotion: boolean) => {
-    const smooth = 1 - Math.exp(-3.2 * Math.min(dt, 0.1));
+  const update = (elapsed: number, dt: number, mood: TerraceWorldMood, reducedMotion: boolean, viewer: THREE.Vector3) => {
+    // With reduced motion a change is drawn in a single frame, so it has to be complete in that frame
+    const smooth = reducedMotion ? 1 : 1 - Math.exp(-3.2 * Math.min(dt, 0.1));
 
     // Warm string lights & pagoda lanterns glow up smoothly at dusk/night
     curLampEmissive += (mood.lampEmissive - curLampEmissive) * smooth;
     bulbMat.emissiveIntensity = curLampEmissive;
     pagodaGlowMat.emissiveIntensity = Math.max(0.18, curLampEmissive * 0.95);
+    outerWallMat.emissiveIntensity = curLampEmissive * OUTER_WALL_GLOW;
+    rattanMat.emissiveIntensity = curLampEmissive * RATTAN_GLOW;
+    const outside = outsideCafe(viewer.x, viewer.z);
+    hallGlow.intensity = curLampEmissive * outside * 9;
+    glassMat.emissiveIntensity = curLampEmissive * outside * 0.1;
     stringGlow.intensity = Math.max(0, curLampEmissive * 1.45);
     barGlow.intensity = Math.max(1.2, curLampEmissive * 2.1);
     const trailInt = curLampEmissive > 0.45 ? curLampEmissive * 1.65 : 0;
@@ -4636,6 +5218,12 @@ export function buildBogorOutdoorWorld(
     mistMat.color.lerp(mood.mistColor, smooth);
     mistMat.opacity = mood.mistOpacity * 0.58;
 
+    for (const pin of animatedPins) {
+      const scale = signPinScale(Math.hypot(viewer.x - pin.x, viewer.z - pin.z));
+      pin.mesh.visible = scale > 0.01;
+      pin.mesh.scale.setScalar(scale);
+    }
+
     if (reducedMotion) {
       windUniforms.uWindAmp.value = 0;
       return;
@@ -4648,10 +5236,7 @@ export function buildBogorOutdoorWorld(
     waterMat1.opacity = 0.56 + Math.sin(elapsed * 0.9) * 0.07;
     waterMat2.opacity = 0.66 + Math.cos(elapsed * 1.15) * 0.08;
 
-    // Gentle string light sway
-    stringBulbs.forEach((b, i) => {
-      b.rotation.z = Math.sin(elapsed * 0.8 + i * 0.7) * 0.04;
-    });
+    swingBulbs(elapsed);
 
     // Floating signpost pins
     animatedPins.forEach((p) => {
@@ -4665,11 +5250,20 @@ export function buildBogorOutdoorWorld(
     });
   };
 
+  mergeStaticMeshes(group, new Set(animatedPins.map((pin) => pin.mesh))).forEach((mesh) => {
+    trackGeo(mesh.geometry);
+    trackMat(mesh.material as THREE.Material);
+  });
+  splitInstancesByArea(group);
+
   const dispose = () => {
+    group.traverse((object) => {
+      if (object instanceof THREE.InstancedMesh) object.dispose();
+    });
     ownedGeos.forEach((g) => g.dispose());
     ownedMats.forEach((m) => m.dispose());
     ownedTexs.forEach((t) => t.dispose());
   };
 
-  return { group, interactables, update, getGroundHeight, clampPlayerPosition, dispose };
+  return { group, interactables, update, getGroundHeight, clampPlayerPosition, hillside: hillsideTex.map, dispose };
 }
