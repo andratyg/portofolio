@@ -43,7 +43,13 @@ export function GuestbookList({ entries }: GuestbookListProps) {
     if (!iso) return '';
     const d = new Date(iso);
     if (isNaN(d.getTime())) return '';
-    return d.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString(language === 'id' ? 'id-ID' : 'en-US', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      // Not the visitor's own time zone: the first render has to match the server's HTML.
+      timeZone: 'Asia/Jakarta',
+    });
   };
 
   const safeEntries = Array.isArray(entries) ? entries : [];

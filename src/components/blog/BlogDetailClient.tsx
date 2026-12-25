@@ -54,6 +54,8 @@ export function BlogDetailClient({ initialBlog, slug, initialProfile }: BlogDeta
     day: 'numeric',
     month: 'long',
     year: 'numeric',
+    // Not the visitor's own time zone: the first render has to match the server's HTML.
+    timeZone: 'Asia/Jakarta',
   });
   const role = (language === 'id' ? profile.roleId : profile.roleEn) || tt('Siswa PPLG, SMK Wikrama Bogor', 'PPLG student, SMK Wikrama Bogor');
 

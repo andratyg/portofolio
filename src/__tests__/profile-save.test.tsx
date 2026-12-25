@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PROFILE } from '@/lib/types';
 
 const { database } = vi.hoisted(() => ({ database: { profile: {} as Record<string, unknown> } }));
@@ -30,6 +30,7 @@ vi.mock('@/lib/admin-id-token', () => ({ adminIdToken: async () => 'token' }));
 import { ProjectStoreProvider, useProjectStore } from '@/stores/ProjectStore';
 
 vi.stubGlobal('window', { location: { pathname: '/admin' } });
+afterAll(() => vi.unstubAllGlobals());
 
 /** What the dashboard has in hand after opening it. */
 function openDashboard() {

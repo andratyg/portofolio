@@ -8,6 +8,7 @@
 
 import React, { useState, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { usePathname } from 'next/navigation';
 
 function safeDynamic<T extends React.ComponentType<any>>(
   importFn: () => Promise<{ default: T } | T>
@@ -54,6 +55,7 @@ const AchievementModal = safeDynamic(
 
 export function ClientShell() {
   const [isIdle, setIsIdle] = useState(false);
+  const isAdmin = usePathname()?.startsWith('/admin');
 
   useEffect(() => {
     // Auto-reload once if an outdated deployment chunk, stylesheet, or hydration mismatch fails with 404
@@ -111,10 +113,12 @@ export function ClientShell() {
   return (
     <>
       <DynamicIslandNotification />
-      <CommandPalette />
+      {/* Search opens another page at once. In /admin that would throw typed text away. */}
+      {!isAdmin && <CommandPalette />}
       <DeveloperTerminal />
       <AchievementModal />
-      <ScrollProgressButton />
+      {/* The lists in /admin have their edit and delete buttons in this corner on a phone. */}
+      {!isAdmin && <ScrollProgressButton />}
       <ZoomOverlay />
       {isIdle && (
         <>

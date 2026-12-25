@@ -97,6 +97,8 @@ export function BlogListClient({ initialBlogs = [] }: BlogListClientProps) {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
+      // Not the visitor's own time zone: the first render has to match the server's HTML.
+      timeZone: 'Asia/Jakarta',
     });
   const titleOf = (b: BlogPost) => (language === 'id' ? b.titleId || b.titleEn : b.titleEn || b.titleId);
   const summaryOf = (b: BlogPost) => (language === 'id' ? b.summaryId || b.summaryEn : b.summaryEn || b.summaryId);

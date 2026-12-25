@@ -6,7 +6,14 @@ import type { Certificate, Experience } from '@/lib/types';
 
 const { certificates, experiences } = vi.hoisted(() => ({
   certificates: [
-    { id: 'aws', year: 'Jan 9, 2026', titleId: 'Dasar Cloud', issuer: 'AWS' },
+    {
+      id: 'aws',
+      year: 'Jan 9, 2026',
+      titleId: 'Dasar Cloud',
+      issuer: 'AWS',
+      fullDescriptionId: 'Belajar layanan dasar AWS.',
+      shortDescriptionId: 'Kalimat lama yang tidak terlihat di admin.',
+    },
     { id: 'juara', year: 'MEI-2026', titleId: 'JuaraVibeCoding', issuer: 'Dicoding dan DBS Foundation.' },
     { id: 'finalis', year: '9 September 2026', titleId: 'Finalis Bogor', issuer: 'Kota Bogor' },
   ] as Certificate[],
@@ -50,6 +57,15 @@ describe('the list for search engines', () => {
       '1 Finalis Bogor',
       '2 JuaraVibeCoding',
       '3 Dasar Cloud',
+    ]);
+  });
+
+  it('describes a certificate with the text the owner can edit, and leaves an empty one out', async () => {
+    const list = structuredData<{ itemListElement: { item: { name: string; description?: string } }[] }>(await CertificatesPage());
+    expect(list.itemListElement.map(({ item }) => [item.name, item.description])).toEqual([
+      ['Finalis Bogor', undefined],
+      ['JuaraVibeCoding', undefined],
+      ['Dasar Cloud', 'Belajar layanan dasar AWS.'],
     ]);
   });
 

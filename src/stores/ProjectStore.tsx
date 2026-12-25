@@ -18,7 +18,9 @@ import {
   Theme,
   resolveOwnerName
 } from '@/lib/types';
+import type { Backup } from '@/lib/backup';
 import { savedFacts } from '@/lib/profile';
+import { saveErrorText } from '@/lib/save-error';
 import { useFirestore, useCollection, useDoc, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -54,8 +56,8 @@ interface ProjectStoreType {
   deleteBlog: (id: string) => Promise<void>;
   addShortLink: (link: ShortLink) => Promise<void>;
   deleteShortLink: (slug: string) => Promise<void>;
-  backupData: () => void;
-  restoreData: (json: string) => Promise<void>;
+  backupData: () => Promise<void>;
+  restoreData: (backup: Backup) => Promise<void>;
 }
 
 const defaultStats = DEFAULT_STATS;
@@ -312,6 +314,21 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
   };
 
   const backupData = async () => {
+    // What could not be read is an empty list or default text here, and the file would still look complete.
+    const parts = [adminProjects, adminCerts, adminTests, adminJourney, adminBlogs, adminTechSkills, adminShortLinks, adminProfile];
+    const [{ doc, getDocFromServer }, { backupContents }, db] = await Promise.all([
+      import('firebase/firestore'), import('@/lib/backup'), getSafeDb(),
+    ]);
+    // Without a connection a list is empty too, and reports nothing. This read fails instead.
+    const isConnected = await getDocFromServer(doc(db, 'portfolioOwner', 'profile')).then(() => true, () => false);
+    if (!isConnected || parts.some((part) => !part)) {
+      toast({
+        variant: "destructive",
+        title: "Cadangan Belum Dibuat",
+        description: "Belum semua data terbaca, jadi isinya tidak akan lengkap. Periksa koneksi internet. Muat ulang halaman ini, lalu coba lagi."
+      });
+      return;
+    }
     const data = {
       projects,
       certificates,
@@ -329,32 +346,45 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `karyapro-backup-${new Date().toISOString().split('T')[0]}.json`;
+    // 'sv-SE' writes a date as YYYY-MM-DD.
+    a.download = `cadangan-portofolio-${new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' })}.json`;
     a.click();
-    toast({ title: "Backup Created", description: "JSON file downloaded." });
+    // Some browsers only start reading the file after the click.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    toast({
+      title: "Cadangan Berhasil Dibuat",
+      description: `${a.download} ada di folder unduhan. Isinya ${backupContents(data).join(', ')}. Pesan masuk, buku tamu, dan PDF CV tidak ikut.`
+    });
   };
 
-  const restoreData = async (json: string) => {
+  const restoreData = async (backup: Backup) => {
     const db = await getSafeDb();
     try {
-      const { doc, writeBatch } = await import('firebase/firestore');
-      const data = JSON.parse(json);
+      const { doc, getDocFromServer, writeBatch } = await import('firebase/firestore');
+      const pRef = doc(db, 'portfolioOwner', 'profile');
+      // Without a connection a write waits for one and reports nothing. This read fails instead.
+      const saved = await getDocFromServer(pRef);
+      if (saved.exists() && !adminProfile) throw new Error('Profil yang sekarang belum terbaca. Muat ulang halaman ini dulu.');
       const batch = writeBatch(db);
-      if (!data.projects || !data.certificates) throw new Error("Invalid format");
-      data.projects.forEach((p: any) => batch.set(doc(db, 'projects', p.id), p, { merge: true }));
-      data.certificates.forEach((c: any) => batch.set(doc(db, 'certificates', c.id), c, { merge: true }));
-      data.testimonials?.forEach((t: any) => batch.set(doc(db, 'testimonials', t.id), t, { merge: true }));
-      data.experiences?.forEach((e: any) => batch.set(doc(db, 'careerTimelineEntries', e.id), e, { merge: true }));
-      data.blogs?.forEach((b: any) => batch.set(doc(db, 'blogs', b.id), b, { merge: true }));
-      data.techSkills?.forEach((s: any) => batch.set(doc(db, 'techSkills', s.id), s, { merge: true }));
-      data.shortLinks?.forEach((l: any) => batch.set(doc(db, 'shortLinks', l.slug || l.id), l, { merge: true }));
+      backup.projects.forEach((p) => batch.set(doc(db, 'projects', p.id), p, { merge: true }));
+      backup.certificates.forEach((c) => batch.set(doc(db, 'certificates', c.id), c, { merge: true }));
+      backup.testimonials.forEach((t) => batch.set(doc(db, 'testimonials', t.id), t, { merge: true }));
+      backup.experiences.forEach((e) => batch.set(doc(db, 'careerTimelineEntries', e.id), e, { merge: true }));
+      backup.blogs.forEach((b) => batch.set(doc(db, 'blogs', b.id), b, { merge: true }));
+      backup.techSkills.forEach((s) => batch.set(doc(db, 'techSkills', s.id), s, { merge: true }));
+      backup.shortLinks.forEach((l) => batch.set(doc(db, 'shortLinks', l.slug || l.id), l, { merge: true }));
+      if (backup.profile || backup.stats) {
+        // An uploaded PDF is not in the file. The CV there is now stays, and a link to a deleted PDF does not come back.
+        const { cvUrl, cvFileName, cvUpdatedAt, cvStoragePath } = profile;
+        const cv = cvUrl || backup.profile?.cvStoragePath ? { cvUrl, cvFileName, cvUpdatedAt, cvStoragePath } : {};
+        const restored = await profileDocument({ ...profile, ...backup.profile, ...cv }, { ...stats, ...backup.stats });
+        batch.set(pRef, restored, { merge: true });
+      }
       await batch.commit();
-      await triggerRevalidate();
-      toast({ title: "Restore Successful" });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Restore Failed", description: e.message });
-      throw e;
+      throw new Error(`Cadangan gagal dipulihkan dan tidak ada yang berubah. ${saveErrorText(e)}`, { cause: e });
     }
+    await triggerRevalidate();
   };
 
   const addProject = async (project: Project) => {
@@ -522,11 +552,10 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     await deleteDoc(doc(db, 'shortLinks', slug));
   };
 
-  const updateProfileAndStats = async (newProfile: ProfileData, newStats: PortfolioStats) => {
-    const db = await getSafeDb();
-    const { doc, setDoc } = await import('firebase/firestore');
+  /** The profile and the numbers, the way `portfolioOwner/profile` stores them. */
+  const profileDocument = async (newProfile: ProfileData, newStats: PortfolioStats) => {
     const { sanitizeFirestoreData } = await import('@/firebase/non-blocking-updates');
-    const dataToUpdate = sanitizeFirestoreData({
+    return sanitizeFirestoreData({
       name: newProfile.name || defaultProfile.name,
       roleId: newProfile.roleId || defaultProfile.roleId,
       roleEn: newProfile.roleEn || defaultProfile.roleEn,
@@ -600,8 +629,13 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
       resumeTitleEn: newProfile.resumeTitleEn ?? '',
       updatedAt: new Date().toISOString()
     });
+  };
+
+  const updateProfileAndStats = async (newProfile: ProfileData, newStats: PortfolioStats) => {
+    const db = await getSafeDb();
+    const { doc, setDoc } = await import('firebase/firestore');
     const pRef = doc(db, 'portfolioOwner', 'profile');
-    await setDoc(pRef, dataToUpdate, { merge: true });
+    await setDoc(pRef, await profileDocument(newProfile, newStats), { merge: true });
     await triggerRevalidate();
   };
 
@@ -666,7 +700,7 @@ export const useProjectStore = () => {
       deleteBlog: async () => { },
       addShortLink: async () => { },
       deleteShortLink: async () => { },
-      backupData: () => { },
+      backupData: async () => { },
       restoreData: async () => { },
     };
   }

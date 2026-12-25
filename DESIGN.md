@@ -115,6 +115,18 @@ Judul dan keterangan seksi di semua tema ditulis polos dan langsung ("Karya", "S
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.
 
+## Dashboard admin (`/admin`)
+
+Dipakai pemilik di laptop dan HP untuk mengisi situs, jadi yang utama cepat dan jelas: **ENERGY 1 / RHYTHM 1 / MOTION 1**. Warnanya token shadcn (`--primary`, `--card`), bukan token tema, supaya tampilannya sama di tema mana pun.
+
+- **Di bawah 1280px**: satu menu berkelompok (`AdminMenu`). Bagian yang berupa daftar (Proyek, Sertifikat, Journey, Tech Stack, Blog, Testimoni, Short Link) menampilkan daftarnya dulu; formulirnya terbuka lewat tombol "Tambah ..." atau ikon pensil, dan ditutup lewat "Kembali ke daftar" atau tombol Kembali. Mulai 1280px menunya tab, dan formulir berdampingan dengan daftarnya.
+- **Tombol di tiap baris** (`RowAction`, `RowLink`) selalu tampil, minimal 44x44px, dan menyebut barangnya untuk pembaca layar ("Hapus proyek Sigi").
+- **Isian** memakai `useDraft()` atau `useItemForm()`: data baru dari Firestore hanya masuk ke kolom yang belum diketik. Isian dihitung tersimpan setelah server menjawab, lalu formulirnya menampilkan yang benar-benar tersimpan. Bagian yang belum disimpan ditandai di menu, dan pemilik ditanya dulu sebelum isian itu hilang (`whenSafe()`).
+- **Menghapus dan menimpa data selalu bertanya dulu** (`useQuestion()`), dengan tombol yang menyebut akibatnya ("Ya, Hapus", "Buang isian").
+- **Pesan gagal** menyebut sebab dan langkah berikutnya (`saveErrorText()`, `AI_FAILURE_TEXT`), bukan teks Inggris dari Firebase.
+- **AI hanya merapikan atau menerjemahkan tulisan yang sudah ada.** Kalau gagal, isiannya tidak berubah. Jangan pernah mengisi kolom dengan kalimat cadangan: pengunjung membacanya sebagai klaim pemilik.
+- **Daftar dan panel memakai `grid-cols-1`**. Tanpa itu, satu judul panjang melebarkan seluruh daftar dan tombolnya keluar dari layar HP.
+
 ## Memilih tema
 
 Menu tema di navbar (ikon palet) menawarkan semua tema yang siap: Meja Nara, Kamar malam, Ruang gelap, dan Rak kaset & vinyl. Di layar di bawah 768px ikon yang sama tidak membuka menu: sekali tekan langsung pindah ke tema berikutnya secara berurutan, dan label tombolnya menyebut tema sekarang dan tema tujuan. Ikonnya mengikuti tema yang aktif (pena untuk Meja Nara, bulan untuk Kamar malam, kamera untuk Ruang gelap, piringan untuk Rak kaset), dan sesaat setelah berganti ikon itu muncul dengan putaran kecil sementara nama tema baru tampil di bawah tombol selama sekitar 2,5 detik. Pilihan disimpan di cookie `nara-tema`; server langsung mengirim beranda tema itu dan skrip `<head>` memasang `data-tema` di `<html>`, jadi semua halaman ikut warna temanya tanpa kedip. Cara kerjanya ada di `docs/rencana-multi-tema.md`.

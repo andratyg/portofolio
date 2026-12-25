@@ -95,7 +95,7 @@ export const ProjectsSection: React.FC = () => {
             const fullDesc = language === 'id' ? (project.fullDescriptionId || project.fullDescriptionEn) : (project.fullDescriptionEn || project.fullDescriptionId);
             const caseNumber = `CASE-00${actualIndex + 1}`;
             const classification = project.type ? `CLASSIFIED // ${project.type.toUpperCase()}` : 'FULL-STACK SYSTEMS';
-            const impactStats = project.impactStats || 'PRODUCTION DEPLOYED';
+            const impactStats = project.impactStats?.trim();
 
             return (
               <div
@@ -191,14 +191,16 @@ export const ProjectsSection: React.FC = () => {
                       </p>
                     </div>
 
-                    <div className="p-3.5 rounded-xs bg-emerald-50/60 border border-emerald-200/80">
-                      <span className="font-bold text-emerald-900 uppercase tracking-wider block mb-1">
-                        [METRIK HASIL &amp; DAMPAK]:
-                      </span>
-                      <p className="font-sans text-xs text-emerald-950 font-bold leading-relaxed">
-                        {impactStats}
-                      </p>
-                    </div>
+                    {impactStats && (
+                      <div className="p-3.5 rounded-xs bg-emerald-50/60 border border-emerald-200/80">
+                        <span className="font-bold text-emerald-900 uppercase tracking-wider block mb-1">
+                          [METRIK HASIL &amp; DAMPAK]:
+                        </span>
+                        <p className="font-sans text-xs text-emerald-950 font-bold leading-relaxed">
+                          {impactStats}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -221,14 +223,16 @@ export const ProjectsSection: React.FC = () => {
 
                 {/* Footer Metrics & Dispatch Action Links */}
                 <div className="pt-4 border-t border-stone-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="font-mono text-xs text-stone-600 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
-                    <span>
-                      IMPACT: <strong className="text-stone-900">{impactStats}</strong>
-                    </span>
-                  </div>
+                  {impactStats && (
+                    <div className="font-mono text-xs text-stone-600 flex items-center gap-2">
+                      <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0" />
+                      <span>
+                        IMPACT: <strong className="text-stone-900">{impactStats}</strong>
+                      </span>
+                    </div>
+                  )}
 
-                  <div className="flex items-center gap-2.5 font-mono text-xs">
+                  <div className="flex items-center gap-2.5 font-mono text-xs sm:ml-auto">
                     <button
                       onClick={() => handleSelectProject(project)}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xs bg-stone-900 hover:bg-stone-800 text-white font-bold transition-colors cursor-pointer"

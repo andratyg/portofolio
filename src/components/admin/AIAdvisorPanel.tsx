@@ -297,7 +297,7 @@ export function AIAdvisorPanel({
       toast({
         variant: "destructive",
         title: "Gagal Menganalisis",
-        description: err.message || "Terjadi kesalahan saat memanggil model AI.",
+        description: "Hasil pindai yang lama tidak berubah. Cek internet, lalu coba lagi. Kalau masih gagal, keluar dan masuk lagi.",
       });
     } finally {
       setIsAnalyzing(false);
@@ -387,7 +387,7 @@ export function AIAdvisorPanel({
         );
       case 'sedang':
         return (
-          <Badge className="bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border-yellow-500/30 font-black text-[9px] uppercase px-2.5 py-0.5">
+          <Badge className="bg-yellow-500/15 text-foreground border-yellow-500/30 font-black text-[9px] uppercase px-2.5 py-0.5">
             <AlertTriangle className="h-3 w-3 mr-1" /> Prioritas Sedang
           </Badge>
         );
@@ -419,12 +419,12 @@ export function AIAdvisorPanel({
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
         <CardContent className="p-6 sm:p-10 relative z-10 space-y-6">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-            <div className="space-y-2">
+            <div className="max-w-full min-w-0 space-y-2">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest">
                 <Sparkles className="h-3.5 w-3.5" />
-                AI Portfolio Advisor · Gemini 2.5 Flash
+                AI Portfolio Advisor
               </div>
-              <h2 className="text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground">
+              <h2 className="break-words text-2xl sm:text-3xl font-black uppercase tracking-tight text-foreground">
                 Audit Kualitas & Rekomendasi Portofolio
               </h2>
               <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
@@ -436,7 +436,7 @@ export function AIAdvisorPanel({
               size="lg"
               onClick={handleRunAnalysis}
               disabled={isAnalyzing}
-              className="h-14 px-8 rounded-2xl font-black uppercase tracking-wider bg-primary text-primary-foreground shadow-lg hover:shadow-primary/25 transition-all gap-3 shrink-0 w-full sm:w-auto"
+              className="h-auto min-h-14 whitespace-normal px-8 py-2 rounded-2xl font-black uppercase tracking-wider bg-primary text-primary-foreground shadow-lg hover:shadow-primary/25 transition-all gap-3 shrink-0 w-full sm:w-auto"
             >
               {isAnalyzing ? (
                 <>
@@ -459,7 +459,7 @@ export function AIAdvisorPanel({
                 <div className={cn(
                   "h-16 w-16 rounded-2xl flex items-center justify-center font-black text-2xl shrink-0 shadow-inner",
                   healthScore >= 85 ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30" :
-                  healthScore >= 65 ? "bg-yellow-500/15 text-yellow-600 dark:text-yellow-400 border border-yellow-500/30" :
+                  healthScore >= 65 ? "bg-yellow-500/15 text-foreground border border-yellow-500/30" :
                   "bg-destructive/15 text-destructive border border-destructive/30"
                 )}>
                   {healthScore}
@@ -504,20 +504,21 @@ export function AIAdvisorPanel({
                 variant={filterCategory === cat ? 'default' : 'ghost'}
                 size="sm"
                 onClick={() => setFilterCategory(cat)}
-                className="h-8 rounded-xl text-[10px] font-black uppercase px-3"
+                aria-pressed={filterCategory === cat}
+                className="h-auto min-h-11 whitespace-normal rounded-xl px-3 py-1 text-xs font-bold"
               >
                 {cat === 'all' ? 'Semua Kategori' : cat}
               </Button>
             ))}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               variant="outline"
               size="sm"
               onClick={() => setShowDismissed(!showDismissed)}
               className={cn(
-                "h-8 rounded-xl text-[10px] font-black uppercase px-3 gap-1.5",
+                "h-auto min-h-11 whitespace-normal rounded-xl px-3 py-1 text-xs font-bold gap-1.5",
                 showDismissed && "bg-muted text-foreground border-primary"
               )}
             >
@@ -530,9 +531,9 @@ export function AIAdvisorPanel({
                 variant="ghost"
                 size="sm"
                 onClick={handleResetDismissed}
-                className="h-8 rounded-xl text-[10px] font-bold text-destructive hover:bg-destructive/10 px-2.5"
+                className="h-11 rounded-xl px-3 text-xs font-bold text-destructive hover:bg-destructive/10 hover:text-destructive"
               >
-                <RotateCcw className="h-3 w-3 mr-1" /> Pulihkan Semua
+                <RotateCcw aria-hidden className="h-3 w-3" /> Pulihkan Semua
               </Button>
             )}
           </div>
@@ -545,7 +546,7 @@ export function AIAdvisorPanel({
           <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto" />
           <h3 className="font-black text-base uppercase tracking-wider">Sedang Mengaudit Portofolio...</h3>
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
-            Gemini 2.5 Flash sedang membandingkan klaim pengalaman, kelengkapan bilingual, dan kualitas data teknis Anda.
+            AI sedang membandingkan klaim pengalaman, kelengkapan bilingual, dan kualitas data teknis Anda.
           </p>
         </Card>
       ) : recommendations.length === 0 ? (
@@ -598,15 +599,15 @@ export function AIAdvisorPanel({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2.5 shrink-0 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
+                <div className="flex flex-wrap items-center gap-2.5 shrink-0 w-full sm:w-auto justify-end pt-2 sm:pt-0 border-t sm:border-t-0 border-border/40">
                   {rec.actionLink && !showDismissed && (
                     <Button
                       size="sm"
                       onClick={() => onNavigateTab(rec.actionLink)}
-                      className="h-10 rounded-xl px-4 font-black uppercase text-[10px] tracking-wider gap-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground transition-all"
+                      className="h-11 rounded-xl px-4 text-xs font-bold gap-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground"
                     >
                       <span>Buka Tab Terkait</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight aria-hidden className="h-3.5 w-3.5" />
                     </Button>
                   )}
 
@@ -615,9 +616,9 @@ export function AIAdvisorPanel({
                       size="sm"
                       variant="outline"
                       onClick={() => handleRestore(rec.id)}
-                      className="h-10 rounded-xl px-3.5 font-black uppercase text-[10px] tracking-wider gap-1.5"
+                      className="h-11 rounded-xl px-3.5 text-xs font-bold gap-1.5"
                     >
-                      <RotateCcw className="h-3.5 w-3.5 text-primary" />
+                      <RotateCcw aria-hidden className="h-3.5 w-3.5 text-primary" />
                       <span>Buka Kembali</span>
                     </Button>
                   ) : (
@@ -625,10 +626,10 @@ export function AIAdvisorPanel({
                       size="sm"
                       variant="outline"
                       onClick={() => handleDismiss(rec.id)}
-                      className="h-10 rounded-xl px-3.5 font-black uppercase text-[10px] tracking-wider gap-1.5 border-border hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 transition-all"
+                      className="h-11 rounded-xl px-3.5 text-xs font-bold gap-1.5"
                       title="Tandai telah diperbaiki/selesai"
                     >
-                      <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+                      <CheckCircle2 aria-hidden className="h-4 w-4 text-emerald-600" />
                       <span>Tandai Selesai</span>
                     </Button>
                   )}
