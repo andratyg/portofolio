@@ -244,7 +244,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
               )}
 
               {/* Quick Metrics Bar */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className={cn("grid grid-cols-2 gap-2.5", project.impactStats && "sm:grid-cols-4")}>
                 <div className={cn(
                   "p-3 rounded-xl border text-center space-y-0.5",
                   currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
@@ -270,17 +270,19 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({
                   </div>
                 </div>
 
-                <div className={cn(
-                  "p-3 rounded-xl border text-center space-y-0.5 col-span-2 sm:col-span-2",
-                  currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
-                )}>
-                  <div className="text-[10px] text-muted-foreground uppercase font-semibold">
-                    {isId ? 'Efisiensi / Dampak' : 'Impact / Efficiency'}
+                {project.impactStats && (
+                  <div className={cn(
+                    "p-3 rounded-xl border text-center space-y-0.5 col-span-2 sm:col-span-2",
+                    currentTheme === 'dark' ? "bg-slate-900/60 border-slate-800" : "bg-muted/40 border-border/40"
+                  )}>
+                    <div className="text-[10px] text-muted-foreground uppercase font-semibold">
+                      {isId ? 'Efisiensi / Dampak' : 'Impact / Efficiency'}
+                    </div>
+                    <div className="text-xs sm:text-sm font-bold text-primary truncate">
+                      {project.impactStats}
+                    </div>
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-primary truncate">
-                    {project.impactStats || (isId ? 'Optimasi 100% Responsif' : '100% Fully Responsive')}
-                  </div>
-                </div>
+                )}
               </div>
 
               {/* Full Narrative Description */}

@@ -1,7 +1,7 @@
 "use client";
 
 import React from 'react';
-import { m as motion, useReducedMotion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useActiveFrame, useRegisterFrame } from '@/components/site/frame-cursor';
 import { cn } from '@/lib/utils';
@@ -53,6 +53,13 @@ function FrameSelection() {
   );
 }
 
+/**
+ * For content that waits, faded or shifted, until it is scrolled to: with reduced motion it is in
+ * place from the start. This has to be CSS. The server cannot know the setting, so markup that
+ * depends on it would not match the server's HTML, and the page would fail to start.
+ */
+export const atRest = 'motion-reduce:!transform-none motion-reduce:!opacity-100';
+
 const rise = {
   hidden: { y: '105%', opacity: 0 },
   shown: { y: '0%', opacity: 1, transition: { type: 'spring' as const, stiffness: 260, damping: 24 } },
@@ -79,7 +86,6 @@ export function SectionHeading({
   as?: 'h1' | 'h2';
   className?: string;
 }) {
-  const reduce = useReducedMotion();
   const Heading = as;
   const selected = useActiveFrame() === number;
   const register = useRegisterFrame();
@@ -98,11 +104,9 @@ export function SectionHeading({
           data-frame={number}
           data-layer={`T  ${label}`}
           data-selected={selected}
-          className="layer-hover relative inline-block text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-white"
+          className="layer-hover relative inline-block text-[clamp(2.25rem,6vw,4.5rem)] font-extrabold leading-[0.95] tracking-[-0.04em] text-white [overflow-wrap:anywhere]"
         >
-          {reduce ? (
-            title
-          ) : as === 'h1' ? (
+          {as === 'h1' ? (
             <span className="enter enter-nudge inline-block">{title}</span>
           ) : (
             <>
@@ -118,7 +122,7 @@ export function SectionHeading({
                   <React.Fragment key={`${word}-${i}`}>
                     {i > 0 && ' '}
                     <span className="word-mask inline-block">
-                      <motion.span variants={rise} className="inline-block">
+                      <motion.span variants={rise} className={cn('inline-block', atRest)}>
                         {word}
                       </motion.span>
                     </span>
@@ -131,7 +135,7 @@ export function SectionHeading({
                 whileInView={{ scaleX: 1 }}
                 viewport={{ once: true, margin: '0px 0px -8% 0px' }}
                 transition={{ duration: 0.6, ease: [0.65, 0, 0.35, 1], delay: 0.25 + words.length * 0.07 }}
-                className="title-mark pointer-events-none absolute -bottom-2 left-0 h-[0.14em] w-full max-w-[4em] bg-pop"
+                className="title-mark pointer-events-none absolute -bottom-2 left-0 h-[0.14em] w-full max-w-[4em] bg-pop motion-reduce:!transform-none"
               />
             </>
           )}
@@ -140,11 +144,11 @@ export function SectionHeading({
       </div>
       {note && (
         <motion.p
-          initial={reduce ? false : { clipPath: 'inset(-10% 100% -10% 0)' }}
-          whileInView={reduce ? undefined : { clipPath: 'inset(-10% 0% -10% 0)' }}
+          initial={{ clipPath: 'inset(-10% 100% -10% 0)' }}
+          whileInView={{ clipPath: 'inset(-10% 0% -10% 0)' }}
           viewport={{ once: true, margin: '0px 0px -8% 0px' }}
           transition={{ duration: 0.9, ease: [0.65, 0, 0.35, 1], delay: 0.2 + words.length * 0.07 }}
-          className="mt-3 font-hand text-2xl text-pop"
+          className="mt-3 font-hand text-2xl text-pop motion-reduce:![clip-path:none]"
         >
           {note}
         </motion.p>
@@ -165,13 +169,12 @@ export function Reveal({
   className?: string;
   as?: 'div' | 'li' | 'article';
 }) {
-  const reduce = useReducedMotion();
   const Component = motion[as];
   return (
     <Component
-      className={className}
-      initial={reduce ? false : { opacity: 0, y: 28 }}
-      whileInView={reduce ? undefined : { opacity: 1, y: 0 }}
+      className={cn(atRest, className)}
+      initial={{ opacity: 0, y: 28 }}
+      whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: '0px 0px -12% 0px' }}
       transition={{ type: 'spring', stiffness: 220, damping: 26, delay }}
     >

@@ -2,7 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { m as motion, useReducedMotion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { Github, Instagram, Linkedin } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
@@ -11,10 +11,15 @@ import { NowPlaying, useFavouriteSong } from '@/components/site/desk';
 import { useT } from '@/components/site/ui';
 import { cn } from '@/lib/utils';
 
+/**
+ * On 1 January a saved page still has last year's number while the browser already says the new one.
+ * Without `suppressHydrationWarning` that difference would keep the page from opening.
+ */
+export const ThisYear = () => <span suppressHydrationWarning>{new Date().getFullYear()}</span>;
+
 export const Footer = () => {
   const t = useT();
   const { language } = useLanguage();
-  const reduce = useReducedMotion();
   const { profile } = useProjectStore();
   const song = useFavouriteSong();
   // The page signs off with the favourite song's title. The default song's title
@@ -23,7 +28,7 @@ export const Footer = () => {
 
   const pages = [
     { href: '/projects', label: t('Karya', 'Work') },
-    { href: '/experience', label: t('Rute', 'Route') },
+    { href: '/experience', label: t('Riwayat', 'Journey') },
     { href: '/certificates', label: t('Sertifikat', 'Certificates') },
     { href: '/blog', label: 'Blog' },
     { href: '/resume', label: 'CV' },
@@ -46,13 +51,13 @@ export const Footer = () => {
             <motion.p
               key={signOff}
               lang={song.isDefault ? 'id' : undefined}
-              initial={reduce ? false : { clipPath: 'inset(-20% 100% -20% 0)' }}
-              whileInView={reduce ? undefined : { clipPath: 'inset(-20% 0% -20% 0)' }}
+              initial={{ clipPath: 'inset(-20% 100% -20% 0)' }}
+              whileInView={{ clipPath: 'inset(-20% 0% -20% 0)' }}
               // A fully clipped element reports zero visible area, so trigger on any overlap.
               viewport={{ once: true, margin: '0px 0px -10% 0px' }}
               transition={{ duration: 1.6, ease: [0.65, 0, 0.35, 1] }}
               className={cn(
-                'break-words font-hand leading-[0.95] text-pop',
+                'break-words font-hand leading-[0.95] text-pop motion-reduce:![clip-path:none]',
                 signOff.length > 24 ? 'text-[clamp(2.5rem,6vw,4.5rem)]' : 'text-[clamp(3.25rem,9vw,6.5rem)]',
               )}
             >
@@ -126,7 +131,7 @@ export const Footer = () => {
         </div>
 
         <div className="mt-14 flex flex-col gap-4 border-t-2 border-white/15 pt-6 text-sm text-white/70 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} Nara Andra Tyaga. {t('Dibuat di Bogor.', 'Made in Bogor.')}</p>
+          <p>© <ThisYear /> Nara Andra Tyaga. {t('Dibuat di Bogor.', 'Made in Bogor.')}</p>
           <div className="flex items-center gap-3">
             <Link href="/privacy" className="inline-flex min-h-[44px] items-center hover:text-pop">
               {t('Privasi', 'Privacy')}

@@ -19,7 +19,7 @@ Pemilik memilih empat hal yang paling "dia banget": ngoding dan setup meja, game
 | Minat | Di mana muncul |
 |---|---|
 | Ngoding & setup meja | laptop yang mengetik kode di hero, alat ditampilkan sebagai keycap yang bisa ditekan |
-| Game | HP dengan layar game di hero (bisa diklik), sertifikat sebagai achievement yang terbuka |
+| Game | HP dengan layar game di hero (bisa diklik), sertifikat sebagai achievement yang terbuka, dengan gambar aslinya |
 | Fotografi | kamera di hero (klik = blitz), polaroid foto pemilik, karya ditampilkan sebagai bingkai rol film |
 | Musik | lagu favorit "Sekian, Terima Kasih" (Lealona, The Jeblogs) di kartu musik hero dan footer, diputar lewat embed Spotify resmi; riwayat sekolah sebagai playlist; footer ditutup dengan judul lagunya |
 
@@ -75,6 +75,7 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Klik kamera = blitz, bunyi rana, dan polaroid salah satu karya keluar dari kamera lalu "dicuci"; klik HP = skor game bertambah | momen kecil yang bisa dimainkan, sekaligus jalan pintas ke karya |
 | Foto karya "dicuci": dari abu-abu ke berwarna saat masuk layar; di desktop rol film menempel dan bergeser ke samping mengikuti scroll | motif fotografi dan film, memandu mata ke karya |
 | Bilah progres playlist terisi mengikuti scroll | menunjukkan urutan waktu riwayat |
+| Equalizer di playlist riwayat bergerak sekitar 5 detik saat masuk layar, lalu diam | menandai sekolah yang masih berjalan tanpa gerak terus-menerus |
 | Badge achievement terbuka (gembok jadi piala) saat masuk layar, sertifikat terbaru meluncur seperti notifikasi game | motif game, menyorot sertifikat terbaru |
 | Gelembung obrolan muncul saat pesan dikirim | memastikan pesan benar-benar berangkat |
 | Keycap turun saat ditekan | umpan balik tekan |
@@ -83,7 +84,22 @@ Dilarang: teks tinta di atas biru (3,3:1, hanya untuk garis), teks kuning kecil 
 | Shortcut ala Figma: P pena, V pilih, Esc berhenti, ? daftar shortcut | alat desain yang terasa asli bagi pengguna keyboard |
 | Membuka proyek: gambar proyek membesar dari kartunya sampai memenuhi layar, lalu memudar memperlihatkan halaman proyek | seperti klik dua kali sebuah frame di Figma |
 
-Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Di HP (di bawah 640px) benda meja menjadi satu baris yang digeser ke samping, supaya seksi Tentang tidak terdorong satu layar ke bawah. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
+Semua gerak dimatikan saat `prefers-reduced-motion` aktif (rol film jadi grid biasa, intro dilewati, coretan pena tidak memudar sampai pena ditutup, frame tidak di-zoom, proyek dibuka tanpa zoom). Aturannya ada di CSS (`motion-reduce:` dan `atRest` di `ui.tsx`), bukan di JS pada tampilan pertama, karena HTML yang berbeda dari kiriman server membuat halamannya gagal dibuka. Di HP (di bawah 640px) benda meja menjadi satu baris yang digeser ke samping, supaya seksi Tentang tidak terdorong satu layar ke bawah. Benda hanya bisa digeser dengan mouse dan di layar minimal 1280px (lapisan meja tersembunyi di bawah itu), supaya scroll di layar sentuh tidak terganggu dan benda tidak menumpuk di tengah saat jendela diubah ukurannya.
+
+## Sertifikat, riwayat, dan tentang
+
+Aturan yang sama untuk ketiga tema 2D (Meja Nara, Kamar malam, Ruang gelap); bentuknya mengikuti tema masing-masing.
+
+- **Urutan**: sertifikat dari tanggal terbaru (`sortCertificates()`), riwayat dari yang pertama sampai sekarang (`journeyStops()`), supaya garis waktunya terbaca searah.
+- **Gambar asli** sertifikat tampil di daftar (`CertificatePicture`, bingkai 10:7 di atas kertas putih). Klik membuka jendela detail dengan tombol sebelumnya dan berikutnya; Ctrl+klik dan mesin pencari tetap mendapat halaman sertifikatnya (`CertificateLink`).
+- **Tanggal** ditulis lengkap sesuai bahasa ("9 Sep 2026", "2025 – Sekarang"), bukan isi mentah dari admin.
+- **Menu Riwayat membuka riwayat**: di Kamar malam dan Ruang gelap, garis waktunya di atas dan bio di bawahnya. Meja Nara punya bagian Tentang sendiri.
+- **Tentang diisi dari admin**: judul, bio, empat kartu fakta (`profileFacts()`), dan judul daftar alat. Baris yang label atau nilainya kosong di kedua bahasa tidak tampil. Kartu Properti di Meja Nara menambahkan jumlah karya dan sertifikat, yang dihitung dari datanya.
+- Paling banyak 4 kegiatan tampil per sekolah; tombolnya menyebut sisanya ("Lihat detail dan 3 kegiatan lain").
+- Kosong, gagal, dan sedang memuat punya kalimat sendiri (`useListNote()`), juga gambar yang gagal dimuat. Selama memuat, ruangnya sudah dipesan setinggi isinya supaya halaman tidak meloncat.
+- Dengan teks 200% di HP, nama dan judul turun ke bawah logo atau gambarnya, tidak terpotong.
+
+Meja Nara: kisi sertifikat sengaja seragam, karena isinya dokumen sejenis yang dibaca sekilas untuk mencari satu nama. Di bawah 1024px kartunya jadi baris dengan gambar kecil supaya halaman tidak memanjang. Riwayat tetap playlist: logo sekolah disambung garis, garis putus-putus menuju tempat magang.
 
 ## Teks
 
@@ -98,6 +114,18 @@ Judul dan keterangan seksi di semua tema ditulis polos dan langsung ("Karya", "S
 - Benda meja yang hanya hiasan diberi `aria-hidden`; yang bisa diklik adalah `<button>` berlabel.
 - Dwibahasa ID/EN lewat `useLanguage()`.
 - Tidak ada em dash.
+
+## Dashboard admin (`/admin`)
+
+Dipakai pemilik di laptop dan HP untuk mengisi situs, jadi yang utama cepat dan jelas: **ENERGY 1 / RHYTHM 1 / MOTION 1**. Warnanya token shadcn (`--primary`, `--card`), bukan token tema, supaya tampilannya sama di tema mana pun.
+
+- **Di bawah 1280px**: satu menu berkelompok (`AdminMenu`). Bagian yang berupa daftar (Proyek, Sertifikat, Journey, Tech Stack, Blog, Testimoni, Short Link) menampilkan daftarnya dulu; formulirnya terbuka lewat tombol "Tambah ..." atau ikon pensil, dan ditutup lewat "Kembali ke daftar" atau tombol Kembali. Mulai 1280px menunya tab, dan formulir berdampingan dengan daftarnya.
+- **Tombol di tiap baris** (`RowAction`, `RowLink`) selalu tampil, minimal 44x44px, dan menyebut barangnya untuk pembaca layar ("Hapus proyek Sigi").
+- **Isian** memakai `useDraft()` atau `useItemForm()`: data baru dari Firestore hanya masuk ke kolom yang belum diketik. Isian dihitung tersimpan setelah server menjawab, lalu formulirnya menampilkan yang benar-benar tersimpan. Bagian yang belum disimpan ditandai di menu, dan pemilik ditanya dulu sebelum isian itu hilang (`whenSafe()`).
+- **Menghapus dan menimpa data selalu bertanya dulu** (`useQuestion()`), dengan tombol yang menyebut akibatnya ("Ya, Hapus", "Buang isian").
+- **Pesan gagal** menyebut sebab dan langkah berikutnya (`saveErrorText()`, `AI_FAILURE_TEXT`), bukan teks Inggris dari Firebase.
+- **AI hanya merapikan atau menerjemahkan tulisan yang sudah ada.** Kalau gagal, isiannya tidak berubah. Jangan pernah mengisi kolom dengan kalimat cadangan: pengunjung membacanya sebagai klaim pemilik.
+- **Daftar dan panel memakai `grid-cols-1`**. Tanpa itu, satu judul panjang melebarkan seluruh daftar dan tombolnya keluar dari layar HP.
 
 ## Memilih tema
 
@@ -123,8 +151,8 @@ Tinta di atas biru malam hanya 1,44:1, jadi tinta dipakai sebagai garis benda di
 
 1. **Tur kamar** (`#hero`): adegan menempel di layar selama lima perhentian gulir: meja, rak, kalender, lemari, jendela. Di desktop nama dan kartu keterangan di kiri, adegan di kanan; di HP nama, adegan, lalu kartu. Benda di adegan dan titik perhentian di bawah kartu adalah tombol yang memindahkan senter. Nama (`h1`) selalu tampil sejak cat pertama.
 2. **Rak karya** (`#portfolio`): karya berdiri di atas papan rak, tiga per papan di desktop; judul dan tautan di bawah papan.
-3. **Tentang dan perjalanan** (`#journey`): bio dengan kalimat pertama besar, fakta sebagai catatan berselotip, lalu tiap riwayat sebagai lembar kalender (pita kuning dengan dua lubang, tahun besar), yang terbaru dulu.
-4. **Lemari sertifikat** (`#certificates`): 8 terbaru di dalam lemari bergaris papan, tiap sertifikat dengan medali kuning berisi tahunnya, lalu tautan ke semua.
+3. **Perjalanan dan tentang** (`#journey`): garis waktu dari sekolah pertama sampai sekarang. Tiap riwayat punya lembar kalender (pita kuning dengan dua lubang, tahun mulai) yang disambung garis, putus-putus bila masih berjalan. Di bawahnya "Tentang saya": bio dengan kalimat pertama besar dan fakta sebagai catatan berselotip.
+4. **Lemari sertifikat** (`#certificates`): 8 terbaru (6 di bawah 768px) berdiri di papan lemari sebagai gambar asli berbingkai kertas, dengan judul, penerbit, dan tanggal di bawah papannya, lalu tautan ke semua.
 5. Kontak dan footer bersama.
 
 Jumlah buku di rak (paling banyak 10) dan piala di lemari pada adegan mengikuti jumlah karya dan sertifikat dari admin; di samping buku ada kamera, tanaman, tumpukan kaset, dan konsol game supaya rak tidak kosong. Tahun di kalender adalah tahun riwayat terbaru. Tur menempel sepanjang 340svh di desktop dan 260svh di HP, supaya lima perhentian tidak memakan lima layar penuh di HP.
@@ -136,7 +164,7 @@ Jumlah buku di rak (paling banyak 10) dan piala di lemari pada adegan mengikuti 
 | Senter (lingkaran terang di tengah gelap tinta 62%) pindah ke benda berikutnya, 700ms | menunjukkan seksi mana yang sedang dibicarakan kartu |
 | Kartu keterangan memudar masuk 260ms saat senter pindah | isi kartu berganti tanpa terasa melompat |
 | Lampu meja bisa dimatikan; irisan cahayanya hilang dan kamar di luar senter jadi lebih gelap (80%) | satu benda yang bisa dimainkan di adegan |
-| Karya terangkat sedikit dari rak saat disorot, medali sertifikat miring | umpan balik bahwa bisa diklik |
+| Karya dan sertifikat terangkat sedikit dari papan saat disorot | umpan balik bahwa bisa diklik |
 
 Cahaya lampu dan senter berupa bentuk datar bersudut tegas, tanpa blur, glow, atau gradien. Saat `prefers-reduced-motion` aktif, senter dan kartu berpindah tanpa transisi.
 
@@ -188,13 +216,13 @@ Ide: kamar gelap tempat foto dicetak. Karya digantung sebagai lembar cetak di di
 | Token | Nilai | Kontras |
 | --- | --- | --- |
 | `--brand` | `#141414` | teks putih 18,4:1 |
-| `--brand-deep` | `#0a0a0a` | latar sel riwayat |
+| `--brand-deep` | `#0a0a0a` | latar pita film riwayat |
 | `--brand-soft` | `#c8c4bc` | 10,6:1 di atas `--brand` |
 | `--pop` | `#ff4d3d` (lampu aman merah) | 5,6:1 di atas `--brand`, tinta di atasnya 5,8:1 |
 | `--tray` | `#ffb547` (lampu baki amber, baru) | 10,5:1 di atas `--brand` |
 | `--fixer` | `#2dd4bf` (cairan pengembang, baru) | 9,9:1 di atas `--brand` |
 
-Tiga lampu ini dipakai bergantian: tiap seksi, karya, fakta, riwayat, dan baris sertifikat mengisi `--accent` dengan salah satunya (lewat `toneStyle` di `darkroom/ui.tsx`). Seksi Karya memakai amber, Tentang memakai hijau kebiruan, Sertifikat memakai merah.
+Tiga lampu ini dipakai bergantian: tiap seksi, karya, riwayat, dan baris sertifikat mengisi `--accent` dengan salah satunya (lewat `toneStyle` di `src/themes/kamar-gelap/ui.tsx`). Seksi Karya memakai amber, Riwayat memakai hijau kebiruan, Sertifikat memakai merah.
 
 `--ink`, `--sheet`, `--line` dan token shadcn tidak berubah, karena kartu dan lembar cetak tetap kertas. Garis fokus berubah ke `--pop` karena garis tinta hilang di ruang gelap.
 
@@ -204,8 +232,8 @@ Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara denga
 
 1. Hero: tiga lampu dan satu baris tetap "Siswa PPLG · SMK Wikrama Bogor" (peran dari admin tidak dipakai, lihat aturan jujur), nama yang muncul per huruf, satu lembar cetak karya unggulan di kanan, dan pita film berisi gambar karya yang bergeser di belakang.
 2. Dinding cetak: karya dijepit di tali, berjajar ke samping, digeser dengan scroll, tombol, atau panah keyboard.
-3. Lembar kontak: tentang, fakta singkat, dan riwayat dalam grid.
-4. Log sertifikat: 8 terbaru sebagai baris, lalu tautan ke semua.
+3. Riwayat sebagai satu pita film yang sudah dicuci, dari sekolah pertama sampai sekarang: turun di HP, menyamping dari 768px, dan berlanjut keluar layar selama masih berjalan. Di bawahnya tentang dan fakta singkat.
+4. Log sertifikat: 8 terbaru sebagai baris berisi tanggal, judul, dan penerbit. Di bawah 1024px tiap baris punya gambar kecil (6 baris di HP); di laptop satu cetakan besar tergantung di sampingnya dan mengikuti baris yang disorot atau difokus. Lalu tautan ke semua.
 5. Kontak dan footer bersama.
 
 ### Gerak dan tujuannya
@@ -218,9 +246,9 @@ Halaman lain (proyek, blog, sertifikat) tetap memakai tata letak Meja Nara denga
 | Pita film bergeser pelan di belakang hero (satu putaran per menit) | gerak latar yang tenang, sekaligus cuplikan semua karya |
 | Lembar cetak bergoyang di jepitannya: didorong kecepatan scroll lalu kembali pelan, ditambah ayunan kecil sendiri | dinding karya terasa seperti benda nyata yang disentuh |
 | Balok warna menyapu judul seksi lalu memperlihatkan teksnya, garis warna yang sama tertinggal di bawah | penanda pindah seksi, tiap seksi dengan warnanya |
-| Pita warna di tiap kotak riwayat melebar saat disorot | umpan balik kotak aktif |
+| Cetakan besar sertifikat muncul dari abu-abu ke berwarna saat gambarnya tiba (0,5 detik) | menandai bahwa gambarnya sudah berganti ke baris yang disorot |
 | Karya di dinding berwarna saat sampai di tengah (memakai `.develop`) | memberi tahu karya mana yang sedang dilihat |
 | Lembar cetak naik sedikit saat disorot | umpan balik bahwa bisa diklik |
-| Garis warna menyapu baris sertifikat saat disorot atau fokus | umpan balik baris aktif |
+| Garis warna menyapu baris sertifikat saat disorot atau fokus, dan di laptop tetap di bawah baris yang cetakannya tergantung | umpan balik baris aktif |
 
 Semua gerak ini mati saat `prefers-reduced-motion` aktif: nama dan judul langsung tampil, pita film dan lembar cetak diam, dan garis judul langsung penuh.

@@ -6,7 +6,7 @@ import { AnimatePresence, m as motion, useInView, useReducedMotion, useScroll, u
 import { ArrowRight, ArrowUpRight, Github } from 'lucide-react';
 import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
-import { SectionHeading, useT } from '@/components/site/ui';
+import { atRest, SectionHeading, useT } from '@/components/site/ui';
 import { ZoomLink } from '@/components/site/zoom-link';
 import type { Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
@@ -322,12 +322,12 @@ export const Portfolio = ({ initialProjects, headingAs = 'h2' }: PortfolioProps)
                       <motion.li
                         key={project.id}
                         layout={!reduce}
-                        initial={reduce ? false : { opacity: 0, y: 32, rotate: wide ? 0 : i % 2 ? 1.5 : -1.5 }}
-                        whileInView={reduce ? undefined : { opacity: 1, y: 0, rotate: 0 }}
+                        initial={{ opacity: 0, y: 32, rotate: wide ? 0 : i % 2 ? 1.5 : -1.5 }}
+                        whileInView={{ opacity: 1, y: 0, rotate: 0 }}
                         exit={reduce ? undefined : { opacity: 0, scale: 0.95 }}
                         viewport={{ once: true, margin: '0px 0px -10% 0px' }}
                         transition={{ type: 'spring', stiffness: 200, damping: 24, delay: wide ? 0 : (i % 3) * 0.08 }}
-                        className={cn(wide && 'lg:col-span-3')}
+                        className={cn(atRest, wide && 'lg:col-span-3')}
                       >
                         <FilmCard project={project} index={projects.indexOf(project)} wide={wide} />
                       </motion.li>

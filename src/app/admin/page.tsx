@@ -1,6 +1,7 @@
 "use client"
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
+import { flushSync } from 'react-dom';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 import { useProjectStore, ProjectStoreProvider } from '@/stores/ProjectStore';
@@ -10,36 +11,39 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Tabs, TabsContent } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { ToastAction } from '@/components/ui/toast';
 import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from '@/components/ui/alert-dialog';
-import { 
-  Plus, Trash2, LogOut, ArrowLeft, Laptop, Award, Settings, 
-  UserCircle, Loader2, Camera, Briefcase, History, ShieldAlert, 
-  Download, Upload, WifiOff, Edit3, X, Mail, User, CheckCircle2, AlertCircle, 
-  Terminal, Image as ImageIcon, Globe, Share2, BarChart3, Zap, FileText, ExternalLink, Star, Edit,
-  BookOpen, Tag, Calendar, Clock, Sparkles, Link as LinkIcon, Check, Copy, MousePointerClick,
-  FileCheck, FileUp, ShieldCheck, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote, Music
+  Plus, Trash2, LogOut, ArrowLeft, Laptop, Award,
+  UserCircle, Loader2, Briefcase, History, ShieldAlert,
+  Download, Upload, WifiOff, Edit3, X, Mail, User, CheckCircle2, AlertCircle,
+  Terminal, Image as ImageIcon, Globe, Share2, BarChart3, Zap, FileText, ExternalLink, Star,
+  BookOpen, Sparkles, Link as LinkIcon, Check, Copy, MousePointerClick,
+  FileCheck, FileUp, ShieldCheck, Compass, GraduationCap, MapPin, Smile, MessageSquareQuote, Music,
+  Languages, PencilLine
 } from 'lucide-react';
 import { parseSpotifyTrackId } from '@/lib/spotify-embed';
 import { HIGHLIGHT_ICONS, HIGHLIGHT_PRESETS, getHighlightIcon } from '@/lib/highlight-icons';
+import { AI_FAILURE_TEXT, type AiResult } from '@/ai/result';
 import { translateContent } from '@/ai/flows/translate-content';
 import { generatePortfolioDescriptionSuggestion } from '@/ai/flows/generate-portfolio-description-suggestion';
 import { generateCertificateDescription } from '@/ai/flows/generate-certificate-description';
+import { ADMIN_SECTIONS, AdminMenu, AdminTabs, sectionLabel, type AdminSection } from '@/components/admin/AdminMenu';
 import { AIAdvisorPanel } from '@/components/admin/AIAdvisorPanel';
+import { FormPane, ListPane, ListRow, RowAction, RowLink, formPaneId, useNarrowScreen } from '@/components/admin/ListAndForm';
+import { useQuestion } from '@/components/admin/use-question';
+import { useDraft, useItemForm, type DraftForm } from '@/hooks/use-draft';
+import { useBackStop, useUnloadWarning } from '@/hooks/use-leave-guard';
 import { useToast } from '@/hooks/use-toast';
+import { backupContents, readBackup, type Backup } from '@/lib/backup';
+import { fillIn, textsToTranslate } from '@/lib/draft';
+import { focusAgain } from '@/lib/focus';
+import { saveErrorText } from '@/lib/save-error';
+import { shrinkPicture, shrinkStoredPicture } from '@/lib/shrink-image';
 import { ProfileData, Project, Certificate, Experience, PortfolioStats, TechSkill, BlogPost, ShortLink, Testimonial, GuestbookEntry } from '@/lib/types';
 import { cn } from '@/lib/utils';
-import { useUser, useAuth, useFirestore, useDoc, useMemoFirebase, useFirebaseApp } from '@/firebase';
+import { useUser, useAuth, useFirestore, useDoc, useFirebaseApp } from '@/firebase';
 import { signOut, sendEmailVerification } from 'firebase/auth';
 import { doc, setDoc, getDoc, deleteDoc } from 'firebase/firestore';
 import { getStorage, ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
@@ -62,7 +66,6 @@ import {
 } from '@/lib/cv-storage';
 
 const ALLOWED_JOURNEY_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/avif', 'image/gif']);
-const MAX_JOURNEY_IMAGE_BYTES = 500 * 1024;
 const isValidJourneyImageUrl = (url: string) => !url.trim() || Boolean(safeExperienceImageUrl(url));
 
 const toLines = (value: string) => value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
@@ -90,6 +93,70 @@ const normalizeSafeCvLinkUrl = (rawInput: string): string | null => {
   }
 };
 
+/** The KONTEN form: the stored texts, or else the wording the site shows without them. */
+const contentFrom = (profile: ProfileData, local: ReturnType<typeof useContentStore.getState>) => ({
+  portfolioTitleId: profile?.portfolioTitleId || local.portfolioTitleId,
+  portfolioTitleEn: profile?.portfolioTitleEn || local.portfolioTitleEn,
+  portfolioSubtitleId: profile?.portfolioSubtitleId || local.portfolioSubtitleId,
+  portfolioSubtitleEn: profile?.portfolioSubtitleEn || local.portfolioSubtitleEn,
+  certificatesTitleId: profile?.certificatesTitleId || local.certificatesTitleId,
+  certificatesTitleEn: profile?.certificatesTitleEn || local.certificatesTitleEn,
+  certificatesSubtitleId: profile?.certificatesSubtitleId || local.certificatesSubtitleId,
+  certificatesSubtitleEn: profile?.certificatesSubtitleEn || local.certificatesSubtitleEn,
+  techStackTitleId: profile?.techStackTitleId || 'Teknologi yang Saya Gunakan',
+  techStackTitleEn: profile?.techStackTitleEn || 'Technologies & Ecosystem',
+  techStackSubtitleId: profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
+  techStackSubtitleEn: profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
+  timelineTitleId: profile?.timelineTitleId || 'Perjalanan & Riwayat',
+  timelineTitleEn: profile?.timelineTitleEn || 'Experience & Milestones',
+  timelineSubtitleId: profile?.timelineSubtitleId || 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
+  timelineSubtitleEn: profile?.timelineSubtitleEn || 'Milestones of technology exploration, professional roles, and key delivered projects.',
+  testimonialsTitleId: profile?.testimonialsTitleId || 'Apa Kata Mereka',
+  testimonialsTitleEn: profile?.testimonialsTitleEn || 'Testimonials & Reviews',
+  testimonialsSubtitleId: profile?.testimonialsSubtitleId || 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
+  testimonialsSubtitleEn: profile?.testimonialsSubtitleEn || 'Direct appreciation and feedback from collaborators, mentors, and clients.',
+  contactTitleId: profile?.contactTitleId || 'Mari Terhubung',
+  contactTitleEn: profile?.contactTitleEn || 'Get In Touch',
+  contactSubtitleId: profile?.contactSubtitleId || 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
+  contactSubtitleEn: profile?.contactSubtitleEn || 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
+});
+
+/** The typewriter roles, each language typed as one line with commas. */
+const rolesFrom = (profile: ProfileData) => ({
+  id: Array.isArray(profile.typewriterRolesId) && profile.typewriterRolesId.length > 0
+    ? profile.typewriterRolesId.join(', ')
+    : 'Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG',
+  en: Array.isArray(profile.typewriterRolesEn) && profile.typewriterRolesEn.length > 0
+    ? profile.typewriterRolesEn.join(', ')
+    : 'Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student',
+});
+
+/** IDENTITAS and CV / RESUME share the profile. These fields belong to the second one. */
+const isResumeField = (key: PropertyKey) => String(key).startsWith('resume');
+
+const STILL_BUSY = { title: 'Tunggu sebentar', description: 'Proses sebelumnya belum selesai. Coba lagi setelah itu.' };
+
+const AI_WORK = {
+  reword: { icon: PencilLine, label: 'Rapikan dengan AI', busyLabel: 'Merapikan...' },
+  translate: { icon: Languages, label: 'Terjemahkan ke Inggris', busyLabel: 'Menerjemahkan...' },
+};
+type AiWork = keyof typeof AI_WORK;
+
+/** `current` is what the AI is doing for this form right now, if anything. */
+function AiButton({ work, current, onClick }: { work: AiWork; current?: AiWork; onClick: () => void }) {
+  const { icon: Icon, label, busyLabel } = AI_WORK[work];
+  return (
+    <Button
+      type="button"
+      onClick={onClick}
+      disabled={Boolean(current)}
+      className="h-auto min-h-11 self-start whitespace-normal rounded-xl bg-primary/10 px-5 text-left font-bold text-primary hover:bg-primary hover:text-primary-foreground active:bg-primary/85 md:shrink-0 md:self-auto"
+    >
+      {current === work ? <><Loader2 aria-hidden className="animate-spin" /> {busyLabel}</> : <><Icon aria-hidden /> {label}</>}
+    </Button>
+  );
+}
+
 function AdminContent() {
   const { 
     projects, addProject, deleteProject, setFeaturedProject, 
@@ -114,26 +181,19 @@ function AdminContent() {
   const firebaseApp = useFirebaseApp();
   
   const [mounted, setMounted] = useState(false);
-  const [activeTab, setActiveTab] = useState<string>('advisor');
+  const [activeTab, setActiveTab] = useState<AdminSection>('advisor');
+  const narrow = useNarrowScreen();
 
   useEffect(() => {
     setMounted(true);
   }, []);
-  const [isGeneratingProjectDesc, setIsGeneratingProjectDesc] = useState(false);
-  const [isGeneratingCertDesc, setIsGeneratingCertDesc] = useState(false);
-  const [isTranslating, setIsTranslating] = useState<string | null>(null);
+  /** The sections where the AI is at work, and on what. One request at a time per form. */
+  const [aiWork, setAiWork] = useState<Partial<Record<AdminSection, AiWork>>>({});
   const [isUploadingCv, setIsUploadingCv] = useState(false);
   const [isDraggingCv, setIsDraggingCv] = useState(false);
   const [isDeletingCv, setIsDeletingCv] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<{
-    title: string;
-    detail: string;
-    onConfirm: () => Promise<void>;
-  } | null>(null);
-  const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const { ask, dismiss, isAsking, dialog: questionDialog } = useQuestion();
   const [isSavingCvLink, setIsSavingCvLink] = useState(false);
-  const [cvLinkInput, setCvLinkInput] = useState('');
-  const [cvFileNameInput, setCvFileNameInput] = useState('');
   const [cvInputMode, setCvInputMode] = useState<'link' | 'upload'>('link');
   const [isOnline, setIsOnline] = useState(true);
   const [isHeaderVisible, setIsHeaderVisible] = useState(true);
@@ -142,18 +202,18 @@ function AdminContent() {
   const cvFileInputRef = useRef<HTMLInputElement>(null);
   const journeyFileInputRef = useRef<HTMLInputElement>(null);
   const [journeyImgError, setJourneyImgError] = useState(false);
+  const [isShrinkingPicture, setIsShrinkingPicture] = useState(false);
 
-  const [editingProjectId, setEditingProjectId] = useState<string | null>(null);
-  const [editingCertId, setEditingCertId] = useState<string | null>(null);
-  const [editingJourneyId, setEditingJourneyId] = useState<string | null>(null);
-
-  const [isSavingProject, setIsSavingProject] = useState(false);
-  const [isSavingCert, setIsSavingCert] = useState(false);
-  const [isSavingJourney, setIsSavingJourney] = useState(false);
-  const [isSavingTechSkill, setIsSavingTechSkill] = useState(false);
-  const [isSavingBlog, setIsSavingBlog] = useState(false);
-  const [isSavingTestimonial, setIsSavingTestimonial] = useState(false);
-  const [isSavingProfile, setIsSavingProfile] = useState(false);
+  /** The sections with a save under way. Their fields are locked until it is done. */
+  const [saving, setSaving] = useState<Partial<Record<AdminSection, boolean>>>({});
+  const savingFrom = useRef<Partial<Record<AdminSection, Element | null>>>({});
+  const markSaving = (section: AdminSection, isBusy: boolean) => {
+    if (isBusy) savingFrom.current[section] = document.activeElement;
+    flushSync(() => setSaving((prev) => ({ ...prev, [section]: isBusy })));
+    // A locked button drops the focus, and the keyboard would start again at the top of the page.
+    const button = savingFrom.current[section];
+    if (!isBusy && button instanceof HTMLElement && document.activeElement === document.body) button.focus({ preventScroll: true });
+  };
 
   useEffect(() => {
     let ticking = false;
@@ -212,7 +272,7 @@ function AdminContent() {
 
   const initialCertState = {
     titleId: '', titleEn: '', issuer: '', year: '', validUntil: '', imageUrl: '',
-    shortDescriptionId: '', shortDescriptionEn: '', fullDescriptionId: '', fullDescriptionEn: '',
+    fullDescriptionId: '', fullDescriptionEn: '',
     credentialUrl: ''
   };
 
@@ -252,16 +312,20 @@ function AdminContent() {
     isActive: true,
   };
 
-  const [projectForm, setProjectForm] = useState(initialProjectState);
-  const [certForm, setCertForm] = useState(initialCertState);
-  const [journeyForm, setJourneyForm] = useState(initialJourneyState);
-  const [techSkillForm, setTechSkillForm] = useState(initialTechSkillState);
-  const [blogForm, setBlogForm] = useState(initialBlogState);
-  const [testimonialForm, setTestimonialForm] = useState(initialTestimonialState);
-  const [shortLinkForm, setShortLinkForm] = useState(initialShortLinkState);
-  const [editingTechSkillId, setEditingTechSkillId] = useState<string | null>(null);
-  const [editingBlogId, setEditingBlogId] = useState<string | null>(null);
-  const [editingTestimonialId, setEditingTestimonialId] = useState<string | null>(null);
+  const projectDraft = useItemForm(initialProjectState);
+  const certDraft = useItemForm(initialCertState);
+  const journeyDraft = useItemForm(initialJourneyState);
+  const techSkillDraft = useItemForm(initialTechSkillState);
+  const blogDraft = useItemForm(initialBlogState);
+  const testimonialDraft = useItemForm(initialTestimonialState);
+  const shortLinkDraft = useItemForm(initialShortLinkState);
+  const { values: projectForm, setValues: setProjectForm, editingId: editingProjectId } = projectDraft;
+  const { values: certForm, setValues: setCertForm, editingId: editingCertId } = certDraft;
+  const { values: journeyForm, setValues: setJourneyForm, editingId: editingJourneyId } = journeyDraft;
+  const { values: techSkillForm, setValues: setTechSkillForm, editingId: editingTechSkillId } = techSkillDraft;
+  const { values: blogForm, setValues: setBlogForm, editingId: editingBlogId } = blogDraft;
+  const { values: testimonialForm, setValues: setTestimonialForm, editingId: editingTestimonialId } = testimonialDraft;
+  const { values: shortLinkForm, setValues: setShortLinkForm, editingId: editingShortLinkId } = shortLinkDraft;
   const [adminGuestbookEntries, setAdminGuestbookEntries] = useState<GuestbookEntry[]>([]);
   const [isLoadingGuestbook, setIsLoadingGuestbook] = useState(false);
   const [guestbookError, setGuestbookError] = useState<string | null>(null);
@@ -359,25 +423,18 @@ function AdminContent() {
     }
   };
 
-  const requestDelete = (title: string, detail: string, onConfirm: () => Promise<void>) => {
-    setPendingDelete({ title, detail, onConfirm });
-  };
-
-  const handleConfirmDelete = async () => {
-    if (!pendingDelete || isConfirmingDelete) return;
-    setIsConfirmingDelete(true);
-    try {
-      await pendingDelete.onConfirm();
-      setPendingDelete(null);
-    } catch (err: any) {
-      toast({
-        variant: 'destructive',
-        title: 'Gagal Menghapus',
-        description: err?.message || 'Terjadi kesalahan saat menghapus data.',
-      });
-    } finally {
-      setIsConfirmingDelete(false);
-    }
+  const requestDelete = (title: string, detail: string, work: () => Promise<void>) => {
+    ask({
+      title,
+      detail,
+      confirmLabel: 'Ya, Hapus',
+      busyLabel: 'Menghapus...',
+      failTitle: 'Gagal Menghapus',
+      work: async () => {
+        await work();
+        toast({ title: 'Sudah dihapus' });
+      },
+    });
   };
 
   const handleDeleteGuestbook = (id: string, name?: string) => {
@@ -389,324 +446,368 @@ function AdminContent() {
         const { deleteDoc } = await import('firebase/firestore');
         await deleteDoc(doc(db, 'guestbook', id));
         setAdminGuestbookEntries((prev) => prev.filter((item) => item.id !== id));
-        toast({ title: 'Pesan Terhapus', description: 'Pesan telah dihapus dari buku tamu.' });
       }
     );
   };
 
-  const [editingShortLinkId, setEditingShortLinkId] = useState<string | null>(null);
   const [copiedShortSlug, setCopiedShortSlug] = useState<string | null>(null);
-  const [profileFormData, setProfileFormData] = useState<ProfileData>(profile);
-  const [statsFormData, setStatsFormData] = useState<PortfolioStats>(stats);
-  const [typewriterIdInput, setTypewriterIdInput] = useState<string>('');
-  const [typewriterEnInput, setTypewriterEnInput] = useState<string>('');
   const contentStore = useContentStore();
-  const [contentFormData, setContentFormData] = useState({
-    portfolioTitleId: profile?.portfolioTitleId || contentStore.portfolioTitleId,
-    portfolioTitleEn: profile?.portfolioTitleEn || contentStore.portfolioTitleEn,
-    portfolioSubtitleId: profile?.portfolioSubtitleId || contentStore.portfolioSubtitleId,
-    portfolioSubtitleEn: profile?.portfolioSubtitleEn || contentStore.portfolioSubtitleEn,
-    certificatesTitleId: profile?.certificatesTitleId || contentStore.certificatesTitleId,
-    certificatesTitleEn: profile?.certificatesTitleEn || contentStore.certificatesTitleEn,
-    certificatesSubtitleId: profile?.certificatesSubtitleId || contentStore.certificatesSubtitleId,
-    certificatesSubtitleEn: profile?.certificatesSubtitleEn || contentStore.certificatesSubtitleEn,
-    techStackTitleId: profile?.techStackTitleId || 'Teknologi yang Saya Gunakan',
-    techStackTitleEn: profile?.techStackTitleEn || 'Technologies & Ecosystem',
-    techStackSubtitleId: profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
-    techStackSubtitleEn: profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
-    timelineTitleId: profile?.timelineTitleId || 'Perjalanan & Riwayat',
-    timelineTitleEn: profile?.timelineTitleEn || 'Experience & Milestones',
-    timelineSubtitleId: profile?.timelineSubtitleId || 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
-    timelineSubtitleEn: profile?.timelineSubtitleEn || 'Milestones of technology exploration, professional roles, and key delivered projects.',
-    testimonialsTitleId: profile?.testimonialsTitleId || 'Apa Kata Mereka',
-    testimonialsTitleEn: profile?.testimonialsTitleEn || 'Testimonials & Reviews',
-    testimonialsSubtitleId: profile?.testimonialsSubtitleId || 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
-    testimonialsSubtitleEn: profile?.testimonialsSubtitleEn || 'Direct appreciation and feedback from collaborators, mentors, and clients.',
-    contactTitleId: profile?.contactTitleId || 'Mari Terhubung',
-    contactTitleEn: profile?.contactTitleEn || 'Get In Touch',
-    contactSubtitleId: profile?.contactSubtitleId || 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
-    contactSubtitleEn: profile?.contactSubtitleEn || 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
+  const profileDraft = useDraft<ProfileData>(profile);
+  const statsDraft = useDraft<PortfolioStats>(stats);
+  const contentDraft = useDraft(contentFrom(profile, contentStore));
+  const rolesDraft = useDraft({ id: '', en: '' });
+  const cvLinkDraft = useDraft({ url: '', name: '' });
+  const { values: profileFormData, setValues: setProfileFormData, sync: syncProfile } = profileDraft;
+  const { values: statsFormData, setValues: setStatsFormData, sync: syncStats } = statsDraft;
+  const { values: contentFormData, setValues: setContentFormData, sync: syncContent } = contentDraft;
+  const { sync: syncRoles } = rolesDraft;
+  const { sync: syncCvLink } = cvLinkDraft;
+
+  useEffect(() => {
+    if (!profile) return;
+    syncProfile(profile);
+    syncRoles(rolesFrom(profile));
+    syncCvLink({ url: profile.cvUrl || '', name: profile.cvFileName || '' });
+  }, [profile, syncProfile, syncRoles, syncCvLink]);
+  useEffect(() => { if (stats) syncStats(stats); }, [stats, syncStats]);
+  useEffect(() => { syncContent(contentFrom(profile, contentStore)); }, [contentStore, profile, syncContent]);
+
+  // An upload takes a while. What it writes at the end must not undo what was saved in the meantime.
+  const stored = useRef({ profile, stats });
+  stored.current = { profile, stats };
+
+  const itemForms = {
+    projects: projectDraft,
+    certificates: certDraft,
+    journey: journeyDraft,
+    techstack: techSkillDraft,
+    blogs: blogDraft,
+    testimonials: testimonialDraft,
+    links: shortLinkDraft,
+  };
+  type ItemSection = keyof typeof itemForms;
+  const isItemSection = (section: AdminSection): section is ItemSection => section in itemForms;
+
+  /** The sections with typed text that would get lost. */
+  const unsaved: Partial<Record<AdminSection, boolean>> = {
+    profile: profileDraft.unsaved.some((key) => !isResumeField(key)) || rolesDraft.unsaved.length > 0 || statsDraft.unsaved.length > 0,
+    resume: profileDraft.unsaved.some(isResumeField) || cvLinkDraft.unsaved.length > 0,
+    content: contentDraft.unsaved.length > 0,
+  };
+  for (const section of Object.keys(itemForms) as ItemSection[]) unsaved[section] = itemForms[section].unsaved.length > 0;
+  const allSections = ADMIN_SECTIONS.map(({ value }) => value);
+  const unsavedSections = allSections.filter((section) => unsaved[section]);
+  const hasUnsaved = unsavedSections.length > 0;
+
+  const selectSection = (name: string) => {
+    // The AI Advisor names sections too, and may name one that does not exist.
+    const section = ADMIN_SECTIONS.find(({ value }) => value === name)?.value;
+    if (!section) return;
+    setActiveTab(section);
+    window.scrollTo({ top: 0 });
+  };
+
+  /** The CV has its own buttons, apart from the form in the same section. */
+  const isBusy = (section: AdminSection) => Boolean(saving[section]) || (section === 'resume' && (isUploadingCv || isSavingCvLink));
+
+  /** Runs `action` at once when no typed text gets lost with it, and asks first otherwise. */
+  const whenSafe = (sections: AdminSection[], action: () => void, isLeaving = false) => {
+    const lost = sections.filter((section) => unsaved[section]);
+    if (sections.some(isBusy)) {
+      toast(STILL_BUSY);
+    } else if (lost.length === 0) {
+      action();
+    } else {
+      ask({
+        title: isLeaving ? 'Keluar tanpa menyimpan?' : 'Buang isian yang belum disimpan?',
+        detail: `Belum disimpan: ${lost.map(sectionLabel).join(', ')}. Isian ini tidak bisa dikembalikan.`,
+        confirmLabel: isLeaving ? 'Keluar' : 'Buang isian',
+        cancelLabel: 'Lanjut mengisi',
+        then: action,
+      });
+    }
+  };
+
+  // On a narrow screen a form covers its list. On a wide one both are always there.
+  const [openForms, setOpenForms] = useState<Partial<Record<AdminSection, boolean>>>({});
+  const showsForm = (section: ItemSection) => Boolean(openForms[section] || unsaved[section]);
+  const listSpot = useRef<Partial<Record<ItemSection, { scroll: number; button: Element | null }>>>({});
+  // A save takes a while. When it closes its form, another section may be on screen.
+  const onScreen = useRef({ activeTab, narrow });
+  onScreen.current = { activeTab, narrow };
+
+  const openForm = (section: ItemSection, fill?: () => void) => {
+    listSpot.current[section] = { scroll: window.scrollY, button: document.activeElement };
+    flushSync(() => {
+      fill?.();
+      setOpenForms((prev) => ({ ...prev, [section]: true }));
+    });
+    document.getElementById(formPaneId(section))?.focus({ preventScroll: true });
+    const isStill = narrow || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({ top: 0, behavior: isStill ? 'auto' : 'smooth' });
+  };
+
+  /** Empties the form. A narrow screen goes back to where it was in the list. */
+  const closeForm = (section: ItemSection) => {
+    flushSync(() => {
+      itemForms[section].clear();
+      if (section === 'journey') setJourneyImgError(false);
+      setOpenForms((prev) => ({ ...prev, [section]: false }));
+    });
+    if (!onScreen.current.narrow || onScreen.current.activeTab !== section) return;
+    const { scroll = 0, button = null } = listSpot.current[section] ?? {};
+    window.scrollTo({ top: scroll });
+    focusAgain(button);
+  };
+
+  /** Also empties the form when the deleted item is in it. Saving that form would bring the item back. */
+  const deleteItem = (section: ItemSection, id: string, title: string, detail: string, work: () => Promise<void>) =>
+    requestDelete(title, detail, async () => {
+      await work();
+      if (itemForms[section].editingId === id) closeForm(section);
+    });
+
+  const askForDefaultSkills = () => ask({
+    title: 'Muat 12 skill bawaan?',
+    detail: `Dua belas teknologi dengan persentase contoh langsung tampil di situs.${techSkills.length > 0 ? ' Teknologi yang sudah ada di daftar jadi dobel.' : ''}`,
+    confirmLabel: 'Muat skill bawaan',
+    busyLabel: 'Memuat...',
+    failTitle: 'Skill bawaan gagal dimuat',
+    work: async () => {
+      await seedDefaultTechSkills();
+      toast({ title: '12 skill bawaan ditambahkan', description: 'Ganti persentasenya supaya sesuai dengan kemampuan sebenarnya.' });
+    },
   });
 
-  useEffect(() => { 
-    if (profile) {
-      setProfileFormData(profile);
-      if (profile.cvUrl) {
-        setCvLinkInput(profile.cvUrl);
-        setCvFileNameInput(profile.cvFileName || '');
-      }
-      if (Array.isArray(profile.typewriterRolesId) && profile.typewriterRolesId.length > 0) {
-        setTypewriterIdInput(profile.typewriterRolesId.join(', '));
-      } else {
-        setTypewriterIdInput('Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG');
-      }
-      if (Array.isArray(profile.typewriterRolesEn) && profile.typewriterRolesEn.length > 0) {
-        setTypewriterEnInput(profile.typewriterRolesEn.join(', '));
-      } else {
-        setTypewriterEnInput('Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student');
-      }
-    }
-  }, [profile]);
-  useEffect(() => { if (stats) setStatsFormData(stats); }, [stats]);
-  useEffect(() => {
-    setContentFormData({
-      portfolioTitleId: profile?.portfolioTitleId || contentStore.portfolioTitleId,
-      portfolioTitleEn: profile?.portfolioTitleEn || contentStore.portfolioTitleEn,
-      portfolioSubtitleId: profile?.portfolioSubtitleId || contentStore.portfolioSubtitleId,
-      portfolioSubtitleEn: profile?.portfolioSubtitleEn || contentStore.portfolioSubtitleEn,
-      certificatesTitleId: profile?.certificatesTitleId || contentStore.certificatesTitleId,
-      certificatesTitleEn: profile?.certificatesTitleEn || contentStore.certificatesTitleEn,
-      certificatesSubtitleId: profile?.certificatesSubtitleId || contentStore.certificatesSubtitleId,
-      certificatesSubtitleEn: profile?.certificatesSubtitleEn || contentStore.certificatesSubtitleEn,
-      techStackTitleId: profile?.techStackTitleId || 'Teknologi yang Saya Gunakan',
-      techStackTitleEn: profile?.techStackTitleEn || 'Technologies & Ecosystem',
-      techStackSubtitleId: profile?.techStackSubtitleId || 'Dikelompokkan berdasarkan pengalaman praktik dan penggunaan dalam proyek, berfokus pada ekosistem web modern dan performa tinggi.',
-      techStackSubtitleEn: profile?.techStackSubtitleEn || 'Organized by practical experience and production usage, focusing on modern web ecosystem and top-tier performance.',
-      timelineTitleId: profile?.timelineTitleId || 'Perjalanan & Riwayat',
-      timelineTitleEn: profile?.timelineTitleEn || 'Experience & Milestones',
-      timelineSubtitleId: profile?.timelineSubtitleId || 'Jejak langkah eksplorasi teknologi, peran profesional, dan proyek kunci yang telah diselesaikan.',
-      timelineSubtitleEn: profile?.timelineSubtitleEn || 'Milestones of technology exploration, professional roles, and key delivered projects.',
-      testimonialsTitleId: profile?.testimonialsTitleId || 'Apa Kata Mereka',
-      testimonialsTitleEn: profile?.testimonialsTitleEn || 'Testimonials & Reviews',
-      testimonialsSubtitleId: profile?.testimonialsSubtitleId || 'Apresiasi dan umpan balik langsung dari rekan kolaborator, mentor, dan klien.',
-      testimonialsSubtitleEn: profile?.testimonialsSubtitleEn || 'Direct appreciation and feedback from collaborators, mentors, and clients.',
-      contactTitleId: profile?.contactTitleId || 'Mari Terhubung',
-      contactTitleEn: profile?.contactTitleEn || 'Get In Touch',
-      contactSubtitleId: profile?.contactSubtitleId || 'Punya ide proyek, tawaran magang, atau ingin berdiskusi seputar web development? Kirimkan pesan Anda.',
-      contactSubtitleEn: profile?.contactSubtitleEn || 'Have a project idea, internship opportunity, or want to discuss web development? Drop your message.',
-    });
-  }, [contentStore, profile]);
+  const editItem = (section: ItemSection, fill: () => void) => whenSafe([section], () => openForm(section, fill));
+  const leaveForm = (section: ItemSection) => whenSafe([section], () => closeForm(section));
+  const [isLeaving, setIsLeaving] = useState(false);
+  const goHome = () => {
+    // The answer was given here. The browser would ask again if this turns into a full page load.
+    flushSync(() => setIsLeaving(true));
+    // The homepage takes the place of the entry that held up the Back button.
+    if (backStop.current) router.replace('/');
+    else router.push('/');
+  };
+  const leaveAdmin = () => whenSafe(allSections, goHome, true);
 
-  const handleAITranslate = async (formType: string, data: any, setter: Function, direction: 'id-to-en' | 'en-to-id' = 'id-to-en') => {
-    setIsTranslating(formType);
+  // On a phone, Back is how you close a form. It would leave the admin, and the typed text with it.
+  const formOnScreen = narrow && isItemSection(activeTab) && showsForm(activeTab) ? activeTab : null;
+  const backStop = useBackStop(isAsking || hasUnsaved || isUploadingCv || formOnScreen !== null, () => {
+    if (isAsking) dismiss();
+    else if (formOnScreen) leaveForm(formOnScreen);
+    else leaveAdmin();
+  });
+  useUnloadWarning((hasUnsaved || isUploadingCv) && !isLeaving);
+
+  /** One request to the AI. Returns what it wrote, or nothing after saying why there is nothing. */
+  const askAi = async <R,>(section: AdminSection, work: AiWork, request: (idToken: string) => Promise<AiResult<R>>) => {
+    const say = (description: string) => toast({ variant: 'destructive', title: 'Isian tidak diubah', description });
+    setAiWork((prev) => ({ ...prev, [section]: work }));
     try {
-      const updated = { ...data };
-      const sourceSuffix = direction === 'id-to-en' ? 'Id' : 'En';
-      const targetSuffix = direction === 'id-to-en' ? 'En' : 'Id';
-      const targetLang = direction === 'id-to-en' ? 'en' : 'id' as 'en' | 'id';
-
-      // Auto-fallback: If shortDescriptionId is empty for projects, derive from problem/solution/title
-      if (formType === 'projects' && !updated.shortDescriptionId?.trim()) {
-        const fallbackText = updated.solutionId || updated.problemId || `${updated.titleId || 'Proyek'} adalah aplikasi web modern.`;
-        const firstSentence = fallbackText.split('.')[0] + '.';
-        updated.shortDescriptionId = firstSentence.length > 15 ? firstSentence : fallbackText.slice(0, 150);
-      }
-      
-      const fieldsToTranslate = Object.keys(updated).filter(key => key.endsWith(sourceSuffix));
-      
-      const translationResults = await Promise.all(
-        fieldsToTranslate.map(async (sourceField) => {
-          const targetField = sourceField.replace(sourceSuffix, targetSuffix);
-          if (updated[sourceField] && typeof updated[sourceField] === 'string' && updated[sourceField].trim() !== '') {
-            try {
-              const res = await translateContent({ text: updated[sourceField], targetLang }, await adminIdToken());
-              return { field: targetField, text: res.translatedText };
-            } catch (err) {
-              console.error(`Gagal menerjemahkan kolom ${sourceField}:`, err);
-              return null;
-            }
-          }
-          return null;
-        })
-      );
-
-      translationResults.forEach(result => {
-        if (result) updated[result.field] = result.text;
-      });
-
-      setter(updated);
-      toast({ title: "Sinkronisasi AI Berhasil", description: "Seluruh konten bahasa Inggris telah diterjemahkan secara otomatis." });
+      const result = await request(await adminIdToken());
+      if (result.ok) return result.data;
+      say(AI_FAILURE_TEXT[result.reason]);
     } catch (e) {
-      console.error("AI Sync Error:", e);
-      toast({ variant: "destructive", title: "Gagal Sinkronisasi AI", description: "Terjadi kesalahan pada layanan kecerdasan buatan." });
+      console.error('[Admin] AI request failed:', e);
+      say('Server tidak menjawab. Cek internet, lalu coba lagi.');
     } finally {
-      setIsTranslating(null);
+      setAiWork((prev) => ({ ...prev, [section]: undefined }));
     }
+  };
+
+  /** Puts what the AI wrote in the form, with a button to take it back. */
+  const acceptAi = <T extends object>(
+    form: Pick<DraftForm<T>, 'current' | 'setValues'>,
+    asked: T,
+    written: Partial<T>,
+    sourcesOf: (key: keyof T) => readonly (keyof T)[],
+  ) => {
+    const now = form.current();
+    const filled = fillIn(now, asked, written, sourcesOf);
+    const changed = (Object.keys(written) as (keyof T)[]).filter((key) => filled[key] !== now[key]);
+    if (changed.length === 0) {
+      toast({ title: 'Isian tidak diubah', description: 'Hasil AI sama dengan yang sudah ada, atau isiannya berubah selagi AI bekerja.' });
+      return;
+    }
+    const before: Partial<T> = {};
+    for (const key of changed) before[key] = now[key];
+    form.setValues(filled);
+    toast({
+      title: `${changed.length} kolom diisi AI`,
+      description: 'Baca ulang dulu, lalu simpan.',
+      duration: 15000,
+      action: (
+        <ToastAction
+          altText="Kembalikan isian sebelum AI"
+          className="h-11"
+          onClick={() => form.setValues((latest) => fillIn(latest, filled, before))}
+        >
+          Kembalikan
+        </ToastAction>
+      ),
+    });
+  };
+
+  const handleAITranslate = async <T extends object>(
+    section: AdminSection,
+    form: Pick<DraftForm<T>, 'current' | 'setValues' | 'saved'>,
+    isMine: (key: string) => boolean = () => true,
+  ) => {
+    const asked = form.current();
+    const texts = textsToTranslate(asked, form.saved).filter(({ key }) => isMine(key));
+    if (texts.length === 0) {
+      toast({
+        title: 'Tidak ada yang perlu diterjemahkan',
+        description: 'Isi dulu bagian Indonesianya. Terjemahan yang sudah ada tidak diganti, kecuali dikosongkan.',
+      });
+      return;
+    }
+    const answer = await askAi(section, 'translate', (idToken) => translateContent({ texts, targetLang: 'en' }, idToken));
+    if (!answer) return;
+    const written = Object.fromEntries(answer.translations.map(({ key, text }) => [key, text])) as Partial<T>;
+    acceptAi(form, asked, written, (key) => [String(key).replace(/En$/, 'Id') as keyof T]);
   };
 
   const handleGenerateProjectDescription = async () => {
-    if (!projectForm.titleId.trim()) {
+    const asked = projectDraft.current();
+    if (!asked.titleId.trim()) {
       toast({ variant: "destructive", title: "Judul Proyek Diperlukan", description: "Masukkan nama/judul proyek terlebih dahulu." });
       return;
     }
-    setIsGeneratingProjectDesc(true);
-    try {
-      const existingSummary = projects
-        .filter(p => p.id !== editingProjectId)
-        .slice(0, 5)
-        .map(p => `- ${p.titleId} (${p.type}): ${(p.technologies || []).join(', ')}`)
-        .join('\n');
-      const profileSummary = `${profile?.name || 'Nara Andra Tyaga'} - ${profile?.roleId || 'Full-Stack Developer'} (${profile?.roleEn || 'Full-Stack Developer'}). Bio: ${profile?.aboutMeId || ''}. Top skills: ${techSkills.slice(0, 6).map(s => s.name).join(', ')}`;
-
-      const techArray = typeof projectForm.technologies === 'string'
-        ? projectForm.technologies.split(',').map(s => s.trim()).filter(Boolean)
-        : (projectForm.technologies || []);
-
-      const res = await generatePortfolioDescriptionSuggestion({
-        title: projectForm.titleId,
-        projectType: projectForm.type,
-        technologiesUsed: techArray.length > 0 ? techArray : ['Next.js', 'React', 'TypeScript'],
-        problemSolved: projectForm.problemId || undefined,
-        keyFeatures: projectForm.solutionId || undefined,
-        existingProjectsContext: existingSummary,
-        developerProfileContext: profileSummary,
-      }, await adminIdToken());
-
-      if (res) {
-        setProjectForm(prev => ({
-          ...prev,
-          shortDescriptionId: res.shortDescriptionId || prev.shortDescriptionId || (res.descriptionSuggestion ? res.descriptionSuggestion.split('.')[0] + '.' : ''),
-          shortDescriptionEn: res.shortDescriptionEn || prev.shortDescriptionEn || '',
-          problemId: res.problemId || prev.problemId || '',
-          problemEn: res.problemEn || prev.problemEn || '',
-          solutionId: res.solutionId || res.descriptionSuggestion || prev.solutionId || '',
-          solutionEn: res.solutionEn || prev.solutionEn || '',
-          impactStats: res.impactStats || prev.impactStats || '+45% Efisiensi Alur Kerja',
-        }));
-        toast({ 
-          title: "Saran Deskripsi AI Lengkap Berhasil", 
-          description: "Ringkasan, Tantangan Masalah, Solusi Arsitektur, dan Metrik Dampak (ID & EN) telah terisi otomatis!" 
-        });
-      }
-    } catch (err: any) {
-      console.error("Generate project desc error:", err);
-      toast({ variant: "destructive", title: "Gagal Menghasilkan Deskripsi", description: err.message });
-    } finally {
-      setIsGeneratingProjectDesc(false);
-    }
+    const answer = await askAi('projects', 'reword', (idToken) => generatePortfolioDescriptionSuggestion({
+      title: asked.titleId,
+      projectType: asked.type,
+      technologiesUsed: asked.technologies.split(',').map(s => s.trim()).filter(Boolean),
+      shortDescription: asked.shortDescriptionId,
+      problem: asked.problemId,
+      solution: asked.solutionId,
+    }, idToken));
+    if (!answer) return;
+    // A part without facts comes back empty. The form keeps what it has there.
+    const written: Partial<typeof asked> = Object.fromEntries(Object.entries(answer).filter(([, text]) => text));
+    // It was written from all of these. Once one changes, the two languages would no longer match.
+    acceptAi(projectDraft, asked, written, () => ['titleId', 'type', 'technologies', 'shortDescriptionId', 'problemId', 'solutionId']);
   };
 
   const handleGenerateCertDescription = async () => {
-    if (!certForm.titleId.trim()) {
+    const asked = certDraft.current();
+    if (!asked.titleId.trim()) {
       toast({ variant: "destructive", title: "Judul Sertifikat Diperlukan", description: "Masukkan judul sertifikat terlebih dahulu." });
       return;
     }
-    setIsGeneratingCertDesc(true);
-    try {
-      const existingCertsSummary = certificates
-        .filter(c => c.id !== editingCertId)
-        .slice(0, 5)
-        .map(c => `- ${c.titleId} (${c.issuer}, ${c.year})`)
-        .join('\n');
-      const profileSummary = `${profile?.name || 'Nara Andra Tyaga'} - ${profile?.roleId || 'Full-Stack Developer'} (${profile?.roleEn || 'Full-Stack Developer'}). Skills: ${techSkills.slice(0, 6).map(s => s.name).join(', ')}`;
-
-      const res = await generateCertificateDescription({
-        title: certForm.titleId,
-        issuer: certForm.issuer || 'Lembaga Sertifikasi',
-        shortDescription: certForm.shortDescriptionId || undefined,
-        existingCertificatesContext: existingCertsSummary,
-        developerProfileContext: profileSummary,
-      }, await adminIdToken());
-
-      if (res) {
-        setCertForm(prev => ({
-          ...prev,
-          shortDescriptionId: res.shortDescriptionId || prev.shortDescriptionId || '',
-          shortDescriptionEn: res.shortDescriptionEn || prev.shortDescriptionEn || '',
-          fullDescriptionId: res.fullDescriptionId || res.descriptionSuggestion || prev.fullDescriptionId || '',
-          fullDescriptionEn: res.fullDescriptionEn || prev.fullDescriptionEn || '',
-        }));
-        toast({ 
-          title: "Deskripsi Kredensial AI Lengkap Berhasil", 
-          description: "Ringkasan dan deskripsi kompetensi teknis mendalam (ID & EN) telah digenerate!" 
-        });
-      }
-    } catch (err: any) {
-      console.error("Generate cert desc error:", err);
-      toast({ variant: "destructive", title: "Gagal Menghasilkan Deskripsi", description: err.message });
-    } finally {
-      setIsGeneratingCertDesc(false);
-    }
+    const answer = await askAi('certificates', 'reword', (idToken) => generateCertificateDescription({
+      title: asked.titleId,
+      issuer: asked.issuer,
+      year: asked.year,
+      notes: asked.fullDescriptionId,
+    }, idToken));
+    if (answer) acceptAi(certDraft, asked, answer, () => ['titleId', 'issuer', 'year', 'fullDescriptionId']);
   };
 
-  const handleProfileSubmit = async (e: React.FormEvent) => {
+  const handleProfileSubmit = async (e: React.FormEvent, section: 'profile' | 'resume') => {
     e.preventDefault();
-    setIsSavingProfile(true);
-    if (profileFormData.songUrl?.trim() && !parseSpotifyTrackId(profileFormData.songUrl)) {
-      setIsSavingProfile(false);
+    const isResume = section === 'resume';
+    if (!isResume && profileFormData.songUrl?.trim() && !parseSpotifyTrackId(profileFormData.songUrl)) {
       toast({ variant: "destructive", title: "Link lagu tidak dikenali", description: "Tempel link lagu dari Spotify, misalnya https://open.spotify.com/track/..." });
       return;
     }
-    if (parseSpotifyTrackId(profileFormData.songUrl) && (!profileFormData.songTitle?.trim() || !profileFormData.songArtist?.trim())) {
-      setIsSavingProfile(false);
+    if (!isResume && parseSpotifyTrackId(profileFormData.songUrl) && (!profileFormData.songTitle?.trim() || !profileFormData.songArtist?.trim())) {
       toast({ variant: "destructive", title: "Lengkapi data lagu", description: "Isi judul lagu dan penyanyinya juga." });
       return;
     }
+    // Each of the two forms saves its own fields. What is half typed in the other one stays there.
+    const isMine = (key: PropertyKey) => isResumeField(key) === isResume;
+    const dataToSave: ProfileData = {
+      ...profile,
+      ...Object.fromEntries(Object.entries(profileFormData).filter(([key]) => isMine(key))),
+    };
+    if (!isResume) {
+      const rolesIdArray = rolesDraft.values.id.split(',').map(s => s.trim()).filter(Boolean);
+      const rolesEnArray = rolesDraft.values.en.split(',').map(s => s.trim()).filter(Boolean);
+      if (rolesIdArray.length > 0) dataToSave.typewriterRolesId = rolesIdArray;
+      if (rolesEnArray.length > 0) dataToSave.typewriterRolesEn = rolesEnArray;
+    }
+    const saves = [profileDraft.beginSave(isMine), ...(isResume ? [] : [rolesDraft.beginSave(), statsDraft.beginSave()])];
+    markSaving(section, true);
     try {
-      const rolesIdArray = typewriterIdInput.split(',').map(s => s.trim()).filter(Boolean);
-      const rolesEnArray = typewriterEnInput.split(',').map(s => s.trim()).filter(Boolean);
-      const dataToSave = {
-        ...profileFormData,
-        typewriterRolesId: rolesIdArray.length > 0 ? rolesIdArray : profileFormData.typewriterRolesId,
-        typewriterRolesEn: rolesEnArray.length > 0 ? rolesEnArray : profileFormData.typewriterRolesEn,
-      };
-      await updateProfileAndStats(dataToSave, statsFormData);
-      toast({ 
-        title: "Profil Berhasil Diperbarui", 
-        description: "Perubahan profil, kartu sorotan, narasi, dan statistik telah disimpan ke Firestore & disinkronkan." 
+      await updateProfileAndStats(dataToSave, isResume ? stats : statsFormData);
+      saves.forEach((save) => save.accept());
+      toast({
+        title: isResume ? "Resume Berhasil Diperbarui" : "Profil Berhasil Diperbarui",
+        description: isResume
+          ? "Perubahannya tampil di halaman /resume."
+          : "Perubahan profil, kartu sorotan, narasi, dan statistik telah disimpan ke Firestore & disinkronkan."
       });
     } catch (err: any) {
+      saves.forEach((save) => save.refuse());
       console.error('[Admin] Profile update error:', err);
-      toast({ 
-        variant: "destructive", 
-        title: "Gagal Memperbarui Profil", 
-        description: err.message || "Terjadi kesalahan sistem." 
+      toast({
+        variant: "destructive",
+        title: "Gagal Memperbarui Profil",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingProfile(false);
+      markSaving(section, false);
     }
   };
-  
+
   const handleContentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    contentStore.setContent({
-      portfolioTitleId: contentFormData.portfolioTitleId,
-      portfolioTitleEn: contentFormData.portfolioTitleEn,
-      portfolioSubtitleId: contentFormData.portfolioSubtitleId,
-      portfolioSubtitleEn: contentFormData.portfolioSubtitleEn,
-      certificatesTitleId: contentFormData.certificatesTitleId,
-      certificatesTitleEn: contentFormData.certificatesTitleEn,
-      certificatesSubtitleId: contentFormData.certificatesSubtitleId,
-      certificatesSubtitleEn: contentFormData.certificatesSubtitleEn,
-    });
+    const save = contentDraft.beginSave();
+    markSaving('content', true);
     try {
       await updateProfileAndStats({
-        ...profileFormData,
+        ...profile,
         ...contentFormData,
-      }, statsFormData);
-      toast({ 
+      }, stats);
+      save.accept();
+      // This browser's own copy, which the form falls back on. Only now, or a refused save would count as stored.
+      contentStore.setContent({
+        portfolioTitleId: contentFormData.portfolioTitleId,
+        portfolioTitleEn: contentFormData.portfolioTitleEn,
+        portfolioSubtitleId: contentFormData.portfolioSubtitleId,
+        portfolioSubtitleEn: contentFormData.portfolioSubtitleEn,
+        certificatesTitleId: contentFormData.certificatesTitleId,
+        certificatesTitleEn: contentFormData.certificatesTitleEn,
+        certificatesSubtitleId: contentFormData.certificatesSubtitleId,
+        certificatesSubtitleEn: contentFormData.certificatesSubtitleEn,
+      });
+      toast({
         title: "Konten Berhasil Diperbarui",
         description: "Judul dan subjudul seluruh seksi telah disimpan ke Firestore & diperbarui secara global."
       });
     } catch (err: any) {
+      save.refuse();
       toast({
         variant: "destructive",
         title: "Gagal Menyimpan Konten",
-        description: err.message || "Terjadi kesalahan saat menyimpan ke database."
+        description: saveErrorText(err)
       });
+    } finally {
+      markSaving('content', false);
     }
   };
 
   const handleTechSkillSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSavingTechSkill(true);
+    markSaving('techstack', true);
     try {
       const skillData = { ...techSkillForm };
       if (!editingTechSkillId) skillData.id = Date.now().toString();
       else skillData.id = editingTechSkillId;
       await addTechSkill(skillData as any);
-      setTechSkillForm(initialTechSkillState);
-      setEditingTechSkillId(null);
+      closeForm('techstack');
       toast({ title: editingTechSkillId ? "Skill Diperbarui" : "Skill Ditambahkan" });
     } catch (err: any) {
       console.error('[Admin] Tech skill submit error:', err);
       toast({ 
         variant: "destructive", 
-        title: "Gagal Menyimpan Skill", 
-        description: err.message || "Terjadi kesalahan sistem." 
+        title: "Gagal Menyimpan Skill",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingTechSkill(false);
+      markSaving('techstack', false);
     }
   };
 
@@ -716,7 +817,7 @@ function AdminContent() {
       toast({ variant: "destructive", title: "Data Belum Lengkap", description: "Judul dan Konten (ID) wajib diisi." });
       return;
     }
-    setIsSavingBlog(true);
+    markSaving('blogs', true);
     try {
       const blogSlug = (blogForm.slug && blogForm.slug.trim())
         ? blogForm.slug.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]+/g, '')
@@ -745,28 +846,23 @@ function AdminContent() {
       };
 
       await addBlog(blogData);
-      setBlogForm(initialBlogState);
-      setEditingBlogId(null);
+      closeForm('blogs');
       toast({ title: editingBlogId ? "Artikel Berhasil Diperbarui" : "Artikel Berhasil Dipublikasikan" });
     } catch (err: any) {
       console.error('[Admin] Blog submit error:', err);
       toast({ 
         variant: "destructive", 
-        title: "Gagal Menyimpan Artikel", 
-        description: err.message || "Terjadi kesalahan sistem." 
+        title: "Gagal Menyimpan Artikel",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingBlog(false);
+      markSaving('blogs', false);
     }
   };
 
-  const startEditTechSkill = (s: TechSkill) => {
-    setEditingTechSkillId(s.id);
-    setTechSkillForm(s);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const startEditTechSkill = (s: TechSkill) => editItem('techstack', () => techSkillDraft.fill(s.id, s));
 
-  const handleJourneyImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleJourneyImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
@@ -780,59 +876,19 @@ function AdminContent() {
       return;
     }
 
-    // ponytail: inline base64 capped at 500KB (~667KB encoded) to stay under Firestore's 1MB doc limit; move to Storage `experience/` once rules are deployed.
-    if (file.size > MAX_JOURNEY_IMAGE_BYTES) {
-      toast({
-        variant: "destructive",
-        title: "Berkas Terlalu Besar",
-        description: "Ukuran maksimal foto/logo adalah 500KB. Harap kompres gambar terlebih dahulu."
-      });
-      return;
-    }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = typeof event.target?.result === 'string' ? event.target.result : '';
-      if (!safeExperienceImageUrl(result)) {
-        toast({
-          variant: "destructive",
-          title: "Berkas Tidak Valid",
-          description: "Gagal memproses data gambar."
-        });
-        return;
-      }
+    // The form is locked meanwhile, so the picture cannot end up in another entry.
+    setIsShrinkingPicture(true);
+    markSaving('journey', true);
+    try {
+      const imageUrl = await shrinkPicture(file);
       setJourneyImgError(false);
-      setJourneyForm(prev => ({ ...prev, imageUrl: result }));
-    };
-    reader.onerror = () => {
-      toast({
-        variant: "destructive",
-        title: "Gagal Membaca Berkas",
-        description: "Silakan coba unggah gambar lain."
-      });
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>, setter: (url: string) => void) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    
-    if (file.size > 1 * 1024 * 1024) { // 1MB size limit
-      toast({ 
-        variant: "destructive", 
-        title: "Berkas Terlalu Besar", 
-        description: "Ukuran maksimal berkas adalah 1MB. Harap kompres gambar Anda."
-      });
-      return;
+      setJourneyForm(prev => ({ ...prev, imageUrl }));
+    } catch (err: any) {
+      toast({ variant: "destructive", title: "Gambar Belum Diganti", description: err.message });
+    } finally {
+      markSaving('journey', false);
+      setIsShrinkingPicture(false);
     }
-
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const url = event.target?.result as string;
-      setter(url);
-    };
-    reader.readAsDataURL(file);
   };
 
   const getSafeDb = async () => {
@@ -1077,17 +1133,15 @@ function AdminContent() {
       }
 
       const updatedProfile: ProfileData = {
-        ...profile,
+        ...stored.current.profile,
         cvUrl: downloadUrl,
         cvFileName: safeName,
         cvUpdatedAt: new Date().toISOString(),
         cvStoragePath: newStoragePath,
       };
 
-      await updateProfileAndStats(updatedProfile, stats);
-      setProfileFormData(updatedProfile);
-      setCvLinkInput(downloadUrl);
-      setCvFileNameInput(safeName);
+      await updateProfileAndStats(updatedProfile, stored.current.stats);
+      cvLinkDraft.reset({ url: downloadUrl, name: safeName });
 
       if (oldStoragePath && oldStoragePath !== newStoragePath) {
         try {
@@ -1114,7 +1168,7 @@ function AdminContent() {
       toast({
         variant: "destructive",
         title: "Gagal Mengunggah CV",
-        description: err?.message || "Terjadi kesalahan saat menyimpan berkas CV.",
+        description: saveErrorText(err),
       });
     } finally {
       setIsUploadingCv(false);
@@ -1131,7 +1185,8 @@ function AdminContent() {
 
   const handleSaveCvLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!cvLinkInput.trim()) {
+    const { url: typedUrl, name: typedName } = cvLinkDraft.values;
+    if (!typedUrl.trim()) {
       toast({
         variant: "destructive",
         title: "Tautan Wajib Diisi",
@@ -1140,7 +1195,7 @@ function AdminContent() {
       return;
     }
 
-    const finalUrl = normalizeSafeCvLinkUrl(cvLinkInput);
+    const finalUrl = normalizeSafeCvLinkUrl(typedUrl);
     if (!finalUrl) {
       toast({
         variant: "destructive",
@@ -1150,7 +1205,8 @@ function AdminContent() {
       return;
     }
 
-    const finalName = cvFileNameInput.trim() || 'Curriculum_Vitae_Nara_Andra_Tyaga.pdf';
+    const finalName = typedName.trim() || 'Curriculum_Vitae_Nara_Andra_Tyaga.pdf';
+    const save = cvLinkDraft.beginSave();
     setIsSavingCvLink(true);
     const oldStoragePath = profile?.cvStoragePath;
 
@@ -1164,8 +1220,7 @@ function AdminContent() {
       };
 
       await updateProfileAndStats(updatedProfile, stats);
-      setProfileFormData(updatedProfile);
-      setCvLinkInput(finalUrl);
+      cvLinkDraft.reset({ url: finalUrl, name: finalName });
 
       if (oldStoragePath) {
         try {
@@ -1182,11 +1237,12 @@ function AdminContent() {
         description: `Tautan "${finalName}" berhasil disimpan dan aktif di halaman utama.`,
       });
     } catch (err: any) {
+      save.refuse();
       console.error('[Admin] Save CV link error:', err);
       toast({
         variant: "destructive",
         title: "Gagal Menyimpan Tautan CV",
-        description: err.message || "Terjadi kesalahan saat menyimpan ke Firestore.",
+        description: saveErrorText(err),
       });
     } finally {
       setIsSavingCvLink(false);
@@ -1194,77 +1250,43 @@ function AdminContent() {
   };
 
   const handleDeleteCv = async () => {
-    if (!profile?.cvUrl && !profile?.cvStoragePath) {
-      toast({ variant: "destructive", title: "Tidak Ada CV", description: "Belum ada berkas atau tautan CV yang tersimpan." });
-      return;
-    }
-
     setIsDeletingCv(true);
-    const storagePathToDelete = profile?.cvStoragePath;
-
     try {
-      if (storagePathToDelete) {
-        try {
-          await cleanupOldCvStorage(storagePathToDelete, { deleteMetaDoc: true });
-        } catch (storageErr) {
-          console.warn('[Admin] CV storage delete warning:', storageErr);
-        }
+      // The link goes first. When that is refused, the file it points to is still there.
+      await updateProfileAndStats({ ...profile, cvUrl: '', cvFileName: '', cvUpdatedAt: '', cvStoragePath: '' }, stats);
+      cvLinkDraft.reset({ url: '', name: '' });
+
+      try {
+        await cleanupOldCvStorage(profile.cvStoragePath, { deleteMetaDoc: true });
+      } catch (storageErr) {
+        console.warn('[Admin] CV storage delete warning:', storageErr);
       }
 
-      const updatedProfile: ProfileData = {
-        ...profile,
-        cvUrl: '',
-        cvFileName: '',
-        cvUpdatedAt: '',
-        cvStoragePath: '',
-      };
-
-      await updateProfileAndStats(updatedProfile, stats);
-      setProfileFormData(updatedProfile);
-      setCvLinkInput('');
-      setCvFileNameInput('');
-
       await revalidateCvSafely();
-
-      toast({
-        title: "CV Berhasil Dihapus",
-        description: "Tautan/berkas CV telah dihapus dari sistem & tombol di halaman utama telah dinonaktifkan.",
-      });
-    } catch (err: any) {
-      console.error('[Admin] Delete CV error:', err);
-      toast({
-        variant: "destructive",
-        title: "Gagal Menghapus CV",
-        description: err.message || "Terjadi kesalahan saat menghapus berkas/tautan.",
-      });
     } finally {
       setIsDeletingCv(false);
     }
   };
 
-  const startEditProject = (p: Project) => {
-    setEditingProjectId(p.id);
-    setProjectForm({
-      titleId: p.titleId || '',
-      titleEn: p.titleEn || '',
-      type: p.type || 'web',
-      shortDescriptionId: p.shortDescriptionId || '',
-      shortDescriptionEn: p.shortDescriptionEn || '',
-      fullDescriptionId: p.fullDescriptionId || '',
-      fullDescriptionEn: p.fullDescriptionEn || '',
-      problemId: p.problemId || '',
-      problemEn: p.problemEn || '',
-      solutionId: p.solutionId || '',
-      solutionEn: p.solutionEn || '',
-      impactStats: p.impactStats || '',
-      demoUrl: p.demoUrl || '',
-      imageUrl: p.imageUrl || '',
-      githubUrl: p.githubUrl || '',
-      featured: !!p.featured,
-      technologies: Array.isArray(p.technologies) ? p.technologies.join(', ') : (p.technologies || '')
-    } as any);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const startEditProject = (p: Project) => editItem('projects', () => projectDraft.fill(p.id, {
+    titleId: p.titleId || '',
+    titleEn: p.titleEn || '',
+    type: p.type || 'web',
+    shortDescriptionId: p.shortDescriptionId || '',
+    shortDescriptionEn: p.shortDescriptionEn || '',
+    fullDescriptionId: p.fullDescriptionId || '',
+    fullDescriptionEn: p.fullDescriptionEn || '',
+    problemId: p.problemId || '',
+    problemEn: p.problemEn || '',
+    solutionId: p.solutionId || '',
+    solutionEn: p.solutionEn || '',
+    impactStats: p.impactStats || '',
+    demoUrl: p.demoUrl || '',
+    imageUrl: p.imageUrl || '',
+    githubUrl: p.githubUrl || '',
+    featured: !!p.featured,
+    technologies: Array.isArray(p.technologies) ? p.technologies.join(', ') : (p.technologies || '')
+  }));
 
   const handleProjectSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1272,7 +1294,7 @@ function AdminContent() {
       toast({ variant: "destructive", title: "Nama Proyek Wajib Diisi", description: "Harap masukkan nama proyek dalam bahasa Indonesia." });
       return;
     }
-    setIsSavingProject(true);
+    markSaving('projects', true);
     try {
       const techList = typeof projectForm.technologies === 'string'
         ? projectForm.technologies.split(',').map(s => s.trim()).filter(Boolean)
@@ -1300,41 +1322,34 @@ function AdminContent() {
       };
 
       await addProject(projectPayload);
-      toast({ 
+      closeForm('projects');
+      toast({
         title: editingProjectId ? "Proyek Berhasil Diperbarui" : "Unit Proyek Berhasil Disimpan",
-        description: `Proyek "${projectPayload.titleId}" telah tersimpan ke basis data & cache portofolio telah direvalidasi.` 
+        description: `Proyek "${projectPayload.titleId}" telah tersimpan ke basis data & cache portofolio telah direvalidasi.`
       });
-      setProjectForm(initialProjectState);
-      setEditingProjectId(null);
     } catch (err: any) {
       console.error('[Admin] Submit project error:', err);
       toast({ 
         variant: "destructive", 
         title: "Gagal Menyimpan Proyek", 
-        description: err.message || "Terjadi kesalahan saat menyimpan data ke Firestore." 
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingProject(false);
+      markSaving('projects', false);
     }
   };
 
-  const startEditCert = (c: Certificate) => {
-    setEditingCertId(c.id);
-    setCertForm({
-      titleId: c.titleId || '',
-      titleEn: c.titleEn || '',
-      issuer: c.issuer || '',
-      year: c.year || '',
-      validUntil: c.validUntil || '',
-      imageUrl: c.imageUrl || '',
-      shortDescriptionId: c.shortDescriptionId || '',
-      shortDescriptionEn: c.shortDescriptionEn || '',
-      fullDescriptionId: c.fullDescriptionId || '',
-      fullDescriptionEn: c.fullDescriptionEn || '',
-      credentialUrl: c.credentialUrl || '',
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const startEditCert = (c: Certificate) => editItem('certificates', () => certDraft.fill(c.id, {
+    titleId: c.titleId || '',
+    titleEn: c.titleEn || '',
+    issuer: c.issuer || '',
+    year: c.year || '',
+    validUntil: c.validUntil || '',
+    imageUrl: c.imageUrl || '',
+    fullDescriptionId: c.fullDescriptionId || '',
+    fullDescriptionEn: c.fullDescriptionEn || '',
+    credentialUrl: c.credentialUrl || '',
+  }));
 
   const handleCertSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1342,7 +1357,7 @@ function AdminContent() {
       toast({ variant: "destructive", title: "Judul Kredensial Wajib Diisi", description: "Harap masukkan judul sertifikat." });
       return;
     }
-    setIsSavingCert(true);
+    markSaving('certificates', true);
     try {
       const certPayload: Certificate = {
         id: editingCertId || Date.now().toString(),
@@ -1352,35 +1367,34 @@ function AdminContent() {
         year: certForm.year?.trim() || '',
         validUntil: certForm.validUntil?.trim() || '',
         imageUrl: certForm.imageUrl?.trim() || '',
-        shortDescriptionId: certForm.shortDescriptionId?.trim() || '',
-        shortDescriptionEn: certForm.shortDescriptionEn?.trim() || '',
+        // The form does not show these. What the AI once left in them was made up, and still went out.
+        shortDescriptionId: '',
+        shortDescriptionEn: '',
         fullDescriptionId: certForm.fullDescriptionId?.trim() || '',
         fullDescriptionEn: certForm.fullDescriptionEn?.trim() || '',
         credentialUrl: certForm.credentialUrl?.trim() || '',
       };
       await addCertificate(certPayload);
-      toast({ 
+      closeForm('certificates');
+      toast({
         title: editingCertId ? "Kredensial Diperbarui" : "Kredensial Berhasil Disimpan",
-        description: `Sertifikat "${certPayload.titleId}" berhasil disimpan.` 
+        description: `Sertifikat "${certPayload.titleId}" berhasil disimpan.`
       });
-      setCertForm(initialCertState);
-      setEditingCertId(null);
     } catch (err: any) {
       console.error('[Admin] Submit certificate error:', err);
       toast({ 
         variant: "destructive", 
-        title: "Gagal Menyimpan Kredensial", 
-        description: err.message || "Terjadi kesalahan sistem." 
+        title: "Gagal Menyimpan Kredensial",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingCert(false);
+      markSaving('certificates', false);
     }
   };
 
-  const startEditJourney = (e: Experience) => {
-    setEditingJourneyId(e.id);
+  const startEditJourney = (e: Experience) => editItem('journey', () => {
     setJourneyImgError(false);
-    setJourneyForm({
+    journeyDraft.fill(e.id, {
       year: e.year || '',
       titleId: e.titleId || '',
       titleEn: e.titleEn || '',
@@ -1392,8 +1406,7 @@ function AdminContent() {
       activitiesId: (e.activitiesId ?? []).join('\n'),
       activitiesEn: (e.activitiesEn ?? []).join('\n'),
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  });
 
   const handleJourneySubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1410,8 +1423,10 @@ function AdminContent() {
       });
       return;
     }
-    setIsSavingJourney(true);
+    markSaving('journey', true);
     try {
+      // Pictures from before uploads were shrunk are still stored at full size.
+      const storedImageUrl = await shrinkStoredPicture(imageUrl).catch(() => imageUrl);
       const expPayload: Experience = {
         id: editingJourneyId || Date.now().toString(),
         year: journeyForm.year.trim(),
@@ -1419,63 +1434,53 @@ function AdminContent() {
         titleEn: journeyForm.titleEn?.trim() || journeyForm.titleId.trim(),
         company: journeyForm.company?.trim() || '',
         type: journeyForm.type?.trim() || '',
-        imageUrl,
+        imageUrl: storedImageUrl,
         descriptionId: journeyForm.descriptionId?.trim() || '',
         descriptionEn: journeyForm.descriptionEn?.trim() || '',
         activitiesId: toLines(journeyForm.activitiesId),
         activitiesEn: toLines(journeyForm.activitiesEn),
       };
       await addExperience(expPayload);
-      toast({ 
+      closeForm('journey');
+      toast({
         title: editingJourneyId ? "Perjalanan Karir Diperbarui" : "Perjalanan Karir Berhasil Disimpan",
-        description: `Catatan timeline "${expPayload.titleId}" berhasil disimpan.` 
+        description: `Catatan timeline "${expPayload.titleId}" berhasil disimpan.`
       });
-      setJourneyImgError(false);
-      setJourneyForm(initialJourneyState);
-      setEditingJourneyId(null);
     } catch (err: any) {
       console.error('[Admin] Submit journey error:', err);
       toast({ 
         variant: "destructive", 
-        title: "Gagal Menyimpan Karir", 
-        description: err.message || "Terjadi kesalahan sistem." 
+        title: "Gagal Menyimpan Karir",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingJourney(false);
+      markSaving('journey', false);
     }
   };
 
-  const startEditBlog = (b: BlogPost) => {
-    setEditingBlogId(b.id);
-    setBlogForm({
-      titleId: b.titleId || '',
-      titleEn: b.titleEn || '',
-      slug: b.slug || '',
-      summaryId: b.summaryId || '',
-      summaryEn: b.summaryEn || '',
-      contentId: b.contentId || '',
-      contentEn: b.contentEn || '',
-      coverImage: b.coverImage || '',
-      tags: Array.isArray(b.tags) ? b.tags.join(', ') : (b.tags || ''),
-      author: b.author || 'Nara Andra Tyaga',
-      readingTime: b.readingTime || '3 min read',
-      featured: !!b.featured
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const startEditBlog = (b: BlogPost) => editItem('blogs', () => blogDraft.fill(b.id, {
+    titleId: b.titleId || '',
+    titleEn: b.titleEn || '',
+    slug: b.slug || '',
+    summaryId: b.summaryId || '',
+    summaryEn: b.summaryEn || '',
+    contentId: b.contentId || '',
+    contentEn: b.contentEn || '',
+    coverImage: b.coverImage || '',
+    tags: Array.isArray(b.tags) ? b.tags.join(', ') : (b.tags || ''),
+    author: b.author || 'Nara Andra Tyaga',
+    readingTime: b.readingTime || '3 min read',
+    featured: !!b.featured
+  }));
 
-  const startEditTestimonial = (t: Testimonial) => {
-    setEditingTestimonialId(t.id);
-    setTestimonialForm({
-      name: t.name || '',
-      roleId: t.roleId || '',
-      roleEn: t.roleEn || '',
-      contentId: t.contentId || '',
-      contentEn: t.contentEn || '',
-      avatarUrl: t.avatarUrl || ''
-    });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const startEditTestimonial = (t: Testimonial) => editItem('testimonials', () => testimonialDraft.fill(t.id, {
+    name: t.name || '',
+    roleId: t.roleId || '',
+    roleEn: t.roleEn || '',
+    contentId: t.contentId || '',
+    contentEn: t.contentEn || '',
+    avatarUrl: t.avatarUrl || ''
+  }));
 
   const handleTestimonialSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1483,7 +1488,7 @@ function AdminContent() {
       toast({ variant: 'destructive', title: 'Data Belum Lengkap', description: 'Nama dan Isi Testimoni (ID) wajib diisi.' });
       return;
     }
-    setIsSavingTestimonial(true);
+    markSaving('testimonials', true);
     try {
       await addTestimonial({
         id: editingTestimonialId || Date.now().toString(),
@@ -1494,28 +1499,21 @@ function AdminContent() {
         contentEn: testimonialForm.contentEn.trim() || testimonialForm.contentId.trim(),
         avatarUrl: testimonialForm.avatarUrl.trim()
       });
+      closeForm('testimonials');
       toast({
         title: editingTestimonialId ? 'Testimoni Diperbarui' : 'Testimoni Ditambahkan',
         description: `Testimoni dari "${testimonialForm.name}" berhasil disimpan.`,
       });
-      setTestimonialForm(initialTestimonialState);
-      setEditingTestimonialId(null);
     } catch (err: any) {
       console.error('[Admin] Submit testimonial error:', err);
       toast({ 
         variant: "destructive", 
-        title: "Gagal Menyimpan Testimoni", 
-        description: err.message || "Terjadi kesalahan sistem." 
+        title: "Gagal Menyimpan Testimoni",
+        description: saveErrorText(err)
       });
     } finally {
-      setIsSavingTestimonial(false);
+      markSaving('testimonials', false);
     }
-  };
-
-  const cancelEdit = () => {
-    setEditingProjectId(null); setEditingCertId(null); setEditingJourneyId(null); setEditingTechSkillId(null); setEditingBlogId(null); setEditingShortLinkId(null); setEditingTestimonialId(null);
-    setJourneyImgError(false);
-    setProjectForm(initialProjectState); setCertForm(initialCertState); setJourneyForm(initialJourneyState); setTechSkillForm(initialTechSkillState); setBlogForm(initialBlogState); setShortLinkForm(initialShortLinkState); setTestimonialForm(initialTestimonialState);
   };
 
   const handleShortLinkSubmit = async (e: React.FormEvent) => {
@@ -1535,6 +1533,7 @@ function AdminContent() {
     const clickCount = existing ? (Number(existing.clickCount) || 0) : 0;
     const createdAt = existing?.createdAt || new Date().toISOString();
 
+    markSaving('links', true);
     try {
       await addShortLink({
         id: cleanSlug,
@@ -1548,29 +1547,78 @@ function AdminContent() {
         updatedAt: new Date().toISOString(),
         safetyStatus: existing?.safetyStatus || 'clean'
       });
+      closeForm('links');
       toast({ title: editingShortLinkId ? 'Short Link Diperbarui' : 'Short Link Dibuat', description: `/l/${cleanSlug}` });
-      setShortLinkForm(initialShortLinkState);
-      setEditingShortLinkId(null);
     } catch (err: any) {
       console.error('[Admin] Short link submit error:', err);
-      toast({ 
-        variant: "destructive", 
-        title: "Gagal Menyimpan Short Link", 
-        description: err.message || "Terjadi kesalahan sistem." 
+      toast({
+        variant: "destructive",
+        title: "Gagal Menyimpan Short Link",
+        description: saveErrorText(err)
       });
+    } finally {
+      markSaving('links', false);
     }
   };
 
-  const startEditShortLink = (link: ShortLink) => {
-    setEditingShortLinkId(link.slug);
-    setShortLinkForm({
-      slug: link.slug,
-      originalUrl: link.originalUrl,
-      title: link.title || '',
-      description: link.description || '',
-      isActive: link.isActive,
+  const startEditShortLink = (link: ShortLink) => editItem('links', () => shortLinkDraft.fill(link.slug, {
+    slug: link.slug,
+    originalUrl: link.originalUrl,
+    title: link.title || '',
+    description: link.description || '',
+    isActive: link.isActive,
+  }));
+
+  const handleBackupFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (allSections.some(isBusy)) {
+      toast(STILL_BUSY);
+      return;
+    }
+
+    let backup: Backup;
+    try {
+      backup = readBackup(await file.text().catch(() => ''));
+    } catch (error) {
+      toast({ variant: 'destructive', title: 'Cadangan tidak bisa dipakai', description: (error as Error).message });
+      return;
+    }
+    const contents = backupContents(backup).join(', ');
+    if (!contents) {
+      toast({ variant: 'destructive', title: 'Cadangan ini kosong', description: 'Tidak ada yang bisa dipulihkan dari berkas ini.' });
+      return;
+    }
+
+    const madeAt = new Date(backup.exportedAt ?? NaN);
+    ask({
+      title: 'Pulihkan dari cadangan ini?',
+      detail: (
+        <>
+          <p>
+            {!Number.isNaN(madeAt.getTime()) && `Dibuat ${madeAt.toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Asia/Jakarta' })} WIB. `}
+            Isinya {contents}.
+          </p>
+          <p>Semua itu menimpa yang sekarang. Yang baru ditambahkan sesudahnya tetap ada. Pesan, buku tamu, dan PDF CV tidak berubah.</p>
+          {hasUnsaved && <p>Isian yang belum disimpan di {unsavedSections.map(sectionLabel).join(', ')} ikut dibuang.</p>}
+          <Button type="button" variant="outline" onClick={() => void backupData()} className="h-auto min-h-11 whitespace-normal rounded-xl text-foreground">
+            <Download aria-hidden /> Unduh dulu yang sekarang
+          </Button>
+        </>
+      ),
+      confirmLabel: 'Timpa dengan cadangan',
+      busyLabel: 'Memulihkan...',
+      failTitle: 'Pemulihan gagal',
+      work: async () => {
+        await restoreData(backup);
+        // A form still holds what was there before, and saving it would undo the restore.
+        for (const form of Object.values(itemForms)) form.clear();
+        for (const draft of [profileDraft, statsDraft, contentDraft, rolesDraft, cvLinkDraft]) draft.discard();
+        setOpenForms({});
+        toast({ title: 'Cadangan dipulihkan', description: `${contents}.` });
+      },
     });
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const copyShortLinkUrl = async (slug: string) => {
@@ -1592,7 +1640,18 @@ function AdminContent() {
     if (auth) {
       await signOut(auth);
     }
-    router.push('/');
+    goHome();
+  };
+
+  const counts = {
+    projects: projects.length,
+    certificates: certificates.length,
+    journey: experiences.length,
+    techstack: techSkills.length,
+    blogs: blogs.length,
+    testimonials: testimonials.length,
+    links: shortLinks.length,
+    messages: messages.length,
   };
 
   if (!mounted || !auth || isUserLoading || storeLoading || isAdminLoading || !user) {
@@ -1615,8 +1674,9 @@ function AdminContent() {
   return (
     <div className="min-h-screen bg-background pb-24 relative selection:bg-primary/30">
       {!isOnline && (
-        <div className="bg-destructive text-destructive-foreground py-2 px-6 flex items-center justify-center gap-2 sticky top-0 z-[60]">
-          <WifiOff className="h-4 w-4" /><span className="text-[10px] font-black uppercase tracking-widest">Sistem Berjalan Offline</span>
+        <div role="status" className="fixed inset-x-0 bottom-0 z-[60] flex items-center justify-center gap-2 bg-destructive px-4 py-2 text-destructive-foreground">
+          <WifiOff aria-hidden className="h-4 w-4 shrink-0" />
+          <span className="text-xs font-bold">Internet putus. Yang sedang disimpan baru terkirim setelah tersambung lagi, jadi jangan tutup halaman ini.</span>
         </div>
       )}
 
@@ -1625,7 +1685,7 @@ function AdminContent() {
         isHeaderVisible ? "translate-y-0" : "-translate-y-full"
       )}>
         <div className="flex items-center gap-2 sm:gap-4 min-w-0">
-          <Button variant="ghost" size="icon" onClick={() => router.push('/')} className="rounded-xl h-9 w-9 sm:h-10 sm:w-10 shrink-0"><ArrowLeft className="h-4 w-4 sm:h-5 sm:w-5" /></Button>
+          <Button variant="ghost" size="icon" onClick={leaveAdmin} aria-label="Ke beranda situs" title="Ke beranda situs" className="rounded-xl h-11 w-11 shrink-0"><ArrowLeft aria-hidden className="h-4 w-4 sm:h-5 sm:w-5" /></Button>
           <div className="min-w-0">
             <h1 className="text-[9px] sm:text-xs font-black uppercase tracking-widest flex items-center gap-2 truncate">
               <span className="hidden sm:inline">PUSAT KENDALI KARYAPRO</span><span className="sm:hidden">ADMIN</span> <Badge className="h-5 text-[8px] bg-primary text-primary-foreground font-black px-2 shrink-0">{userRole === 'super' ? 'SUPER' : 'EDITOR'}</Badge>
@@ -1640,42 +1700,25 @@ function AdminContent() {
               size="sm"
               onClick={handleSendVerificationEmail}
               disabled={isSendingVerification}
-              className="rounded-xl h-9 sm:h-10 px-2.5 sm:px-3 text-[9px] sm:text-[10px] font-black uppercase tracking-wider gap-1.5"
+              aria-label="Verifikasi Email"
+              title="Verifikasi Email"
+              className="rounded-xl h-11 min-w-11 px-2.5 sm:px-3 text-[9px] sm:text-[10px] font-black uppercase tracking-wider gap-1.5"
             >
-              {isSendingVerification ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <ShieldAlert className="h-3.5 w-3.5 text-amber-600" />}
+              {isSendingVerification ? <Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> : <ShieldAlert aria-hidden className="h-3.5 w-3.5 text-amber-600" />}
               <span className="hidden sm:inline">Verifikasi Email</span>
             </Button>
           )}
-          <Button variant="ghost" onClick={handleLogout} className="text-foreground hover:bg-muted rounded-xl h-9 sm:h-10 px-2 sm:px-4 text-[10px] font-black uppercase tracking-widest gap-2 shrink-0">
-            <LogOut className="h-4 w-4" /><span className="hidden sm:inline">KELUAR</span>
+          <Button variant="ghost" onClick={() => whenSafe(allSections, handleLogout, true)} aria-label="Keluar" title="Keluar" className="text-foreground hover:bg-muted rounded-xl h-11 min-w-11 px-2 sm:px-4 text-[10px] font-black uppercase tracking-widest gap-2 shrink-0">
+            <LogOut aria-hidden className="h-4 w-4" /><span className="hidden sm:inline">KELUAR</span>
           </Button>
         </div>
       </header>
 
       <div className="container mx-auto px-3 sm:px-6 py-6 sm:py-12">
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-8 sm:space-y-12">
+        <Tabs value={activeTab} onValueChange={selectSection} className="space-y-8 sm:space-y-12">
           <div className={cn("flex justify-center sticky z-40 transition-all duration-500", isHeaderVisible ? "top-[68px] sm:top-24" : "top-4")}>
-            <TabsList className="bg-card border border-border shadow-2xl p-1.5 sm:p-2 rounded-2xl sm:rounded-[2.5rem] w-full max-w-5xl grid grid-cols-6 sm:flex sm:flex-wrap sm:justify-center gap-1 h-auto">
-              <TabsTrigger value="advisor" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row border-2 border-primary/20 data-[state=active]:border-primary"><Sparkles className="h-4 w-4 text-primary data-[state=active]:text-primary-foreground" /><span className="hidden sm:inline">AI ADVISOR</span><span className="sm:hidden text-[7px]">ADVISOR</span></TabsTrigger>
-              <TabsTrigger value="profile" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><UserCircle className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">IDENTITAS</span><span className="sm:hidden text-[7px]">PROFIL</span></TabsTrigger>
-              <TabsTrigger value="resume" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><FileText className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">CV / RESUME</span><span className="sm:hidden text-[7px]">RESUME</span></TabsTrigger>
-              <TabsTrigger value="content" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Edit className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">KONTEN</span><span className="sm:hidden text-[7px]">KONTEN</span></TabsTrigger>
-              <TabsTrigger value="projects" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Briefcase className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">PROYEK</span><span className="sm:hidden text-[7px]">PROYEK</span></TabsTrigger>
-              <TabsTrigger value="certificates" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Award className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">SERTIFIKAT</span><span className="sm:hidden text-[7px]">SERTIF</span></TabsTrigger>
-              <TabsTrigger value="journey" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><History className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">JOURNEY</span><span className="sm:hidden text-[7px]">KARIR</span></TabsTrigger>
-              <TabsTrigger value="techstack" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Terminal className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">TECH STACK</span><span className="sm:hidden text-[7px]">TECH</span></TabsTrigger>
-              <TabsTrigger value="blogs" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><BookOpen className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">BLOG</span><span className="sm:hidden text-[7px]">BLOG</span></TabsTrigger>
-              <TabsTrigger value="testimonials" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Star className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">TESTIMONI</span><span className="sm:hidden text-[7px]">TESTI</span></TabsTrigger>
-              <TabsTrigger value="links" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><LinkIcon className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">SHORT LINK</span><span className="sm:hidden text-[7px]">LINK</span></TabsTrigger>
-              <TabsTrigger value="guestbook" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row">
-                <BookOpen className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">BUKU TAMU</span><span className="sm:hidden text-[7px]">TAMU</span>
-              </TabsTrigger>
-              <TabsTrigger value="messages" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row relative">
-                <Mail className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">PESAN</span><span className="sm:hidden text-[7px]">PESAN</span>
-                {messages.length > 0 && <span className="absolute top-1.5 right-1.5 sm:top-2 sm:right-2 w-2 h-2 bg-destructive rounded-full animate-pulse" />}
-              </TabsTrigger>
-              <TabsTrigger value="system" className="rounded-xl sm:rounded-[1.8rem] font-black uppercase text-[9px] sm:text-[10px] tracking-wider sm:tracking-widest gap-1 sm:gap-2 px-2 sm:px-5 py-3 sm:py-4 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all flex-col sm:flex-row"><Settings className="h-4 w-4 sm:h-4 sm:w-4" /><span className="hidden sm:inline">SISTEM</span><span className="sm:hidden text-[7px]">SISTEM</span></TabsTrigger>
-            </TabsList>
+            <AdminTabs counts={counts} unsaved={unsaved} className="hidden lg:flex" />
+            <AdminMenu active={activeTab} onSelect={selectSection} counts={counts} unsaved={unsaved} className="lg:hidden" />
           </div>
 
           {activeTab === 'advisor' && (
@@ -1688,18 +1731,16 @@ function AdminContent() {
                 blogs={blogs}
                 profile={profile}
                 stats={stats}
-                onNavigateTab={(tab) => {
-                  setActiveTab(tab);
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
+                onNavigateTab={selectSection}
               />
             </TabsContent>
           )}
 
           {activeTab === 'profile' && (
             <TabsContent value="profile" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
-              <form onSubmit={handleProfileSubmit} className="space-y-20">
-                <div className="grid lg:grid-cols-12 gap-10">
+              <form onSubmit={e => handleProfileSubmit(e, 'profile')}>
+                <fieldset disabled={saving.profile} className="min-w-0 space-y-20">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
                    <div className="lg:col-span-4 space-y-6">
                       <div className="relative group aspect-[3/4] rounded-[2.5rem] overflow-hidden bg-muted border-4 border-background shadow-2xl">
                          {profileFormData.profilePictureUrl ? (
@@ -1724,7 +1765,7 @@ function AdminContent() {
                             <BarChart3 className="h-5 w-5 text-primary" />
                             <h3 className="font-black text-xs uppercase tracking-widest">Metrik Portofolio</h3>
                          </div>
-                         <div className="grid gap-4">
+                         <div className="grid grid-cols-1 gap-4">
                             <div className="space-y-1">
                                <label className="text-[9px] font-black uppercase tracking-widest text-muted-foreground ml-1">Total Proyek</label>
                                <Input value={statsFormData.completedProjects} onChange={e => setStatsFormData({...statsFormData, completedProjects: e.target.value})} className="rounded-xl border-none bg-background/50 h-12" />
@@ -1743,7 +1784,7 @@ function AdminContent() {
                                        setStatsFormData(prev => ({ ...prev, techMastered: String(techSkills.length) }));
                                        toast({ title: "Metrik Disinkronkan", description: `Nilai disesuaikan dengan ${techSkills.length} skill yang ada di Tech Stack.` });
                                      }}
-                                     className="text-[9px] text-primary hover:underline font-bold uppercase"
+                                     className="-my-3.5 min-h-11 px-2 text-xs font-bold text-primary hover:underline"
                                    >
                                      Sinkron ({techSkills.length})
                                    </button>
@@ -1766,7 +1807,7 @@ function AdminContent() {
                           </div>
                           <Badge className={cn(
                             "text-[8px] font-black uppercase px-2 py-0.5",
-                            profile?.cvUrl ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-muted text-muted-foreground"
+                            profile?.cvUrl ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                           )}>
                             {profile?.cvUrl ? "Aktif" : "Kosong"}
                           </Badge>
@@ -1780,7 +1821,7 @@ function AdminContent() {
                           type="button"
                           variant="outline"
                           size="sm"
-                          onClick={() => { setActiveTab('resume'); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                          onClick={() => selectSection('resume')}
                           className="w-full h-11 rounded-xl text-[10px] font-black uppercase tracking-wider gap-2 border-border/80 hover:bg-primary/10 hover:text-primary"
                         >
                           <FileUp className="h-3.5 w-3.5" />
@@ -1798,7 +1839,7 @@ function AdminContent() {
                           {profileFormData.songUrl?.trim() && (
                             <Badge className={cn(
                               "text-[8px] font-black uppercase px-2 py-0.5",
-                              parseSpotifyTrackId(profileFormData.songUrl) ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400" : "bg-destructive/15 text-destructive"
+                              parseSpotifyTrackId(profileFormData.songUrl) ? "bg-primary/10 text-primary" : "bg-destructive/10 text-destructive"
                             )}>
                               {parseSpotifyTrackId(profileFormData.songUrl) ? "Link valid" : "Bukan link lagu"}
                             </Badge>
@@ -1832,9 +1873,9 @@ function AdminContent() {
                             href={`https://open.spotify.com/track/${parseSpotifyTrackId(profileFormData.songUrl)}`}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-primary hover:underline"
+                            className="inline-flex min-h-11 items-center gap-1.5 text-xs font-bold text-primary hover:underline"
                           >
-                            <ExternalLink className="h-3 w-3" /> Cek lagunya di Spotify
+                            <ExternalLink aria-hidden className="h-3.5 w-3.5" /> Cek lagunya di Spotify
                           </a>
                         )}
                       </Card>
@@ -1848,7 +1889,7 @@ function AdminContent() {
                               <AlertCircle className="h-5 w-5" />
                             </div>
                             <div>
-                              <h4 className="text-xs font-black uppercase tracking-wider text-amber-600 dark:text-amber-400">Profil Masih Bernilai &quot;Portfolio Owner&quot;</h4>
+                              <h4 className="text-xs font-black uppercase tracking-wider">Profil Masih Bernilai &quot;Portfolio Owner&quot;</h4>
                               <p className="text-[11px] text-muted-foreground mt-0.5">Homepage Anda saat ini menampilkan &quot;Portfolio Owner&quot;. Terapkan identitas resmi Nara Andra Tyaga (Siswa PPLG SMK Wikrama Bogor) dengan sekali klik.</p>
                             </div>
                           </div>
@@ -1872,8 +1913,10 @@ function AdminContent() {
                                 highlight2ValueId: 'Bogor, Jawa Barat',
                                 highlight2ValueEn: 'Bogor, West Java, Indonesia',
                               }));
-                              setTypewriterIdInput('Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG');
-                              setTypewriterEnInput('Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student');
+                              rolesDraft.setValues({
+                                id: 'Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG',
+                                en: 'Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student',
+                              });
                               toast({ title: "Profil Diselaraskan", description: "Nama dan identitas resmi Nara Andra Tyaga telah dimuat ke formulir. Klik tombol simpan di bawah untuk menerapkan." });
                             }}
                             className="rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-black uppercase text-[10px] tracking-wider shrink-0 h-11 px-5 shadow-md"
@@ -1888,16 +1931,7 @@ function AdminContent() {
                           <h3 className="text-xl font-black  uppercase tracking-tight flex items-center gap-3">
                              <UserCircle className="h-6 w-6 text-primary" /> Informasi Dasar
                           </h3>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => handleAITranslate('profile', profileFormData, setProfileFormData)}
-                            className="rounded-xl bg-primary/10 text-primary h-11 px-5 font-black uppercase gap-2 hover:bg-primary hover:text-primary-foreground transition-all shrink-0"
-                            disabled={isTranslating === 'profile'}
-                          >
-                            {isTranslating === 'profile' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                            <span>SINKRONISASI AI (OTOMATIS)</span>
-                          </Button>
+                          <AiButton work="translate" current={aiWork.profile} onClick={() => handleAITranslate('profile', profileDraft, key => !isResumeField(key))} />
                         </div>
                         <div className="grid md:grid-cols-2 gap-6">
                            <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Nama Brand/Lengkap</label><Input value={profileFormData.name} onChange={e => setProfileFormData({...profileFormData, name: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
@@ -1941,11 +1975,11 @@ function AdminContent() {
                         <div className="grid md:grid-cols-2 gap-6">
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (ID)</label>
-                            <Input value={profileFormData.aboutHeadingId || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Mengenal Lebih Dekat" />
+                            <Input value={profileFormData.aboutHeadingId || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Sedikit tentang saya" />
                           </div>
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Judul Seksi Tentang Saya (EN)</label>
-                            <Input value={profileFormData.aboutHeadingEn || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Behind The Code" />
+                            <Input value={profileFormData.aboutHeadingEn || ''} onChange={e => setProfileFormData({...profileFormData, aboutHeadingEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="A bit about me" />
                           </div>
                         </div>
                       </div>
@@ -1962,8 +1996,8 @@ function AdminContent() {
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Daftar Peran Bergulir (ID)</label>
                             <Input
-                              value={typewriterIdInput}
-                              onChange={e => setTypewriterIdInput(e.target.value)}
+                              value={rolesDraft.values.id}
+                              onChange={e => rolesDraft.setValues({ ...rolesDraft.values, id: e.target.value })}
                               className="h-16 rounded-2xl bg-muted/30 border-none px-6 font-mono text-xs"
                               placeholder="Pengembang Full-Stack, Desainer UI/UX, Ahli Firebase, Siswa PPLG"
                             />
@@ -1971,8 +2005,8 @@ function AdminContent() {
                           <div className="space-y-3">
                             <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Daftar Peran Bergulir (EN)</label>
                             <Input
-                              value={typewriterEnInput}
-                              onChange={e => setTypewriterEnInput(e.target.value)}
+                              value={rolesDraft.values.en}
+                              onChange={e => rolesDraft.setValues({ ...rolesDraft.values, en: e.target.value })}
                               className="h-16 rounded-2xl bg-muted/30 border-none px-6 font-mono text-xs"
                               placeholder="Full-Stack Developer, UI/UX Designer, Firebase Expert, Software Engineering Student"
                             />
@@ -2012,7 +2046,7 @@ function AdminContent() {
                               <Sparkles className="h-6 w-6 text-primary" /> 4 Kartu Sorotan Tentang Saya (Bento Highlights)
                             </h3>
                             <p className="text-xs text-muted-foreground mt-1">
-                              Sesuaikan 4 kotak sorotan informasi profil (Edukasi, Domisili, Fokus Utama, Gaya Kerja) yang tampil di samping foto pada seluruh 9 tema portofolio.
+                              Tampil di bagian Tentang semua tema, misalnya di kartu Properti Meja Nara. Kosongkan label atau nilainya di kedua bahasa untuk menyembunyikan satu baris. Jumlah karya dan sertifikat dihitung otomatis.
                             </p>
                           </div>
                         </div>
@@ -2036,7 +2070,7 @@ function AdminContent() {
                                   description: `Preset "${preset.name}" telah dimuat ke formulir. Jangan lupa klik tombol simpan di bawah.`
                                 });
                               }}
-                              className="h-8 px-3 rounded-xl text-xs font-bold border-border/80 hover:border-primary/50 hover:bg-primary/10 transition-all"
+                              className="h-auto min-h-11 whitespace-normal rounded-xl border-border/80 px-3 text-left text-xs font-bold transition-colors hover:border-primary/50 hover:bg-primary/10"
                             >
                               {preset.name}
                             </Button>
@@ -2044,7 +2078,7 @@ function AdminContent() {
                         </div>
 
                         {/* 4 Cards Grid */}
-                        <div className="grid md:grid-cols-2 gap-6">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                           {([
                             {
                               num: '01',
@@ -2095,7 +2129,7 @@ function AdminContent() {
                                 key={card.num}
                                 className="p-6 rounded-3xl bg-muted/20 border border-border/70 space-y-5 hover:border-primary/30 transition-all shadow-xs"
                               >
-                                <div className="flex items-center justify-between gap-3">
+                                <div className="flex flex-wrap items-center justify-between gap-3">
                                   <div className="flex items-center gap-3">
                                     <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0 shadow-xs">
                                       <CurrentIcon className="h-5 w-5" />
@@ -2199,7 +2233,10 @@ function AdminContent() {
                       </div>
                    </div>
                 </div>
-                <Button type="submit" className="w-full h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">MUTAKHIRKAN SELURUH IDENTITAS DIGITAL</Button>
+                <Button type="submit" className="w-full h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">
+                  {saving.profile ? <><Loader2 aria-hidden className="animate-spin" /> Menyimpan...</> : 'MUTAKHIRKAN SELURUH IDENTITAS DIGITAL'}
+                </Button>
+                </fieldset>
              </form>
            </TabsContent>
           )}
@@ -2233,7 +2270,7 @@ function AdminContent() {
                   </div>
                   <Badge className={cn(
                     "h-8 px-4 font-black rounded-xl text-[10px] uppercase tracking-wider",
-                    profile?.cvUrl ? "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30" : "bg-muted text-muted-foreground"
+                    profile?.cvUrl ? "bg-primary/10 text-primary border-primary/20" : "bg-muted text-muted-foreground"
                   )}>
                     {profile?.cvUrl ? "CV Aktif Terhubung" : "Belum Ada CV"}
                   </Badge>
@@ -2245,7 +2282,7 @@ function AdminContent() {
                 {profile?.cvUrl && (
                   <div className="p-6 sm:p-8 rounded-3xl bg-muted/40 border border-border/60 space-y-6 relative overflow-hidden">
                     <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-                      <div className="flex items-center gap-5 min-w-0">
+                      <div className="flex items-center gap-5 min-w-0 max-sm:w-full">
                         <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary shrink-0 shadow-md">
                           {profile.cvStoragePath ? <FileCheck className="h-8 w-8" /> : <LinkIcon className="h-8 w-8" />}
                         </div>
@@ -2334,7 +2371,8 @@ function AdminContent() {
                         variant={cvInputMode === 'link' ? 'default' : 'ghost'}
                         size="sm"
                         onClick={() => setCvInputMode('link')}
-                        className="rounded-xl text-[10px] font-black uppercase tracking-wider gap-1.5 h-9 flex-1 sm:flex-initial"
+                        aria-pressed={cvInputMode === 'link'}
+                        className="h-auto min-h-11 flex-1 gap-1.5 whitespace-normal rounded-xl px-2 text-xs font-bold sm:flex-initial sm:px-4"
                       >
                         <LinkIcon className="h-3.5 w-3.5" />
                         <span>Tautan / Link (Instan)</span>
@@ -2344,7 +2382,8 @@ function AdminContent() {
                         variant={cvInputMode === 'upload' ? 'default' : 'ghost'}
                         size="sm"
                         onClick={() => setCvInputMode('upload')}
-                        className="rounded-xl text-[10px] font-black uppercase tracking-wider gap-1.5 h-9 flex-1 sm:flex-initial"
+                        aria-pressed={cvInputMode === 'upload'}
+                        className="h-auto min-h-11 flex-1 gap-1.5 whitespace-normal rounded-xl px-2 text-xs font-bold sm:flex-initial sm:px-4"
                       >
                         <Upload className="h-3.5 w-3.5" />
                         <span>Upload File PDF</span>
@@ -2362,15 +2401,15 @@ function AdminContent() {
                         </h4>
                       </div>
 
-                      <div className="grid gap-6">
+                      <div className="grid grid-cols-1 gap-6">
                         <div className="space-y-2">
                           <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
                             <span>URL Tautan CV / Resume (Wajib)</span>
                             <span className="text-[9px] text-primary font-normal">cth: link Google Drive, Dropbox, Notion, Direct PDF</span>
                           </label>
                           <Input
-                            value={cvLinkInput}
-                            onChange={(e) => setCvLinkInput(e.target.value)}
+                            value={cvLinkDraft.values.url}
+                            onChange={(e) => cvLinkDraft.setValues({ ...cvLinkDraft.values, url: e.target.value })}
                             placeholder="https://drive.google.com/file/d/1a2b3c4d5e.../view?usp=sharing"
                             className="h-14 rounded-2xl bg-background/80 border-border/80 px-6 font-mono text-xs"
                             required
@@ -2382,8 +2421,8 @@ function AdminContent() {
                             Nama Dokumen Tampilan (Opsional)
                           </label>
                           <Input
-                            value={cvFileNameInput}
-                            onChange={(e) => setCvFileNameInput(e.target.value)}
+                            value={cvLinkDraft.values.name}
+                            onChange={(e) => cvLinkDraft.setValues({ ...cvLinkDraft.values, name: e.target.value })}
                             placeholder="Curriculum_Vitae_Nara_Andra_Tyaga.pdf"
                             className="h-14 rounded-2xl bg-background/80 border-border/80 px-6 text-xs"
                           />
@@ -2404,7 +2443,7 @@ function AdminContent() {
                       <Button
                         type="submit"
                         disabled={isSavingCvLink}
-                        className="w-full h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl hover:scale-[1.01] transition-all gap-2"
+                        className="w-full h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl hover:scale-[1.01] transition-all gap-2"
                       >
                         {isSavingCvLink ? (
                           <>
@@ -2485,7 +2524,7 @@ function AdminContent() {
                         </Button>
                       </div>
 
-                      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400 space-y-1">
+                      <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/20 text-xs text-foreground space-y-1">
                         <p className="font-bold flex items-center gap-2">
                           <AlertCircle className="h-4 w-4" /> Catatan Penyimpanan Otomatis (Hybrid):
                         </p>
@@ -2535,7 +2574,7 @@ function AdminContent() {
               <CardHeader className="p-6 sm:p-10 pb-4">
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-black uppercase tracking-widest mb-2">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-[10px] font-black uppercase tracking-widest mb-2">
                       <Sparkles className="h-3.5 w-3.5" />
                       Halaman Publik /resume
                     </div>
@@ -2550,7 +2589,7 @@ function AdminContent() {
                     type="button"
                     variant="outline"
                     onClick={() => window.open('/resume', '_blank')}
-                    className="rounded-xl font-black text-xs uppercase gap-2 h-11 px-5 border-border/80 hover:bg-primary/10 hover:text-primary transition-all"
+                    className="rounded-xl font-black text-xs uppercase gap-2 h-auto min-h-11 whitespace-normal px-5 border-border/80 hover:bg-primary/10 hover:text-primary transition-all"
                   >
                     <ExternalLink className="h-4 w-4" />
                     <span>Pratinjau /resume ↗</span>
@@ -2559,7 +2598,8 @@ function AdminContent() {
               </CardHeader>
 
               <CardContent className="p-6 sm:p-10 pt-4 space-y-6">
-                <form onSubmit={handleProfileSubmit} className="space-y-6">
+                <form onSubmit={e => handleProfileSubmit(e, 'resume')}>
+                  <fieldset disabled={saving.resume} className="min-w-0 space-y-6">
                   {/* Judul Formal Resume */}
                   <div className="grid md:grid-cols-2 gap-4">
                     <div className="space-y-1.5">
@@ -2653,11 +2693,11 @@ function AdminContent() {
 
                   <Button
                     type="submit"
-                    disabled={isSavingProfile}
-                    className="w-full h-12 rounded-xl font-black uppercase text-xs tracking-wider bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg transition-all"
+                    className="w-full h-auto min-h-12 whitespace-normal rounded-xl font-black uppercase text-xs tracking-wider shadow-lg"
                   >
-                    {isSavingProfile ? 'Menyimpan...' : 'Simpan Kustomisasi Resume ATS'}
+                    {saving.resume ? 'Menyimpan...' : 'Simpan Kustomisasi Resume ATS'}
                   </Button>
+                  </fieldset>
                 </form>
               </CardContent>
             </Card>
@@ -2666,23 +2706,15 @@ function AdminContent() {
           
           {activeTab === 'content' && (
             <TabsContent value="content" className="animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <form onSubmit={handleContentSubmit} className="max-w-4xl mx-auto space-y-12">
+            <form onSubmit={handleContentSubmit} className="max-w-4xl mx-auto">
+              <fieldset disabled={saving.content} className="min-w-0 space-y-12">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div>
                     <CardTitle className="font-black text-3xl uppercase tracking-normal">Manajemen Konten Halaman</CardTitle>
                     <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Sunting teks judul &amp; narasi seluruh bagian situs.</CardDescription>
                   </div>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => handleAITranslate('content', contentFormData, setContentFormData)}
-                    className="rounded-xl bg-primary/10 text-primary h-11 px-5 font-black uppercase gap-2 hover:bg-primary hover:text-primary-foreground transition-all shrink-0"
-                    disabled={isTranslating === 'content'}
-                  >
-                    {isTranslating === 'content' ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                    <span>SINKRONISASI AI (OTOMATIS)</span>
-                  </Button>
+                  <AiButton work="translate" current={aiWork.content} onClick={() => handleAITranslate('content', contentDraft)} />
                 </CardHeader>
                 <CardContent className="p-0 space-y-10">
                   <div className="space-y-6">
@@ -2846,58 +2878,57 @@ function AdminContent() {
                   </div>
                 </CardContent>
               </Card>
-              <Button type="submit" className="w-full h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">SIMPAN PERUBAHAN KONTEN</Button>
+              <Button type="submit" className="w-full h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-2xl hover:scale-[1.01] transition-all">
+                {saving.content ? <><Loader2 aria-hidden className="animate-spin" /> Menyimpan...</> : 'SIMPAN PERUBAHAN KONTEN'}
+              </Button>
+              </fieldset>
             </form>
           </TabsContent>
           )}
 
           {activeTab === 'projects' && (
-            <TabsContent value="projects" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <div className="xl:col-span-8">
+            <TabsContent value="projects" className="grid grid-cols-1 xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <FormPane section="projects" title="Formulir proyek" open={showsForm('projects')} onBack={() => leaveForm('projects')} className="min-w-0 xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-1">
                     <CardTitle className="font-black  text-3xl uppercase tracking-normal">{editingProjectId ? 'Ubah Data Proyek' : 'Deploy Proyek Baru'}</CardTitle>
                     <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Arsip Arsitektur Sistem & Rekayasa Kode</CardDescription>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="button" size="sm" onClick={handleGenerateProjectDescription} className="rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground h-12 px-5 font-black uppercase gap-2 transition-all" disabled={isGeneratingProjectDesc}>
-                      {isGeneratingProjectDesc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                      <span>SARANKAN DESKRIPSI (AI)</span>
-                    </Button>
-                    <Button type="button" size="sm" onClick={() => handleAITranslate('projects', projectForm, setProjectForm)} className="rounded-xl bg-primary/10 text-primary h-12 px-6 font-black uppercase" disabled={isTranslating === 'projects'}>
-                      {isTranslating === 'projects' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} SINKRONISASI AI (OTOMATIS)
-                    </Button>
+                  <div className="flex flex-wrap items-center gap-3 md:shrink-0">
+                    <AiButton work="reword" current={aiWork.projects} onClick={handleGenerateProjectDescription} />
+                    <AiButton work="translate" current={aiWork.projects} onClick={() => handleAITranslate('projects', projectDraft)} />
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
                   {editingProjectId && (
-                    <div className="mb-6 flex items-center justify-between p-4 rounded-2xl bg-primary/10 border border-primary/20 animate-in fade-in">
-                      <div className="flex items-center gap-3">
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 p-4 rounded-2xl bg-primary/10 border border-primary/20 animate-in fade-in">
+                      <div className="flex flex-wrap items-center gap-3 min-w-0">
                         <Badge className="bg-primary text-primary-foreground font-black uppercase text-[10px]">
                           Mode Ubah Proyek
                         </Badge>
-                        <span className="text-xs font-bold text-foreground truncate max-w-md">
+                        <span className="min-w-0 break-words text-xs font-bold text-foreground">
                           Sedang menyunting: <span className="text-primary font-black">&quot;{projectForm.titleId || 'Tanpa Judul'}&quot;</span>
                         </span>
                       </div>
-                      <Button type="button" variant="ghost" size="sm" onClick={cancelEdit} className="text-xs font-black uppercase text-muted-foreground hover:text-foreground">
-                        <X className="h-3.5 w-3.5 mr-1" /> Batalkan
+                      <Button type="button" variant="ghost" size="sm" onClick={() => leaveForm('projects')} className="h-11 text-xs font-black uppercase text-muted-foreground hover:text-foreground">
+                        <X aria-hidden className="h-3.5 w-3.5 mr-1" /> Batalkan
                       </Button>
                     </div>
                   )}
-                  <form onSubmit={handleProjectSubmit} className="space-y-12">
+                  <form onSubmit={handleProjectSubmit}>
+                    <fieldset disabled={saving.projects} className="min-w-0 space-y-12">
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">ID</span>
+                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[9px] font-black">ID</span>
                           Nama Proyek (Indonesia) *
                         </label>
                         <Input required value={projectForm.titleId} onChange={e => setProjectForm({...projectForm, titleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Contoh: Portofolio Pribadi" />
                       </div>
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">EN</span>
+                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[9px] font-black">EN</span>
                           Project Name (English)
                         </label>
                         <Input value={projectForm.titleEn} onChange={e => setProjectForm({...projectForm, titleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="Example: Personal Portfolio Website" />
@@ -2907,14 +2938,14 @@ function AdminContent() {
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">ID</span>
+                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[9px] font-black">ID</span>
                           Ringkasan Singkat (Indonesia) (Tampil di Kartu Proyek)
                         </label>
                         <Textarea placeholder="Deskripsi ringkas 1-2 kalimat untuk kartu portofolio..." value={projectForm.shortDescriptionId} onChange={e => setProjectForm({...projectForm, shortDescriptionId: e.target.value})} className="h-28 rounded-2xl bg-muted/30 border-none p-5" />
                       </div>
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-primary/20 text-primary text-[9px] font-black">EN</span>
+                          <span className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[9px] font-black">EN</span>
                           Short Summary (English) (Displayed on Project Cards)
                         </label>
                         <Textarea placeholder="Brief 1-2 sentence overview for portfolio cards..." value={projectForm.shortDescriptionEn} onChange={e => setProjectForm({...projectForm, shortDescriptionEn: e.target.value})} className="h-28 rounded-2xl bg-muted/30 border-none p-5" />
@@ -2941,82 +2972,70 @@ function AdminContent() {
                        <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">GitHub Repo URL</label><Input placeholder="https://github.com/andratyg/..." value={projectForm.githubUrl} onChange={e => setProjectForm({...projectForm, githubUrl: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                        <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Visual Utama (Cover)</label><Input value={projectForm.imageUrl} onChange={e => setProjectForm({...projectForm, imageUrl: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                     </div>
-                    <div className="flex gap-4">
-                      <Button type="submit" disabled={isSavingProject} className="flex-1 h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
-                        {isSavingProject ? (
+                    <div className="flex flex-wrap gap-4">
+                      <Button type="submit" className="flex-1 h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
+                        {saving.projects ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                             {editingProjectId ? 'MENYIMPAN PERUBAHAN...' : 'MEMUBLIKASIKAN...'}
                           </>
                         ) : (
                           editingProjectId ? 'SIMPAN PERUBAHAN PROYEK' : 'PUBLIKASIKAN PROYEK'
                         )}
                       </Button>
-                      {editingProjectId && <Button type="button" variant="outline" onClick={cancelEdit} className="h-14 rounded-2xl font-black uppercase"><X className="h-4 w-4 mr-2" /> BATALKAN</Button>}
+                      {editingProjectId && <Button type="button" variant="outline" onClick={() => leaveForm('projects')} className="h-14 rounded-2xl font-black uppercase"><X aria-hidden className="h-4 w-4" /> BATALKAN</Button>}
                     </div>
+                    </fieldset>
                   </form>
                 </CardContent>
               </Card>
-            </div>
-            <div className="xl:col-span-4 space-y-8">
+            </FormPane>
+            <ListPane formOpen={showsForm('projects')} addLabel="Tambah proyek" onAdd={() => openForm('projects')} className="xl:col-span-4">
                <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">REPOSITORI AKTIF ({projects.length})</h3>
-               <div className="grid gap-4">
-                  {projects.map(p => {
-                    const hasDemo = p.demoUrl && p.demoUrl.startsWith('http');
-                    return (
-                      <Card key={p.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
-                        <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
-                          {p.imageUrl ? (
-                            <img src={p.imageUrl} className="w-full h-full object-cover" alt={p.titleId} loading="lazy" decoding="async" />
-                          ) : (
-                            <Laptop className="h-6 w-6 text-muted-foreground/30" />
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          {hasDemo ? (
-                            <a href={p.demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 group/link hover:text-primary transition-colors">
-                              <h4 className="font-black truncate text-sm group-hover/link:underline">{p.titleId}</h4>
-                              <ExternalLink className="h-3 w-3 text-muted-foreground group-hover/link:text-primary transition-all shrink-0" />
-                            </a>
-                          ) : (
-                            <h4 className="font-black truncate text-sm">{p.titleId}</h4>
-                          )}
-                          <p className="text-[9px] font-bold text-muted-foreground uppercase">{p.type}</p>
-                        </div>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                          <Button variant="ghost" size="icon" onClick={() => setFeaturedProject(p.id)} className={cn("h-10 w-10 rounded-xl", p.featured ? "text-primary" : "text-muted-foreground")}><Star className={cn("h-4 w-4", p.featured && "fill-current")} /></Button>
-                          <Button variant="ghost" size="icon" onClick={() => startEditProject(p)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                          {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus proyek ini?', `Proyek "${p.titleId}" akan dihapus permanen.`, () => deleteProject(p.id))} aria-label={`Hapus proyek ${p.titleId}`} title="Hapus Proyek" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
-                        </div>
-                      </Card>
-                    )
-                  })}
+               {projects.length === 0 && <p className="px-4 text-sm text-muted-foreground">Belum ada proyek.</p>}
+               <div className="grid grid-cols-1 gap-4">
+                  {projects.map(p => (
+                    <ListRow
+                      key={p.id}
+                      picture={p.imageUrl
+                        ? <img src={p.imageUrl} className="w-full h-full object-cover" alt="" loading="lazy" decoding="async" />
+                        : <Laptop aria-hidden className="h-6 w-6 text-muted-foreground/30" />}
+                      title={p.demoUrl?.startsWith('http') ? (
+                        // The link covers the whole text block of the row, so a thumb can hit it.
+                        <a href={p.demoUrl} target="_blank" rel="noopener noreferrer" className="transition-colors after:absolute after:-inset-y-2 after:inset-x-0 hover:text-primary hover:underline">
+                          {p.titleId}{'\u00a0'}<ExternalLink aria-hidden className="inline h-3 w-3 text-muted-foreground" /><span className="sr-only">(buka demo)</span>
+                        </a>
+                      ) : p.titleId}
+                      meta={p.type}
+                      actions={<>
+                        <RowAction icon={Star} label={`Jadikan ${p.titleId} proyek unggulan`} aria-pressed={Boolean(p.featured)} onClick={() => setFeaturedProject(p.id)} className={p.featured ? 'text-primary [&_svg]:fill-current' : 'text-muted-foreground'} />
+                        <RowAction icon={Edit3} label={`Ubah proyek ${p.titleId}`} onClick={() => startEditProject(p)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus proyek ${p.titleId}`} onClick={() => deleteItem('projects', p.id, 'Hapus proyek ini?', `Proyek "${p.titleId}" akan dihapus permanen.`, () => deleteProject(p.id))} className="text-destructive" />}
+                      </>}
+                    />
+                  ))}
                </div>
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
           {activeTab === 'certificates' && (
-            <TabsContent value="certificates" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <div className="xl:col-span-8">
+            <TabsContent value="certificates" className="grid grid-cols-1 xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <FormPane section="certificates" title="Formulir sertifikat" open={showsForm('certificates')} onBack={() => leaveForm('certificates')} className="min-w-0 xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-1">
                     <CardTitle className="font-black  text-3xl uppercase tracking-normal">{editingCertId ? 'Mutakhirkan Kredensial' : 'Daftarkan Kredensial'}</CardTitle>
                     <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Validasi Validitas & Akreditasi Industri</CardDescription>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3">
-                    <Button type="button" size="sm" onClick={handleGenerateCertDescription} className="rounded-xl bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground h-12 px-5 font-black uppercase gap-2 transition-all" disabled={isGeneratingCertDesc}>
-                      {isGeneratingCertDesc ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-                      <span>DESKRIPSI AI</span>
-                    </Button>
-                    <Button type="button" size="sm" onClick={() => handleAITranslate('certificates', certForm, setCertForm)} className="rounded-xl bg-primary/10 text-primary h-12 px-6 font-black uppercase" disabled={isTranslating === 'certificates'}>
-                      {isTranslating === 'certificates' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} SINKRONISASI AI
-                    </Button>
+                  <div className="flex flex-wrap items-center gap-3 md:shrink-0">
+                    <AiButton work="reword" current={aiWork.certificates} onClick={handleGenerateCertDescription} />
+                    <AiButton work="translate" current={aiWork.certificates} onClick={() => handleAITranslate('certificates', certDraft)} />
                   </div>
                 </CardHeader>
                 <CardContent className="p-0">
-                  <form onSubmit={handleCertSubmit} className="space-y-12">
+                  <form onSubmit={handleCertSubmit}>
+                    <fieldset disabled={saving.certificates} className="min-w-0 space-y-12">
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Judul Sertifikat (ID)</label><Input required value={certForm.titleId} onChange={e => setCertForm({...certForm, titleId: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                       <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Judul Sertifikat (EN)</label><Input value={certForm.titleEn} onChange={e => setCertForm({...certForm, titleEn: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
@@ -3034,62 +3053,61 @@ function AdminContent() {
                       <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Validation Narrative (EN)</label><Textarea placeholder="Certification competencies and syllabus in English..." value={certForm.fullDescriptionEn} onChange={e => setCertForm({...certForm, fullDescriptionEn: e.target.value})} className="h-40 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
                     </div>
                     <div className="space-y-3"><label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">URL Gambar Sertifikat</label><Input value={certForm.imageUrl || ''} onChange={e => setCertForm({...certForm, imageUrl: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" placeholder="https://example.com/sertifikat.jpg" /></div>
-                    <div className="flex gap-4">
-                      <Button type="submit" disabled={isSavingCert} className="flex-1 h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
-                        {isSavingCert ? (
+                    <div className="flex flex-wrap gap-4">
+                      <Button type="submit" className="flex-1 h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
+                        {saving.certificates ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                             {editingCertId ? 'MENYIMPAN PERUBAHAN...' : 'MENYIMPAN...'}
                           </>
                         ) : (
                           editingCertId ? 'SIMPAN PERUBAHAN KREDENSIAL' : 'SIMPAN KREDENSIAL'
                         )}
                       </Button>
-                      {editingCertId && <Button type="button" variant="outline" onClick={cancelEdit} className="h-14 rounded-2xl font-black uppercase"><X className="h-4 w-4 mr-2" /> BATAL</Button>}
+                      {editingCertId && <Button type="button" variant="outline" onClick={() => leaveForm('certificates')} className="h-14 rounded-2xl font-black uppercase"><X aria-hidden className="h-4 w-4" /> BATAL</Button>}
                     </div>
+                    </fieldset>
                   </form>
                 </CardContent>
               </Card>
-            </div>
-            <div className="xl:col-span-4 space-y-8">
+            </FormPane>
+            <ListPane formOpen={showsForm('certificates')} addLabel="Tambah sertifikat" onAdd={() => openForm('certificates')} className="xl:col-span-4">
                <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">PUSAT KREDENSIAL ({certificates.length})</h3>
-               <div className="grid gap-4">
+               {certificates.length === 0 && <p className="px-4 text-sm text-muted-foreground">Belum ada sertifikat.</p>}
+               <div className="grid grid-cols-1 gap-4">
                   {certificates.map(c => (
-                    <Card key={c.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
-                      <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
-                        {c.imageUrl && !c.imageUrl.includes('application/pdf') ? (
-                          <img src={c.imageUrl} className="w-full h-full object-cover" alt={c.titleId} loading="lazy" decoding="async" />
-                        ) : (
-                          <FileText className="h-6 w-6 text-primary" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0"><h4 className="font-black truncate text-sm">{c.titleId}</h4><p className="text-[9px] font-bold text-muted-foreground uppercase">{c.issuer}</p></div>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                        <Button variant="ghost" size="icon" onClick={() => startEditCert(c)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                        {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus sertifikat ini?', `Sertifikat "${c.titleId}" akan dihapus permanen.`, () => deleteCertificate(c.id))} aria-label={`Hapus sertifikat ${c.titleId}`} title="Hapus Sertifikat" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
-                      </div>
-                    </Card>
+                    <ListRow
+                      key={c.id}
+                      picture={c.imageUrl && !c.imageUrl.includes('application/pdf')
+                        ? <img src={c.imageUrl} className="w-full h-full object-cover" alt="" loading="lazy" decoding="async" />
+                        : <FileText aria-hidden className="h-6 w-6 text-primary" />}
+                      title={c.titleId}
+                      meta={c.issuer}
+                      actions={<>
+                        <RowAction icon={Edit3} label={`Ubah sertifikat ${c.titleId}`} onClick={() => startEditCert(c)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus sertifikat ${c.titleId}`} onClick={() => deleteItem('certificates', c.id, 'Hapus sertifikat ini?', `Sertifikat "${c.titleId}" akan dihapus permanen.`, () => deleteCertificate(c.id))} className="text-destructive" />}
+                      </>}
+                    />
                   ))}
                </div>
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
           {activeTab === 'journey' && (
-            <TabsContent value="journey" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <div className="xl:col-span-8">
+            <TabsContent value="journey" className="grid grid-cols-1 xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <FormPane section="journey" title="Formulir riwayat" open={showsForm('journey')} onBack={() => leaveForm('journey')} className="min-w-0 xl:col-span-8">
                <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-1">
                     <CardTitle className="font-black  text-3xl uppercase tracking-normal">{editingJourneyId ? 'Ubah Milestone' : 'Catat Milestone Karir'}</CardTitle>
                     <CardDescription className="text-[10px] uppercase font-bold tracking-[0.3em]">Log Kronologis Riwayat Profesional & Akademik</CardDescription>
                   </div>
-                  <Button type="button" size="sm" onClick={() => handleAITranslate('journey', journeyForm, setJourneyForm)} className="rounded-xl bg-primary/10 text-primary h-12 px-6 font-black uppercase" disabled={isTranslating === 'journey'}>
-                    {isTranslating === 'journey' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} SINKRONISASI AI
-                  </Button>
+                  <AiButton work="translate" current={aiWork.journey} onClick={() => handleAITranslate('journey', journeyDraft)} />
                 </CardHeader>
                 <CardContent className="p-0">
-                  <form onSubmit={handleJourneySubmit} className="space-y-12">
+                  <form onSubmit={handleJourneySubmit}>
+                    <fieldset disabled={saving.journey} className="min-w-0 space-y-12">
                     <div className="grid md:grid-cols-3 gap-8">
                       <div className="space-y-3"><label htmlFor="journey-year" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Periode Waktu</label><Input id="journey-year" required placeholder="Cth: 2023 - Sekarang" value={journeyForm.year} onChange={e => setJourneyForm({...journeyForm, year: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
                       <div className="space-y-3"><label htmlFor="journey-company" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Entitas Organisasi</label><Input id="journey-company" required value={journeyForm.company} onChange={e => setJourneyForm({...journeyForm, company: e.target.value})} className="h-16 rounded-2xl bg-muted/30 border-none px-6" /></div>
@@ -3098,7 +3116,7 @@ function AdminContent() {
                     <div className="space-y-3">
                       <label htmlFor="journey-image-url" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Foto / Logo Sekolah atau Perusahaan (opsional)</label>
                       <div className="flex flex-col sm:flex-row gap-3">
-                        <Input id="journey-image-url" placeholder="https://... atau unggah file" value={journeyForm.imageUrl} onChange={e => { setJourneyImgError(false); setJourneyForm({...journeyForm, imageUrl: e.target.value}); }} className="h-16 flex-1 rounded-2xl bg-muted/30 border-none px-6" />
+                        <Input id="journey-image-url" placeholder="https://... atau unggah file" value={journeyForm.imageUrl} onChange={e => { setJourneyImgError(false); setJourneyForm({...journeyForm, imageUrl: e.target.value}); }} className="h-16 rounded-2xl border-none bg-muted/30 px-6 sm:flex-1" />
                         <input
                           ref={journeyFileInputRef}
                           id="journey-image-file"
@@ -3108,10 +3126,10 @@ function AdminContent() {
                           onChange={handleJourneyImageUpload}
                         />
                         <Button type="button" variant="outline" onClick={() => journeyFileInputRef.current?.click()} className="h-16 rounded-2xl px-6 font-black uppercase text-xs shrink-0">
-                          <Upload className="h-4 w-4 mr-2" /> Unggah Foto
+                          {isShrinkingPicture ? <><Loader2 aria-hidden className="h-4 w-4 animate-spin" /> Mengecilkan...</> : <><Upload aria-hidden className="h-4 w-4" /> Unggah Foto</>}
                         </Button>
                       </div>
-                      <p className="text-[11px] text-muted-foreground">Format PNG, JPG, WebP, AVIF, atau GIF. Maksimal 500KB bila diunggah langsung.</p>
+                      <p className="text-[11px] text-muted-foreground">Format PNG, JPG, WebP, AVIF, atau GIF. Gambar besar dikecilkan otomatis supaya situs tetap cepat dibuka.</p>
                       {journeyForm.imageUrl && (
                         <div className="flex items-center gap-4 pt-2">
                           <div className="h-14 w-14 rounded-xl border border-border bg-muted/30 overflow-hidden flex items-center justify-center shrink-0">
@@ -3132,9 +3150,9 @@ function AdminContent() {
                             variant="ghost"
                             size="sm"
                             onClick={() => { setJourneyImgError(false); setJourneyForm({...journeyForm, imageUrl: ''}); }}
-                            className="text-destructive hover:text-destructive rounded-xl font-bold text-xs"
+                            className="h-11 text-destructive hover:text-destructive rounded-xl font-bold text-xs"
                           >
-                            <X className="h-4 w-4 mr-1" /> Hapus foto
+                            <X aria-hidden className="h-4 w-4 mr-1" /> Hapus foto
                           </Button>
                         </div>
                       )}
@@ -3151,56 +3169,58 @@ function AdminContent() {
                       <div className="space-y-3"><label htmlFor="journey-activities-id" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Yang Dikerjakan / Pengalaman (ID)</label><Textarea id="journey-activities-id" placeholder="Satu poin per baris..." value={journeyForm.activitiesId} onChange={e => setJourneyForm({...journeyForm, activitiesId: e.target.value})} className="h-36 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
                       <div className="space-y-3"><label htmlFor="journey-activities-en" className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Activities & Highlights (EN)</label><Textarea id="journey-activities-en" placeholder="One bullet per line..." value={journeyForm.activitiesEn} onChange={e => setJourneyForm({...journeyForm, activitiesEn: e.target.value})} className="h-36 rounded-[2rem] bg-muted/30 border-none p-6" /></div>
                     </div>
-                    <div className="flex gap-4">
-                      <Button type="submit" disabled={isSavingJourney} className="flex-1 h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
-                        {isSavingJourney ? (
+                    <div className="flex flex-wrap gap-4">
+                      <Button type="submit" className="flex-1 h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
+                        {saving.journey && !isShrinkingPicture ? (
                           <>
-                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            <Loader2 aria-hidden className="h-4 w-4 animate-spin" />
                             {editingJourneyId ? 'MENYIMPAN PERUBAHAN...' : 'MENYIMPAN...'}
                           </>
                         ) : (
                           editingJourneyId ? 'SIMPAN PERUBAHAN JALUR KARIR' : 'CATAT MILESTONE'
                         )}
                       </Button>
-                      {editingJourneyId && <Button type="button" variant="outline" onClick={cancelEdit} className="h-14 rounded-2xl font-black uppercase"><X className="h-4 w-4 mr-2" /> BATAL</Button>}
+                      {editingJourneyId && <Button type="button" variant="outline" onClick={() => leaveForm('journey')} className="h-14 rounded-2xl font-black uppercase"><X aria-hidden className="h-4 w-4" /> BATAL</Button>}
                     </div>
+                    </fieldset>
                   </form>
                 </CardContent>
               </Card>
-            </div>
-            <div className="xl:col-span-4 space-y-8">
+            </FormPane>
+            <ListPane formOpen={showsForm('journey')} addLabel="Tambah riwayat" onAdd={() => openForm('journey')} className="xl:col-span-4">
                <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">KRONOLOGI ({experiences.length})</h3>
-               <div className="grid gap-4">
+               {experiences.length === 0 && <p className="px-4 text-sm text-muted-foreground">Belum ada riwayat.</p>}
+               <div className="grid grid-cols-1 gap-4">
                   {[...experiences].sort((a,b) => b.year.localeCompare(a.year)).map(exp => (
-                    <Card key={exp.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
-                      {exp.imageUrl ? (
-                        <ExperienceThumb exp={exp} className="h-12 w-12 rounded-xl border border-border" />
-                      ) : (
-                        <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary shrink-0"><History className="h-6 w-6" /></div>
-                      )}
-                      <div className="flex-1 min-w-0"><h4 className="font-black truncate text-sm">{exp.titleId}</h4><p className="text-[9px] font-bold text-muted-foreground uppercase">{exp.year} @ {exp.company}</p></div>
-                      <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                        <Button variant="ghost" size="icon" onClick={() => startEditJourney(exp)} className="text-primary h-10 w-10 rounded-xl"><Edit3 className="h-4 w-4" /></Button>
-                        {isSuper && <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus riwayat ini?', `Riwayat "${exp.titleId}" (${exp.year}) akan dihapus permanen.`, () => deleteExperience(exp.id))} aria-label={`Hapus riwayat ${exp.titleId}`} title="Hapus Riwayat" className="text-destructive h-10 w-10 rounded-xl"><Trash2 className="h-4 w-4" /></Button>}
-                      </div>
-                    </Card>
+                    <ListRow
+                      key={exp.id}
+                      picture={exp.imageUrl
+                        ? <ExperienceThumb exp={exp} className="h-full w-full rounded-xl border border-border" />
+                        : <History aria-hidden className="h-6 w-6" />}
+                      title={exp.titleId}
+                      meta={`${exp.year} @ ${exp.company}`}
+                      actions={<>
+                        <RowAction icon={Edit3} label={`Ubah riwayat ${exp.titleId}`} onClick={() => startEditJourney(exp)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus riwayat ${exp.titleId}`} onClick={() => deleteItem('journey', exp.id, 'Hapus riwayat ini?', `Riwayat "${exp.titleId}" (${exp.year}) akan dihapus permanen.`, () => deleteExperience(exp.id))} className="text-destructive" />}
+                      </>}
+                    />
                   ))}
                </div>
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
           {activeTab === 'guestbook' && (
             <TabsContent value="guestbook" className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
-              <div className="flex flex-wrap items-center justify-between gap-4 px-6">
-                <div>
-                  <h3 className="text-3xl font-black tracking-normal uppercase">Moderasi Buku Tamu</h3>
+              <div className="flex flex-wrap items-center justify-between gap-4 px-2 sm:px-6">
+                <div className="min-w-0">
+                  <h3 className="text-2xl sm:text-3xl font-black tracking-normal uppercase break-words">Moderasi Buku Tamu</h3>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Baca Langsung dari Firestore (Termasuk Catatan Tersembunyi)</p>
                 </div>
-                <div className="flex items-center gap-3">
-                  <Badge className="bg-primary/10 text-primary border-primary/20 h-8 px-4 font-black rounded-xl">{adminGuestbookEntries.length} Catatan</Badge>
-                  <Button variant="outline" size="sm" onClick={fetchAdminGuestbook} disabled={isLoadingGuestbook} className="rounded-xl h-8 text-[10px] font-black uppercase tracking-widest">
-                    {isLoadingGuestbook ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : 'Muat Ulang'}
+                <div className="flex flex-wrap items-center gap-3">
+                  <Badge className="bg-primary/10 text-primary border-primary/20 h-8 px-4 font-black rounded-xl whitespace-nowrap">{adminGuestbookEntries.length} Catatan</Badge>
+                  <Button variant="outline" onClick={fetchAdminGuestbook} disabled={isLoadingGuestbook} className="h-11 rounded-xl text-xs font-bold">
+                    {isLoadingGuestbook ? <><Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> Memuat...</> : 'Muat Ulang'}
                   </Button>
                 </div>
               </div>
@@ -3216,21 +3236,21 @@ function AdminContent() {
                   <Loader2 className="h-8 w-8 animate-spin text-primary" />
                 </div>
               ) : adminGuestbookEntries.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-32 space-y-4 opacity-40">
-                  <BookOpen className="h-16 w-16" />
+                <div className="flex flex-col items-center justify-center py-32 space-y-4 text-muted-foreground">
+                  <BookOpen aria-hidden className="h-16 w-16 opacity-40" />
                   <p className="text-xs font-black uppercase tracking-widest">Belum ada catatan di buku tamu.</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {adminGuestbookEntries.map((entry) => {
                     const isVisible = entry.isApproved !== false;
                     return (
                       <Card key={entry.id} className="rounded-[2rem] border border-border/50 bg-card/60 shadow-lg">
                         <CardContent className="p-6 space-y-4">
                           <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                            <div className="space-y-1 min-w-0">
+                            <div className="space-y-1 min-w-0 max-w-full">
                               <div className="flex flex-wrap items-center gap-2">
-                                <h4 className="font-black text-base">{entry.name}</h4>
+                                <h4 className="min-w-0 break-words font-black text-base">{entry.name}</h4>
                                 <Badge variant={isVisible ? 'default' : 'secondary'} className="text-[10px] font-black uppercase">
                                   {isVisible ? 'Tayang' : 'Disembunyikan'}
                                 </Badge>
@@ -3245,31 +3265,22 @@ function AdminContent() {
                                 </p>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="flex flex-wrap items-center gap-2 sm:shrink-0">
                               <Button
                                 variant="outline"
-                                size="sm"
                                 disabled={togglingGuestbookId === entry.id}
                                 onClick={() => handleToggleGuestbookApproval(entry)}
-                                className="rounded-xl text-[10px] font-black uppercase tracking-wider"
+                                className="h-11 rounded-xl text-xs font-bold"
                               >
                                 {togglingGuestbookId === entry.id ? (
-                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                  <><Loader2 aria-hidden className="h-3.5 w-3.5 animate-spin" /> Menyimpan...</>
                                 ) : isVisible ? (
                                   'Sembunyikan'
                                 ) : (
                                   'Tampilkan'
                                 )}
                               </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => handleDeleteGuestbook(entry.id, entry.name)}
-                                className="h-9 w-9 rounded-xl text-destructive hover:bg-destructive/10"
-                                aria-label="Hapus catatan buku tamu"
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                              <RowAction icon={Trash2} label={`Hapus catatan dari ${entry.name}`} onClick={() => handleDeleteGuestbook(entry.id, entry.name)} className="text-destructive hover:bg-destructive/10" />
                             </div>
                           </div>
                           <p className="text-sm leading-relaxed text-foreground whitespace-pre-wrap break-words rounded-2xl bg-muted/40 p-4 border border-border/40">
@@ -3286,42 +3297,40 @@ function AdminContent() {
 
           {activeTab === 'messages' && (
             <TabsContent value="messages" className="max-w-5xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-8 duration-500">
-             <div className="flex items-center justify-between px-6">
-                <div>
-                  <h3 className="text-3xl font-black  tracking-normal uppercase">Inbound Messages</h3>
+             <div className="flex flex-wrap items-center justify-between gap-4 px-2 sm:px-6">
+                <div className="min-w-0">
+                  <h3 className="text-2xl sm:text-3xl font-black tracking-normal uppercase break-words">Inbound Messages</h3>
                   <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.3em]">Log Transmisi Pesan Pengunjung</p>
                 </div>
-                <Badge className="bg-primary/10 text-primary border-primary/20 h-8 px-4 font-black rounded-xl">{messages.length} Records</Badge>
+                <Badge className="bg-primary/10 text-primary border-primary/20 h-8 px-4 font-black rounded-xl whitespace-nowrap">{messages.length} pesan</Badge>
              </div>
              
              {messages.length === 0 ? (
-               <div className="flex flex-col items-center justify-center py-32 space-y-4 opacity-30">
-                  <Mail className="h-16 w-16" />
+               <div className="flex flex-col items-center justify-center py-32 space-y-4 text-muted-foreground">
+                  <Mail aria-hidden className="h-16 w-16 opacity-40" />
                   <p className="text-xs font-black uppercase tracking-widest">Belum ada transmisi pesan masuk</p>
                </div>
              ) : (
-               <div className="grid gap-6">
+               <div className="grid grid-cols-1 gap-6">
                  {[...messages].sort((a,b) => (new Date(b.createdAt || 0).getTime()) - (new Date(a.createdAt || 0).getTime())).map(msg => (
                     <Card key={msg.id} className="rounded-[2rem] border-none bg-card/50 backdrop-blur-sm shadow-xl hover:shadow-2xl transition-all group overflow-hidden">
                        <CardContent className="p-8">
                           <div className="flex flex-col md:flex-row justify-between items-start gap-6">
-                             <div className="flex gap-4 items-center">
-                                <div className="w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
+                             <div className="flex min-w-0 max-w-full gap-4 items-center">
+                                <div className="w-14 h-14 shrink-0 rounded-2xl bg-primary/10 flex items-center justify-center text-primary">
                                    <User className="h-7 w-7" />
                                 </div>
-                                <div>
-                                   <h4 className="font-black text-lg">{msg.name}</h4>
-                                   <p className="text-xs font-bold text-primary tracking-widest uppercase">{msg.email}</p>
+                                <div className="min-w-0">
+                                   <h4 className="break-words font-black text-lg">{msg.name}</h4>
+                                   <p className="break-words text-xs font-bold text-primary tracking-widest uppercase">{msg.email}</p>
                                 </div>
                              </div>
-                             <div className="flex items-center gap-4">
+                             <div className="flex flex-wrap items-center gap-4">
                                 <span className="text-[9px] font-black text-muted-foreground uppercase tracking-widest bg-muted px-3 py-1.5 rounded-lg">
                                    {new Date(msg.createdAt).toLocaleString('id-ID', { dateStyle: 'medium', timeStyle: 'short' })}
                                 </span>
                                 {isSuper && (
-                                   <Button variant="ghost" size="icon" onClick={() => requestDelete('Hapus pesan ini?', `Pesan dari "${msg.name}" akan dihapus permanen.`, () => deleteMessage(msg.id))} aria-label={`Hapus pesan dari ${msg.name}`} title="Hapus Pesan" className="h-10 w-10 rounded-xl text-destructive hover:bg-destructive/10">
-                                      <Trash2 className="h-5 w-5" />
-                                   </Button>
+                                   <RowAction icon={Trash2} label={`Hapus pesan dari ${msg.name}`} onClick={() => requestDelete('Hapus pesan ini?', `Pesan dari "${msg.name}" akan dihapus permanen.`, () => deleteMessage(msg.id))} className="text-destructive hover:bg-destructive/10" />
                                 )}
                              </div>
                           </div>
@@ -3340,7 +3349,7 @@ function AdminContent() {
             <TabsContent value="techstack" className="max-w-4xl mx-auto space-y-12 animate-in fade-in duration-500">
              <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-10 bg-card border-none shadow-2xl relative overflow-hidden">
                 <div className="absolute top-0 left-0 w-full h-1.5 sm:h-2 bg-gradient-to-r from-teal-400 to-cyan-500" />
-                <CardHeader className="px-0 pt-0">
+                <CardHeader className={cn('px-0 pt-0', showsForm('techstack') && 'max-xl:hidden')}>
                   <div className="flex items-center justify-between flex-wrap gap-3">
                     <div>
                       <CardTitle className="text-2xl sm:text-3xl font-black uppercase tracking-tight">Katalog Teknologi</CardTitle>
@@ -3348,33 +3357,28 @@ function AdminContent() {
                     </div>
                     <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
                       <Badge className="h-8 px-4 rounded-full text-xs font-black bg-primary/10 text-primary border-primary/20">
-                        {techSkills.length} Skill{techSkills.length !== 1 ? 's' : ''}
+                        {techSkills.length} skill
                       </Badge>
-                      <Button
-                        type="button"
-                        size="sm"
-                        variant="outline"
-                        onClick={async () => {
-                          await seedDefaultTechSkills();
-                          toast({ title: "12 Skill Bawaan Dimuat", description: "Skill bawaan portofolio berhasil dimasukkan ke basis data." });
-                        }}
-                        className="rounded-xl text-xs font-black uppercase tracking-wider h-8 border-primary/30 text-primary hover:bg-primary/10"
-                      >
-                        <Sparkles className="h-3.5 w-3.5 mr-1.5" /> Muat 12 Skill Bawaan
-                      </Button>
+                      {techSkills.length > 0 && (
+                        <Button type="button" variant="outline" onClick={askForDefaultSkills} className="h-11 rounded-xl border-primary/30 px-4 text-xs font-bold text-primary hover:bg-primary/10">
+                          Muat 12 Skill Bawaan
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
-                <CardContent className="px-0 pt-6 space-y-10">
+                <CardContent className="px-0 pt-6 flex flex-col gap-10">
                    {/* ── Add/Edit Form ── */}
-                   <form onSubmit={handleTechSkillSubmit} className="space-y-6 p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-muted/30 border border-border/50">
-                      <div className="flex items-center justify-between">
+                   <FormPane section="techstack" title="Formulir skill" open={showsForm('techstack')} onBack={() => leaveForm('techstack')}>
+                   <form onSubmit={handleTechSkillSubmit}>
+                      <fieldset disabled={saving.techstack} className="min-w-0 space-y-6 p-5 sm:p-8 rounded-2xl sm:rounded-3xl bg-muted/30 border border-border/50">
+                      <div className="flex min-h-11 items-center justify-between">
                         <h3 className="text-xs sm:text-sm font-black uppercase tracking-widest flex items-center gap-2">
-                           <Terminal className="h-4 w-4 text-primary" /> {editingTechSkillId ? 'Edit Skill' : 'Tambah Skill Baru'}
+                           <Terminal aria-hidden className="h-4 w-4 text-primary" /> {editingTechSkillId ? 'Edit Skill' : 'Tambah Skill Baru'}
                         </h3>
                         {editingTechSkillId && (
-                          <Button type="button" variant="ghost" size="sm" onClick={cancelEdit} className="rounded-xl text-[10px] font-black uppercase gap-1 h-8">
-                            <X className="h-3 w-3" /> Batal
+                          <Button type="button" variant="ghost" onClick={() => leaveForm('techstack')} className="h-11 rounded-xl text-xs font-bold">
+                            <X aria-hidden /> Batal
                           </Button>
                         )}
                       </div>
@@ -3399,7 +3403,7 @@ function AdminContent() {
                                 max="100" 
                                 value={techSkillForm.level || 0} 
                                 onChange={e => setTechSkillForm({ ...techSkillForm, level: Math.min(100, Math.max(0, parseInt(e.target.value) || 0)) })} 
-                                className="flex-1 accent-primary h-2 cursor-pointer" 
+                                className="h-11 min-w-0 flex-1 cursor-pointer accent-primary"
                               />
                               <div className="relative w-28 shrink-0">
                                 <Input 
@@ -3441,9 +3445,10 @@ function AdminContent() {
                          <div className="space-y-2 sm:col-span-2">
                            <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground px-1">Warna Background (Hex, RGB, atau Tailwind)</label>
                            <div className="flex gap-3 items-center">
-                             <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl border-2 border-primary/20 hover:border-primary/50 overflow-hidden shrink-0 cursor-pointer flex items-center justify-center bg-background group transition-all shadow-sm hover:shadow-md" title="Pilih Warna">
+                             <div className="relative w-12 h-12 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl border-2 border-primary/20 hover:border-primary/50 overflow-hidden shrink-0 cursor-pointer flex items-center justify-center bg-background group transition-all shadow-sm hover:shadow-md focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2" title="Pilih Warna">
                                <input 
-                                 type="color" 
+                                 type="color"
+                                 aria-label="Pilih warna"
                                  value={techSkillForm.color.startsWith('#') ? techSkillForm.color : '#3b82f6'} 
                                  onChange={e => setTechSkillForm({...techSkillForm, color: e.target.value})} 
                                  className="absolute inset-[-20px] w-32 h-32 opacity-0 cursor-pointer z-10" 
@@ -3482,7 +3487,7 @@ function AdminContent() {
                                  type="button"
                                  onClick={() => setTechSkillForm({...techSkillForm, color: preset.value})}
                                  className={cn(
-                                   "px-2.5 py-1 rounded-lg text-[9px] font-bold uppercase transition-all",
+                                   "min-h-11 rounded-xl px-3 text-xs font-bold transition-colors",
                                    techSkillForm.color === preset.value 
                                      ? "bg-primary text-primary-foreground shadow-md" 
                                      : "bg-muted/50 text-muted-foreground hover:bg-muted"
@@ -3493,56 +3498,48 @@ function AdminContent() {
                          </div>
                       </div>
                       <Button type="submit" className="h-12 sm:h-14 w-full rounded-xl sm:rounded-2xl font-black uppercase gap-2">
-                         {editingTechSkillId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                         {editingTechSkillId ? 'Simpan Perubahan' : 'Tambahkan Skill'}
+                         {saving.techstack
+                           ? <><Loader2 aria-hidden className="h-4 w-4 animate-spin" /> Menyimpan...</>
+                           : editingTechSkillId
+                             ? <><Edit3 aria-hidden className="h-4 w-4" /> Simpan Perubahan</>
+                             : <><Plus aria-hidden className="h-4 w-4" /> Tambahkan Skill</>}
                       </Button>
+                      </fieldset>
                    </form>
+                   </FormPane>
 
                    {/* ── Skills List ── */}
+                   <ListPane formOpen={showsForm('techstack')} addLabel="Tambah skill" onAdd={() => openForm('techstack')}>
                    {techSkills.length === 0 ? (
-                     <div className="text-center py-16 space-y-4">
-                       <Terminal className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                       <p className="text-sm text-muted-foreground">Belum ada skill tersimpan di database. Tambahkan dari form di atas atau muat 12 skill bawaan.</p>
-                       <Button
-                         type="button"
-                         onClick={async () => {
-                           await seedDefaultTechSkills();
-                           toast({ title: "12 Skill Bawaan Dimuat", description: "12 skill bawaan portofolio berhasil dimasukkan ke basis data." });
-                         }}
-                         className="rounded-xl font-black uppercase tracking-wider gap-2 h-11"
-                       >
-                         <Sparkles className="h-4 w-4" /> Muat 12 Skill Bawaan Portofolio
+                     <div className="flex flex-col items-center gap-4 py-16 text-center">
+                       <Terminal aria-hidden className="h-12 w-12 text-muted-foreground/30" />
+                       <p className="text-sm text-muted-foreground">Belum ada skill. Tambahkan satu per satu, atau mulai dari 12 skill bawaan.</p>
+                       <Button type="button" variant="outline" onClick={askForDefaultSkills} className="h-11 rounded-xl px-5 font-bold">
+                         Muat 12 Skill Bawaan
                        </Button>
                      </div>
                    ) : (
-                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
+                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2 sm:gap-4">
                         {techSkills.map(skill => (
-                           <div key={skill.id} className="p-4 sm:p-5 rounded-2xl sm:rounded-3xl bg-muted/30 border border-border/50 relative group hover:border-primary/20 transition-colors">
-                              <div className="flex items-start gap-3 mb-3">
-                                 <div
-                                    className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-border/60 bg-slate-50 text-slate-900 overflow-hidden"
-                                 >
-                                    <SkillIcon icon={skill.icon} name={skill.name} size={22} className="w-6 h-6 object-contain" />
-                                 </div>
-                                 <div className="flex-1 min-w-0">
-                                    <h4 className="font-bold text-sm leading-tight truncate">{skill.name}</h4>
-                                    <div className="flex items-center gap-2 mt-0.5">
-                                      <span className="text-[9px] font-black uppercase text-muted-foreground">{skill.category}</span>
-                                      <span className="text-[9px] font-bold text-primary tabular-nums">{skill.level}%</span>
-                                    </div>
-                                 </div>
-                                 <div className="flex gap-1.5 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity shrink-0">
-                                    <Button size="icon" variant="secondary" className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-md" onClick={() => startEditTechSkill(skill)}><Edit3 className="h-3 w-3" /></Button>
-                                    <Button size="icon" variant="destructive" className="h-7 w-7 sm:h-8 sm:w-8 rounded-lg shadow-md" onClick={() => requestDelete('Hapus skill ini?', `Teknologi "${skill.name}" akan dihapus permanen.`, () => deleteTechSkill(skill.id!))} aria-label={`Hapus skill ${skill.name}`} title="Hapus Skill"><Trash2 className="h-3 w-3" /></Button>
-                                 </div>
-                              </div>
-                              <div className="w-full bg-muted rounded-full h-1.5">
-                                <div className={`h-1.5 rounded-full bg-gradient-to-r ${skill.color} transition-all duration-500`} style={{ width: `${skill.level}%` }} />
-                              </div>
-                           </div>
+                          <ListRow
+                            key={skill.id}
+                            className="border border-solid border-border/50 bg-muted/30"
+                            picture={
+                              <span className="flex h-full w-full items-center justify-center bg-slate-50 text-slate-900">
+                                <SkillIcon icon={skill.icon} name={skill.name} size={22} className="w-6 h-6 object-contain" />
+                              </span>
+                            }
+                            title={skill.name}
+                            meta={`${skill.category}, ${skill.level}%`}
+                            actions={<>
+                              <RowAction icon={Edit3} label={`Ubah skill ${skill.name}`} onClick={() => startEditTechSkill(skill)} className="text-primary" />
+                              <RowAction icon={Trash2} label={`Hapus skill ${skill.name}`} onClick={() => deleteItem('techstack', skill.id, 'Hapus skill ini?', `Teknologi "${skill.name}" akan dihapus permanen.`, () => deleteTechSkill(skill.id))} className="text-destructive" />
+                            </>}
+                          />
                         ))}
                      </div>
                    )}
+                   </ListPane>
                 </CardContent>
              </Card>
           </TabsContent>
@@ -3550,8 +3547,8 @@ function AdminContent() {
 
           {/* ── BLOGS TAB ── */}
           {activeTab === 'blogs' && (
-            <TabsContent value="blogs" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <div className="xl:col-span-8">
+            <TabsContent value="blogs" className="grid grid-cols-1 xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <FormPane section="blogs" title="Formulir artikel" open={showsForm('blogs')} onBack={() => leaveForm('blogs')} className="min-w-0 xl:col-span-8">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-1">
@@ -3562,19 +3559,11 @@ function AdminContent() {
                       Publikasi Insight, Dokumentasi Teknis & Tutorial
                     </CardDescription>
                   </div>
-                  <Button 
-                    type="button" 
-                    size="sm" 
-                    onClick={() => handleAITranslate('blogs', blogForm, setBlogForm)} 
-                    className="rounded-xl bg-primary/10 text-primary hover:bg-primary/20 h-12 px-6 font-black uppercase" 
-                    disabled={isTranslating === 'blogs'}
-                  >
-                    {isTranslating === 'blogs' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} 
-                    SINKRONISASI AI (OTOMATIS)
-                  </Button>
+                  <AiButton work="translate" current={aiWork.blogs} onClick={() => handleAITranslate('blogs', blogDraft)} />
                 </CardHeader>
                 <CardContent className="p-0">
-                  <form onSubmit={handleBlogSubmit} className="space-y-10">
+                  <form onSubmit={handleBlogSubmit}>
+                    <fieldset disabled={saving.blogs} className="min-w-0 space-y-10">
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Judul Artikel (ID) *</label>
@@ -3692,7 +3681,7 @@ function AdminContent() {
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Isi Konten Lengkap (EN)</label>
                         <Textarea 
-                          placeholder="Full article content in English (or use AI Sync to translate automatically)..." 
+                          placeholder="Full article content in English..."
                           value={blogForm.contentEn} 
                           onChange={e => setBlogForm({...blogForm, contentEn: e.target.value})} 
                           className="h-72 rounded-[2rem] bg-muted/30 border-none p-6 font-mono text-sm" 
@@ -3700,109 +3689,70 @@ function AdminContent() {
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-3 p-4 rounded-2xl bg-muted/30 w-fit cursor-pointer" onClick={() => setBlogForm({...blogForm, featured: !blogForm.featured})}>
-                      <input 
-                        type="checkbox" 
-                        id="blog-featured" 
-                        checked={blogForm.featured} 
-                        onChange={e => setBlogForm({...blogForm, featured: e.target.checked})} 
-                        className="h-5 w-5 accent-primary rounded cursor-pointer" 
+                    <label className="flex w-fit cursor-pointer select-none items-center gap-3 rounded-2xl bg-muted/30 p-4 text-xs font-bold">
+                      <input
+                        type="checkbox"
+                        checked={blogForm.featured}
+                        onChange={e => setBlogForm({...blogForm, featured: e.target.checked})}
+                        className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
                       />
-                      <label htmlFor="blog-featured" className="text-xs font-black uppercase tracking-wider cursor-pointer select-none">
-                        Tandai sebagai Artikel Unggulan (Featured)
-                      </label>
-                    </div>
+                      Tandai sebagai Artikel Unggulan (Featured)
+                    </label>
 
-                    <div className="flex gap-4">
-                      <Button type="submit" className="flex-1 h-14 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
-                        {editingBlogId ? 'SIMPAN PERUBAHAN ARTIKEL' : 'PUBLIKASIKAN ARTIKEL'}
+                    <div className="flex flex-wrap gap-4">
+                      <Button type="submit" className="flex-1 h-auto min-h-14 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-xl">
+                        {saving.blogs
+                          ? <><Loader2 aria-hidden className="h-4 w-4 animate-spin" /> MENYIMPAN...</>
+                          : editingBlogId ? 'SIMPAN PERUBAHAN ARTIKEL' : 'PUBLIKASIKAN ARTIKEL'}
                       </Button>
                       {editingBlogId && (
-                        <Button type="button" variant="outline" onClick={cancelEdit} className="h-14 rounded-2xl font-black uppercase">
-                          <X className="h-4 w-4 mr-2" /> BATALKAN
+                        <Button type="button" variant="outline" onClick={() => leaveForm('blogs')} className="h-14 rounded-2xl font-black uppercase">
+                          <X aria-hidden className="h-4 w-4" /> BATALKAN
                         </Button>
                       )}
                     </div>
+                    </fieldset>
                   </form>
                 </CardContent>
               </Card>
-            </div>
+            </FormPane>
 
-            <div className="xl:col-span-4 space-y-8">
+            <ListPane formOpen={showsForm('blogs')} addLabel="Tulis artikel" onAdd={() => openForm('blogs')} className="xl:col-span-4">
               <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">
                 ARTIKEL TERPUBLIKASI ({blogs.length})
               </h3>
               {blogs.length === 0 ? (
                 <div className="text-center py-16 space-y-4 border border-dashed rounded-3xl p-8">
-                  <BookOpen className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">Belum ada artikel. Publikasikan artikel pertama dari formulir di samping.</p>
+                  <BookOpen aria-hidden className="h-12 w-12 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">Belum ada artikel. Artikel yang dipublikasikan muncul di sini.</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {blogs.map(b => (
-                    <Card key={b.id} className="p-5 flex gap-5 items-center group bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden">
-                      <div className="w-16 h-16 rounded-xl bg-muted overflow-hidden shrink-0 flex items-center justify-center">
-                        {b.coverImage ? (
-                          <img src={b.coverImage} className="w-full h-full object-cover" alt={b.titleId} loading="lazy" decoding="async" />
-                        ) : (
-                          <BookOpen className="h-6 w-6 text-primary" />
-                        )}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <h4 className="font-black truncate text-sm">{b.titleId}</h4>
-                          {b.featured && <Star className="h-3 w-3 fill-primary text-primary shrink-0" />}
-                        </div>
-                        <p className="text-[9px] font-bold text-muted-foreground uppercase flex items-center gap-2 mt-0.5">
-                          <span>{b.readingTime || '3 min'}</span>
-                          <span>•</span>
-                          <span className="truncate">{b.tags?.[0] || 'Article'}</span>
-                        </p>
-                      </div>
-                      <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => window.open(`/blog/${b.slug}`, '_blank')} 
-                          className="h-10 w-10 rounded-xl text-muted-foreground hover:text-primary"
-                          title="Lihat Halaman Artikel"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => startEditBlog(b)} 
-                          className="text-primary h-10 w-10 rounded-xl"
-                          title="Edit Artikel"
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
-                        {isSuper && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => requestDelete('Hapus artikel ini?', `Artikel "${b.titleId}" akan dihapus permanen.`, () => deleteBlog(b.id))}
-                            aria-label={`Hapus artikel ${b.titleId}`}
-                            className="text-destructive h-10 w-10 rounded-xl"
-                            title="Hapus Artikel"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
-                      </div>
-                    </Card>
+                    <ListRow
+                      key={b.id}
+                      picture={b.coverImage
+                        ? <img src={b.coverImage} className="w-full h-full object-cover" alt="" loading="lazy" decoding="async" />
+                        : <BookOpen aria-hidden className="h-6 w-6" />}
+                      title={<>{b.titleId}{b.featured && <>{'\u00a0'}<Star aria-hidden className="inline h-3 w-3 fill-primary text-primary" /><span className="sr-only">(artikel unggulan)</span></>}</>}
+                      meta={[b.readingTime, b.tags?.[0]].filter(Boolean).join(', ')}
+                      actions={<>
+                        <RowLink label={`Buka artikel ${b.titleId}`} href={`/blog/${b.slug}`} />
+                        <RowAction icon={Edit3} label={`Ubah artikel ${b.titleId}`} onClick={() => startEditBlog(b)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus artikel ${b.titleId}`} onClick={() => deleteItem('blogs', b.id, 'Hapus artikel ini?', `Artikel "${b.titleId}" akan dihapus permanen.`, () => deleteBlog(b.id))} className="text-destructive" />}
+                      </>}
+                    />
                   ))}
                 </div>
               )}
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
           {/* ── TESTIMONIALS TAB ── */}
           {activeTab === 'testimonials' && (
-            <TabsContent value="testimonials" className="grid xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
-            <div className="xl:col-span-8">
+            <TabsContent value="testimonials" className="grid grid-cols-1 xl:grid-cols-12 gap-10 animate-in fade-in slide-in-from-bottom-8 duration-500">
+            <FormPane section="testimonials" title="Formulir testimoni" open={showsForm('testimonials')} onBack={() => leaveForm('testimonials')} className="min-w-0 xl:col-span-8">
               <Card className="rounded-[2.5rem] shadow-none border-none bg-transparent">
                 <CardHeader className="p-0 pb-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
                   <div className="space-y-1">
@@ -3813,19 +3763,11 @@ function AdminContent() {
                       Social Proof & Ulasan dari Klien / Rekan / Mentor
                     </CardDescription>
                   </div>
-                  <Button 
-                    type="button" 
-                    size="sm" 
-                    onClick={() => handleAITranslate('testimonials', testimonialForm, setTestimonialForm)} 
-                    className="rounded-xl bg-primary/10 text-primary hover:bg-primary/20 h-12 px-6 font-black uppercase" 
-                    disabled={isTranslating === 'testimonials'}
-                  >
-                    {isTranslating === 'testimonials' ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : null} 
-                    SINKRONISASI AI (OTOMATIS)
-                  </Button>
+                  <AiButton work="translate" current={aiWork.testimonials} onClick={() => handleAITranslate('testimonials', testimonialDraft)} />
                 </CardHeader>
                 <CardContent className="p-0">
-                  <form onSubmit={handleTestimonialSubmit} className="space-y-8">
+                  <form onSubmit={handleTestimonialSubmit}>
+                    <fieldset disabled={saving.testimonials} className="min-w-0 space-y-8">
                     <div className="grid md:grid-cols-2 gap-8">
                       <div className="space-y-3">
                         <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Nama Pemberi Testimoni *</label>
@@ -3894,87 +3836,65 @@ function AdminContent() {
                       </div>
                     </div>
 
-                    <div className="flex gap-4 pt-4">
+                    <div className="flex flex-wrap gap-4 pt-4">
                       {editingTestimonialId && (
-                        <Button type="button" variant="outline" onClick={cancelEdit} className="h-16 rounded-2xl px-8 font-black uppercase text-xs">
+                        <Button type="button" variant="outline" onClick={() => leaveForm('testimonials')} className="h-16 rounded-2xl px-8 font-black uppercase text-xs">
                           Batal
                         </Button>
                       )}
-                      <Button type="submit" className="h-16 flex-1 rounded-2xl font-black uppercase text-xs tracking-widest gap-2 shadow-xl shadow-primary/10">
-                        {editingTestimonialId ? <Edit3 className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
-                        {editingTestimonialId ? 'Perbarui Testimoni' : 'Simpan Testimoni'}
+                      <Button type="submit" className="h-auto min-h-16 flex-1 whitespace-normal rounded-2xl font-black uppercase text-xs tracking-widest gap-2 shadow-xl shadow-primary/10">
+                        {saving.testimonials
+                          ? <><Loader2 aria-hidden className="h-4 w-4 animate-spin" /> Menyimpan...</>
+                          : editingTestimonialId
+                            ? <><Edit3 aria-hidden className="h-4 w-4" /> Perbarui Testimoni</>
+                            : <><Plus aria-hidden className="h-4 w-4" /> Simpan Testimoni</>}
                       </Button>
                     </div>
+                    </fieldset>
                   </form>
                 </CardContent>
               </Card>
-            </div>
+            </FormPane>
 
-            <div className="xl:col-span-4 space-y-8">
+            <ListPane formOpen={showsForm('testimonials')} addLabel="Tambah testimoni" onAdd={() => openForm('testimonials')} className="xl:col-span-4">
               <h3 className="font-black text-[11px] uppercase tracking-[0.4em] px-4 text-primary">
                 DAFTAR TESTIMONI ({testimonials.length})
               </h3>
               {testimonials.length === 0 ? (
                 <div className="text-center py-16 space-y-4 border border-dashed rounded-3xl p-8">
-                  <Star className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                  <p className="text-sm text-muted-foreground">Belum ada testimoni. Tambahkan testimoni dari formulir di samping.</p>
+                  <MessageSquareQuote aria-hidden className="h-12 w-12 text-muted-foreground/30 mx-auto" />
+                  <p className="text-sm text-muted-foreground">Belum ada testimoni. Testimoni yang disimpan muncul di sini.</p>
                 </div>
               ) : (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {testimonials.map(test => (
-                    <Card key={test.id} className="p-6 bg-card border-none hover:bg-muted/30 transition-all rounded-2xl shadow-sm overflow-hidden group space-y-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center font-black text-primary overflow-hidden">
-                            {test.avatarUrl ? (
-                              <img src={test.avatarUrl} alt={test.name} className="w-full h-full object-cover" loading="lazy" decoding="async" />
-                            ) : (
-                              test.name ? test.name[0].toUpperCase() : 'U'
-                            )}
-                          </div>
-                          <div>
-                            <h4 className="font-black text-sm">{test.name}</h4>
-                            <p className="text-[10px] text-muted-foreground font-semibold">{test.roleId}</p>
-                          </div>
-                        </div>
-                        <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-all">
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => startEditTestimonial(test)} 
-                            className="text-primary h-8 w-8 rounded-lg"
-                            title="Edit Testimoni"
-                          >
-                            <Edit3 className="h-4 w-4" />
-                          </Button>
-                          {isSuper && (
-                            <Button 
-                              variant="ghost" 
-                              size="icon" 
-                              onClick={() => requestDelete('Hapus testimoni ini?', `Testimoni dari "${test.name}" akan dihapus permanen.`, () => deleteTestimonial(test.id))}
-                              aria-label={`Hapus testimoni dari ${test.name}`}
-                              className="text-destructive h-8 w-8 rounded-lg"
-                              title="Hapus Testimoni"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-xs text-muted-foreground italic leading-relaxed line-clamp-3">
+                    <ListRow
+                      key={test.id}
+                      picture={test.avatarUrl
+                        ? <img src={test.avatarUrl} alt="" className="w-full h-full object-cover" loading="lazy" decoding="async" />
+                        : <span aria-hidden className="font-black">{test.name?.[0]?.toUpperCase()}</span>}
+                      title={test.name}
+                      meta={test.roleId}
+                      actions={<>
+                        <RowAction icon={Edit3} label={`Ubah testimoni dari ${test.name}`} onClick={() => startEditTestimonial(test)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus testimoni dari ${test.name}`} onClick={() => deleteItem('testimonials', test.id, 'Hapus testimoni ini?', `Testimoni dari "${test.name}" akan dihapus permanen.`, () => deleteTestimonial(test.id))} className="text-destructive" />}
+                      </>}
+                    >
+                      <p className="line-clamp-3 w-full text-xs italic leading-relaxed text-muted-foreground">
                         &ldquo;{test.contentId}&rdquo;
                       </p>
-                    </Card>
+                    </ListRow>
                   ))}
                 </div>
               )}
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
           {activeTab === 'links' && (
-            <TabsContent value="links" className="max-w-6xl mx-auto space-y-12 animate-in fade-in duration-500">
-            <Card className="rounded-[2.5rem] p-8 sm:p-12 bg-card border-none shadow-2xl relative overflow-hidden">
+            <TabsContent value="links" className="max-w-6xl mx-auto flex flex-col gap-12 animate-in fade-in duration-500">
+            <FormPane section="links" title="Formulir short link" open={showsForm('links')} onBack={() => leaveForm('links')}>
+            <Card className="rounded-[2rem] sm:rounded-[2.5rem] p-5 sm:p-12 bg-card border-none shadow-2xl relative overflow-hidden">
               <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-blue-500 to-cyan-500" />
               <CardHeader className="p-0 mb-8 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
                 <div className="space-y-1">
@@ -3987,7 +3907,8 @@ function AdminContent() {
                 </div>
               </CardHeader>
               <CardContent className="p-0">
-                <form onSubmit={handleShortLinkSubmit} className="space-y-8">
+                <form onSubmit={handleShortLinkSubmit}>
+                  <fieldset disabled={saving.links} className="min-w-0 space-y-8">
                   <div className="grid md:grid-cols-2 gap-6">
                     <div className="space-y-2">
                       <label className="text-[10px] font-black uppercase tracking-widest text-muted-foreground">Custom Slug *</label>
@@ -4037,36 +3958,37 @@ function AdminContent() {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-4 pt-4 border-t border-border/40">
-                    <div className="flex items-center gap-3">
-                      <input 
-                        type="checkbox" 
-                        id="linkActiveCheck" 
-                        checked={shortLinkForm.isActive} 
+                    <label className="flex min-h-11 cursor-pointer items-center gap-3 text-xs font-bold text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={shortLinkForm.isActive}
                         onChange={e => setShortLinkForm({...shortLinkForm, isActive: e.target.checked})}
-                        className="w-5 h-5 rounded accent-primary cursor-pointer"
+                        className="h-5 w-5 shrink-0 cursor-pointer accent-primary"
                       />
-                      <label htmlFor="linkActiveCheck" className="text-xs font-bold uppercase tracking-wider text-muted-foreground cursor-pointer">
-                        Aktifkan Link (Dapat diakses publik)
-                      </label>
-                    </div>
+                      Aktifkan Link (Dapat diakses publik)
+                    </label>
 
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
                       {editingShortLinkId && (
-                        <Button type="button" variant="outline" onClick={cancelEdit} className="h-12 px-6 rounded-2xl font-black uppercase">
+                        <Button type="button" variant="outline" onClick={() => leaveForm('links')} className="h-12 px-6 rounded-2xl font-black uppercase">
                           Batal
                         </Button>
                       )}
-                      <Button type="submit" className="h-12 px-8 rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
-                        {editingShortLinkId ? 'Simpan Perubahan' : 'Buat Short Link'}
+                      <Button type="submit" className="h-auto min-h-12 px-8 whitespace-normal rounded-2xl font-black uppercase bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:bg-primary/90">
+                        {saving.links
+                          ? <><Loader2 aria-hidden className="animate-spin" /> Menyimpan...</>
+                          : editingShortLinkId ? 'Simpan Perubahan' : 'Buat Short Link'}
                       </Button>
                     </div>
                   </div>
+                  </fieldset>
                 </form>
               </CardContent>
             </Card>
+            </FormPane>
 
             {/* List Existing Short Links */}
-            <div className="space-y-6">
+            <ListPane formOpen={showsForm('links')} addLabel="Buat short link" onAdd={() => openForm('links')}>
               <div className="flex items-center justify-between px-2">
                 <h3 className="font-black text-xl uppercase tracking-wider flex items-center gap-2">
                   <LinkIcon className="h-5 w-5 text-primary" /> Daftar Short Links ({shortLinks.length})
@@ -4079,12 +4001,12 @@ function AdminContent() {
                   <p className="text-sm font-medium text-muted-foreground">Belum ada short link yang dibuat.</p>
                 </Card>
               ) : (
-                <div className="grid gap-4">
+                <div className="grid grid-cols-1 gap-4">
                   {shortLinks.map(link => (
                     <Card key={link.slug} className="p-5 sm:p-6 rounded-2xl bg-card border border-border/50 hover:border-primary/30 transition-all flex flex-col md:flex-row items-start md:items-center justify-between gap-4 group">
-                      <div className="space-y-2 min-w-0 flex-1">
+                      <div className="w-full space-y-2 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20">
+                          <span className="min-w-0 break-words font-mono font-bold text-sm text-primary bg-primary/10 px-2.5 py-0.5 rounded-lg border border-primary/20">
                             /l/{link.slug}
                           </span>
                           <Badge variant={link.isActive ? 'default' : 'secondary'} className="text-[10px] font-bold uppercase">
@@ -4103,62 +4025,22 @@ function AdminContent() {
                         </p>
                       </div>
 
-                      <div className="flex items-center gap-1.5 shrink-0 self-end md:self-center">
-                        <Button 
-                          variant="ghost" 
-                          size="sm" 
-                          onClick={() => copyShortLinkUrl(link.slug)} 
-                          className="h-10 px-3 rounded-xl text-xs font-mono gap-1.5"
-                          title="Salin Short Link"
-                        >
-                          {copiedShortSlug === link.slug ? (
-                            <>
-                              <Check className="h-4 w-4 text-emerald-500" />
-                              <span className="text-emerald-500 font-sans">Tersalin</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="h-4 w-4" />
-                              <span className="font-sans">Salin</span>
-                            </>
-                          )}
+                      <div className="flex flex-wrap items-center justify-end gap-1 self-end md:shrink-0 md:self-center">
+                        <Button type="button" variant="ghost" onClick={() => copyShortLinkUrl(link.slug)} className="h-11 rounded-xl px-3 text-xs">
+                          {copiedShortSlug === link.slug
+                            ? <><Check aria-hidden className="text-emerald-500" /> Tersalin</>
+                            : <><Copy aria-hidden /> Salin</>}
+                          <span className="sr-only"> /l/{link.slug}</span>
                         </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => window.open(`/l/${link.slug}`, '_blank')} 
-                          className="h-10 w-10 rounded-xl text-muted-foreground hover:text-primary"
-                          title="Buka Preview Link"
-                        >
-                          <ExternalLink className="h-4 w-4" />
-                        </Button>
-                        <Button 
-                          variant="ghost" 
-                          size="icon" 
-                          onClick={() => startEditShortLink(link)} 
-                          className="text-primary h-10 w-10 rounded-xl"
-                          title="Edit Link"
-                        >
-                          <Edit3 className="h-4 w-4" />
-                        </Button>
-                        {isSuper && (
-                          <Button 
-                            variant="ghost" 
-                            size="icon" 
-                            onClick={() => requestDelete('Hapus short link ini?', `Tautan "/l/${link.slug}" akan dihapus permanen.`, () => deleteShortLink(link.slug))}
-                            aria-label={`Hapus short link ${link.slug}`}
-                            className="text-destructive h-10 w-10 rounded-xl"
-                            title="Hapus Link"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        )}
+                        <RowLink label={`Buka /l/${link.slug}`} href={`/l/${link.slug}`} />
+                        <RowAction icon={Edit3} label={`Ubah /l/${link.slug}`} onClick={() => startEditShortLink(link)} className="text-primary" />
+                        {isSuper && <RowAction icon={Trash2} label={`Hapus /l/${link.slug}`} onClick={() => deleteItem('links', link.slug, 'Hapus short link ini?', `Tautan "/l/${link.slug}" akan dihapus permanen.`, () => deleteShortLink(link.slug))} className="text-destructive" />}
                       </div>
                     </Card>
                   ))}
                 </div>
               )}
-            </div>
+            </ListPane>
           </TabsContent>
           )}
 
@@ -4171,22 +4053,18 @@ function AdminContent() {
                   <CardTitle className="text-2xl sm:text-3xl font-black tracking-normal uppercase">Infrastruktur & Maintenance</CardTitle>
                   <CardDescription className="mt-1">Cadangkan dan pulihkan data portofolio Anda.</CardDescription>
                 </CardHeader>
-                <CardContent className="px-0 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                  <Button variant="outline" onClick={backupData} className="h-32 sm:h-40 flex-col gap-4 sm:gap-5 rounded-2xl sm:rounded-[2.5rem] bg-muted/20 border border-border/50 hover:bg-muted/40 hover:border-primary/20 transition-all">
-                    <Download className="h-7 w-7 sm:h-8 sm:w-8 text-primary" />
-                    <div className="text-center">
-                      <span className="text-[10px] font-black uppercase block">Ekspor Seluruh Data (JSON)</span>
-                      <p className="text-[8px] text-muted-foreground mt-1">Unduh cadangan data portofolio</p>
-                    </div>
+                <CardContent className="px-0 pt-6 grid gap-4 sm:grid-cols-2 sm:gap-6">
+                  <Button type="button" variant="outline" onClick={() => void backupData()} className="h-auto min-h-36 flex-col gap-2 whitespace-normal rounded-2xl border-border/50 bg-muted/20 p-5 hover:border-primary/20 hover:bg-muted/40 hover:text-foreground sm:min-h-40">
+                    <Download aria-hidden className="mb-1 !size-7 text-primary" />
+                    <span className="text-sm font-bold">Unduh cadangan</span>
+                    <span className="text-xs font-normal text-muted-foreground">Satu berkas JSON. Pesan, buku tamu, dan PDF CV tidak ikut.</span>
                   </Button>
-                  <Button variant="outline" onClick={() => fileInputRef.current?.click()} className="h-32 sm:h-40 flex-col gap-4 sm:gap-5 rounded-2xl sm:rounded-[2.5rem] bg-muted/20 border border-border/50 hover:bg-muted/40 hover:border-accent/20 transition-all">
-                    <Upload className="h-7 w-7 sm:h-8 sm:w-8 text-accent" />
-                    <div className="text-center">
-                      <span className="text-[10px] font-black uppercase block">Pulihkan Arsitektur</span>
-                      <p className="text-[8px] text-muted-foreground mt-1">Impor data dari berkas eksternal</p>
-                    </div>
-                    <input type="file" ref={fileInputRef} className="hidden" accept=".json" onChange={(e) => { const f = e.target.files?.[0]; if(f) { const r = new FileReader(); r.onload = (ev) => restoreData(ev.target?.result as string); r.readAsText(f); } }} />
+                  <Button type="button" variant="outline" onClick={() => fileInputRef.current?.click()} className="h-auto min-h-36 flex-col gap-2 whitespace-normal rounded-2xl border-border/50 bg-muted/20 p-5 hover:border-primary/20 hover:bg-muted/40 hover:text-foreground sm:min-h-40">
+                    <Upload aria-hidden className="mb-1 !size-7 text-primary" />
+                    <span className="text-sm font-bold">Pulihkan dari cadangan</span>
+                    <span className="text-xs font-normal text-muted-foreground">Pilih berkasnya. Isinya diperlihatkan dulu sebelum menimpa apa pun.</span>
                   </Button>
+                  <input ref={fileInputRef} type="file" accept=".json,application/json" aria-label="Berkas cadangan" className="hidden" onChange={handleBackupFile} />
                 </CardContent>
               </Card>
             </TabsContent>
@@ -4194,41 +4072,7 @@ function AdminContent() {
         </Tabs>
       </div>
 
-      <AlertDialog
-        open={Boolean(pendingDelete)}
-        onOpenChange={(open) => {
-          if (!open && !isConfirmingDelete) setPendingDelete(null);
-        }}
-      >
-        <AlertDialogContent className="rounded-2xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle>{pendingDelete?.title || 'Konfirmasi Hapus'}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {pendingDelete?.detail || 'Data yang dihapus tidak dapat dikembalikan.'}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={isConfirmingDelete}>Batal</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={isConfirmingDelete}
-              onClick={(e) => {
-                e.preventDefault();
-                void handleConfirmDelete();
-              }}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {isConfirmingDelete ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Menghapus...
-                </>
-              ) : (
-                'Ya, Hapus'
-              )}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      {questionDialog}
     </div>
   );
 }

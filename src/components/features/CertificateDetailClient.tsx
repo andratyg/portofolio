@@ -10,7 +10,9 @@ import { Breadcrumbs } from '@/components/ui/Breadcrumb';
 import { BackLink, PageCanvas, sheet } from '@/components/site/page';
 import { useT } from '@/components/site/ui';
 import {
+  certificateDate,
   certificateDescription,
+  certificateIssuer,
   certificateOriginal,
   certificatePath,
   certificateTitle,
@@ -32,7 +34,7 @@ export function CertificateDetailClient({ cert, others }: CertificateDetailClien
 
   const title = certificateTitle(cert, language) || t('Sertifikat', 'Certificate');
   const description = certificateDescription(cert, language);
-  const issuer = cert.issuer?.trim();
+  const issuer = certificateIssuer(cert);
   const year = certificateYear(cert.year);
   const original = certificateOriginal(cert);
   const hasImage = isHttpUrl(cert.imageUrl);
@@ -96,11 +98,11 @@ export function CertificateDetailClient({ cert, others }: CertificateDetailClien
               </div>
               <div>
                 <dt className="font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{t('Terbit', 'Issued')}</dt>
-                <dd className="mt-0.5 font-display font-extrabold">{cert.year?.trim() || '-'}</dd>
+                <dd className="mt-0.5 font-display font-extrabold">{certificateDate(cert.year, language) || '-'}</dd>
               </div>
               <div>
                 <dt className="font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{t('Berlaku sampai', 'Valid until')}</dt>
-                <dd className="mt-0.5 font-display font-extrabold">{cert.validUntil?.trim() || t('Tidak ada batas', 'No expiry')}</dd>
+                <dd className="mt-0.5 font-display font-extrabold">{certificateDate(cert.validUntil, language) || t('Tidak ada batas', 'No expiry')}</dd>
               </div>
             </dl>
             {original && (
@@ -129,7 +131,7 @@ export function CertificateDetailClient({ cert, others }: CertificateDetailClien
                     prefetch={false}
                     className={cn(sheet, 'flex h-full flex-col p-4 transition-transform hover:-translate-y-0.5 sm:p-5')}
                   >
-                    <span className="truncate font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{other.issuer?.trim()}</span>
+                    <span className="truncate font-code text-xs uppercase tracking-[0.08em] text-ink-muted">{certificateIssuer(other)}</span>
                     <span className="mt-1 font-display text-lg font-extrabold leading-snug">{certificateTitle(other, language)}</span>
                     <span className="mt-1 font-code text-xs text-ink-muted">{certificateYear(other.year)}</span>
                   </Link>

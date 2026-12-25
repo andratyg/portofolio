@@ -12,6 +12,7 @@ import { PaperClip } from '@/components/common/PaperClip';
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Award, ExternalLink, Calendar, CheckCircle, ShieldCheck, Eye, Info, ZoomIn, ChevronLeft, ChevronRight } from 'lucide-react';
+import { certificateDescription } from '@/lib/certificate';
 import { cn } from '@/lib/utils';
 
 export const CertificatesSection: React.FC = () => {
@@ -56,6 +57,7 @@ export const CertificatesSection: React.FC = () => {
   const selectedTitle = selectedCertificate 
     ? (language === 'id' ? (selectedCertificate.titleId || selectedCertificate.titleEn) : (selectedCertificate.titleEn || selectedCertificate.titleId))
     : '';
+  const selectedDescription = selectedCertificate ? certificateDescription(selectedCertificate, language) : '';
 
   return (
     <div className="space-y-8 text-stone-900 font-sans">
@@ -94,7 +96,7 @@ export const CertificatesSection: React.FC = () => {
           (paginatedCerts as Certificate[]).map((cert, index) => {
             const actualIndex = startIndex + index;
             const title = language === 'id' ? (cert.titleId || cert.titleEn) : (cert.titleEn || cert.titleId);
-            const shortDesc = language === 'id' ? (cert.shortDescriptionId || cert.shortDescriptionEn) : (cert.shortDescriptionEn || cert.shortDescriptionId);
+            const shortDesc = certificateDescription(cert, language);
             const docRef = `DOC-CRT-${actualIndex + 1 < 10 ? `0${actualIndex + 1}` : actualIndex + 1}`;
 
             return (
@@ -338,7 +340,10 @@ export const CertificatesSection: React.FC = () => {
       {/* Official Certificate Verification Modal (Identical to other themes) */}
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         {selectedCertificate && (
-          <DialogContent className="max-w-2xl w-[95vw] max-h-[90vh] p-0 flex flex-col overflow-hidden bg-[#faf8f5] border-2 border-stone-800/30 text-stone-900 font-sans z-50">
+          <DialogContent
+            {...(selectedDescription ? {} : { 'aria-describedby': undefined })}
+            className="max-w-2xl w-[95vw] max-h-[90vh] p-0 flex flex-col overflow-hidden bg-[#faf8f5] border-2 border-stone-800/30 text-stone-900 font-sans z-50"
+          >
             <div className="px-6 py-4 border-b border-stone-300 flex items-center justify-between gap-4 bg-stone-100/90 font-mono">
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className="p-2 rounded-xs bg-stone-200 border border-stone-300 text-stone-800">
@@ -398,10 +403,12 @@ export const CertificatesSection: React.FC = () => {
                   <p className="text-[10px] font-bold text-stone-500 uppercase mb-0.5">{language === 'id' ? 'Tahun Terbit' : 'Year'}</p>
                   <p className="font-black text-stone-900">{selectedCertificate.year}</p>
                 </div>
-                <div className="bg-white p-3 rounded-xs border border-stone-300 text-center">
-                  <p className="text-[10px] font-bold text-stone-500 uppercase mb-0.5">{language === 'id' ? 'Masa Berlaku' : 'Validity'}</p>
-                  <p className="font-black text-stone-900">{selectedCertificate.validUntil || (language === 'id' ? 'Seumur Hidup' : 'Lifetime')}</p>
-                </div>
+                {selectedCertificate.validUntil && (
+                  <div className="bg-white p-3 rounded-xs border border-stone-300 text-center">
+                    <p className="text-[10px] font-bold text-stone-500 uppercase mb-0.5">{language === 'id' ? 'Masa Berlaku' : 'Validity'}</p>
+                    <p className="font-black text-stone-900">{selectedCertificate.validUntil}</p>
+                  </div>
+                )}
                 <div className="bg-white p-3 rounded-xs border border-stone-300 text-center">
                   <p className="text-[10px] font-bold text-stone-500 uppercase mb-0.5">{language === 'id' ? 'Status' : 'Status'}</p>
                   <p className="font-black text-emerald-800">{language === 'id' ? 'Terkonfirmasi' : 'Verified'}</p>
@@ -409,17 +416,17 @@ export const CertificatesSection: React.FC = () => {
               </div>
 
               {/* Validation Narrative */}
-              <div className="bg-white p-5 rounded-xs border border-stone-300 space-y-2">
-                <h4 className="font-mono text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
-                  <ShieldCheck className="h-4 w-4 text-emerald-700" />
-                  <span>{language === 'id' ? 'NARASI VALIDASI KREDENSIAL' : 'CREDENTIAL VALIDATION NARRATIVE'}</span>
-                </h4>
-                <DialogDescription className="text-stone-700 leading-relaxed text-sm font-sans whitespace-pre-wrap">
-                  {(language === 'id' ? selectedCertificate.fullDescriptionId : selectedCertificate.fullDescriptionEn) || 
-                   (language === 'id' ? selectedCertificate.shortDescriptionId : selectedCertificate.shortDescriptionEn) || 
-                   (language === 'id' ? 'Sertifikasi kompetensi resmi telah diverifikasi melalui pengujian standar industri.' : 'Official certification verified via industry standard assessment.')}
-                </DialogDescription>
-              </div>
+              {selectedDescription && (
+                <div className="bg-white p-5 rounded-xs border border-stone-300 space-y-2">
+                  <h4 className="font-mono text-xs font-black uppercase tracking-wider text-amber-950 flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-emerald-700" />
+                    <span>{language === 'id' ? 'NARASI VALIDASI KREDENSIAL' : 'CREDENTIAL VALIDATION NARRATIVE'}</span>
+                  </h4>
+                  <DialogDescription className="text-stone-700 leading-relaxed text-sm font-sans whitespace-pre-wrap">
+                    {selectedDescription}
+                  </DialogDescription>
+                </div>
+              )}
             </div>
           </DialogContent>
         )}

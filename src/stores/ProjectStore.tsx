@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import {
   Project,
   Certificate,
@@ -18,6 +18,9 @@ import {
   Theme,
   resolveOwnerName
 } from '@/lib/types';
+import type { Backup } from '@/lib/backup';
+import { savedFacts } from '@/lib/profile';
+import { saveErrorText } from '@/lib/save-error';
 import { useFirestore, useCollection, useDoc, useUser } from '@/firebase';
 import { useToast } from '@/hooks/use-toast';
 
@@ -53,8 +56,8 @@ interface ProjectStoreType {
   deleteBlog: (id: string) => Promise<void>;
   addShortLink: (link: ShortLink) => Promise<void>;
   deleteShortLink: (slug: string) => Promise<void>;
-  backupData: () => void;
-  restoreData: (json: string) => Promise<void>;
+  backupData: () => Promise<void>;
+  restoreData: (backup: Backup) => Promise<void>;
 }
 
 const defaultStats = DEFAULT_STATS;
@@ -198,7 +201,9 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     safetyStatus: l.safetyStatus || 'unverified'
   }))) : [];
 
-  const profile: ProfileData = isAdmin ? (adminProfile ? {
+  // `profile` and `stats` have to stay the same objects until the saved data changes. The admin forms
+  // start over when they get a new one, so a toast or a new message would wipe what is being typed.
+  const profile = useMemo<ProfileData>(() => isAdmin ? (adminProfile ? {
     name: resolveOwnerName(adminProfile.name),
     roleId: adminProfile.roleId || defaultProfile.roleId,
     roleEn: adminProfile.roleEn || defaultProfile.roleEn,
@@ -219,26 +224,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     cvFileName: adminProfile.cvFileName || '',
     cvUpdatedAt: adminProfile.cvUpdatedAt || '',
     cvStoragePath: adminProfile.cvStoragePath || '',
-    highlight1Icon: adminProfile.highlight1Icon || defaultProfile.highlight1Icon,
-    highlight1LabelId: adminProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
-    highlight1LabelEn: adminProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
-    highlight1ValueId: adminProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
-    highlight1ValueEn: adminProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
-    highlight2Icon: adminProfile.highlight2Icon || defaultProfile.highlight2Icon,
-    highlight2LabelId: adminProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
-    highlight2LabelEn: adminProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
-    highlight2ValueId: adminProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
-    highlight2ValueEn: adminProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
-    highlight3Icon: adminProfile.highlight3Icon || defaultProfile.highlight3Icon,
-    highlight3LabelId: adminProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
-    highlight3LabelEn: adminProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
-    highlight3ValueId: adminProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
-    highlight3ValueEn: adminProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
-    highlight4Icon: adminProfile.highlight4Icon || defaultProfile.highlight4Icon,
-    highlight4LabelId: adminProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
-    highlight4LabelEn: adminProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
-    highlight4ValueId: adminProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
-    highlight4ValueEn: adminProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+    ...savedFacts(adminProfile),
     greetingEmoji: adminProfile.greetingEmoji !== undefined ? adminProfile.greetingEmoji : defaultProfile.greetingEmoji,
     songUrl: adminProfile.songUrl || defaultProfile.songUrl,
     songTitle: adminProfile.songTitle || defaultProfile.songTitle,
@@ -285,14 +271,14 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     resumeEmail: adminProfile.resumeEmail || '',
     resumeTitleId: adminProfile.resumeTitleId || '',
     resumeTitleEn: adminProfile.resumeTitleEn || '',
-  } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile);
+  } : defaultProfile) : (publicData?.profile || initialProfile || defaultProfile), [isAdmin, adminProfile, publicData, initialProfile]);
 
-  const stats: PortfolioStats = isAdmin ? (adminProfile ? {
+  const stats = useMemo<PortfolioStats>(() => isAdmin ? (adminProfile ? {
     completedProjects: String(adminProfile.totalProjectsCompleted || defaultStats.completedProjects),
     yearsExperience: String(adminProfile.codingExperienceYears || defaultStats.yearsExperience),
     techMastered: String(adminProfile.totalTechnologiesMastered || defaultStats.techMastered),
     clientSatisfaction: adminProfile.clientSatisfaction || defaultStats.clientSatisfaction
-  } : defaultStats) : (publicData?.stats || defaultStats);
+  } : defaultStats) : (publicData?.stats || defaultStats), [isAdmin, adminProfile, publicData]);
 
   const isLoading = isAdmin
     ? (loadingProjects || loadingCerts || loadingTests || loadingJourney || loadingProfile || loadingMessages || loadingTechSkills || loadingBlogs)
@@ -328,6 +314,21 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
   };
 
   const backupData = async () => {
+    // What could not be read is an empty list or default text here, and the file would still look complete.
+    const parts = [adminProjects, adminCerts, adminTests, adminJourney, adminBlogs, adminTechSkills, adminShortLinks, adminProfile];
+    const [{ doc, getDocFromServer }, { backupContents }, db] = await Promise.all([
+      import('firebase/firestore'), import('@/lib/backup'), getSafeDb(),
+    ]);
+    // Without a connection a list is empty too, and reports nothing. This read fails instead.
+    const isConnected = await getDocFromServer(doc(db, 'portfolioOwner', 'profile')).then(() => true, () => false);
+    if (!isConnected || parts.some((part) => !part)) {
+      toast({
+        variant: "destructive",
+        title: "Cadangan Belum Dibuat",
+        description: "Belum semua data terbaca, jadi isinya tidak akan lengkap. Periksa koneksi internet. Muat ulang halaman ini, lalu coba lagi."
+      });
+      return;
+    }
     const data = {
       projects,
       certificates,
@@ -345,32 +346,45 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `karyapro-backup-${new Date().toISOString().split('T')[0]}.json`;
+    // 'sv-SE' writes a date as YYYY-MM-DD.
+    a.download = `cadangan-portofolio-${new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Jakarta' })}.json`;
     a.click();
-    toast({ title: "Backup Created", description: "JSON file downloaded." });
+    // Some browsers only start reading the file after the click.
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    toast({
+      title: "Cadangan Berhasil Dibuat",
+      description: `${a.download} ada di folder unduhan. Isinya ${backupContents(data).join(', ')}. Pesan masuk, buku tamu, dan PDF CV tidak ikut.`
+    });
   };
 
-  const restoreData = async (json: string) => {
+  const restoreData = async (backup: Backup) => {
     const db = await getSafeDb();
     try {
-      const { doc, writeBatch } = await import('firebase/firestore');
-      const data = JSON.parse(json);
+      const { doc, getDocFromServer, writeBatch } = await import('firebase/firestore');
+      const pRef = doc(db, 'portfolioOwner', 'profile');
+      // Without a connection a write waits for one and reports nothing. This read fails instead.
+      const saved = await getDocFromServer(pRef);
+      if (saved.exists() && !adminProfile) throw new Error('Profil yang sekarang belum terbaca. Muat ulang halaman ini dulu.');
       const batch = writeBatch(db);
-      if (!data.projects || !data.certificates) throw new Error("Invalid format");
-      data.projects.forEach((p: any) => batch.set(doc(db, 'projects', p.id), p, { merge: true }));
-      data.certificates.forEach((c: any) => batch.set(doc(db, 'certificates', c.id), c, { merge: true }));
-      data.testimonials?.forEach((t: any) => batch.set(doc(db, 'testimonials', t.id), t, { merge: true }));
-      data.experiences?.forEach((e: any) => batch.set(doc(db, 'careerTimelineEntries', e.id), e, { merge: true }));
-      data.blogs?.forEach((b: any) => batch.set(doc(db, 'blogs', b.id), b, { merge: true }));
-      data.techSkills?.forEach((s: any) => batch.set(doc(db, 'techSkills', s.id), s, { merge: true }));
-      data.shortLinks?.forEach((l: any) => batch.set(doc(db, 'shortLinks', l.slug || l.id), l, { merge: true }));
+      backup.projects.forEach((p) => batch.set(doc(db, 'projects', p.id), p, { merge: true }));
+      backup.certificates.forEach((c) => batch.set(doc(db, 'certificates', c.id), c, { merge: true }));
+      backup.testimonials.forEach((t) => batch.set(doc(db, 'testimonials', t.id), t, { merge: true }));
+      backup.experiences.forEach((e) => batch.set(doc(db, 'careerTimelineEntries', e.id), e, { merge: true }));
+      backup.blogs.forEach((b) => batch.set(doc(db, 'blogs', b.id), b, { merge: true }));
+      backup.techSkills.forEach((s) => batch.set(doc(db, 'techSkills', s.id), s, { merge: true }));
+      backup.shortLinks.forEach((l) => batch.set(doc(db, 'shortLinks', l.slug || l.id), l, { merge: true }));
+      if (backup.profile || backup.stats) {
+        // An uploaded PDF is not in the file. The CV there is now stays, and a link to a deleted PDF does not come back.
+        const { cvUrl, cvFileName, cvUpdatedAt, cvStoragePath } = profile;
+        const cv = cvUrl || backup.profile?.cvStoragePath ? { cvUrl, cvFileName, cvUpdatedAt, cvStoragePath } : {};
+        const restored = await profileDocument({ ...profile, ...backup.profile, ...cv }, { ...stats, ...backup.stats });
+        batch.set(pRef, restored, { merge: true });
+      }
       await batch.commit();
-      await triggerRevalidate();
-      toast({ title: "Restore Successful" });
     } catch (e: any) {
-      toast({ variant: "destructive", title: "Restore Failed", description: e.message });
-      throw e;
+      throw new Error(`Cadangan gagal dipulihkan dan tidak ada yang berubah. ${saveErrorText(e)}`, { cause: e });
     }
+    await triggerRevalidate();
   };
 
   const addProject = async (project: Project) => {
@@ -538,11 +552,10 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
     await deleteDoc(doc(db, 'shortLinks', slug));
   };
 
-  const updateProfileAndStats = async (newProfile: ProfileData, newStats: PortfolioStats) => {
-    const db = await getSafeDb();
-    const { doc, setDoc } = await import('firebase/firestore');
+  /** The profile and the numbers, the way `portfolioOwner/profile` stores them. */
+  const profileDocument = async (newProfile: ProfileData, newStats: PortfolioStats) => {
     const { sanitizeFirestoreData } = await import('@/firebase/non-blocking-updates');
-    const dataToUpdate = sanitizeFirestoreData({
+    return sanitizeFirestoreData({
       name: newProfile.name || defaultProfile.name,
       roleId: newProfile.roleId || defaultProfile.roleId,
       roleEn: newProfile.roleEn || defaultProfile.roleEn,
@@ -563,26 +576,7 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
       cvFileName: newProfile.cvFileName || '',
       cvUpdatedAt: newProfile.cvUpdatedAt || '',
       cvStoragePath: newProfile.cvStoragePath || '',
-      highlight1Icon: newProfile.highlight1Icon || defaultProfile.highlight1Icon,
-      highlight1LabelId: newProfile.highlight1LabelId || defaultProfile.highlight1LabelId,
-      highlight1LabelEn: newProfile.highlight1LabelEn || defaultProfile.highlight1LabelEn,
-      highlight1ValueId: newProfile.highlight1ValueId || defaultProfile.highlight1ValueId,
-      highlight1ValueEn: newProfile.highlight1ValueEn || defaultProfile.highlight1ValueEn,
-      highlight2Icon: newProfile.highlight2Icon || defaultProfile.highlight2Icon,
-      highlight2LabelId: newProfile.highlight2LabelId || defaultProfile.highlight2LabelId,
-      highlight2LabelEn: newProfile.highlight2LabelEn || defaultProfile.highlight2LabelEn,
-      highlight2ValueId: newProfile.highlight2ValueId || defaultProfile.highlight2ValueId,
-      highlight2ValueEn: newProfile.highlight2ValueEn || defaultProfile.highlight2ValueEn,
-      highlight3Icon: newProfile.highlight3Icon || defaultProfile.highlight3Icon,
-      highlight3LabelId: newProfile.highlight3LabelId || defaultProfile.highlight3LabelId,
-      highlight3LabelEn: newProfile.highlight3LabelEn || defaultProfile.highlight3LabelEn,
-      highlight3ValueId: newProfile.highlight3ValueId || defaultProfile.highlight3ValueId,
-      highlight3ValueEn: newProfile.highlight3ValueEn || defaultProfile.highlight3ValueEn,
-      highlight4Icon: newProfile.highlight4Icon || defaultProfile.highlight4Icon,
-      highlight4LabelId: newProfile.highlight4LabelId || defaultProfile.highlight4LabelId,
-      highlight4LabelEn: newProfile.highlight4LabelEn || defaultProfile.highlight4LabelEn,
-      highlight4ValueId: newProfile.highlight4ValueId || defaultProfile.highlight4ValueId,
-      highlight4ValueEn: newProfile.highlight4ValueEn || defaultProfile.highlight4ValueEn,
+      ...savedFacts(newProfile),
       greetingEmoji: newProfile.greetingEmoji !== undefined ? newProfile.greetingEmoji : defaultProfile.greetingEmoji,
       songUrl: newProfile.songUrl || defaultProfile.songUrl,
       songTitle: newProfile.songTitle || defaultProfile.songTitle,
@@ -635,8 +629,13 @@ export const ProjectStoreProvider: React.FC<{ children: React.ReactNode; initial
       resumeTitleEn: newProfile.resumeTitleEn ?? '',
       updatedAt: new Date().toISOString()
     });
+  };
+
+  const updateProfileAndStats = async (newProfile: ProfileData, newStats: PortfolioStats) => {
+    const db = await getSafeDb();
+    const { doc, setDoc } = await import('firebase/firestore');
     const pRef = doc(db, 'portfolioOwner', 'profile');
-    await setDoc(pRef, dataToUpdate, { merge: true });
+    await setDoc(pRef, await profileDocument(newProfile, newStats), { merge: true });
     await triggerRevalidate();
   };
 
@@ -701,7 +700,7 @@ export const useProjectStore = () => {
       deleteBlog: async () => { },
       addShortLink: async () => { },
       deleteShortLink: async () => { },
-      backupData: () => { },
+      backupData: async () => { },
       restoreData: async () => { },
     };
   }

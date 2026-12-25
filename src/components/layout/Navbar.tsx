@@ -26,7 +26,7 @@ const NAV: ReadonlyArray<{
   externalRoute?: boolean;
 }> = [
   { anchor: 'portfolio', route: '/projects', id: 'Karya', en: 'Work' },
-  { anchor: 'journey', route: '/experience', id: 'Rute', en: 'Route' },
+  { anchor: 'journey', route: '/experience', id: 'Riwayat', en: 'Journey' },
   { anchor: 'certificates', route: '/certificates', id: 'Sertifikat', en: 'Certificates' },
   { anchor: 'contact', route: '/contact', id: 'Kontak', en: 'Contact' },
   { anchor: 'cv', route: '/resume', id: 'CV', en: 'CV', externalRoute: true },

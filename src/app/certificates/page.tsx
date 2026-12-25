@@ -14,7 +14,7 @@ import { ProjectStoreProvider } from '@/stores/ProjectStore';
 import { fetchCertificates } from '@/lib/server-firebase';
 import { Footer } from '@/components/layout/Footer';
 import { Certificate } from '@/lib/types';
-import { certificatePath, certificateTitle, certificateYear, isHttpUrl } from '@/lib/certificate';
+import { certificateDescription, certificatePath, certificateTitle, certificateYear, isHttpUrl, sortCertificates } from '@/lib/certificate';
 
 const BASE_URL = 'https://www.naraandratyaga.my.id';
 const FULL_NAME = 'Nara Andra Tyaga';
@@ -88,7 +88,7 @@ function generateCertificatesJsonLd(certificates: Certificate[]) {
         // Same @id as the certificate's own page, so both describe one credential.
         '@id': `${BASE_URL}${certificatePath(c)}#credential`,
         name: certificateTitle(c, 'id'),
-        description: c.shortDescriptionId || c.shortDescriptionEn || undefined,
+        description: certificateDescription(c, 'id') || undefined,
         credentialCategory: 'certificate',
         recognizedBy: {
           '@type': 'Organization',
@@ -106,7 +106,7 @@ function generateCertificatesJsonLd(certificates: Certificate[]) {
 
 // ─── Page Component ──────────────────────────────────────────────────────────
 export default async function CertificatesPage() {
-  const initialCertificates = await fetchCertificates();
+  const initialCertificates = sortCertificates(await fetchCertificates());
   const jsonLd = generateCertificatesJsonLd(initialCertificates);
 
   return (

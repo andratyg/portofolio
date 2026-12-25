@@ -7,8 +7,9 @@ import { useProjectStore } from '@/stores/ProjectStore';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
 import { smoothScrollTo } from '@/lib/smooth-scroll';
-import { certificateTitle } from '@/lib/certificate';
+import { certificateTitle, sortCertificates } from '@/lib/certificate';
 import { resolveSafeCvUrl } from '@/lib/cv-storage';
+import { isOngoing } from '@/lib/journey';
 import { resolveOwnerName, type ProfileData, type Project } from '@/lib/types';
 import { cn } from '@/lib/utils';
 import { Lamp } from './lamp';
@@ -230,13 +231,13 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
 
   const title = (p: Project) => (language === 'id' ? p.titleId || p.titleEn : p.titleEn || p.titleId);
   const featured = featuredProject ?? projects.find((p) => p.featured) ?? projects[0] ?? null;
-  const years = useMemo(() => experiences.map((e) => startYear(e.year)).filter(Boolean), [experiences]);
-  const latestCert = useMemo(
-    () => [...certificates].sort((a, b) => startYear(b.year) - startYear(a.year))[0],
-    [certificates],
-  );
+  // Start and end years, so the last one is when the last entry ended.
+  const years = useMemo(() => experiences.flatMap((e) => (e.year?.match(/\d{4}/g) ?? []).map(Number)), [experiences]);
+  const latestCert = useMemo(() => sortCertificates(certificates)[0], [certificates]);
   const first = years.length ? Math.min(...years) : 0;
   const lastYear = years.length ? Math.max(...years) : 0;
+  const ongoing = experiences.some((e) => isOngoing(e.year));
+  const until = ongoing ? t('sekarang', 'now') : lastYear;
 
   const card: Record<Stop, { label: string; body: string; href: string; action: string }> = {
     meja: {
@@ -264,8 +265,8 @@ export function RoomTour({ featuredProject, initialProfile }: { featuredProject:
         experiences.length === 0
           ? t('Belum ada riwayat.', 'No entries yet.')
           : t(`${experiences.length} riwayat sekolah dan pengalaman`, `${experiences.length} school and work entries`) +
-            (first && first !== lastYear
-              ? t(`, dari ${first} sampai ${lastYear}.`, `, from ${first} to ${lastYear}.`)
+            (first && (ongoing || first !== lastYear)
+              ? t(`, dari ${first} sampai ${until}.`, `, from ${first} to ${until}.`)
               : first
                 ? t(`, tahun ${first}.`, `, in ${first}.`)
                 : '.'),

@@ -12,6 +12,9 @@ import {
 } from '@/components/ui/dialog';
 import { useLanguage } from '@/components/providers/LanguageContext';
 import { useT } from '@/components/site/ui';
+import { educationPeriod } from '@/lib/education';
+import { getExperienceActivities } from '@/lib/journey';
+import { pick } from '@/lib/profile';
 import type { Experience } from '@/lib/types';
 import { cn } from '@/lib/utils';
 
@@ -29,14 +32,7 @@ export function safeExperienceImageUrl(url?: string): string | undefined {
   return undefined;
 }
 
-/** Return trimmed non-empty highlights in the active language, falling back to the other. */
-export function getExperienceActivities(exp: Experience, language: 'id' | 'en'): string[] {
-  const clean = (items?: string[]) =>
-    Array.isArray(items) ? items.map((item) => item.trim()).filter(Boolean) : [];
-  const primary = language === 'id' ? clean(exp.activitiesId) : clean(exp.activitiesEn);
-  if (primary.length > 0) return primary;
-  return language === 'id' ? clean(exp.activitiesEn) : clean(exp.activitiesId);
-}
+export { getExperienceActivities };
 
 /** Small framed thumbnail for timeline rows; hides cleanly if URL is unsafe or fails. */
 export function ExperienceThumb({ exp, className }: { exp: Experience; className?: string }) {
@@ -71,26 +67,29 @@ export function ExperienceDetailDialog({
   const { language } = useLanguage();
   const t = useT();
   const [failedSrc, setFailedSrc] = React.useState<string | null>(null);
+  // Radix hands focus back to a trigger. This dialog has none, so the button that opened it is
+  // remembered; the keyboard would otherwise start again at the top of the page.
+  const openerRef = React.useRef<HTMLElement | null>(null);
 
   if (!experience) return null;
 
   const photoUrl = safeExperienceImageUrl(experience.imageUrl);
   const showPhoto = Boolean(photoUrl && failedSrc !== photoUrl);
-  const role =
-    language === 'id'
-      ? experience.titleId || experience.titleEn
-      : experience.titleEn || experience.titleId;
-  const description = (
-    language === 'id'
-      ? experience.descriptionId || experience.descriptionEn
-      : experience.descriptionEn || experience.descriptionId
-  ).trim();
+  const role = pick(language, experience.titleId, experience.titleEn);
+  const description = pick(language, experience.descriptionId, experience.descriptionEn);
   const activities = getExperienceActivities(experience, language);
-  const metaLabel = [experience.year, experience.type?.trim()].filter(Boolean).join(' · ');
+  const metaLabel = [educationPeriod(experience.year, language), experience.type?.trim()].filter(Boolean).join(' · ');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
+        onOpenAutoFocus={() => {
+          openerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+        }}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          openerRef.current?.focus();
+        }}
         className={cn(
           'ink-box flex max-h-[85vh] w-[min(92vw,36rem)] flex-col gap-0 overflow-y-auto border-2 border-ink bg-sheet p-0 text-ink sm:rounded-lg',
           '[&>button:last-child]:hidden',
