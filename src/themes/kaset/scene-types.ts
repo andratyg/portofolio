@@ -18,6 +18,13 @@ export const SECTIONS: readonly { id: WorkspaceTab; labelId: string; labelEn: st
   { id: 'contact', labelId: 'Kontak', labelEn: 'Contact' },
 ];
 
+/** Where the menu can take the visitor: the signs of the four sections, and the waterfall. */
+export type PlaceId = WorkspaceTab | 'curug';
+export const DESTINATIONS: readonly { id: PlaceId; labelId: string; labelEn: string }[] = [
+  ...SECTIONS,
+  { id: 'curug', labelId: 'Curug', labelEn: 'Waterfall' },
+];
+
 export type InteractTarget =
   | { kind: 'workspace'; tab: WorkspaceTab; labelId: string; labelEn: string }
   | { kind: 'seat'; labelId: string; labelEn: string };
@@ -43,8 +50,8 @@ export type StageStatus = 'loading' | 'ready' | 'failed';
 
 /** What the interface can ask the running scene to do. */
 export interface StageApi {
-  /** While exploring: stand the visitor in front of the sign for this section. */
-  goTo: (tab: WorkspaceTab) => void;
+  /** While exploring: stand the visitor in front of this sign, or before the waterfall. */
+  goTo: (place: PlaceId) => void;
   /** Let the mouse turn the view without a button held. Only from inside a click. */
   takeMouse: () => void;
 }

@@ -12,6 +12,7 @@ import {
   type HoverTargetId,
   type InspectableId,
   type InteractTarget,
+  type PlaceId,
   type ResolvedTime,
   type StageApi,
   type StageStatus,
@@ -20,7 +21,10 @@ import {
   type WorkspaceTab,
 } from './scene-types';
 import { ABOVE_SCENE, isLookingAround, makeMouseLook } from './mouse-look';
+import { buildCanal, buildFeederCanal } from './canal';
+import { CURUG_ARRIVAL } from './curug-map';
 import { buildRiceValley } from './rice-valley';
+import { buildWaterfall } from './waterfall';
 import { SIGN_POSTS, buildBogorOutdoorWorld, buildThinkPadKeyboard } from './terrace-world';
 import {
   makeDeskMatTexture,
@@ -1966,7 +1970,10 @@ export function TamanStage({
     }, preset.plants);
     scene.add(worldHandle.group);
     const riceValley = buildRiceValley(worldHandle.hillside, initialMood.horizon, preset.plants);
-    scene.add(riceValley.group);
+    const canal = buildCanal(initialMood.horizon);
+    const feederCanal = buildFeederCanal(initialMood.horizon);
+    const waterfall = buildWaterfall(worldHandle.hillside, initialMood.horizon, preset.plants);
+    scene.add(riceValley.group, canal.group, feederCanal.group, waterfall.group);
 
     // Lights
     const hemi = new THREE.HemisphereLight(initialMood.hemiSky.clone(), initialMood.hemiGround.clone(), initialMood.hemiIntensity);
@@ -2331,15 +2338,24 @@ export function TamanStage({
       walkPhase = 0;
     };
 
-    /** Puts the visitor in front of the sign for `tab`, facing it. */
-    const arriveAt = (tab: WorkspaceTab) => {
-      const { x, z, approach } = SIGN_POSTS[tab];
-      playerPos.set(x + Math.sin(approach) * 2.6, 0, z + Math.cos(approach) * 2.6);
+    /** Puts the visitor in front of a sign, facing it, or before the waterfall. */
+    const arriveAt = (place: PlaceId) => {
+      const sign = place === 'curug' ? null : SIGN_POSTS[place];
+      const { x, z, lookX, lookZ, pitch } = sign
+        ? {
+            x: sign.x + Math.sin(sign.approach) * 2.6,
+            z: sign.z + Math.cos(sign.approach) * 2.6,
+            lookX: sign.x,
+            lookZ: sign.z,
+            // Looking down a little keeps the sign above the button that opens it
+            pitch: -0.16,
+          }
+        : CURUG_ARRIVAL;
+      playerPos.set(x, 0, z);
       worldHandle.clampPlayerPosition(playerPos);
       playerPos.y = worldHandle.getGroundHeight(playerPos.x, playerPos.z);
-      fpsYaw = Math.atan2(playerPos.x - x, playerPos.z - z);
-      // Looking down a little keeps the sign above the button that opens it
-      fpsPitch = -0.16;
+      fpsYaw = Math.atan2(playerPos.x - lookX, playerPos.z - lookZ);
+      fpsPitch = pitch;
       walkPhase = 0;
       exploreBlend = 1;
       // Up from dark, not from transparent: the drawing behind the canvas would show through
@@ -2769,6 +2785,9 @@ export function TamanStage({
       tmpWorldMood.horizon.copy(curHorizon);
       worldHandle.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced, camera.position);
       riceValley.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced);
+      canal.update(reduced ? 0 : elapsed, tmpWorldMood);
+      feederCanal.update(reduced ? 0 : elapsed, tmpWorldMood);
+      waterfall.update(reduced ? 0 : elapsed, tmpWorldMood);
       updateLamps(camera, dt, reduced);
 
       // Live typing laptop terminal
@@ -3140,8 +3159,8 @@ export function TamanStage({
     const { apiRef: api } = propsRef.current;
     if (api) {
       api.current = {
-        goTo: (tab) => {
-          if (propsRef.current.cameraMode === 'explore') arriveAt(tab);
+        goTo: (place) => {
+          if (propsRef.current.cameraMode === 'explore') arriveAt(place);
         },
         takeMouse: mouseLook.take,
       };
@@ -3196,9 +3215,12 @@ export function TamanStage({
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMedia.removeEventListener('change', onReducedChange);
 
-      scene.remove(worldHandle.group, riceValley.group);
+      scene.remove(worldHandle.group, riceValley.group, canal.group, feederCanal.group, waterfall.group);
       worldHandle.dispose();
       riceValley.dispose();
+      canal.dispose();
+      feederCanal.dispose();
+      waterfall.dispose();
       ridges.forEach((ridge) => ridge.dispose());
 
       const disposeMaterial = (mat: THREE.Material) => {

@@ -17,6 +17,7 @@ import type {
   HoverTargetId,
   InspectableId,
   InteractTarget,
+  PlaceId,
   StageApi,
   StageStatus,
   TerraceData,
@@ -234,8 +235,8 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
     play('toggle');
   };
 
-  const goTo = (tab: WorkspaceTab, event: MouseEvent) => {
-    stageRef.current?.goTo(tab);
+  const goTo = (place: PlaceId, event: MouseEvent) => {
+    stageRef.current?.goTo(place);
     if (isMouseClick(event)) stageRef.current?.takeMouse();
     play('click');
   };

@@ -10,11 +10,13 @@ import { spotifyTrackEmbedUrl } from '@/lib/spotify-embed';
 import { cn } from '@/lib/utils';
 import { labelOn, mainLabel, paperLabel, paperPanel, woodBoard } from './labels';
 import {
+  DESTINATIONS,
   SECTIONS,
   type CameraMode,
   type HoverTargetId,
   type InspectableId,
   type InteractTarget,
+  type PlaceId,
   type StageStatus,
   type TimeMode,
   type WorkspaceTab,
@@ -39,7 +41,7 @@ export interface GardenHeroProps {
   /** With the click itself, because the browser only gives the mouse away inside one. */
   onToggleCameraMode: (event: MouseEvent) => void;
   onMoveInput: (x: number, y: number) => void;
-  onGoTo: (tab: WorkspaceTab, event: MouseEvent) => void;
+  onGoTo: (place: PlaceId, event: MouseEvent) => void;
   onOpenWorkspace: (tab: WorkspaceTab) => void;
   onCloseEasterEgg: () => void;
 }
@@ -84,11 +86,12 @@ const TIMES: readonly { id: TimeMode; labelId: string; labelEn: string }[] = [
 ];
 
 /** Where each sign stands, so the menu reads like directions. */
-const PLACES: Record<WorkspaceTab, { id: string; en: string }> = {
+const PLACES: Record<PlaceId, { id: string; en: string }> = {
   portfolio: { id: 'Sisi kanan teras', en: 'Right side of the terrace' },
   journey: { id: 'Saung di tepi sawah', en: 'The hut by the rice paddies' },
   certificates: { id: 'Ujung jalur bukit', en: 'End of the hill trail' },
   contact: { id: 'Sisi kiri teras', en: 'Left side of the terrace' },
+  curug: { id: 'Ujung jalan tikus', en: 'End of the narrow lane' },
 };
 
 const KEYS: readonly [key: string, id: string, en: string][] = [
@@ -411,9 +414,9 @@ export function GardenHero({
     },
   });
 
-  const goTo = (tab: WorkspaceTab, event: MouseEvent) => {
+  const goTo = (place: PlaceId, event: MouseEvent) => {
     setMenu(null);
-    onGoTo(tab, event);
+    onGoTo(place, event);
     boardRef.current?.querySelector<HTMLElement>(`[aria-controls="${menuId}-places"]`)?.focus({ preventScroll: true });
   };
 
@@ -610,8 +613,8 @@ export function GardenHero({
 
           <Flyout id={`${menuId}-places`} label={t('Pergi ke', 'Go to')} open={menu === 'places'} className="left-0 right-auto">
             <ul className="grid gap-0.5 bg-line [@media(max-height:500px)]:grid-cols-2">
-              {SECTIONS.map(({ id, labelId, labelEn }) => (
-                <li key={id} className="bg-sheet">
+              {DESTINATIONS.map(({ id, labelId, labelEn }) => (
+                <li key={id} className="bg-sheet [@media(max-height:500px)]:last:odd:col-span-2">
                   <button
                     type="button"
                     onClick={(event) => goTo(id, event.nativeEvent)}
