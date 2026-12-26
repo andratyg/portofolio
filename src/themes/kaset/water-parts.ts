@@ -196,44 +196,47 @@ export function makeWaterMaterial(options: {
         `
         float foam = vColor.r, depth = vColor.g, still = vColor.b;
         float falling = (1.0 - still) * step(depth, 0.15);
-        vec2 q = mix(vFlow * vec2(mix(0.7, 0.9, falling), mix(1.5, 0.12, falling)), vPlace.xz * 0.16, still);
-        vec2 run = mix(vec2(0.0, uTime * mix(0.11, 0.13, falling)), vec2(uTime * 0.018, -uTime * 0.03), still);
+        // Stretch UVs along the flow direction so ripples form smooth current streaks instead of noisy dots
+        vec2 q = mix(vFlow * vec2(mix(0.55, 0.85, falling), mix(1.9, 0.14, falling)), vPlace.xz * 0.13, still);
+        vec2 run = mix(vec2(0.0, uTime * mix(0.11, 0.13, falling)), vec2(uTime * 0.014, -uTime * 0.024), still);
         float broad = texture2D(uNoise, q * uWaves - run).r;
-        float fine = texture2D(uNoise, q * uWaves * 1.7 - run * 1.6 + 0.37).g;
-        float swell = texture2D(uNoise, q * vec2(0.5, 0.42) - run * 0.9 + 0.13).r;
-        float cross = texture2D(uNoise, vec2(-q.x, q.y) * vec2(0.62, 0.5) - run * 1.25 + 0.61).r;
-        // Multi-octave micro-normals from finite-difference noise gradients
-        vec2 eps = vec2(0.035, 0.0);
-        float nC = broad * 0.52 + fine * 0.48;
-        float nX = texture2D(uNoise, (q + eps.xy) * uWaves - run).r * 0.52
-          + texture2D(uNoise, (q + eps.xy) * uWaves * 1.7 - run * 1.6 + 0.37).g * 0.48;
-        float nZ = texture2D(uNoise, (q + eps.yx) * uWaves - run).r * 0.52
-          + texture2D(uNoise, (q + eps.yx) * uWaves * 1.7 - run * 1.6 + 0.37).g * 0.48;
-        vec3 microN = normalize(vec3((nC - nX) * 2.2, 1.0, (nC - nZ) * 2.2));
-        float wave = smoothstep(0.32, 0.68, mix(swell + cross, broad + fine, still) * 0.5) - 0.5;
+        float fine = texture2D(uNoise, q * uWaves * vec2(1.15, 1.45) - run * 1.45 + 0.37).g;
+        float swell = texture2D(uNoise, q * vec2(0.42, 0.56) - run * 0.85 + 0.13).r;
+        float cross = texture2D(uNoise, vec2(-q.x, q.y) * vec2(0.48, 0.6) - run * 1.15 + 0.61).r;
+        // Smooth low-frequency micro-normals so sky reflections glide smoothly without sandy speckles
+        vec2 eps = vec2(0.055, 0.0);
+        float nC = broad * 0.65 + swell * 0.35;
+        float nX = texture2D(uNoise, (q + eps.xy) * uWaves - run).r * 0.65
+          + texture2D(uNoise, (q + eps.xy) * vec2(0.42, 0.56) - run * 0.85 + 0.13).r * 0.35;
+        float nZ = texture2D(uNoise, (q + eps.yx) * uWaves - run).r * 0.65
+          + texture2D(uNoise, (q + eps.yx) * vec2(0.42, 0.56) - run * 0.85 + 0.13).r * 0.35;
+        vec3 microN = normalize(vec3((nC - nX) * 0.95, 1.0, (nC - nZ) * 0.95));
+        float wave = smoothstep(0.30, 0.70, mix(swell + cross, broad * 1.15 + swell * 0.85, still) * 0.5) - 0.5;
         vec3 eyeDir = normalize(vEye);
-        float flatness = clamp(dot(eyeDir, microN) - wave * 0.18, 0.0, 1.0);
+        float flatness = clamp(dot(eyeDir, microN) - wave * 0.14, 0.0, 1.0);
         float sky = 0.03 + pow(1.0 - flatness, 3.6) * uShine;
-        // Thin bright lines where two swells meet
-        sky += (1.0 - still) * (1.0 - falling) * smoothstep(0.84, 1.0, 1.0 - abs(swell - cross) * 2.2) * 0.024;
+        // Thin bright lines where two smooth swells meet
+        sky += (1.0 - still) * (1.0 - falling) * smoothstep(0.86, 1.0, 1.0 - abs(swell - cross) * 2.2) * 0.022;
         float dayLum = dot(diffuse, vec3(0.3, 0.59, 0.11));
-        // Tropical depth absorption & subtle shallow pool caustics
-        vec3 shallowTint = uDeep * vec3(1.52, 1.65, 1.50) + vec3(0.015, 0.038, 0.032) * still;
-        vec3 water = mix(shallowTint, uDeep * 0.8, pow(depth, 0.85)) * (1.0 + wave * mix(0.36, 0.5, still));
-        float causA = texture2D(uNoise, vPlace.xz * 0.25 + vec2(uTime * 0.028, -uTime * 0.022)).g;
-        float causB = texture2D(uNoise, vPlace.xz * 0.33 - vec2(uTime * 0.018, uTime * 0.03) + 0.41).r;
-        float caustic = smoothstep(0.64, 0.94, 1.0 - abs(causA - causB) * 2.3) * still * (1.0 - depth * 0.58) * smoothstep(0.18, 0.72, dayLum);
-        water += uDeep * vec3(0.32, 0.62, 0.56) * caustic * 0.4;
+        // Tropical depth absorption & soft underwater caustics in the pool
+        vec3 shallowTint = uDeep * vec3(1.48, 1.62, 1.48) + vec3(0.012, 0.035, 0.03) * still;
+        vec3 water = mix(shallowTint, uDeep * 0.82, pow(depth, 0.88)) * (1.0 + wave * mix(0.26, 0.34, still));
+        float causA = texture2D(uNoise, vPlace.xz * 0.16 + vec2(uTime * 0.022, -uTime * 0.018)).r;
+        float causB = texture2D(uNoise, vPlace.xz * 0.21 - vec2(uTime * 0.014, uTime * 0.024) + 0.41).r;
+        float caustic = smoothstep(0.68, 0.96, 1.0 - abs(causA - causB) * 2.3) * still * (1.0 - depth * 0.6) * smoothstep(0.18, 0.72, dayLum);
+        water += uDeep * vec3(0.3, 0.6, 0.54) * caustic * 0.26;
         // The walls keep the light off the edges in the canals
-        water *= mix(mix(0.34, 1.0, smoothstep(0.42, 0.22, abs(vFlow.x))), 1.0, max(still, falling));
+        water *= mix(mix(0.36, 1.0, smoothstep(0.42, 0.22, abs(vFlow.x))), 1.0, max(still, falling));
         // A red sky colours what it is mirrored in, much less the mud and the depth below
         vec3 daylight = mix(vec3(dayLum), diffuse, 0.35);
         vec3 halfVec = normalize(eyeDir + normalize(vec3(0.45, 0.72, 0.52)));
-        float glint = pow(max(dot(microN, halfVec), 0.0), 64.0) * smoothstep(0.28, 0.78, dayLum) * (0.24 + uShine * 0.85);
-        diffuseColor.rgb = mix(water * daylight, diffuse, clamp(sky, 0.0, 0.95)) + diffuse * glint;
-        float foamNoise = fine * 0.58 + broad * 0.42 + (nC - 0.5) * 0.2;
-        float white = smoothstep(0.96 - foam, 1.22 - foam, foamNoise);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 1.05 + 0.045, white * step(0.01, foam));`,
+        float crest = smoothstep(0.55, 0.88, nC);
+        float glint = pow(max(dot(microN, halfVec), 0.0), 28.0) * crest * smoothstep(0.3, 0.8, dayLum) * (0.06 + uShine * 0.22);
+        diffuseColor.rgb = mix(water * daylight, diffuse, clamp(sky, 0.0, 0.92)) + diffuse * glint;
+        float foamMask = foam * mix(0.72, 0.92, max(still, falling));
+        float foamField = broad * 0.64 + swell * 0.22 + fine * 0.14;
+        float white = smoothstep(1.02 - foamMask, 1.26 - foamMask, foamField);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 1.05 + 0.04, white * step(0.01, foam));`,
       );
   };
   return material;

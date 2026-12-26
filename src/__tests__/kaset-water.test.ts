@@ -165,7 +165,9 @@ describe('Feeder canal from the waterfall to the main canal', () => {
     const mid = FEEDER_CANAL_POINTS[5];
     expect(carveFeederCanal(mid.x, mid.z, 0.5, 3.2, 10)).toBeLessThan(mid.y - 0.1);
     expect(carveFeederCanal(mid.x, mid.z, 0.5, 1.2, 10)).toBe(0.5);
-    expect(carveFeederCanal(-17.4, 8.2, -1.5, 10, 0.4)).toBe(-1.5);
+    expect(carveFeederCanal(-18.2, 7.1, -1.5, 10, 0.4)).toBe(-1.5);
+    expect(closestOnFeederCanal(-20.5, 9.7).dist).toBeGreaterThan(2.0);
+    expect(closestOnFeederCanal(-24.2, 10.6).dist).toBeGreaterThan(2.0);
     for (const [x, z, y] of [[-32, 14.8, -1.412], [-40, 4, 0.773], [-30, 24, 0.883]]) {
       expect(carveFeederCanal(x, z, y, 0.28, 10)).toBe(y);
     }

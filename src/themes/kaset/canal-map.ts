@@ -99,10 +99,12 @@ export const FEEDER_CANAL_POINTS: readonly FeederPoint[] = [
   { x: -43.6, z: 15.6, y: -0.78 },
   { x: -42.4, z: 12.4, y: -0.92 },
   { x: -36.5, z: 12.8, y: -1.18 },
-  { x: -31.5, z: 11.8, y: -1.36 },
-  { x: -25.8, z: 11.5, y: -1.56 },
-  { x: -21.6, z: 9.6, y: -1.72 },
-  { x: -17.4, z: 8.2, y: -1.86 },
+  { x: -31.5, z: 11.4, y: -1.36 },
+  { x: -27.2, z: 9.4, y: -1.56 },
+  { x: -24.0, z: 8.0, y: -1.68 },
+  { x: -19.8, z: 7.2, y: -1.80 },
+  { x: -18.2, z: 7.1, y: -1.85 },
+  { x: -16.4, z: 7.0, y: -1.90 },
   { x: CANAL.x, z: CANAL.start, y: CANAL_REACHES[0].water },
 ] as const;
 
@@ -164,7 +166,7 @@ export function carveFeederCanal(x: number, z: number, y: number, laneDist: numb
   if (laneDist < 1.55 || pathDist < 1.55) return y;
   const f = closestOnFeederCanal(x, z);
   if (f.dist > 2.8) return y;
-  const endFade = smoothstep(f.t, 0.03, 0.09) * (1 - smoothstep(f.t, 0.94, 0.99));
+  const endFade = smoothstep(f.t, 0.06, 0.14) * (1 - smoothstep(f.t, 0.94, 0.99));
   const cover = smoothstep(Math.min(laneDist, pathDist), 1.55, 2.45);
   const pdx = Math.max(0, -24.2 - x, x - -14.8);
   const pdz = Math.max(0, 10.6 - z, z - 19.6);
