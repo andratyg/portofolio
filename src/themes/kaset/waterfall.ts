@@ -1124,23 +1124,93 @@ function buildPath(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** Someone who sits on a boulder and looks at the falls, seen from behind. */
+/** Hiker sitting relaxed on a boulder looking at the falls: jacket, folded hood, two-segment arms, layered hair, boots, and daypack. */
 function buildVisitor(): THREE.BufferGeometry {
   const sheet = new Sheet();
   const seat = placeAt(VISITOR.x, VISITOR.y, VISITOR.z, [0, VISITOR.turn, 0]);
-  const add = (part: THREE.BufferGeometry, hex: string, matrix: THREE.Matrix4) => sheet.add(part, hex, seat.clone().multiply(matrix));
-  const shirt = '#dcdcd6';
+  const add = (part: THREE.BufferGeometry, hex: string, matrix: THREE.Matrix4) => {
+    sheet.add(part, hex, seat.clone().multiply(matrix));
+    part.dispose();
+  };
+
+  const jacket = '#4a5f50';
+  const jacketDark = '#3a4b3f';
+  const shirt = '#d8d4c8';
+  const pants = '#2e3c4f';
   const skin = '#a97a55';
-  const jeans = '#39475c';
-  add(new THREE.CapsuleGeometry(0.3, 0.62, 4, 12), shirt, placeAt(0, 0.52, 0, [0.1, 0, 0], [1.12, 1, 0.78]));
-  add(new THREE.CylinderGeometry(0.075, 0.08, 0.16, 8), skin, placeAt(0, 1.1, 0));
-  add(new THREE.SphereGeometry(0.2, 14, 12), skin, placeAt(0, 1.28, 0.02));
-  add(new THREE.SphereGeometry(0.225, 14, 12), '#17130f', placeAt(0, 1.33, -0.035, [0, 0, 0], [1, 1.02, 1]));
+  const hair = '#181310';
+  const hairSoft = '#241c16';
+  const boot = '#2a2320';
+  const sole = '#c7bfb0';
+  const pack = '#6e553d';
+  const packDark = '#523f2d';
+  const strap = '#3a2f25';
+
+  // Pelvis and seated torso leaning slightly forward toward the falls
+  add(new THREE.BoxGeometry(0.46, 0.2, 0.34), pants, placeAt(0, 0.14, 0.04, [0.06, 0, 0]));
+  add(new THREE.CapsuleGeometry(0.23, 0.44, 4, 10), jacket, placeAt(0, 0.56, 0.02, [0.14, 0, 0], [1.14, 1, 0.78]));
+  // Tapered shoulders / trapezius slope so torso is not a plain capsule
+  add(new THREE.CylinderGeometry(0.16, 0.28, 0.22, 10), jacket, placeAt(0, 0.84, 0.06, [0.16, 0, 0], [1.22, 1, 0.76]));
+  // Inner cream shirt collar + folded jacket hood resting across upper back
+  add(new THREE.CylinderGeometry(0.1, 0.13, 0.1, 8), shirt, placeAt(0, 0.96, 0.08, [0.14, 0, 0]));
+  add(new THREE.SphereGeometry(0.16, 10, 7), jacketDark, placeAt(0, 0.92, -0.09, [0.42, 0, 0], [1.38, 0.62, 0.95]));
+  // Subtle jacket hem
+  add(new THREE.CylinderGeometry(0.24, 0.25, 0.1, 10), jacketDark, placeAt(0, 0.32, 0.02, [0.12, 0, 0], [1.14, 1, 0.82]));
+
+  // Neck, ears, head, and layered hair crown + tapered nape + subtle side/back tufts
+  add(new THREE.CylinderGeometry(0.068, 0.078, 0.16, 8), skin, placeAt(0, 1.04, 0.09, [0.1, 0, 0]));
+  add(new THREE.SphereGeometry(0.185, 12, 10), skin, placeAt(0, 1.24, 0.12, [0.04, 0, 0], [0.94, 1.05, 1.02]));
   for (const side of [-1, 1]) {
-    add(new THREE.CapsuleGeometry(0.09, 0.5, 3, 8), shirt, placeAt(side * 0.36, 0.55, 0.06, [0.22, 0, side * 0.16]));
-    add(new THREE.CapsuleGeometry(0.13, 0.6, 3, 8), jeans, placeAt(side * 0.17, 0.1, 0.42, [Math.PI / 2 - 0.2, 0, 0]));
-    add(new THREE.CapsuleGeometry(0.1, 0.5, 3, 8), jeans, placeAt(side * 0.18, -0.2, 0.82, [0.2, 0, 0]));
+    add(new THREE.SphereGeometry(0.042, 6, 5), skin, placeAt(side * 0.165, 1.22, 0.09, [0, 0, 0], [0.55, 1, 0.8]));
   }
+  add(new THREE.SphereGeometry(0.198, 12, 9), hair, placeAt(0, 1.3, 0.07, [-0.14, 0, 0], [1.02, 0.98, 1.05]));
+  add(new THREE.SphereGeometry(0.16, 10, 7), hairSoft, placeAt(0, 1.18, -0.02, [0.22, 0, 0], [0.98, 0.78, 0.82]));
+  add(new THREE.CapsuleGeometry(0.065, 0.12, 2, 6), hair, placeAt(-0.08, 1.18, -0.07, [0.28, -0.25, 0.16], [1, 1, 0.7]));
+  add(new THREE.CapsuleGeometry(0.06, 0.11, 2, 6), hairSoft, placeAt(0.09, 1.19, -0.065, [0.3, 0.28, -0.18], [1, 1, 0.7]));
+  add(new THREE.SphereGeometry(0.095, 8, 6), hairSoft, placeAt(0.02, 1.4, 0.02, [-0.1, 0.2, 0.05], [1.2, 0.62, 0.95]));
+
+  // Two-segment arms resting naturally on thighs/knees + hands
+  const armSpecs = [
+    { side: -1, elbowX: -0.35, elbowY: 0.56, elbowZ: 0.14, upperTurn: [0.34, 0, -0.24] as [number, number, number], foreX: -0.28, foreY: 0.34, foreZ: 0.34, foreTurn: [1.05, 0.18, 0.2] as [number, number, number], hand: [-0.21, 0.24, 0.5] as [number, number, number] },
+    { side: 1, elbowX: 0.34, elbowY: 0.57, elbowZ: 0.13, upperTurn: [0.3, 0, 0.22] as [number, number, number], foreX: 0.28, foreY: 0.35, foreZ: 0.31, foreTurn: [1.1, -0.24, -0.18] as [number, number, number], hand: [0.2, 0.24, 0.46] as [number, number, number] },
+  ];
+  for (const a of armSpecs) {
+    // Shoulder cap
+    add(new THREE.SphereGeometry(0.095, 8, 6), jacket, placeAt(a.side * 0.28, 0.82, 0.04));
+    // Upper arm
+    add(new THREE.CapsuleGeometry(0.072, 0.26, 3, 7), jacket, placeAt(a.side * 0.32, 0.68, 0.09, a.upperTurn));
+    // Elbow bend
+    add(new THREE.SphereGeometry(0.068, 6, 5), jacketDark, placeAt(a.elbowX, a.elbowY, a.elbowZ));
+    // Forearm angled onto thigh
+    add(new THREE.CapsuleGeometry(0.06, 0.26, 3, 7), jacket, placeAt(a.foreX, a.foreY, a.foreZ, a.foreTurn));
+    // Hand
+    add(new THREE.SphereGeometry(0.052, 6, 5), skin, placeAt(...a.hand, [0, 0, 0], [0.95, 0.68, 1.2]));
+  }
+
+  // Slightly asymmetric seated legs + knees + hiking boots with thin cream soles
+  const legs = [
+    { x: -0.17, thighYaw: -0.14, knee: [-0.21, 0.16, 0.56] as [number, number, number], shin: [-0.23, -0.06, 0.68] as [number, number, number], shinPitch: 0.32, bootPos: [-0.25, -0.28, 0.82] as [number, number, number], bootYaw: -0.16 },
+    { x: 0.16, thighYaw: 0.18, knee: [0.21, 0.15, 0.52] as [number, number, number], shin: [0.24, -0.06, 0.64] as [number, number, number], shinPitch: 0.4, bootPos: [0.26, -0.27, 0.8] as [number, number, number], bootYaw: 0.22 },
+  ];
+  for (const l of legs) {
+    add(new THREE.CapsuleGeometry(0.105, 0.44, 3, 8), pants, placeAt(l.x, 0.15, 0.3, [Math.PI / 2 - 0.12, l.thighYaw, 0]));
+    add(new THREE.SphereGeometry(0.1, 7, 6), pants, placeAt(...l.knee));
+    add(new THREE.CapsuleGeometry(0.084, 0.38, 3, 8), pants, placeAt(...l.shin, [l.shinPitch, l.thighYaw, 0]));
+    // Hiking boot upper and cream sole
+    add(new THREE.BoxGeometry(0.14, 0.1, 0.24), boot, placeAt(...l.bootPos, [0.16, l.bootYaw, 0]));
+    add(new THREE.BoxGeometry(0.15, 0.032, 0.25), sole, placeAt(l.bootPos[0], l.bootPos[1] - 0.055, l.bootPos[2], [0.16, l.bootYaw, 0]));
+  }
+
+  // Daypack resting against the lower back + shoulder straps + small water bottle beside the boulder
+  add(new THREE.BoxGeometry(0.36, 0.44, 0.18), pack, placeAt(0, 0.56, -0.2, [0.14, 0, 0]));
+  add(new THREE.BoxGeometry(0.3, 0.14, 0.1), packDark, placeAt(0, 0.78, -0.2, [0.24, 0, 0]));
+  add(new THREE.BoxGeometry(0.28, 0.2, 0.08), packDark, placeAt(0, 0.48, -0.3, [0.14, 0, 0]));
+  for (const side of [-1, 1]) {
+    add(new THREE.BoxGeometry(0.052, 0.42, 0.03), strap, placeAt(side * 0.16, 0.7, -0.09, [0.16, 0, side * -0.08]));
+  }
+  add(new THREE.CylinderGeometry(0.048, 0.048, 0.22, 8), '#4d7c8a', placeAt(0.42, 0.13, 0.06, [0, 0, 0.05]));
+  add(new THREE.CylinderGeometry(0.03, 0.036, 0.05, 8), '#222629', placeAt(0.415, 0.26, 0.06, [0, 0, 0.05]));
+
   return sheet.toGeometry();
 }
 
