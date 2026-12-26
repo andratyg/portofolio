@@ -45,61 +45,91 @@ const FACE = new THREE.Color('#d9d6cc');
 const DAMP = new THREE.Color('#8f8a78');
 const CULVERT_DARK = new THREE.Color('#1a1914');
 
-/** Old poured concrete: sharp formwork seams, seepage stains, rust, and dark wet moss along the waterline. */
+/** Old poured concrete (1024x1024): sharp mineral aggregate, formwork plank grain, crisp pour seams, rust drips, and wet waterline moss. */
 function paintConcrete(ctx: CanvasRenderingContext2D, rand: () => number) {
-  ctx.fillStyle = '#aba79a';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 5600; i++) {
-    const v = 122 + rand() * 96;
-    ctx.fillStyle = `rgba(${v},${v - 4},${v - 15},0.17)`;
-    ctx.fillRect(rand() * 512, rand() * 512, 1 + rand() * 5, 1 + rand() * 3);
+  ctx.fillStyle = '#aba799';
+  ctx.fillRect(0, 0, 1024, 1024);
+  // Subtle board-formed plank bands and wood-grain impressions
+  for (let band = 0; band < 8; band++) {
+    const y0 = band * 128;
+    const shift = (rand() - 0.5) * 14;
+    ctx.fillStyle = `rgba(${168 + shift},${164 + shift},${150 + shift},0.28)`;
+    ctx.fillRect(0, y0, 1024, 128);
+    for (let g = 0; g < 18; g++) {
+      const gy = y0 + rand() * 124;
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(66,62,52,0.08)' : 'rgba(218,214,202,0.07)';
+      ctx.fillRect(0, gy, 1024, 1 + rand() * 2.5);
+    }
+    ctx.fillStyle = 'rgba(46,44,38,0.32)';
+    ctx.fillRect(0, y0, 1024, 2.5);
+    ctx.fillStyle = 'rgba(224,220,208,0.22)';
+    ctx.fillRect(0, y0 + 2.5, 1024, 2);
   }
-  // Horizontal formwork board impressions
-  for (let y = 44; y < 480; y += 64) {
-    ctx.fillStyle = 'rgba(54,52,44,0.22)';
-    ctx.fillRect(0, y, 512, 2);
-    ctx.fillStyle = 'rgba(218,214,202,0.16)';
-    ctx.fillRect(0, y + 2, 512, 1.5);
+  // Sharp fine cement aggregate and mineral pores
+  for (let i = 0; i < 18000; i++) {
+    const dark = rand() < 0.55;
+    const v = dark ? 92 + rand() * 56 : 185 + rand() * 55;
+    ctx.fillStyle = `rgba(${v},${v - 4},${v - 14},${dark ? 0.22 : 0.16})`;
+    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 3.5, 1 + rand() * 2.5);
   }
-  // Vertical pour seams with bevel edge
-  for (const sx of [128, 256, 384]) {
-    ctx.fillStyle = 'rgba(48,46,40,0.48)';
-    ctx.fillRect(sx - 1, 0, 3, 512);
-    ctx.fillStyle = 'rgba(220,216,206,0.22)';
-    ctx.fillRect(sx + 2, 0, 2, 512);
+  // Vertical pour joints with bevelled edge and mortar shadow
+  for (const sx of [256, 512, 768]) {
+    ctx.fillStyle = 'rgba(40,38,32,0.62)';
+    ctx.fillRect(sx - 2, 0, 4, 1024);
+    ctx.fillStyle = 'rgba(224,220,210,0.28)';
+    ctx.fillRect(sx + 2, 0, 2.5, 1024);
+    ctx.fillStyle = 'rgba(54,52,44,0.16)';
+    ctx.fillRect(sx - 8, 0, 6, 1024);
   }
-  for (let i = 0; i < 32; i++) {
-    const x = rand() * 512;
-    const width = 18 + rand() * 84;
-    const height = 100 + rand() * 340;
+  // Formwork tie-rod pockets with vertical rust/seepage drips
+  for (const tx of [128, 384, 640, 896]) {
+    for (const ty of [192, 448, 704]) {
+      ctx.fillStyle = 'rgba(44,42,36,0.58)';
+      ctx.beginPath();
+      ctx.arc(tx, ty, 5, 0, Math.PI * 2);
+      ctx.fill();
+      const drip = ctx.createLinearGradient(0, ty, 0, ty + 110);
+      drip.addColorStop(0, 'rgba(116,66,34,0.34)');
+      drip.addColorStop(1, 'rgba(116,66,34,0)');
+      ctx.fillStyle = drip;
+      ctx.fillRect(tx - 4, ty, 8, 110);
+    }
+  }
+  // Vertical rainwater seepage streaks from the coping edge
+  for (let i = 0; i < 52; i++) {
+    const x = rand() * 1024;
+    const width = 14 + rand() * 90;
+    const height = 180 + rand() * 680;
     const stain = ctx.createLinearGradient(0, 0, 0, height);
-    stain.addColorStop(0, `rgba(46,44,38,${0.08 + rand() * 0.24})`);
-    stain.addColorStop(0.55, `rgba(54,52,44,${0.04 + rand() * 0.1})`);
-    stain.addColorStop(1, 'rgba(52,50,44,0)');
+    stain.addColorStop(0, `rgba(42,40,34,${0.1 + rand() * 0.25})`);
+    stain.addColorStop(0.55, `rgba(50,48,40,${0.05 + rand() * 0.12})`);
+    stain.addColorStop(1, 'rgba(50,48,40,0)');
     ctx.fillStyle = stain;
     ctx.fillRect(x, 0, width, height);
   }
-  for (let i = 0; i < 28; i++) {
-    const x = rand() * 512;
-    const y = 210 + rand() * 270;
-    const radius = 12 + rand() * 38;
-    const rust = ctx.createRadialGradient(x, y, 1, x, y, radius);
-    rust.addColorStop(0, 'rgba(132,76,40,0.46)');
-    rust.addColorStop(1, 'rgba(132,76,40,0)');
+  // Rust stains along lower damp concrete
+  for (let i = 0; i < 38; i++) {
+    const x = rand() * 1024;
+    const y = 400 + rand() * 540;
+    const radius = 18 + rand() * 64;
+    const rust = ctx.createRadialGradient(x, y, 2, x, y, radius);
+    rust.addColorStop(0, 'rgba(132,74,38,0.46)');
+    rust.addColorStop(1, 'rgba(132,74,38,0)');
     ctx.fillStyle = rust;
     ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
   }
-  const algae = ctx.createLinearGradient(0, 310, 0, 512);
-  algae.addColorStop(0, 'rgba(48,62,30,0)');
-  algae.addColorStop(0.45, 'rgba(44,58,28,0.42)');
-  algae.addColorStop(1, 'rgba(34,46,22,0.78)');
+  // Wet dark-green moss & algae belt near the waterline
+  const algae = ctx.createLinearGradient(0, 600, 0, 1024);
+  algae.addColorStop(0, 'rgba(46,62,28,0)');
+  algae.addColorStop(0.42, 'rgba(42,58,26,0.46)');
+  algae.addColorStop(1, 'rgba(30,44,18,0.84)');
   ctx.fillStyle = algae;
-  ctx.fillRect(0, 310, 512, 202);
-  for (let i = 0; i < 420; i++) {
-    const y = 328 + rand() * 180;
-    const g = 52 + rand() * 34;
-    ctx.fillStyle = `rgba(${g - 14},${g + 12},${g - 26},0.28)`;
-    ctx.fillRect(rand() * 512, y, 2 + rand() * 7, 2 + rand() * 4);
+  ctx.fillRect(0, 600, 1024, 424);
+  for (let i = 0; i < 1200; i++) {
+    const y = 630 + rand() * 390;
+    const g = 46 + rand() * 38;
+    ctx.fillStyle = `rgba(${g - 14},${g + 14},${g - 26},0.3)`;
+    ctx.fillRect(rand() * 1024, y, 2 + rand() * 10, 2 + rand() * 6);
   }
 }
 
@@ -161,8 +191,8 @@ function buildFittings(): THREE.BufferGeometry {
   const { z, y, depth } = GATE_HOUSE;
   const front = z + depth / 2;
   // Inlet culvert pipe opening, concrete/iron rim collar, and splash apron into CANAL.start
-  sheet.add(new THREE.CircleGeometry(0.44, 18), '#15140f', placeAt(CANAL.x, -1.86, CANAL.start - 0.006, [0, Math.PI, 0]));
-  sheet.add(new THREE.TorusGeometry(0.45, 0.045, 4, 12), '#5b5c56', placeAt(CANAL.x, -1.86, CANAL.start - 0.02));
+  sheet.add(new THREE.CircleGeometry(0.44, 14), '#15140f', placeAt(CANAL.x, -1.86, CANAL.start - 0.006, [0, Math.PI, 0]));
+  sheet.add(new THREE.TorusGeometry(0.45, 0.045, 4, 10), '#5b5c56', placeAt(CANAL.x, -1.86, CANAL.start - 0.02));
   sheet.add(new THREE.BoxGeometry(1.06, 0.12, 0.24), '#69685e', placeAt(CANAL.x, -2.02, CANAL.start - 0.1));
   sheet.add(new THREE.PlaneGeometry(CANAL.half * 2, 0.95), '#14130f', placeAt(CANAL.x, y + 0.1, front + 0.006));
   sheet.add(new THREE.PlaneGeometry(0.62, 0.46), '#23241f', placeAt(CANAL.x + 0.82, y + 1.35, front + 0.008));
@@ -174,7 +204,7 @@ function buildFittings(): THREE.BufferGeometry {
   sheet.add(new THREE.BoxGeometry(1.7, 0.1, 0.12), '#3d5a4a', placeAt(CANAL.x, y + 0.62, front + 0.07));
   sheet.add(new THREE.CylinderGeometry(0.032, 0.032, 1.02, 6), '#525654', placeAt(CANAL.x, y + 0.86, front + 0.07));
   sheet.add(new THREE.BoxGeometry(0.32, 0.11, 0.12), '#464d4a', placeAt(CANAL.x, y + 1.36, front + 0.06));
-  sheet.add(new THREE.TorusGeometry(0.2, 0.03, 6, 14), '#a8412f', placeAt(CANAL.x - 0.95, y + 1.1, front + 0.09));
+  sheet.add(new THREE.TorusGeometry(0.2, 0.03, 5, 10), '#a8412f', placeAt(CANAL.x - 0.95, y + 1.1, front + 0.09));
   sheet.add(new THREE.BoxGeometry(0.36, 0.035, 0.035), '#8c3526', placeAt(CANAL.x - 0.95, y + 1.1, front + 0.09));
   sheet.add(new THREE.BoxGeometry(0.035, 0.36, 0.035), '#8c3526', placeAt(CANAL.x - 0.95, y + 1.1, front + 0.09));
   sheet.add(new THREE.BoxGeometry(0.07, 0.07, 0.14), '#454845', placeAt(CANAL.x - 0.95, y + 1.1, front + 0.04));
@@ -182,29 +212,33 @@ function buildFittings(): THREE.BufferGeometry {
   sheet.add(new THREE.BoxGeometry(0.16, 0.06, 2.94), '#747773', placeAt(CANAL.x, y + 2.81, z));
   for (const side of [-1, 1]) {
     sheet.add(new THREE.BoxGeometry(0.08, 0.09, 2.92), '#524231', placeAt(CANAL.x + side * 1.48, y + 1.88, z));
-    const iron = new THREE.PlaneGeometry(1.86, 2.9, 1, 34);
+    const iron = new THREE.PlaneGeometry(1.86, 2.9, 1, 22);
     const { position } = iron.attributes;
     for (let i = 0; i < position.count; i++) position.setZ(i, Math.sin(position.getY(i) * 24) * 0.028);
     const lie = placeAt(CANAL.x + side * 0.83, y + 2.36, z, [-Math.PI / 2, 0, 0]);
     sheet.add(iron, '#8d8f8c', lie.multiply(new THREE.Matrix4().makeRotationY(side * 0.52)));
   }
+  const mossTones = ['#47632d', '#3a5524', '#557034'] as const;
   STRANDED.forEach(([at, across, size], i) => {
     const { water } = canalReachAt(at);
-    sheet.add(new THREE.SphereGeometry(0.2, 6, 4), '#6d675a', placeAt(CANAL.x + across, water - 0.02, at, [0, i, 0], [size * 1.3, size * 0.7, size]));
+    sheet.add(new THREE.SphereGeometry(0.2, 8, 5), '#6d675a', placeAt(CANAL.x + across, water - 0.02, at, [0.12 * i, i * 1.1, 0], [size * 1.3, size * 0.7, size]));
     // Wet green moss patch perched on top of the stone, well inside CANAL.half
     const mossShift = across > 0 ? -0.07 * size : 0.07 * size;
     sheet.add(
-      new THREE.SphereGeometry(0.085, 5, 3),
-      '#47632d',
+      new THREE.SphereGeometry(0.085, 4, 3),
+      mossTones[i % mossTones.length],
       placeAt(CANAL.x + across + mossShift, water + 0.06 * size, at + 0.04, [0.2, i * 0.9, 0.1], [size * 1.15, size * 0.55, size * 0.9]),
     );
     ['#5d4a34', '#44341f'].forEach((dead, n) => {
-      const leaf = new THREE.PlaneGeometry(0.24, 1, 1, 6);
+      // Two lateral blade halves with a central midrib crease and gentle organic droop
+      const leaf = new THREE.PlaneGeometry(0.26, 1, 2, 5);
       const { position } = leaf.attributes;
       for (let k = 0; k < position.count; k++) {
+        const px = position.getX(k);
         const along = position.getY(k) * 2;
-        position.setX(k, position.getX(k) * (1.05 - along * along));
-        position.setZ(k, 0.13 - along * along * 0.17);
+        const sideCup = Math.abs(px) > 0.01 ? -0.026 * (1 - along * along * 0.35) : 0.008;
+        position.setX(k, px * (1.06 - along * along * 0.94));
+        position.setZ(k, 0.13 - along * along * 0.17 + sideCup + Math.sin(along * 2.8 + n) * 0.012);
       }
       sheet.add(leaf, dead, placeAt(CANAL.x + across, water + 0.03, at, [-Math.PI / 2, 0, i * 1.3 + n * 1.9], [size, size, size]));
     });
@@ -250,10 +284,10 @@ export function buildCanal(horizon: THREE.Color): CanalHandle {
   group.name = 'canal';
   const time = { value: 0 };
   const noise = makeNoiseTexture();
-  const concrete = paintTexture(512, 512, 77, paintConcrete);
+  const concrete = paintTexture(1024, 1024, 77, paintConcrete);
   const wallsMat = makeSculptedSurfaceMaterial(
     { map: concrete, vertexColors: true },
-    { wetLevel: -2.35, wetBand: 1.2, wetSheen: 0.34, bumpStrength: 0.24, bumpScale: 0.45, horizon },
+    { wetLevel: -2.35, wetBand: 1.2, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, horizon },
   );
   const skyColor = wallsMat.userData.skyColor as THREE.Color;
   const water = makeWaterMaterial({ deep: '#4d3826', horizon, noise, time, shine: 0.28, waves: 0.9 });
@@ -455,10 +489,10 @@ export function buildFeederCanal(horizon: THREE.Color): CanalHandle {
   group.name = 'feeder-canal';
   const flowTime = { value: 0 };
   const noise = makeNoiseTexture();
-  const concrete = paintTexture(512, 512, 79, paintConcrete);
+  const concrete = paintTexture(1024, 1024, 79, paintConcrete);
   const wallsMat = makeSculptedSurfaceMaterial(
     { map: concrete, vertexColors: true },
-    { wetLevel: -1.1, wetBand: 1.5, wetSheen: 0.34, bumpStrength: 0.24, bumpScale: 0.45, horizon },
+    { wetLevel: -1.1, wetBand: 1.5, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, horizon },
   );
   const skyColor = wallsMat.userData.skyColor as THREE.Color;
   const water = makeWaterMaterial({ deep: '#4d3826', horizon, noise, time: flowTime, shine: 0.28, waves: 0.9 });
