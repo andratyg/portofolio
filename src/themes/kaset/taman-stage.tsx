@@ -21,7 +21,7 @@ import {
   type WorkspaceTab,
 } from './scene-types';
 import { ABOVE_SCENE, isLookingAround, makeMouseLook } from './mouse-look';
-import { buildCanal } from './canal';
+import { buildCanal, buildFeederCanal } from './canal';
 import { CURUG_ARRIVAL } from './curug-map';
 import { buildRiceValley } from './rice-valley';
 import { buildWaterfall } from './waterfall';
@@ -1971,8 +1971,9 @@ export function TamanStage({
     scene.add(worldHandle.group);
     const riceValley = buildRiceValley(worldHandle.hillside, initialMood.horizon, preset.plants);
     const canal = buildCanal(initialMood.horizon);
+    const feederCanal = buildFeederCanal(initialMood.horizon);
     const waterfall = buildWaterfall(worldHandle.hillside, initialMood.horizon, preset.plants);
-    scene.add(riceValley.group, canal.group, waterfall.group);
+    scene.add(riceValley.group, canal.group, feederCanal.group, waterfall.group);
 
     // Lights
     const hemi = new THREE.HemisphereLight(initialMood.hemiSky.clone(), initialMood.hemiGround.clone(), initialMood.hemiIntensity);
@@ -2785,6 +2786,7 @@ export function TamanStage({
       worldHandle.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced, camera.position);
       riceValley.update(reduced ? 0 : elapsed, dt, tmpWorldMood, reduced);
       canal.update(reduced ? 0 : elapsed, tmpWorldMood);
+      feederCanal.update(reduced ? 0 : elapsed, tmpWorldMood);
       waterfall.update(reduced ? 0 : elapsed, tmpWorldMood);
       updateLamps(camera, dt, reduced);
 
@@ -3213,10 +3215,11 @@ export function TamanStage({
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMedia.removeEventListener('change', onReducedChange);
 
-      scene.remove(worldHandle.group, riceValley.group, canal.group, waterfall.group);
+      scene.remove(worldHandle.group, riceValley.group, canal.group, feederCanal.group, waterfall.group);
       worldHandle.dispose();
       riceValley.dispose();
       canal.dispose();
+      feederCanal.dispose();
       waterfall.dispose();
       ridges.forEach((ridge) => ridge.dispose());
 
