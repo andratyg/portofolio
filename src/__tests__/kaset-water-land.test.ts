@@ -1,10 +1,24 @@
 import * as THREE from 'three';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { CANAL, CANAL_OUTER, CANAL_WALK, CANAL_WALK_HALF, canalReachAt, closestOnCanalWalk, isAtCanal } from '@/themes/kaset/canal-map';
+import {
+  CANAL,
+  CANAL_OUTER,
+  CANAL_WALK,
+  CANAL_WALK_HALF,
+  FEEDER_CANAL_POINTS,
+  FEEDER_HALF,
+  canalReachAt,
+  closestOnCanalWalk,
+  closestOnFeederCanal,
+  isAtCanal,
+  isNearFeederCanal,
+} from '@/themes/kaset/canal-map';
 import { CURUG, CURUG_PATH, CURUG_PATH_HALF, CURUG_VIEW, closestOnCurugPath, isAtCurug } from '@/themes/kaset/curug-map';
 import {
   COCONUT_PALMS,
   CURUG_SIGNS,
+  PARKING_ENTRY_WAYPOINT,
+  TRAIL_WAYPOINTS,
   clampExplorePosition,
   sampleGroundHeight,
   sampleTerrainY,
@@ -165,5 +179,75 @@ describe('Ground and walk to the waterfall', () => {
       expect(beside, `${x}, ${z}`).toBeGreaterThan(0.2);
       expect(beside, `${x}, ${z}`).toBeLessThan(2.5);
     }
+  });
+});
+
+describe('Feeder canal ground, bridge and plants', () => {
+  it('carves the open feeder trench below water while keeping road and trail crossings above it', () => {
+    const buried: string[] = [];
+    for (const { x, z, y } of [
+      FEEDER_CANAL_POINTS[1],
+      FEEDER_CANAL_POINTS[3],
+      FEEDER_CANAL_POINTS[4],
+      FEEDER_CANAL_POINTS[5],
+      FEEDER_CANAL_POINTS[6],
+    ]) {
+      const ground = groundAt(x, z);
+      if (ground >= y) buried.push(`${x}, ${z}: ground ${ground.toFixed(2)} >= water ${y.toFixed(2)}`);
+    }
+    expect(buried).toEqual([]);
+
+    for (const [x, z] of [[-17.4, 8.2], [-43.6, 15.6]]) {
+      const waterY = closestOnFeederCanal(x, z).y;
+      expect(sampleGroundHeight(x, z), `${x}, ${z}`).toBeGreaterThan(waterY + 0.15);
+    }
+  });
+
+  it('walks smoothly across the feeder bridge without jumps and stays out of open feeder water', () => {
+    const walkRoute = (pts: ReadonlyArray<{ x: number; z: number }>) => {
+      const pos = new THREE.Vector3(pts[0].x, 0, pts[0].z);
+      for (const target of pts.slice(1)) {
+        const dx = target.x - pos.x;
+        const dz = target.z - pos.z;
+        const steps = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.25));
+        for (let s = 1; s <= steps; s++) {
+          pos.x += dx / steps;
+          pos.z += dz / steps;
+          const prev = pos.clone();
+          clampExplorePosition(pos);
+          expect(pos.distanceTo(prev)).toBeLessThan(0.5);
+        }
+        expect(Math.hypot(pos.x - target.x, pos.z - target.z)).toBeLessThan(0.3);
+      }
+    };
+
+    walkRoute([TRAIL_WAYPOINTS[1], { x: -17.4, z: 8.2 }, TRAIL_WAYPOINTS[2], TRAIL_WAYPOINTS[3]]);
+    walkRoute([PARKING_ENTRY_WAYPOINT, { x: -17.4, z: 8.2 }, TRAIL_WAYPOINTS[2]]);
+    expect(jumpsFrom(walkedPlaces())).toEqual([]);
+
+    const wet: string[] = [];
+    for (const [x, z] of [[-18.8, 8.7], [-16.1, 7.2], [-21.6, 9.6], [-31.5, 11.8], [-36.5, 12.8]]) {
+      const v = new THREE.Vector3(x, 0, z);
+      clampExplorePosition(v);
+      const f = closestOnFeederCanal(v.x, v.z);
+      if (f.dist < FEEDER_HALF) wet.push(`${x}, ${z} -> ${v.x.toFixed(2)}, ${v.z.toFixed(2)} (dist ${f.dist.toFixed(2)})`);
+    }
+    expect(wet).toEqual([]);
+  });
+
+  it('keeps trees, undergrowth and palms out of the feeder canal', () => {
+    const strays: string[] = [];
+    const place = new THREE.Matrix4();
+    garden.group.traverse((mesh) => {
+      if (!(mesh instanceof THREE.InstancedMesh)) return;
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, place);
+        const { x, y, z } = new THREE.Vector3().setFromMatrixPosition(place);
+        if (!isNearFeederCanal(x, z, 0.55)) continue;
+        if (y < closestOnFeederCanal(x, z).y + 0.9) strays.push(`instance ${i} at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
+    });
+    COCONUT_PALMS.filter(({ x, z }) => isNearFeederCanal(x, z, 0.55)).forEach(({ x, z }) => strays.push(`palm at ${x}, ${z}`));
+    expect(strays).toEqual([]);
   });
 });

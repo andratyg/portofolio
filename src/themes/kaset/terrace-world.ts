@@ -1,5 +1,17 @@
 import * as THREE from 'three';
-import { CANAL, CANAL_EDGE, CANAL_WALK_HALF, canalBankY, carveCanal, closestOnCanalWalk, isAtCanal } from './canal-map';
+import {
+  CANAL,
+  CANAL_EDGE,
+  CANAL_WALK_HALF,
+  FEEDER_HALF,
+  canalBankY,
+  carveCanal,
+  carveFeederCanal,
+  closestOnCanalWalk,
+  closestOnFeederCanal,
+  isAtCanal,
+  isNearFeederCanal,
+} from './canal-map';
 import { CURUG_WALK_X, carveCurugPath, clampToCurug, closestOnCurugPath, isAtCurug, outsideCurug, shapeCurug } from './curug-map';
 import {
   buildCafeRoof,
@@ -1995,7 +2007,7 @@ function makeLeafFanGeometry(bladeCount: number, spread: number, height: number)
 }
 
 /** Deterministic continuous highland terrain elevation (seals all gaps around deck, steps & trail). */
-export function sampleTerrainY(x: number, z: number): number {
+function samplePreFeederTerrainY(x: number, z: number): number {
   const undulate =
     Math.sin(x * 0.095 + z * 0.06) * 1.15 +
     Math.cos(x * 0.18 - z * 0.11) * 0.55 +
@@ -2135,6 +2147,14 @@ export function sampleTerrainY(x: number, z: number): number {
   return carveCurugPath(x, z, carveCanal(x, z, baseY));
 }
 
+export function sampleTerrainY(x: number, z: number): number {
+  const baseY = samplePreFeederTerrainY(x, z);
+  if (x > -14.5 || x < -49.5 || z < 5.5 || z > 26) return baseY;
+  const laneDist = Math.min(closestOnJalanTikus(x, z).dist, closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH).dist);
+  const pathDist = closestOnCurugPath(x, z).dist;
+  return carveFeederCanal(x, z, baseY, laneDist, pathDist);
+}
+
 function isInsideSaungFloor(x: number, z: number): boolean {
   return Math.abs(x - SAUNG_CENTER.x) <= 1.65 && Math.abs(z - SAUNG_CENTER.z) <= 1.65;
 }
@@ -2227,6 +2247,44 @@ function pushOutOfSigns(pos: THREE.Vector3): void {
   }
 }
 
+/** Trail bridge over the feeder canal between the doorway landing and W2. */
+const FEEDER_BRIDGE = (() => {
+  const len = Math.hypot(TRAIL_WAYPOINTS[2].x - TRAIL_WAYPOINTS[1].x, TRAIL_WAYPOINTS[2].z - TRAIL_WAYPOINTS[1].z);
+  const tx = (TRAIL_WAYPOINTS[2].x - TRAIL_WAYPOINTS[1].x) / len;
+  const tz = (TRAIL_WAYPOINTS[2].z - TRAIL_WAYPOINTS[1].z) / len;
+  return { x: -17.4, z: 8.2, tx, tz, nx: -tz, nz: tx, turn: Math.atan2(tx, tz) };
+})();
+
+/** Keeps walkers off the open feeder canal walls/water while letting them cross the trail bridge. */
+function clampFeederCanalGap(pos: THREE.Vector3): void {
+  const f = closestOnFeederCanal(pos.x, pos.z);
+  const minSafe = FEEDER_HALF + 0.18;
+  if (f.dist >= minSafe) return;
+
+  const dx = pos.x - FEEDER_BRIDGE.x;
+  const dz = pos.z - FEEDER_BRIDGE.z;
+  const along = dx * FEEDER_BRIDGE.tx + dz * FEEDER_BRIDGE.tz;
+  const across = dx * FEEDER_BRIDGE.nx + dz * FEEDER_BRIDGE.nz;
+  if (Math.abs(along) <= 1.15) {
+    if (Math.abs(across) <= 0.78) return;
+    if (Math.abs(across) <= 1.05) {
+      const clampedAcross = Math.sign(across) * 0.78;
+      pos.x = FEEDER_BRIDGE.x + FEEDER_BRIDGE.tx * along + FEEDER_BRIDGE.nx * clampedAcross;
+      pos.z = FEEDER_BRIDGE.z + FEEDER_BRIDGE.tz * along + FEEDER_BRIDGE.nz * clampedAcross;
+      return;
+    }
+  }
+
+  if (f.dist > 1e-6) {
+    const s = minSafe / f.dist;
+    pos.x = f.cx + (pos.x - f.cx) * s;
+    pos.z = f.cz + (pos.z - f.cz) * s;
+  } else {
+    pos.x = f.cx - f.tz * minSafe;
+    pos.z = f.cz + f.tx * minSafe;
+  }
+}
+
 export function clampExplorePosition(pos: THREE.Vector3): void {
   // 1. Outdoors west of cafe left wall (x < -12.6): allow walking on trail, overlook, bank of the canal, parking lot, jalan tikus AND the path to the waterfall
   if (pos.x < CAFE_HALL_LAYOUT.doorway.wallX) {
@@ -2274,6 +2332,7 @@ export function clampExplorePosition(pos: THREE.Vector3): void {
       pos.x = closest.cx + (pos.x - closest.cx) * s;
       pos.z = closest.cz + (pos.z - closest.cz) * s;
     }
+    clampFeederCanalGap(pos);
     // The overlook reaches over the wall of the canal, not over its water
     if (pos.z < CANAL.start + 0.8) pos.x = Math.min(pos.x, CANAL_EDGE);
     if (pos.z < CAFE_HALL_LAYOUT.doorway.passMinZ || pos.z > CAFE_HALL_LAYOUT.doorway.passMaxZ) {
@@ -2569,6 +2628,16 @@ export function buildBogorOutdoorWorld(
         if (jt.dist < 1.55) {
           const jw = 1 - THREE.MathUtils.smoothstep(jt.dist, 0.55, 1.55);
           cTmp.lerp(cTrail, jw * 0.92);
+        }
+      }
+      if (isNearFeederCanal(x, z, 0.45)) {
+        const f = closestOnFeederCanal(x, z);
+        const onWalk =
+          closestOnTrail(x, z, 1, TRAIL_HALF_WIDTH).dist < TRAIL_HALF_WIDTH ||
+          closestOnJalanTikus(x, z).dist < JALAN_TIKUS_HALF_WIDTH + 0.3;
+        if (!onWalk) {
+          const fw = 1 - THREE.MathUtils.smoothstep(f.dist, FEEDER_HALF, FEEDER_HALF + 0.77);
+          cTmp.lerp(cDeepCanopy, fw * 0.42).lerp(cEarth, fw * 0.25);
         }
       }
     }
@@ -3152,7 +3221,8 @@ export function buildBogorOutdoorWorld(
     tree.y = rootY(tree.x, tree.z);
   }
 
-  const besideTerraces = ({ x, z }: { x: number; z: number }) => !isOnPaddySlope(x, z);
+  const besideTerraces = ({ x, z }: { x: number; z: number }) =>
+    !isOnPaddySlope(x, z) && !isNearFeederCanal(x, z, 0.65);
   forestPositions.splice(0, Infinity, ...forestPositions.filter(besideTerraces));
 
   const backHills = plantBackHills(plants, forestPositions);
@@ -3313,7 +3383,7 @@ export function buildBogorOutdoorWorld(
     // Left out only after all of them are drawn up, so that the others keep their place, size and colour
     const shown = pts
       .map((p, i) => ({ ...p, stretch: p.stretch ?? 0.88 + ugRand() * 0.24, color: palette?.[i % palette.length] }))
-      .filter(({ x, z }) => !isAtCanal(x, z, 0.9) && !isAtCurug(x, z, 1));
+      .filter(({ x, z }) => !isAtCanal(x, z, 0.9) && !isAtCurug(x, z, 1) && !isNearFeederCanal(x, z, 0.65));
     const mesh = new THREE.InstancedMesh(geo, mat, shown.length);
     shown.forEach((p, idx) => {
       dummy.position.set(p.x, p.y, p.z);
@@ -4575,6 +4645,24 @@ export function buildBogorOutdoorWorld(
       }
     }
   }
+  // Small stone/concrete bridge slab + low side curbs carrying the trail over the feeder canal at (-17.4, 8.2)
+  const bridgeGroup = new THREE.Group();
+  bridgeGroup.position.set(FEEDER_BRIDGE.x, sampleGroundHeight(FEEDER_BRIDGE.x, FEEDER_BRIDGE.z), FEEDER_BRIDGE.z);
+  bridgeGroup.rotation.y = FEEDER_BRIDGE.turn;
+  const bridgeDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.85, 0.16, 2.35)), stoneMat);
+  bridgeDeck.position.y = -0.06;
+  bridgeDeck.receiveShadow = true;
+  bridgeGroup.add(bridgeDeck);
+  const bridgeCurbGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.2, 2.35));
+  [-0.85, 0.85].forEach((cx) => {
+    const curb = new THREE.Mesh(bridgeCurbGeo, retainingStoneMat);
+    curb.position.set(cx, 0.06, 0);
+    curb.castShadow = true;
+    curb.receiveShadow = true;
+    bridgeGroup.add(curb);
+  });
+  group.add(bridgeGroup);
+
   // Overlook clearing patio pavers around (-18.6, -5.8)
   [
     [-18.6, -5.8],
