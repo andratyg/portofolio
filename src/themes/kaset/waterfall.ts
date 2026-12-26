@@ -163,54 +163,217 @@ function buildCliff(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** Strings of leaves of different lengths with tapered tips, so that no card shows a flat edge. */
+/** 2x2 botanical atlas of hanging cliff plants (heart-leaf vine, pinnate fern, moss cushion, sunlit creeper). */
 function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
-  // Irregular upper foliage cushion so the top never forms a horizontal bar
-  for (let i = 0; i < 55; i++) {
-    const u = rand() * 2 - 1;
-    const x = 128 + u * 96;
-    const arch = (1 - u * u) * 0.7 + 0.3;
-    const y = 32 + (1 - arch) * 58 + rand() * 72;
-    const shade = rand();
-    const base = shade > 0.6 ? [146, 188, 62] : shade > 0.28 ? [92, 144, 42] : [50, 88, 30];
-    ctx.fillStyle = `rgba(${base[0]},${base[1]},${base[2]},0.85)`;
+  const leafShape = (x: number, y: number, w: number, h: number, rot: number, color: string) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.ellipse(x, y, 5 + rand() * 11 * arch, 4 + rand() * 9, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
+    ctx.moveTo(0, -h * 0.45);
+    ctx.bezierCurveTo(w * 0.65, -h * 0.55, w * 0.72, h * 0.15, 0, h * 0.65);
+    ctx.bezierCurveTo(-w * 0.72, h * 0.15, -w * 0.65, -h * 0.55, 0, -h * 0.45);
     ctx.fill();
-  }
-  // Distinct hanging vine tendrils tapering to separated fine tips
-  for (let i = 0; i < 86; i++) {
-    const x = 18 + rand() * 220;
-    const middle = clamp(1 - Math.abs(x - 128) / 114, 0, 1);
-    const from = 16 + (1 - middle) * 74 + rand() * 68;
-    const length = Math.min(498 - from, (68 + rand() * 345) * (0.28 + 0.72 * middle));
-    if (length < 24) continue;
-    const shade = rand();
-    const base = shade > 0.64 ? [166, 206, 72] : shade > 0.3 ? [104, 156, 48] : [54, 96, 36];
-    let sway = (rand() - 0.5) * 3;
-    for (let down = 0; down < length; down += 4.5) {
-      const t = down / length;
-      const y = from + down;
-      // Sparse lower droplets so the curtain bottom breaks into wispy points
-      if (t > 0.68 && rand() < (t - 0.65) * 1.15) continue;
-      sway += (rand() - 0.5) * 2.2;
-      const taper = 1 - smoothstep(t, 0.48, 1);
-      const light = 0.68 + 0.44 * (1 - t * 0.45) * rand();
-      ctx.fillStyle = `rgba(${base.map((ch) => Math.min(255, Math.round(ch * light))).join(',')},${clamp(1.05 - t * 0.35, 0.35, 1)})`;
+    ctx.restore();
+  };
+
+  const upperShadow = (qx: number, qy: number, count: number, maxY: number) => {
+    for (let i = 0; i < count; i++) {
+      const u = rand() * 2 - 1;
+      const lx = 128 + u * 88;
+      const arch = 1 - u * u;
+      const ly = 16 + (1 - arch) * 34 + rand() * maxY;
+      const c = rand() > 0.45 ? 'rgba(34,62,24,0.88)' : 'rgba(48,86,30,0.85)';
+      ctx.fillStyle = c;
       ctx.beginPath();
-      ctx.ellipse(
-        clamp(x + Math.sin(y * 0.045 + i) * 4 + sway, 8, 248), y,
-        0.9 + taper * (1.8 + rand() * 3.4), 1.6 + taper * (1.8 + rand() * 2.8), (rand() - 0.5) * 2.2, 0, Math.PI * 2,
-      );
+      ctx.ellipse(qx + lx, qy + ly, 6 + rand() * 11 * (0.4 + 0.6 * arch), 5 + rand() * 9, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
       ctx.fill();
+    }
+  };
+
+  // Quadrant (0, 0) -> UV [0..0.5, 0.5..1]: Heart-leaf philodendron / betel vine
+  {
+    const [qx, qy] = [0, 0];
+    upperShadow(qx, qy, 38, 66);
+    for (let s = 0; s < 12; s++) {
+      const sx = 38 + rand() * 180;
+      const mid = clamp(1 - Math.abs(sx - 128) / 104, 0, 1);
+      const from = 14 + (1 - mid) * 44 + rand() * 28;
+      const len = Math.min(238 - from, (64 + rand() * 158) * (0.35 + 0.65 * mid));
+      if (len < 34) continue;
+      let cx = sx;
+      ctx.strokeStyle = 'rgba(42,60,24,0.92)';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(qx + cx, qy + from);
+      const pts: Array<[number, number, number]> = [];
+      for (let d = 8; d < len; d += 10 + rand() * 5) {
+        const t = d / len;
+        cx = clamp(cx + (rand() - 0.5) * 7 + Math.sin(d * 0.08 + s) * 1.8, 22, 234);
+        const cy = from + d;
+        ctx.lineTo(qx + cx, qy + cy);
+        pts.push([cx, cy, t]);
+      }
+      ctx.stroke();
+      for (const [lx, ly, t] of pts) {
+        const side = rand() > 0.5 ? 1 : -1;
+        const size = (1 - t * 0.45) * (9 + rand() * 8);
+        const sun = rand();
+        const col = sun > 0.62 ? '#9fd048' : sun > 0.25 ? '#69a634' : '#3d6e26';
+        leafShape(qx + lx + side * (size * 0.45), qy + ly, size, size * 1.25, side * (0.45 + rand() * 0.45), col);
+        if (rand() > 0.4) {
+          leafShape(qx + lx - side * (size * 0.35), qy + ly + 3, size * 0.78, size, -side * (0.5 + rand() * 0.4), '#4c802b');
+        }
+      }
+    }
+  }
+
+  // Quadrant (1, 0) -> UV [0.5..1, 0.5..1]: Hanging pinnate cliff fern fronds
+  {
+    const [qx, qy] = [256, 0];
+    upperShadow(qx, qy, 32, 54);
+    for (let f = 0; f < 10; f++) {
+      const baseX = 76 + rand() * 104;
+      const baseY = 16 + rand() * 34;
+      const spread = ((baseX - 128) / 56) * 0.42 + (rand() - 0.5) * 0.35;
+      const len = 88 + rand() * 136;
+      const shadow = f < 4;
+      const col = shadow ? '#356122' : rand() > 0.45 ? '#88c03d' : '#58942e';
+      ctx.strokeStyle = shadow ? 'rgba(30,52,18,0.9)' : 'rgba(56,88,28,0.9)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(qx + baseX, qy + baseY);
+      const steps = 16;
+      for (let k = 1; k <= steps; k++) {
+        const t = k / steps;
+        const px = clamp(baseX + Math.sin(spread) * len * t * 0.78 + Math.sin(t * 3 + f) * 4, 16, 240);
+        const py = clamp(baseY + len * t, 16, 242);
+        ctx.lineTo(qx + px, qy + py);
+        const pinnaLen = Math.sin(Math.pow(t, 0.65) * Math.PI) * (13 + rand() * 6);
+        if (pinnaLen > 2.2) {
+          for (const side of [-1, 1]) {
+            ctx.save();
+            ctx.translate(qx + px, qy + py);
+            ctx.rotate(spread * 0.4 + side * 1.12);
+            ctx.fillStyle = col;
+            ctx.beginPath();
+            ctx.ellipse(0, pinnaLen * 0.5, 2.2 + (1 - t) * 1.4, pinnaLen * 0.58, 0, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  // Quadrant (0, 1) -> UV [0..0.5, 0..0.5]: Dense mossy cushion & bird's-nest fern crown
+  {
+    const [qx, qy] = [0, 256];
+    upperShadow(qx, qy, 46, 86);
+    for (let b = 0; b < 7; b++) {
+      const bx = 64 + rand() * 128;
+      const by = 22 + rand() * 44;
+      const ang = ((bx - 128) / 70) * 0.55 + (rand() - 0.5) * 0.3;
+      leafShape(qx + bx, qy + by, 14 + rand() * 9, 44 + rand() * 30, ang, rand() > 0.5 ? '#6ba335' : '#4a7d28');
+    }
+    for (let m = 0; m < 190; m++) {
+      const u = rand() * 2 - 1;
+      const lx = 128 + u * 98;
+      const arch = clamp(1 - u * u * 0.85, 0, 1);
+      const ly = 24 + (1 - arch) * 32 + rand() * (148 * arch + 36);
+      if (ly > 236 || lx < 16 || lx > 240) continue;
+      const c = rand() > 0.62 ? '#98cb44' : rand() > 0.28 ? '#5b932d' : '#2d551e';
+      leafShape(qx + lx, qy + ly, 4 + rand() * 5, 5 + rand() * 7, (rand() - 0.5) * 2.2, c);
+    }
+  }
+
+  // Quadrant (1, 1) -> UV [0.5..1, 0..0.5]: Sunlit small-leaf trailing creeper cascade
+  {
+    const [qx, qy] = [256, 256];
+    upperShadow(qx, qy, 34, 62);
+    for (let v = 0; v < 15; v++) {
+      const sx = 34 + rand() * 188;
+      const mid = clamp(1 - Math.abs(sx - 128) / 108, 0, 1);
+      const from = 14 + (1 - mid) * 42 + rand() * 30;
+      const len = Math.min(238 - from, (58 + rand() * 165) * (0.32 + 0.68 * mid));
+      if (len < 28) continue;
+      let cx = sx;
+      for (let d = 0; d < len; d += 5.5) {
+        const t = d / len;
+        if (t > 0.72 && rand() < (t - 0.68) * 1.1) continue;
+        cx = clamp(cx + (rand() - 0.5) * 5 + Math.sin(d * 0.07 + v) * 1.6, 18, 238);
+        const cy = from + d;
+        const size = (1 - t * 0.52) * (5 + rand() * 5.5);
+        const sun = rand();
+        const col = sun > 0.58 ? '#b3db52' : sun > 0.24 ? '#78b236' : '#3d6f24';
+        leafShape(qx + cx + (rand() - 0.5) * 6, qy + cy, size, size * 1.3, (rand() - 0.5) * 1.8, col);
+      }
     }
   }
 }
 
-function buildMoss(texture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+const MOSS_TILES: readonly [number, number][] = [
+  [0, 0.5],
+  [0.5, 0.5],
+  [0, 0],
+  [0.5, 0],
+];
+
+function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
+  material.defines = { LEAF: '' };
+  material.userData.skyColor = skyColor;
+  material.customProgramCacheKey = () => 'waterfall-moss-atlas';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSkyColor = { value: skyColor };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nattribute vec2 aTile;\nvarying vec3 vMossWorldPos;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * 0.45 + aTile + 0.025;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 mossWp = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          mossWp = instanceMatrix * mossWp;
+        #endif
+        vMossWorldPos = (modelMatrix * mossWp).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMossWorldPos;\nuniform vec3 uSkyColor;')
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        #ifdef LEAF
+          vec3 skyward = viewMatrix[1].xyz;
+          float facingDown = min(dot(normal, skyward), 0.0);
+          normal = normalize(normal + (0.4 - 2.0 * facingDown) * skyward);
+          diffuseColor.rgb *= 1.0 + 0.55 * facingDown;
+        #endif
+        diffuseColor.rgb += 0.016;`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        vec3 mV = normalize(cameraPosition - vMossWorldPos);
+        vec3 mSun = normalize(vec3(0.45, 0.72, 0.52));
+        vec3 mH = normalize(mV + mSun);
+        vec3 mWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        float cuticle = pow(max(dot(mWn, mH), 0.0), 22.0) * 0.14;
+        float rimGlow = pow(1.0 - abs(dot(mWn, mV)), 2.5) * 0.16;
+        vec3 mEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        totalEmissiveRadiance += (vec3(0.82, 0.96, 0.45) * rimGlow + uSkyColor * cuticle)
+          * clamp(dot(mEnergy, vec3(0.333)) * 1.4, 0.04, 1.15);`,
+      );
+  };
+  return material;
+}
+
+function buildMoss(texture: THREE.Texture, skyColor: THREE.Color): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(526);
-  const cards: Array<{ matrix: THREE.Matrix4; tint: THREE.Color }> = [];
-  for (let tries = 0; cards.length < 190 && tries < 3000; tries++) {
+  const cards: Array<{ matrix: THREE.Matrix4; tint: THREE.Color; tile: readonly [number, number] }> = [];
+  for (let tries = 0; cards.length < 180 && tries < 3000; tries++) {
     const angle = (rand() * 2 - 1) * 1.6;
     const top = cliffTopY(angle);
     if (inFall(angle) > 0.35) continue;
@@ -224,18 +387,35 @@ function buildMoss(texture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeom
     const sunlit = clamp((y - 5.5) / 4.2, 0, 1);
     const pitch = (frameCanopy ? 0.24 + rand() * 0.16 : 0.06) + (rand() - 0.5) * 0.08;
     const yaw = angle + Math.PI + (frameCanopy ? (angle > 0 ? -0.32 : 0.32) : 0) + (rand() - 0.5) * 0.65;
+    const tile = narrowPillar
+      ? MOSS_TILES[rand() > 0.5 ? 3 : 0]
+      : y < 4.5 && rand() > 0.45
+        ? MOSS_TILES[2]
+        : MOSS_TILES[Math.floor(rand() * MOSS_TILES.length)];
     cards.push({
       matrix: placeAt(x, y, z, [pitch, yaw, (rand() - 0.5) * 0.14], [width, height, 1]),
-      tint: new THREE.Color().setHSL(0.22 + rand() * 0.08, 0.4 + 0.28 * rand(), 0.48 + sunlit * 0.16 + rand() * 0.34),
+      tint: new THREE.Color().setHSL(0.22 + rand() * 0.07, 0.25 + 0.22 * rand(), 0.72 + sunlit * 0.14 + rand() * 0.22),
+      tile,
     });
   }
   // Nearest first: leaves behind other leaves are then skipped, and most of the moss lies behind other moss
   const fromView = ({ matrix: { elements } }: { matrix: THREE.Matrix4 }) =>
     Math.hypot(elements[12] - CURUG_VIEW.x, elements[14] - CURUG_VIEW.z);
   cards.sort((a, b) => fromView(a) - fromView(b));
-  const card = new THREE.PlaneGeometry(1, 1).translate(0, -0.5, 0);
-  const material = makeMatte({ map: texture, alphaTest: 0.42, side: THREE.DoubleSide }, true);
-  const mesh = new THREE.InstancedMesh(card, material, cards.length);
+  const card = new THREE.PlaneGeometry(1, 1, 1, 2).translate(0, -0.5, 0);
+  const cPos = card.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < cPos.count; i++) {
+    const hang = -cPos.getY(i);
+    cPos.setZ(i, Math.sin(hang * Math.PI) * 0.16 - 0.04);
+  }
+  card.computeVertexNormals();
+  const tiles = new Float32Array(cards.length * 2);
+  cards.forEach(({ tile }, i) => {
+    tiles[i * 2] = tile[0];
+    tiles[i * 2 + 1] = tile[1];
+  });
+  card.setAttribute('aTile', new THREE.InstancedBufferAttribute(tiles, 2));
+  const mesh = new THREE.InstancedMesh(card, makeMossAtlasMaterial(texture, skyColor), cards.length);
   cards.forEach(({ matrix, tint }, i) => {
     mesh.setMatrixAt(i, matrix);
     mesh.setColorAt(i, tint);
@@ -438,8 +618,73 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
   return mesh;
 }
 
+function makeFoliageMaterial(skyColor: THREE.Color, pinnate: number): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+  material.defines = { LEAF: '' };
+  material.userData.skyColor = skyColor;
+  material.customProgramCacheKey = () => 'waterfall-foliage';
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.uSkyColor = { value: skyColor };
+    shader.uniforms.uPinnate = { value: pinnate };
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#ifndef USE_UV\n#define USE_UV\n#endif\n#include <common>\nvarying vec2 vLeafUv;\nvarying vec3 vLeafWorldPos;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLeafUv = uv;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 leafWp = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          leafWp = instanceMatrix * leafWp;
+        #endif
+        vLeafWorldPos = (modelMatrix * leafWp).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec2 vLeafUv;\nvarying vec3 vLeafWorldPos;\nuniform vec3 uSkyColor;\nuniform float uPinnate;')
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+        float mid = abs(vLeafUv.x - 0.5) * 2.0;
+        float midrib = exp(-mid * 18.0) * (1.0 - vLeafUv.y * 0.4);
+        float chev = vLeafUv.y * mix(8.5, 13.0, uPinnate) - mid * mix(3.2, 4.4, uPinnate);
+        float sideVein = pow(max(0.0, cos(chev * 6.283185)), 9.0) * smoothstep(0.05, 0.22, mid) * (1.0 - smoothstep(0.68, 0.98, mid));
+        float lobe = mix(1.0, 0.88 + 0.14 * sin(chev * 6.283185), uPinnate * smoothstep(0.18, 0.72, mid));
+        vec3 baseShade = mix(vec3(0.42, 0.62, 0.38), vec3(1.18, 1.24, 0.92), smoothstep(0.08, 0.92, vLeafUv.y));
+        diffuseColor.rgb *= baseShade * lobe;
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.38 + vec3(0.08, 0.12, 0.02), clamp(midrib * 0.62 + sideVein * 0.28, 0.0, 0.75));
+        diffuseColor.rgb *= 1.0 - smoothstep(0.75, 1.0, mid) * 0.18;`,
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        #ifdef LEAF
+          vec3 skyward = viewMatrix[1].xyz;
+          float facingDown = min(dot(normal, skyward), 0.0);
+          normal = normalize(normal + (0.4 - 2.0 * facingDown) * skyward);
+          diffuseColor.rgb *= 1.0 + 0.55 * facingDown;
+        #endif
+        float ribSlope = sign(vLeafUv.x - 0.5) * exp(-abs(vLeafUv.x - 0.5) * 28.0) * 0.18;
+        normal = normalize(normal + vec3(ribSlope, 0.0, 0.0));
+        diffuseColor.rgb += 0.016;`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        vec3 lV = normalize(cameraPosition - vLeafWorldPos);
+        vec3 lSun = normalize(vec3(0.45, 0.72, 0.52));
+        vec3 lH = normalize(lV + lSun);
+        vec3 lWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        float cuticle = pow(max(dot(lWn, lH), 0.0), 28.0) * 0.16;
+        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.5) * 0.22 + smoothstep(0.45, 1.0, vLeafUv.y) * 0.06;
+        vec3 lEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        totalEmissiveRadiance += (vec3(0.68, 0.92, 0.34) * subsurf + uSkyColor * cuticle)
+          * clamp(dot(lEnergy, vec3(0.333)) * 1.4, 0.04, 1.15);`,
+      );
+  };
+  return material;
+}
+
 /** Leaves around the bowl and the path, out of the way of who walks there and of the view of the falls. */
-function buildPlants(leaf: THREE.BufferGeometry, count: number, sizes: [number, number], seed: number): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildPlants(leaf: THREE.BufferGeometry, count: number, sizes: [number, number], seed: number, skyColor: THREE.Color, pinnate: number): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(seed);
   const [small, big] = sizes;
   const spots: THREE.Matrix4[] = [];
@@ -455,8 +700,8 @@ function buildPlants(leaf: THREE.BufferGeometry, count: number, sizes: [number, 
     const size = small + rand() * (big - small);
     spots.push(placeAt(x, y - 0.06, z, [(rand() - 0.5) * 0.2, rand() * 6, (rand() - 0.5) * 0.2], [size, size, size]));
   }
-  const mesh = new THREE.InstancedMesh(leaf, makeMatte({ vertexColors: true, side: THREE.DoubleSide }, true), spots.length);
-  const greens = [colour('#82bc6a'), colour('#9ed176'), colour('#6ea458'), colour('#b4d97c')];
+  const mesh = new THREE.InstancedMesh(leaf, makeFoliageMaterial(skyColor, pinnate), spots.length);
+  const greens = [colour('#7cb860'), colour('#96cb6c'), colour('#649c50'), colour('#aad472')];
   spots.forEach((matrix, i) => {
     mesh.setMatrixAt(i, matrix);
     mesh.setColorAt(i, greens[i % greens.length]);
@@ -531,7 +776,7 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const time = { value: 0 };
   const noise = makeNoiseTexture();
   const rock = paintTexture(512, 512, 31, paintRock);
-  const moss = paintTexture(256, 512, 12, paintMoss);
+  const moss = paintTexture(512, 512, 12, paintMoss);
   moss.wrapS = moss.wrapT = THREE.ClampToEdgeWrapping;
   moss.anisotropy = rock.anisotropy = 1;
   const strands = paintTexture(512, 512, 5, paintStrands);
@@ -550,12 +795,12 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
 
   const parts: Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>> = {
     cliff: new THREE.Mesh(buildCliff(), cliffMat),
-    moss: buildMoss(moss),
+    moss: buildMoss(moss, skyColor),
     stones: buildStones(rock, horizon),
     path: new THREE.Mesh(buildPath(), makeMatte({ map: hillside, vertexColors: true, side: THREE.DoubleSide })),
     visitor: new THREE.Mesh(buildVisitor(), makeMatte({ vertexColors: true })),
-    ferns: buildPlants(makeFernClumpGeometry(), Math.round(90 * plants), [0.9, 1.8], 61),
-    leaves: buildPlants(makeBroadleafClusterGeometry(), Math.round(60 * plants), [0.9, 1.9], 62),
+    ferns: buildPlants(makeFernClumpGeometry(), Math.round(90 * plants), [0.9, 1.8], 61, skyColor, 1),
+    leaves: buildPlants(makeBroadleafClusterGeometry(), Math.round(60 * plants), [0.9, 1.9], 62, skyColor, 0),
     pool: new THREE.Mesh(buildPool(), pool),
     falls: new THREE.Mesh(buildFalls(), makeFallsMaterial(strands, time, skyColor)),
     mist: new THREE.Mesh(buildMist(), mist),
