@@ -7,9 +7,15 @@ import {
   CANAL_REACHES,
   CANAL_WALK,
   CANAL_WALK_HALF,
+  FEEDER_CANAL_POINTS,
+  FEEDER_HALF,
+  FEEDER_WALL,
   canalReachAt,
+  carveFeederCanal,
   closestOnCanalWalk,
+  closestOnFeederCanal,
   isAtCanal,
+  isNearFeederCanal,
 } from '@/themes/kaset/canal-map';
 import {
   CURUG,
@@ -21,7 +27,13 @@ import {
   isAtCurug,
   outsideCurug,
 } from '@/themes/kaset/curug-map';
-import { FALLING, Sheet, makeWaterMaterial, waterAt } from '@/themes/kaset/water-parts';
+import {
+  FALLING,
+  Sheet,
+  makeSculptedSurfaceMaterial,
+  makeWaterMaterial,
+  waterAt,
+} from '@/themes/kaset/water-parts';
 import { HORIZON } from './kaset-garden';
 
 describe('Map of the canal', () => {
@@ -126,5 +138,63 @@ describe('Two waters in one garden', () => {
     };
     expect(facing(false)).toBeCloseTo(1, 6);
     expect(facing(true)).toBeCloseTo(-1, 6);
+  });
+});
+
+describe('Feeder canal from the waterfall to the main canal', () => {
+  it('runs downhill monotonically from the eastern pool overflow into the canal head', () => {
+    const first = FEEDER_CANAL_POINTS[0];
+    const last = FEEDER_CANAL_POINTS[FEEDER_CANAL_POINTS.length - 1];
+    expect(first).toEqual({ x: -47.8, z: 24.4, y: -0.02 });
+    expect(last).toEqual({ x: CANAL.x, z: CANAL.start, y: CANAL_REACHES[0].water });
+    expect(FEEDER_HALF).toBe(0.56);
+    expect(FEEDER_WALL).toBe(0.32);
+
+    FEEDER_CANAL_POINTS.forEach((pt, i) => {
+      const nearest = closestOnFeederCanal(pt.x, pt.z);
+      expect(nearest.dist).toBeCloseTo(0, 6);
+      expect(nearest.y).toBeCloseTo(pt.y, 6);
+      expect(Math.hypot(nearest.tx, nearest.tz)).toBeCloseTo(1, 6);
+      expect(isNearFeederCanal(pt.x, pt.z)).toBe(true);
+      if (i > 0) expect(pt.y).toBeLessThan(FEEDER_CANAL_POINTS[i - 1].y);
+    });
+    expect(isNearFeederCanal(0, 0)).toBe(false);
+  });
+
+  it('carves an open trench without disturbing jalan tikus, trail bridges, or reference hills', () => {
+    const mid = FEEDER_CANAL_POINTS[5];
+    expect(carveFeederCanal(mid.x, mid.z, 0.5, 3.2, 10)).toBeLessThan(mid.y - 0.1);
+    expect(carveFeederCanal(mid.x, mid.z, 0.5, 1.2, 10)).toBe(0.5);
+    expect(carveFeederCanal(-17.4, 8.2, -1.5, 10, 0.4)).toBe(-1.5);
+    for (const [x, z, y] of [[-32, 14.8, -1.412], [-40, 4, 0.773], [-30, 24, 0.883]]) {
+      expect(carveFeederCanal(x, z, y, 0.28, 10)).toBe(y);
+    }
+  });
+});
+
+describe('Sculpted wet surface material', () => {
+  it('adds procedural micro-bump and wet sheen via uniforms while sharing its shader program', () => {
+    const [rockMat, concreteMat] = [
+      makeSculptedSurfaceMaterial({ vertexColors: true }, { wetLevel: 0.2, wetSheen: 0.55, splashZone: [-55, 0, 30, 7] }),
+      makeSculptedSurfaceMaterial({ vertexColors: true }, { wetLevel: -2.0, wetSheen: 0.35 }),
+    ];
+    const compile = (mat: THREE.MeshLambertMaterial) => {
+      const shader = {
+        uniforms: {} as Record<string, { value: unknown }>,
+        vertexShader: '#include <common>\n#include <worldpos_vertex>',
+        fragmentShader: '#include <common>\n#include <normal_fragment_begin>\n#include <lights_fragment_end>',
+      };
+      mat.onBeforeCompile(shader as never, null as never);
+      return shader;
+    };
+    const rockShader = compile(rockMat);
+    const concreteShader = compile(concreteMat);
+    expect(rockShader.fragmentShader).toBe(concreteShader.fragmentShader);
+    expect(rockShader.vertexShader).toContain('USE_INSTANCING');
+    expect(rockShader.uniforms.uWetLevel.value).toBe(0.2);
+    expect(concreteShader.uniforms.uWetLevel.value).toBe(-2.0);
+    expect(rockShader.uniforms.uWetSheen.value).not.toBe(concreteShader.uniforms.uWetSheen.value);
+    rockMat.dispose();
+    concreteMat.dispose();
   });
 });

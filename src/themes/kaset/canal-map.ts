@@ -82,3 +82,97 @@ export function carveCanal(x: number, z: number, y: number): number {
   const near = 1 - smoothstep(across, CANAL_OUTER + (walked ? 2 : 0.5), CANAL_OUTER + (walked ? 4.6 : 3));
   return lerp(y, bank, near * along);
 }
+
+export interface FeederPoint {
+  readonly x: number;
+  readonly z: number;
+  readonly y: number;
+}
+
+/**
+ * Feeder canal linking the eastern overflow of the waterfall pool, along the northern shoulder
+ * of jalan tikus and under the trail bridge, into the head of the main canal at CANAL.start.
+ */
+export const FEEDER_CANAL_POINTS: readonly FeederPoint[] = [
+  { x: -47.8, z: 24.4, y: -0.02 },
+  { x: -45.2, z: 22.0, y: -0.18 },
+  { x: -43.6, z: 15.6, y: -0.78 },
+  { x: -42.4, z: 12.4, y: -0.92 },
+  { x: -36.5, z: 12.8, y: -1.18 },
+  { x: -31.5, z: 11.8, y: -1.36 },
+  { x: -25.8, z: 11.5, y: -1.56 },
+  { x: -21.6, z: 9.6, y: -1.72 },
+  { x: -17.4, z: 8.2, y: -1.86 },
+  { x: CANAL.x, z: CANAL.start, y: CANAL_REACHES[0].water },
+] as const;
+
+export const FEEDER_HALF = 0.56;
+export const FEEDER_WALL = 0.32;
+
+const FEEDER_SEGS = (() => {
+  let acc = 0;
+  return FEEDER_CANAL_POINTS.slice(0, -1).map((a, i) => {
+    const b = FEEDER_CANAL_POINTS[i + 1];
+    const len = Math.hypot(b.x - a.x, b.z - a.z);
+    const seg = { a, b, dx: b.x - a.x, dz: b.z - a.z, len, start: acc };
+    acc += len;
+    return seg;
+  });
+})();
+const FEEDER_TOTAL = FEEDER_SEGS.reduce((sum, s) => sum + s.len, 0);
+
+export function closestOnFeederCanal(x: number, z: number): {
+  dist: number;
+  cx: number;
+  cz: number;
+  y: number;
+  t: number;
+  tx: number;
+  tz: number;
+} {
+  let best = { dist: Infinity, cx: 0, cz: 0, y: 0, t: 0, tx: 1, tz: 0 };
+  for (const seg of FEEDER_SEGS) {
+    const { a, b, dx, dz, len, start } = seg;
+    const u = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz), 0, 1);
+    const cx = a.x + dx * u;
+    const cz = a.z + dz * u;
+    const dist = Math.hypot(x - cx, z - cz);
+    if (dist < best.dist) {
+      best = {
+        dist,
+        cx,
+        cz,
+        y: lerp(a.y, b.y, u),
+        t: (start + u * len) / FEEDER_TOTAL,
+        tx: dx / len,
+        tz: dz / len,
+      };
+    }
+  }
+  return best;
+}
+
+/** On the feeder canal channel or its walls, or closer than `margin`. */
+export function isNearFeederCanal(x: number, z: number, margin = 0): boolean {
+  if (x > -14 || x < -50 || z < 5.5 || z > 26) return false;
+  return closestOnFeederCanal(x, z).dist < FEEDER_HALF + FEEDER_WALL + margin;
+}
+
+/** Shapes the terrain trench for the feeder canal while leaving jalan tikus, trail bridge, and test hills intact. */
+export function carveFeederCanal(x: number, z: number, y: number, laneDist: number, pathDist: number): number {
+  if (x > -14.5 || x < -49.5 || z < 5.5 || z > 26) return y;
+  if (laneDist < 1.55 || pathDist < 1.55) return y;
+  const f = closestOnFeederCanal(x, z);
+  if (f.dist > 2.8) return y;
+  const endFade = smoothstep(f.t, 0.03, 0.09) * (1 - smoothstep(f.t, 0.94, 0.99));
+  const cover = smoothstep(Math.min(laneDist, pathDist), 1.55, 2.45);
+  const pdx = Math.max(0, -24.2 - x, x - -14.8);
+  const pdz = Math.max(0, 10.6 - z, z - 19.6);
+  const parkFade = smoothstep(Math.hypot(pdx, pdz), 0.3, 1.25);
+  const weight = endFade * cover * parkFade;
+  if (weight <= 0) return y;
+  const inner = 1 - smoothstep(f.dist, FEEDER_HALF + 0.05, FEEDER_HALF + FEEDER_WALL + 0.15);
+  const outer = 1 - smoothstep(f.dist, FEEDER_HALF + FEEDER_WALL + 0.2, 2.75);
+  const target = lerp(f.y + 0.14, f.y - 0.42, inner);
+  return lerp(y, target, outer * weight);
+}

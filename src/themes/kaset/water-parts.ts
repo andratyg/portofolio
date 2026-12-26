@@ -202,19 +202,166 @@ export function makeWaterMaterial(options: {
         float fine = texture2D(uNoise, q * uWaves * 1.7 - run * 1.6 + 0.37).g;
         float swell = texture2D(uNoise, q * vec2(0.5, 0.42) - run * 0.9 + 0.13).r;
         float cross = texture2D(uNoise, vec2(-q.x, q.y) * vec2(0.62, 0.5) - run * 1.25 + 0.61).r;
+        // Multi-octave micro-normals from finite-difference noise gradients
+        vec2 eps = vec2(0.035, 0.0);
+        float nC = broad * 0.52 + fine * 0.48;
+        float nX = texture2D(uNoise, (q + eps.xy) * uWaves - run).r * 0.52
+          + texture2D(uNoise, (q + eps.xy) * uWaves * 1.7 - run * 1.6 + 0.37).g * 0.48;
+        float nZ = texture2D(uNoise, (q + eps.yx) * uWaves - run).r * 0.52
+          + texture2D(uNoise, (q + eps.yx) * uWaves * 1.7 - run * 1.6 + 0.37).g * 0.48;
+        vec3 microN = normalize(vec3((nC - nX) * 2.2, 1.0, (nC - nZ) * 2.2));
         float wave = smoothstep(0.32, 0.68, mix(swell + cross, broad + fine, still) * 0.5) - 0.5;
-        float flatness = clamp(normalize(vEye).y - wave * 0.2, 0.0, 1.0);
+        vec3 eyeDir = normalize(vEye);
+        float flatness = clamp(dot(eyeDir, microN) - wave * 0.18, 0.0, 1.0);
         float sky = 0.03 + pow(1.0 - flatness, 3.6) * uShine;
-        // thin bright lines where two swells meet
-        sky += (1.0 - still) * (1.0 - falling) * smoothstep(0.84, 1.0, 1.0 - abs(swell - cross) * 2.2) * 0.022;
-        vec3 water = mix(uDeep * 1.35 + 0.02, uDeep, depth) * (1.0 + wave * mix(0.35, 0.5, still));
-        // the walls keep the light off the edges
-        water *= mix(mix(0.4, 1.0, smoothstep(0.4, 0.25, abs(vFlow.x))), 1.0, max(still, falling));
+        // Thin bright lines where two swells meet
+        sky += (1.0 - still) * (1.0 - falling) * smoothstep(0.84, 1.0, 1.0 - abs(swell - cross) * 2.2) * 0.024;
+        float dayLum = dot(diffuse, vec3(0.3, 0.59, 0.11));
+        // Tropical depth absorption & subtle shallow pool caustics
+        vec3 shallowTint = uDeep * vec3(1.52, 1.65, 1.50) + vec3(0.015, 0.038, 0.032) * still;
+        vec3 water = mix(shallowTint, uDeep * 0.8, pow(depth, 0.85)) * (1.0 + wave * mix(0.36, 0.5, still));
+        float causA = texture2D(uNoise, vPlace.xz * 0.25 + vec2(uTime * 0.028, -uTime * 0.022)).g;
+        float causB = texture2D(uNoise, vPlace.xz * 0.33 - vec2(uTime * 0.018, uTime * 0.03) + 0.41).r;
+        float caustic = smoothstep(0.64, 0.94, 1.0 - abs(causA - causB) * 2.3) * still * (1.0 - depth * 0.58) * smoothstep(0.18, 0.72, dayLum);
+        water += uDeep * vec3(0.32, 0.62, 0.56) * caustic * 0.4;
+        // The walls keep the light off the edges in the canals
+        water *= mix(mix(0.34, 1.0, smoothstep(0.42, 0.22, abs(vFlow.x))), 1.0, max(still, falling));
         // A red sky colours what it is mirrored in, much less the mud and the depth below
-        vec3 daylight = mix(vec3(dot(diffuse, vec3(0.3, 0.59, 0.11))), diffuse, 0.35);
-        diffuseColor.rgb = mix(water * daylight, diffuse, sky);
-        float white = smoothstep(1.0 - foam, 1.25 - foam, fine * 0.65 + broad * 0.5);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 1.05 + 0.04, white * step(0.01, foam));`,
+        vec3 daylight = mix(vec3(dayLum), diffuse, 0.35);
+        vec3 halfVec = normalize(eyeDir + normalize(vec3(0.45, 0.72, 0.52)));
+        float glint = pow(max(dot(microN, halfVec), 0.0), 64.0) * smoothstep(0.28, 0.78, dayLum) * (0.24 + uShine * 0.85);
+        diffuseColor.rgb = mix(water * daylight, diffuse, clamp(sky, 0.0, 0.95)) + diffuse * glint;
+        float foamNoise = fine * 0.58 + broad * 0.42 + (nC - 0.5) * 0.2;
+        float white = smoothstep(0.96 - foam, 1.22 - foam, foamNoise);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuse * 1.05 + 0.045, white * step(0.01, foam));`,
+      );
+  };
+  return material;
+}
+
+export interface SculptedSurfaceOptions {
+  /** World Y height where rock or concrete stays wet. */
+  wetLevel?: number;
+  /** Capillary dampness height above `wetLevel`. */
+  wetBand?: number;
+  /** Specular sheen strength on wet surfaces. */
+  wetSheen?: number;
+  /** World-space scale for procedural rock/concrete micro-bump. */
+  bumpScale?: number;
+  /** Micro-bump and crevice contrast strength. */
+  bumpStrength?: number;
+  /** Optional splash sphere `[x, y, z, radius]` (e.g. waterfall foot). */
+  splashZone?: readonly [number, number, number, number];
+  /** Sky/horizon colour for wet Fresnel glint. */
+  horizon?: THREE.Color;
+}
+
+/**
+ * Lightweight HD surface shader for wet volcanic rock and damp canal concrete:
+ * procedural world-space micro-bump normals, crevice/moss contrast and wetness specular sheen,
+ * without adding triangles or draw calls.
+ */
+export function makeSculptedSurfaceMaterial(
+  look: THREE.MeshLambertMaterialParameters,
+  options: SculptedSurfaceOptions = {},
+): THREE.MeshLambertMaterial {
+  const {
+    wetLevel = 0.4,
+    wetBand = 1.35,
+    wetSheen = 0.42,
+    bumpScale = 3.2,
+    bumpStrength = 0.28,
+    splashZone = [0, -999, 0, 0],
+    horizon,
+  } = options;
+  const material = new THREE.MeshLambertMaterial(look);
+  const skyColor = horizon ? horizon.clone() : new THREE.Color('#bcd8ea');
+  material.userData.skyColor = skyColor;
+
+  material.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, {
+      uWetLevel: { value: wetLevel },
+      uWetBand: { value: wetBand },
+      uWetSheen: { value: wetSheen },
+      uBumpScale: { value: bumpScale },
+      uBumpStrength: { value: bumpStrength },
+      uSplashZone: { value: new THREE.Vector4(...splashZone) },
+      uSkyColor: { value: skyColor },
+    });
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vSculptWorldPos;')
+      .replace(
+        '#include <worldpos_vertex>',
+        `#include <worldpos_vertex>
+        vec4 sculptWp = vec4( transformed, 1.0 );
+        #ifdef USE_INSTANCING
+          sculptWp = instanceMatrix * sculptWp;
+        #endif
+        vSculptWorldPos = (modelMatrix * sculptWp).xyz;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+        varying vec3 vSculptWorldPos;
+        uniform float uWetLevel, uWetBand, uWetSheen, uBumpScale, uBumpStrength;
+        uniform vec4 uSplashZone;
+        uniform vec3 uSkyColor;
+        float sculptHash(vec3 p) {
+          p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float sculptNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(sculptHash(i), sculptHash(i + vec3(1.0, 0.0, 0.0)), f.x),
+                mix(sculptHash(i + vec3(0.0, 1.0, 0.0)), sculptHash(i + vec3(1.0, 1.0, 0.0)), f.x), f.y),
+            mix(mix(sculptHash(i + vec3(0.0, 0.0, 1.0)), sculptHash(i + vec3(1.0, 0.0, 1.0)), f.x),
+                mix(sculptHash(i + vec3(0.0, 1.0, 1.0)), sculptHash(i + vec3(1.0, 1.0, 1.0)), f.x), f.y),
+            f.z
+          );
+        }
+        float sculptFbm(vec3 p) {
+          return sculptNoise(p) * 0.56 + sculptNoise(p * 2.15 + 7.3) * 0.29 + sculptNoise(p * 4.4 + 2.1) * 0.15;
+        }`,
+      )
+      .replace(
+        '#include <normal_fragment_begin>',
+        `#include <normal_fragment_begin>
+        vec3 sp = vSculptWorldPos * uBumpScale;
+        float bC = sculptFbm(sp);
+        float bX = sculptFbm(sp + vec3(0.09, 0.0, 0.0));
+        float bY = sculptFbm(sp + vec3(0.0, 0.09, 0.0));
+        float bZ = sculptFbm(sp + vec3(0.0, 0.0, 0.09));
+        float wetH = 1.0 - smoothstep(uWetLevel - 0.15, uWetLevel + uWetBand, vSculptWorldPos.y);
+        float splashD = length((vSculptWorldPos - uSplashZone.xyz) * vec3(1.0, 0.45, 1.0));
+        float wetS = step(0.001, uSplashZone.w)
+          * (1.0 - smoothstep(uSplashZone.w * 0.35, max(uSplashZone.w, 0.01), splashD))
+          * smoothstep(-0.6, 0.4, vSculptWorldPos.y - uSplashZone.y);
+        float wetness = clamp(max(wetH, wetS * 0.92), 0.0, 1.0);
+        vec3 gradWorld = vec3(bC - bX, bC - bY, bC - bZ) * (1.8 * uBumpStrength * (1.0 - wetness * 0.35));
+        vec3 gradView = (viewMatrix * vec4(gradWorld, 0.0)).xyz;
+        normal = normalize(normal + gradView);
+        // Sharper stone/concrete crevice contrast and darker wet saturation
+        float crevice = smoothstep(0.28, 0.68, bC);
+        diffuseColor.rgb *= mix(1.0 - 0.18 * uBumpStrength, 1.0 + 0.15 * uBumpStrength, crevice);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.65, 0.63), wetness * 0.52);
+        diffuseColor.rgb += 0.016;`,
+      )
+      .replace(
+        '#include <lights_fragment_end>',
+        `#include <lights_fragment_end>
+        vec3 sV = normalize(vViewPosition);
+        vec3 sunV = normalize((viewMatrix * vec4(0.45, 0.72, 0.52, 0.0)).xyz);
+        vec3 sH = normalize(sV + sunV);
+        float wetSpec = pow(max(dot(normal, sH), 0.0), 42.0) * wetness * uWetSheen;
+        float wetFresnel = pow(1.0 - clamp(dot(normal, sV), 0.0, 1.0), 3.0) * wetness * uWetSheen * 0.45;
+        vec3 lightEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        totalEmissiveRadiance += (uSkyColor * wetFresnel + vec3(1.0, 0.98, 0.94) * wetSpec)
+          * clamp(dot(lightEnergy, vec3(0.333)) * 1.4, 0.08, 1.25);`,
       );
   };
   return material;
