@@ -1658,7 +1658,7 @@ function makeFoliageClusterGeometry(): THREE.BufferGeometry {
 }
 
 /** Tropical fern clump: 7 arching tapered fronds in 2 tiers for hillside undergrowth. */
-function makeFernClumpGeometry(): THREE.BufferGeometry {
+export function makeFernClumpGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const baseC = new THREE.Color('#1c4622');
   const tipC = new THREE.Color('#5da642');
@@ -1723,7 +1723,7 @@ export function makeMatte(look: THREE.MeshLambertMaterialParameters, leaf = fals
 }
 
 /** Broadleaf taro / heliconia undergrowth cluster with midrib crease. */
-function makeBroadleafClusterGeometry(): THREE.BufferGeometry {
+export function makeBroadleafClusterGeometry(): THREE.BufferGeometry {
   const parts: THREE.BufferGeometry[] = [];
   const baseC = new THREE.Color('#225728');
   const tipC = new THREE.Color('#6db84c');
@@ -1760,7 +1760,7 @@ function makeBroadleafClusterGeometry(): THREE.BufferGeometry {
 }
 
 /** Mossy hillside rock / boulder with deterministic facets & mossy green-slate vertex colors. */
-function makeMossyBoulderGeometry(): THREE.BufferGeometry {
+export function makeMossyBoulderGeometry(): THREE.BufferGeometry {
   const base = new THREE.DodecahedronGeometry(0.55, 1);
   const g = base.index ? base.toNonIndexed() : base.clone();
   base.dispose();
