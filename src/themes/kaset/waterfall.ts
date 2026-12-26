@@ -2,8 +2,6 @@
 import * as THREE from 'three';
 import { CURUG, CURUG_PATH, CURUG_VIEW, closestOnCurugPath, curugRimY, isAtCurug } from './curug-map';
 import {
-  makeBroadleafClusterGeometry,
-  makeFernClumpGeometry,
   makeMatte,
   makeMossyBoulderGeometry,
   sampleTerrainY,
@@ -133,10 +131,10 @@ function buildCliff(): THREE.BufferGeometry {
   const ACROSS = 96;
   const UP = 34;
   const SPAN = 1.72;
-  const rock = [colour('#605e50'), colour('#47473c'), colour('#7c7663')];
-  const moss = [colour('#659631'), colour('#8cc240'), colour('#3f6c25')];
-  const wet = colour('#22261f');
-  const grass = colour('#2b4a20');
+  const rock = [colour('#525046'), colour('#3b3c34'), colour('#6d6859')];
+  const moss = [colour('#4d6832'), colour('#647e39'), colour('#314924')];
+  const wet = colour('#1c201b');
+  const grass = colour('#263d1e');
   const sheet = new Sheet();
   // The last three rows lie back over the top, like the grass above a cliff
   sheet.skin(Array.from({ length: UP + 4 }, (_, j) => Array.from({ length: ACROSS + 1 }, (_, i): SheetPoint => {
@@ -151,114 +149,159 @@ function buildCliff(): THREE.BufferGeometry {
       point.z = CURUG.z + (point.z - CURUG.z) * (1 + back * 0.3);
       point.y = top + 0.25 - back * 0.5;
     }
-    const mossy = clamp((fbm2(angle * 7 + 2, y * 0.42 + 8) - 0.36) * 3.2 + (t - 0.45) * 0.9, 0, 1) * (1 - inFall(angle) * 0.8);
+    // Keep mossy patches organic and patchy so wet volcanic strata remain visible between vines
+    const mossy = clamp((fbm2(angle * 7 + 2, y * 0.42 + 8) - 0.42) * 3.0 + (t - 0.55) * 0.8, 0, 0.88) * (1 - inFall(angle) * 0.85);
     const green = moss[0].clone().lerp(moss[noise2(angle * 22, y * 1.6) > 0.5 ? 1 : 2], noise2(angle * 15 + 4, y * 1.1));
     const c = rock[0].clone()
       .lerp(rock[fbm2(angle * 9, y * 0.8) > 0.5 ? 1 : 2], fbm2(angle * 13, y) * 0.9)
       .lerp(green, mossy);
     if (j > UP - 1) c.lerp(grass, clamp((j - UP + 1) / 2, 0, 1));
-    c.lerp(wet, inFall(angle) * 0.75 + (1 - smoothstep(y, 0, 1.1)) * 0.45);
+    c.lerp(wet, inFall(angle) * 0.78 + (1 - smoothstep(y, 0, 1.25)) * 0.48);
     return { x: point.x, y: point.y, z: point.z, u: (angle * CURUG.rx) / 5, v: y / 5, c };
   })), true);
   return sheet.toGeometry();
 }
 
-/** 2x2 botanical atlas of hanging cliff plants (heart-leaf vine, pinnate fern, moss cushion, sunlit creeper). */
+/** 2x2 botanical atlas of Indonesian rainforest cliff flora with airy cutouts and lateral twigs. */
 function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
-  const leafShape = (x: number, y: number, w: number, h: number, rot: number, color: string) => {
+  const leafShape = (x: number, y: number, w: number, h: number, rot: number, color: string, vein?: string) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(rot);
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(0, -h * 0.45);
-    ctx.bezierCurveTo(w * 0.65, -h * 0.55, w * 0.72, h * 0.15, 0, h * 0.65);
-    ctx.bezierCurveTo(-w * 0.72, h * 0.15, -w * 0.65, -h * 0.55, 0, -h * 0.45);
+    ctx.moveTo(0, -h * 0.44);
+    ctx.bezierCurveTo(w * 0.66, -h * 0.52, w * 0.7, h * 0.16, 0, h * 0.66);
+    ctx.bezierCurveTo(-w * 0.7, h * 0.16, -w * 0.66, -h * 0.52, 0, -h * 0.44);
     ctx.fill();
+    if (vein) {
+      ctx.strokeStyle = vein;
+      ctx.lineWidth = Math.max(0.6, w * 0.08);
+      ctx.beginPath();
+      ctx.moveTo(0, -h * 0.34);
+      ctx.lineTo(0, h * 0.5);
+      ctx.stroke();
+    }
     ctx.restore();
   };
 
-  const upperShadow = (qx: number, qy: number, count: number, maxY: number) => {
+  const drawTwig = (x: number, y: number, angle: number, len: number, width: number, depth: number) => {
+    if (len < 12 || width < 0.7) return;
+    const midX = x + Math.cos(angle + (rand() - 0.5) * 0.35) * len * 0.52;
+    const midY = y + Math.sin(angle + (rand() - 0.5) * 0.25) * len * 0.52;
+    const endX = clamp(x + Math.cos(angle) * len, 14, 242);
+    const endY = clamp(y + Math.sin(angle) * len, 14, 242);
+    ctx.strokeStyle = depth === 0 ? 'rgba(38,31,23,0.95)' : 'rgba(48,40,29,0.9)';
+    ctx.lineWidth = width;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(midX, midY, endX, endY);
+    ctx.stroke();
+    if (depth < 2 && rand() > 0.22) {
+      const side = rand() > 0.5 ? 1 : -1;
+      drawTwig(midX, midY, angle + side * (0.45 + rand() * 0.35), len * (0.5 + rand() * 0.18), width * 0.6, depth + 1);
+    }
+    if (depth < 1 && rand() > 0.35) {
+      drawTwig(endX, endY, angle + (rand() - 0.5) * 0.8, len * 0.55, width * 0.58, depth + 1);
+    }
+  };
+
+  const dampAnchor = (qx: number, qy: number, count: number, maxY: number) => {
     for (let i = 0; i < count; i++) {
       const u = rand() * 2 - 1;
-      const lx = 128 + u * 88;
+      const lx = 128 + u * 82;
       const arch = 1 - u * u;
-      const ly = 16 + (1 - arch) * 34 + rand() * maxY;
-      const c = rand() > 0.45 ? 'rgba(34,62,24,0.88)' : 'rgba(48,86,30,0.85)';
-      ctx.fillStyle = c;
+      const ly = 16 + (1 - arch) * 32 + rand() * maxY;
+      ctx.fillStyle = rand() > 0.5 ? 'rgba(28,44,23,0.86)' : 'rgba(40,60,29,0.82)';
       ctx.beginPath();
-      ctx.ellipse(qx + lx, qy + ly, 6 + rand() * 11 * (0.4 + 0.6 * arch), 5 + rand() * 9, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
+      ctx.ellipse(qx + lx, qy + ly, 5 + rand() * 9 * (0.4 + 0.6 * arch), 4 + rand() * 7, (rand() - 0.5) * 1.5, 0, Math.PI * 2);
       ctx.fill();
     }
   };
 
-  // Quadrant (0, 0) -> UV [0..0.5, 0.5..1]: Heart-leaf philodendron / betel vine
+  const earthGreen = (sunBias = 0) => {
+    const r = rand() + sunBias;
+    if (r > 0.86) return '#7b9441';
+    if (r > 0.56) return '#567532';
+    if (r > 0.26) return '#3a5928';
+    return '#263e1e';
+  };
+
+  // Quadrant (0, 0) -> UV [0..0.5, 0.5..1]: Airy branching heart-leaf vine on dark twigs
   {
     const [qx, qy] = [0, 0];
-    upperShadow(qx, qy, 38, 66);
-    for (let s = 0; s < 12; s++) {
-      const sx = 38 + rand() * 180;
-      const mid = clamp(1 - Math.abs(sx - 128) / 104, 0, 1);
-      const from = 14 + (1 - mid) * 44 + rand() * 28;
-      const len = Math.min(238 - from, (64 + rand() * 158) * (0.35 + 0.65 * mid));
-      if (len < 34) continue;
-      let cx = sx;
-      ctx.strokeStyle = 'rgba(42,60,24,0.92)';
+    ctx.save();
+    ctx.translate(qx, qy);
+    dampAnchor(0, 0, 18, 42);
+    for (let s = 0; s < 6; s++) {
+      const fromX = 36 + rand() * 184;
+      const fromY = 16 + rand() * 44;
+      const sweep = Math.PI * 0.5 + (rand() - 0.5) * 1.15;
+      const len = 76 + rand() * 116;
+      if (s % 2 === 0) drawTwig(fromX, fromY, sweep, len * 0.72, 2.6, 0);
+      let cx = fromX;
+      let cy = fromY;
+      let dir = sweep;
+      const steps = 6 + Math.floor(rand() * 5);
+      ctx.strokeStyle = 'rgba(44,37,25,0.9)';
       ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(qx + cx, qy + from);
-      const pts: Array<[number, number, number]> = [];
-      for (let d = 8; d < len; d += 10 + rand() * 5) {
-        const t = d / len;
-        cx = clamp(cx + (rand() - 0.5) * 7 + Math.sin(d * 0.08 + s) * 1.8, 22, 234);
-        const cy = from + d;
-        ctx.lineTo(qx + cx, qy + cy);
-        pts.push([cx, cy, t]);
-      }
-      ctx.stroke();
-      for (const [lx, ly, t] of pts) {
-        const side = rand() > 0.5 ? 1 : -1;
-        const size = (1 - t * 0.45) * (9 + rand() * 8);
-        const sun = rand();
-        const col = sun > 0.62 ? '#9fd048' : sun > 0.25 ? '#69a634' : '#3d6e26';
-        leafShape(qx + lx + side * (size * 0.45), qy + ly, size, size * 1.25, side * (0.45 + rand() * 0.45), col);
-        if (rand() > 0.4) {
-          leafShape(qx + lx - side * (size * 0.35), qy + ly + 3, size * 0.78, size, -side * (0.5 + rand() * 0.4), '#4c802b');
+      ctx.moveTo(cx, cy);
+      for (let k = 0; k < steps; k++) {
+        dir += (rand() - 0.5) * 0.55;
+        cx = clamp(cx + Math.cos(dir) * (15 + rand() * 9), 20, 236);
+        cy = clamp(cy + Math.sin(dir) * (14 + rand() * 11), 18, 234);
+        ctx.lineTo(cx, cy);
+        const t = k / steps;
+        const size = (1 - t * 0.42) * (9.5 + rand() * 8.5);
+        const side = k % 2 === 0 ? 1 : -1;
+        const col = earthGreen(t > 0.6 ? 0.14 : -0.04);
+        leafShape(cx + side * size * 0.42, cy, size, size * 1.32, dir - Math.PI * 0.5 + side * (0.65 + rand() * 0.4), col, 'rgba(130,152,78,0.32)');
+        if (rand() > 0.55) {
+          leafShape(cx - side * size * 0.36, cy + 3, size * 0.72, size * 0.96, dir - Math.PI * 0.5 - side * 0.75, earthGreen(-0.1));
         }
       }
+      ctx.stroke();
     }
+    ctx.restore();
   }
 
-  // Quadrant (1, 0) -> UV [0.5..1, 0.5..1]: Hanging pinnate cliff fern fronds
+  // Quadrant (1, 0) -> UV [0.5..1, 0.5..1]: Arching tropical rock fern fronds with open gaps
   {
     const [qx, qy] = [256, 0];
-    upperShadow(qx, qy, 32, 54);
-    for (let f = 0; f < 10; f++) {
-      const baseX = 76 + rand() * 104;
-      const baseY = 16 + rand() * 34;
-      const spread = ((baseX - 128) / 56) * 0.42 + (rand() - 0.5) * 0.35;
-      const len = 88 + rand() * 136;
-      const shadow = f < 4;
-      const col = shadow ? '#356122' : rand() > 0.45 ? '#88c03d' : '#58942e';
-      ctx.strokeStyle = shadow ? 'rgba(30,52,18,0.9)' : 'rgba(56,88,28,0.9)';
-      ctx.lineWidth = 1.6;
+    ctx.save();
+    ctx.translate(qx, qy);
+    dampAnchor(0, 0, 14, 34);
+    for (let f = 0; f < 6; f++) {
+      const baseX = 58 + rand() * 140;
+      const baseY = 18 + rand() * 38;
+      const ang = Math.PI * 0.5 + ((baseX - 128) / 76) * 0.78 + (rand() - 0.5) * 0.48;
+      const len = 84 + rand() * 118;
+      const shadow = f < 2;
+      const col = shadow ? '#263d1f' : earthGreen(0.06);
+      ctx.strokeStyle = shadow ? 'rgba(26,34,20,0.88)' : 'rgba(54,48,30,0.92)';
+      ctx.lineWidth = 1.7;
       ctx.beginPath();
-      ctx.moveTo(qx + baseX, qy + baseY);
-      const steps = 16;
+      ctx.moveTo(baseX, baseY);
+      const steps = 14;
       for (let k = 1; k <= steps; k++) {
         const t = k / steps;
-        const px = clamp(baseX + Math.sin(spread) * len * t * 0.78 + Math.sin(t * 3 + f) * 4, 16, 240);
-        const py = clamp(baseY + len * t, 16, 242);
-        ctx.lineTo(qx + px, qy + py);
-        const pinnaLen = Math.sin(Math.pow(t, 0.65) * Math.PI) * (13 + rand() * 6);
-        if (pinnaLen > 2.2) {
+        const bend = ang + Math.sin(t * 2.1 + f) * 0.24;
+        const px = clamp(baseX + Math.cos(bend) * len * t, 18, 238);
+        const py = clamp(baseY + Math.sin(bend) * len * t, 18, 238);
+        ctx.lineTo(px, py);
+        const pinnaLen = Math.sin(Math.pow(t, 0.62) * Math.PI) * (15 + rand() * 7);
+        if (pinnaLen > 2.5) {
           for (const side of [-1, 1]) {
             ctx.save();
-            ctx.translate(qx + px, qy + py);
-            ctx.rotate(spread * 0.4 + side * 1.12);
-            ctx.fillStyle = col;
+            ctx.translate(px, py);
+            ctx.rotate(bend - Math.PI * 0.5 + side * (1.05 + (rand() - 0.5) * 0.2));
+            ctx.fillStyle = shadow ? col : earthGreen(t * 0.12 - 0.05);
             ctx.beginPath();
-            ctx.ellipse(0, pinnaLen * 0.5, 2.2 + (1 - t) * 1.4, pinnaLen * 0.58, 0, 0, Math.PI * 2);
+            ctx.moveTo(0, 0);
+            ctx.quadraticCurveTo(3.1, pinnaLen * 0.42, 0, pinnaLen);
+            ctx.quadraticCurveTo(-3.1, pinnaLen * 0.42, 0, 0);
             ctx.fill();
             ctx.restore();
           }
@@ -266,51 +309,52 @@ function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
       }
       ctx.stroke();
     }
+    ctx.restore();
   }
 
-  // Quadrant (0, 1) -> UV [0..0.5, 0..0.5]: Dense mossy cushion & bird's-nest fern crown
+  // Quadrant (0, 1) -> UV [0..0.5, 0..0.5]: Irregular damp moss clump with dark rock hollows
   {
     const [qx, qy] = [0, 256];
-    upperShadow(qx, qy, 46, 86);
-    for (let b = 0; b < 7; b++) {
-      const bx = 64 + rand() * 128;
+    ctx.save();
+    ctx.translate(qx, qy);
+    dampAnchor(0, 0, 24, 58);
+    for (let b = 0; b < 5; b++) {
+      const bx = 54 + rand() * 148;
       const by = 22 + rand() * 44;
-      const ang = ((bx - 128) / 70) * 0.55 + (rand() - 0.5) * 0.3;
-      leafShape(qx + bx, qy + by, 14 + rand() * 9, 44 + rand() * 30, ang, rand() > 0.5 ? '#6ba335' : '#4a7d28');
+      const ang = ((bx - 128) / 68) * 0.92 + (rand() - 0.5) * 0.42;
+      leafShape(bx, by, 13 + rand() * 8, 38 + rand() * 24, ang, earthGreen(0.02), 'rgba(116,142,68,0.28)');
     }
-    for (let m = 0; m < 190; m++) {
+    for (let m = 0; m < 105; m++) {
       const u = rand() * 2 - 1;
-      const lx = 128 + u * 98;
-      const arch = clamp(1 - u * u * 0.85, 0, 1);
-      const ly = 24 + (1 - arch) * 32 + rand() * (148 * arch + 36);
-      if (ly > 236 || lx < 16 || lx > 240) continue;
-      const c = rand() > 0.62 ? '#98cb44' : rand() > 0.28 ? '#5b932d' : '#2d551e';
-      leafShape(qx + lx, qy + ly, 4 + rand() * 5, 5 + rand() * 7, (rand() - 0.5) * 2.2, c);
+      const lx = 128 + u * 90;
+      const arch = clamp(1 - u * u * 0.9, 0, 1);
+      const ly = 26 + (1 - arch) * 30 + rand() * (124 * arch + 34);
+      if (ly > 224 || lx < 20 || lx > 236) continue;
+      // Leave interior pockets open so dark cliff rock reads behind the moss
+      if (Math.hypot((lx - 128) / 48, (ly - 108) / 40) < 0.72 && rand() < 0.42) continue;
+      leafShape(lx, ly, 4.5 + rand() * 6, 5.5 + rand() * 7.5, (rand() - 0.5) * 2.5, earthGreen((1 - ly / 200) * 0.08 - 0.06));
     }
+    ctx.restore();
   }
 
-  // Quadrant (1, 1) -> UV [0.5..1, 0..0.5]: Sunlit small-leaf trailing creeper cascade
+  // Quadrant (1, 1) -> UV [0.5..1, 0..0.5]: Lateral overhanging dark forest branch & sparse leaves
   {
     const [qx, qy] = [256, 256];
-    upperShadow(qx, qy, 34, 62);
-    for (let v = 0; v < 15; v++) {
-      const sx = 34 + rand() * 188;
-      const mid = clamp(1 - Math.abs(sx - 128) / 108, 0, 1);
-      const from = 14 + (1 - mid) * 42 + rand() * 30;
-      const len = Math.min(238 - from, (58 + rand() * 165) * (0.32 + 0.68 * mid));
-      if (len < 28) continue;
-      let cx = sx;
-      for (let d = 0; d < len; d += 5.5) {
-        const t = d / len;
-        if (t > 0.72 && rand() < (t - 0.68) * 1.1) continue;
-        cx = clamp(cx + (rand() - 0.5) * 5 + Math.sin(d * 0.07 + v) * 1.6, 18, 238);
-        const cy = from + d;
-        const size = (1 - t * 0.52) * (5 + rand() * 5.5);
-        const sun = rand();
-        const col = sun > 0.58 ? '#b3db52' : sun > 0.24 ? '#78b236' : '#3d6f24';
-        leafShape(qx + cx + (rand() - 0.5) * 6, qy + cy, size, size * 1.3, (rand() - 0.5) * 1.8, col);
-      }
+    ctx.save();
+    ctx.translate(qx, qy);
+    drawTwig(20, 44, 0.24, 152, 5.4, 0);
+    drawTwig(58, 56, 0.62, 108, 3.6, 0);
+    drawTwig(112, 66, -0.18, 98, 3.0, 1);
+    drawTwig(124, 88, 0.92, 92, 2.4, 1);
+    for (let v = 0; v < 72; v++) {
+      const t = rand();
+      const bx = 26 + t * 196;
+      const by = 24 + Math.sin(t * 2.6) * 44 + (rand() - 0.5) * 86;
+      if (bx < 16 || bx > 240 || by < 16 || by > 232) continue;
+      const size = 6 + rand() * 8.5;
+      leafShape(bx, by, size, size * 1.42, (rand() - 0.5) * 2.8, earthGreen(0.14 - Math.abs(t - 0.55) * 0.24), 'rgba(138,158,82,0.3)');
     }
+    ctx.restore();
   }
 }
 
@@ -329,8 +373,8 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color): T
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSkyColor = { value: skyColor };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute vec2 aTile;\nvarying vec3 vMossWorldPos;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = vMapUv * 0.45 + aTile + 0.025;')
+      .replace('#include <common>', '#include <common>\nattribute vec2 aTile;\nvarying vec3 vMossWorldPos;\nvarying float vCardHang;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCardHang = 1.0 - uv.y;\nvMapUv = vMapUv * 0.45 + aTile + 0.025;')
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
@@ -341,17 +385,20 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color): T
         vMossWorldPos = (modelMatrix * mossWp).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vMossWorldPos;\nuniform vec3 uSkyColor;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vMossWorldPos;\nvarying float vCardHang;\nuniform vec3 uSkyColor;')
       .replace(
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>
         #ifdef LEAF
           vec3 skyward = viewMatrix[1].xyz;
           float facingDown = min(dot(normal, skyward), 0.0);
-          normal = normalize(normal + (0.4 - 2.0 * facingDown) * skyward);
-          diffuseColor.rgb *= 1.0 + 0.55 * facingDown;
+          normal = normalize(normal + (0.35 - 1.8 * facingDown) * skyward);
+          diffuseColor.rgb *= 1.0 + 0.5 * facingDown;
         #endif
-        diffuseColor.rgb += 0.016;`,
+        // Subtle contact AO against the damp cliff behind the foliage
+        float rockAo = mix(0.58, 1.04, smoothstep(0.0, 0.85, vCardHang)) * smoothstep(0.0, 2.2, vMossWorldPos.y + 0.25);
+        diffuseColor.rgb *= clamp(rockAo, 0.46, 1.05);
+        diffuseColor.rgb += 0.012;`,
       )
       .replace(
         '#include <lights_fragment_end>',
@@ -360,11 +407,11 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color): T
         vec3 mSun = normalize(vec3(0.45, 0.72, 0.52));
         vec3 mH = normalize(mV + mSun);
         vec3 mWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float cuticle = pow(max(dot(mWn, mH), 0.0), 22.0) * 0.14;
-        float rimGlow = pow(1.0 - abs(dot(mWn, mV)), 2.5) * 0.16;
+        float cuticle = pow(max(dot(mWn, mH), 0.0), 26.0) * 0.11;
+        float rimGlow = pow(1.0 - abs(dot(mWn, mV)), 2.8) * 0.11;
         vec3 mEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-        totalEmissiveRadiance += (vec3(0.82, 0.96, 0.45) * rimGlow + uSkyColor * cuticle)
-          * clamp(dot(mEnergy, vec3(0.333)) * 1.4, 0.04, 1.15);`,
+        totalEmissiveRadiance += (vec3(0.62, 0.74, 0.34) * rimGlow + uSkyColor * cuticle)
+          * clamp(dot(mEnergy, vec3(0.333)) * 1.35, 0.04, 1.05);`,
       );
   };
   return material;
@@ -373,30 +420,52 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color): T
 function buildMoss(texture: THREE.Texture, skyColor: THREE.Color): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(526);
   const cards: Array<{ matrix: THREE.Matrix4; tint: THREE.Color; tile: readonly [number, number] }> = [];
-  for (let tries = 0; cards.length < 180 && tries < 3000; tries++) {
-    const angle = (rand() * 2 - 1) * 1.6;
+  for (let tries = 0; cards.length < 138 && tries < 3600; tries++) {
+    const angle = (rand() * 2 - 1) * 1.62;
     const top = cliffTopY(angle);
-    if (inFall(angle) > 0.35) continue;
-    const y = lerp(1.6, top + 0.35, rand() ** 0.7);
+    if (inFall(angle) > 0.32) continue;
+    const y = lerp(1.5, top + 0.4, rand() ** 0.72);
+    // Cluster flora along moist rock fissures so 30-40% of the wet cliff stays exposed
+    const fissure = fbm2(angle * 3.8 + 4.2, y * 0.32 + 1.5);
+    const nearRim = y > top - 1.6;
     const narrowPillar = inFall(angle) > 0.04 || Math.abs(angle) < 0.09;
-    const frameCanopy = !narrowPillar && Math.abs(angle) > 0.65 && y > 6.2;
-    const push = narrowPillar ? 0.09 + rand() * 0.06 : frameCanopy ? 0.36 + rand() * 0.34 : 0.08 + rand() * 0.14;
+    if (!nearRim && !narrowPillar && fissure < 0.42 && rand() < 0.78) continue;
+    const frameCanopy = !narrowPillar && Math.abs(angle) > 0.62 && y > 6.0;
+    const push = narrowPillar ? 0.08 + rand() * 0.06 : frameCanopy ? 0.42 + rand() * 0.45 : 0.07 + rand() * 0.16;
     const { x, z } = onCliff(angle, y, push);
-    const width = narrowPillar ? 0.72 + rand() * 0.68 : 1.3 + rand() * 1.9;
-    const height = Math.min(y + 0.18, narrowPillar ? 1.5 + rand() * 2.1 : 1.8 + rand() * 3.0);
-    const sunlit = clamp((y - 5.5) / 4.2, 0, 1);
-    const pitch = (frameCanopy ? 0.24 + rand() * 0.16 : 0.06) + (rand() - 0.5) * 0.08;
-    const yaw = angle + Math.PI + (frameCanopy ? (angle > 0 ? -0.32 : 0.32) : 0) + (rand() - 0.5) * 0.65;
-    const tile = narrowPillar
-      ? MOSS_TILES[rand() > 0.5 ? 3 : 0]
-      : y < 4.5 && rand() > 0.45
-        ? MOSS_TILES[2]
-        : MOSS_TILES[Math.floor(rand() * MOSS_TILES.length)];
+    const width = narrowPillar ? 0.72 + rand() * 0.62 : frameCanopy ? 1.8 + rand() * 1.7 : 1.2 + rand() * 1.7;
+    const height = Math.min(y + 0.2, narrowPillar ? 1.45 + rand() * 1.8 : 1.6 + rand() * 2.5);
+    const sunlit = clamp((y - 5.2) / 4.2, 0, 1);
+    const pitch = (frameCanopy ? 0.3 + rand() * 0.22 : 0.08) + (rand() - 0.5) * 0.12;
+    const yaw = angle + Math.PI + (frameCanopy ? (angle > 0 ? -0.45 : 0.45) : 0) + (rand() - 0.5) * 0.85;
+    const roll = (frameCanopy ? (angle > 0 ? -0.25 : 0.25) : 0) + (rand() - 0.5) * 0.28;
+    const tile = frameCanopy && rand() > 0.4
+      ? MOSS_TILES[3]
+      : narrowPillar
+        ? MOSS_TILES[rand() > 0.55 ? 1 : 0]
+        : y < 4.4 && rand() > 0.35
+          ? MOSS_TILES[2]
+          : MOSS_TILES[Math.floor(rand() * 3)];
+    // Deep damp olive-green in shadows, warmer muted olive on sunlit upper rims
+    const hue = lerp(0.27, 0.21, sunlit) + (rand() - 0.5) * 0.04;
+    const sat = lerp(0.24, 0.34, sunlit) + (rand() - 0.5) * 0.1;
+    const lit = lerp(0.54, 0.92, sunlit) + (rand() - 0.5) * 0.16;
     cards.push({
-      matrix: placeAt(x, y, z, [pitch, yaw, (rand() - 0.5) * 0.14], [width, height, 1]),
-      tint: new THREE.Color().setHSL(0.22 + rand() * 0.07, 0.25 + 0.22 * rand(), 0.72 + sunlit * 0.14 + rand() * 0.22),
+      matrix: placeAt(x, y, z, [pitch, yaw, roll], [width, height, 1]),
+      tint: new THREE.Color().setHSL(hue, clamp(sat, 0.14, 0.44), clamp(lit, 0.34, 0.9)),
       tile,
     });
+  }
+  // Curved natural framing branches sweeping inward along the upper left and right edges (away from the two main falls)
+  const frameBranches: Array<{ angle: number; y: number; push: number; w: number; h: number; turn: [number, number, number]; tint: string }> = [
+    { angle: 1.04, y: 9.8, push: 1.5, w: 3.4, h: 2.3, turn: [0.22, -1.9, -0.18], tint: '#7b8a58' },
+    { angle: 0.78, y: 10.6, push: 1.8, w: 3.0, h: 2.0, turn: [0.28, -2.2, -0.24], tint: '#8b9962' },
+    { angle: -1.08, y: 9.4, push: 1.4, w: 3.3, h: 2.3, turn: [0.22, 1.9, 0.18], tint: '#7b8a58' },
+    { angle: -0.88, y: 10.4, push: 1.65, w: 2.8, h: 1.9, turn: [0.26, 2.25, 0.22], tint: '#8c9964' },
+  ];
+  for (const b of frameBranches) {
+    const { x, z } = onCliff(b.angle, b.y, b.push);
+    cards.push({ matrix: placeAt(x, b.y, z, b.turn, [b.w, b.h, 1]), tint: colour(b.tint), tile: MOSS_TILES[3] });
   }
   // Nearest first: leaves behind other leaves are then skipped, and most of the moss lies behind other moss
   const fromView = ({ matrix: { elements } }: { matrix: THREE.Matrix4 }) =>
@@ -406,7 +475,7 @@ function buildMoss(texture: THREE.Texture, skyColor: THREE.Color): THREE.Instanc
   const cPos = card.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < cPos.count; i++) {
     const hang = -cPos.getY(i);
-    cPos.setZ(i, Math.sin(hang * Math.PI) * 0.16 - 0.04);
+    cPos.setZ(i, Math.sin(hang * Math.PI) * 0.18 - 0.05);
   }
   card.computeVertexNormals();
   const tiles = new Float32Array(cards.length * 2);
@@ -618,17 +687,142 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
   return mesh;
 }
 
-function makeFoliageMaterial(skyColor: THREE.Color, pinnate: number): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+function paintFernFrond(ctx: CanvasRenderingContext2D, rand: () => number) {
+  ctx.strokeStyle = 'rgba(42,60,26,0.95)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(128, 250);
+  ctx.quadraticCurveTo(127, 130, 128, 12);
+  ctx.stroke();
+
+  const pairs = 15;
+  for (let i = 0; i < pairs; i++) {
+    const t = i / (pairs - 1);
+    const y = lerp(236, 20, t);
+    const reach = Math.sin(Math.pow(1 - t, 0.58) * Math.PI * 0.92) * (98 + (rand() - 0.5) * 14);
+    if (reach < 6) continue;
+    const width = (1 - t * 0.38) * 12;
+    for (const side of [-1, 1]) {
+      const py = y + side * 2.2;
+      const tilt = side * (1.28 - t * 0.34) + (rand() - 0.5) * 0.06;
+      const col = t > 0.65 ? '#759642' : t > 0.3 ? '#4d7330' : '#304e23';
+      ctx.save();
+      ctx.translate(128, py);
+      ctx.rotate(-tilt);
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(width * 0.78, -reach * 0.34, 0, -reach);
+      ctx.quadraticCurveTo(-width * 0.82, -reach * 0.42, 0, 0);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(130,158,76,0.34)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(0, -2);
+      ctx.lineTo(0, -reach * 0.8);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+function paintTaroLeaf(ctx: CanvasRenderingContext2D, rand: () => number) {
+  // Slight central petiole entering the heart base
+  ctx.strokeStyle = 'rgba(46,66,28,0.92)';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.moveTo(128, 250);
+  ctx.lineTo(128, 198);
+  ctx.stroke();
+
+  const grad = ctx.createLinearGradient(128, 224, 128, 18);
+  grad.addColorStop(0, '#2d4b23');
+  grad.addColorStop(0.55, '#4c7231');
+  grad.addColorStop(1, '#7a9644');
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.moveTo(128, 16);
+  ctx.bezierCurveTo(182, 68, 232, 134, 214, 192);
+  ctx.bezierCurveTo(202, 230, 152, 232, 128, 196);
+  ctx.bezierCurveTo(104, 232, 54, 230, 42, 192);
+  ctx.bezierCurveTo(24, 134, 74, 68, 128, 16);
+  ctx.fill();
+
+  // Natural subtle mottled shade spots along blade edges
+  for (let i = 0; i < 22; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(28,48,20,0.16)' : 'rgba(136,158,72,0.12)';
+    ctx.beginPath();
+    ctx.ellipse(62 + rand() * 132, 68 + rand() * 132, 10 + rand() * 18, 6 + rand() * 12, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Crisp midrib and arched pinnate lateral veins
+  ctx.strokeStyle = 'rgba(146,168,88,0.52)';
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.moveTo(128, 198);
+  ctx.lineTo(128, 28);
+  ctx.stroke();
+
+  ctx.lineWidth = 1.6;
+  for (let v = 0; v < 7; v++) {
+    const sy = 184 - v * 21;
+    const span = (1 - v / 7.8) * 74;
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(128, sy);
+      ctx.quadraticCurveTo(128 + side * span * 0.55, sy - 6, 128 + side * span, sy - 22);
+      ctx.stroke();
+    }
+  }
+}
+
+/** Arching cutout clump of curved leaf cards sharing one geometry budget. */
+function makeCutoutClumpGeometry(blades: number, lenBase: number, widBase: number, droop: number, baseLift: number): THREE.BufferGeometry {
+  const sheet = new Sheet();
+  const white = colour('#ffffff');
+  const dark = colour('#8ca07e');
+  const SEG_Y = 4;
+  for (let b = 0; b < blades; b++) {
+    const outer = b < Math.ceil(blades * 0.62);
+    const len = lenBase * (outer ? 1.08 : 0.84);
+    const wid = widBase * (outer ? 1.04 : 0.9);
+    const yaw = (b / blades) * Math.PI * 2 + (outer ? 0 : 0.42);
+    const tilt = outer ? droop : droop * 0.55;
+    const [sy, cy] = [Math.sin(yaw), Math.cos(yaw)];
+    const rows = Array.from({ length: SEG_Y + 1 }, (_, j) => {
+      const t = j / SEG_Y;
+      const dist = Math.sin(tilt) * len * t + t * t * droop * 0.28;
+      const h = baseLift + Math.cos(tilt) * len * t - t * t * droop * 0.16;
+      const tone = dark.clone().lerp(white, t);
+      return [-0.5, 0, 0.5].map((u) => {
+        const across = u * wid;
+        const arch = Math.abs(u) * wid * 0.14;
+        return {
+          x: cy * across + sy * dist,
+          y: h - arch,
+          z: -sy * across + cy * dist,
+          u: u + 0.5,
+          v: t,
+          c: tone,
+        };
+      });
+    });
+    sheet.skin(rows);
+  }
+  return sheet.toGeometry();
+}
+
+function makeFoliageMaterial(map: THREE.Texture, skyColor: THREE.Color): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, vertexColors: true, side: THREE.DoubleSide });
   material.defines = { LEAF: '' };
   material.userData.skyColor = skyColor;
-  material.customProgramCacheKey = () => 'waterfall-foliage';
+  material.customProgramCacheKey = () => 'waterfall-foliage-cutout';
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uSkyColor = { value: skyColor };
-    shader.uniforms.uPinnate = { value: pinnate };
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#ifndef USE_UV\n#define USE_UV\n#endif\n#include <common>\nvarying vec2 vLeafUv;\nvarying vec3 vLeafWorldPos;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvLeafUv = uv;')
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeafWorldPos;')
       .replace(
         '#include <worldpos_vertex>',
         `#include <worldpos_vertex>
@@ -639,32 +833,17 @@ function makeFoliageMaterial(skyColor: THREE.Color, pinnate: number): THREE.Mesh
         vLeafWorldPos = (modelMatrix * leafWp).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec2 vLeafUv;\nvarying vec3 vLeafWorldPos;\nuniform vec3 uSkyColor;\nuniform float uPinnate;')
-      .replace(
-        '#include <color_fragment>',
-        `#include <color_fragment>
-        float mid = abs(vLeafUv.x - 0.5) * 2.0;
-        float midrib = exp(-mid * 18.0) * (1.0 - vLeafUv.y * 0.4);
-        float chev = vLeafUv.y * mix(8.5, 13.0, uPinnate) - mid * mix(3.2, 4.4, uPinnate);
-        float sideVein = pow(max(0.0, cos(chev * 6.283185)), 9.0) * smoothstep(0.05, 0.22, mid) * (1.0 - smoothstep(0.68, 0.98, mid));
-        float lobe = mix(1.0, 0.88 + 0.14 * sin(chev * 6.283185), uPinnate * smoothstep(0.18, 0.72, mid));
-        vec3 baseShade = mix(vec3(0.42, 0.62, 0.38), vec3(1.18, 1.24, 0.92), smoothstep(0.08, 0.92, vLeafUv.y));
-        diffuseColor.rgb *= baseShade * lobe;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.38 + vec3(0.08, 0.12, 0.02), clamp(midrib * 0.62 + sideVein * 0.28, 0.0, 0.75));
-        diffuseColor.rgb *= 1.0 - smoothstep(0.75, 1.0, mid) * 0.18;`,
-      )
+      .replace('#include <common>', '#include <common>\nvarying vec3 vLeafWorldPos;\nuniform vec3 uSkyColor;')
       .replace(
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>
         #ifdef LEAF
           vec3 skyward = viewMatrix[1].xyz;
           float facingDown = min(dot(normal, skyward), 0.0);
-          normal = normalize(normal + (0.4 - 2.0 * facingDown) * skyward);
-          diffuseColor.rgb *= 1.0 + 0.55 * facingDown;
+          normal = normalize(normal + (0.35 - 1.8 * facingDown) * skyward);
+          diffuseColor.rgb *= 1.0 + 0.5 * facingDown;
         #endif
-        float ribSlope = sign(vLeafUv.x - 0.5) * exp(-abs(vLeafUv.x - 0.5) * 28.0) * 0.18;
-        normal = normalize(normal + vec3(ribSlope, 0.0, 0.0));
-        diffuseColor.rgb += 0.016;`,
+        diffuseColor.rgb += 0.012;`,
       )
       .replace(
         '#include <lights_fragment_end>',
@@ -673,18 +852,18 @@ function makeFoliageMaterial(skyColor: THREE.Color, pinnate: number): THREE.Mesh
         vec3 lSun = normalize(vec3(0.45, 0.72, 0.52));
         vec3 lH = normalize(lV + lSun);
         vec3 lWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float cuticle = pow(max(dot(lWn, lH), 0.0), 28.0) * 0.16;
-        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.5) * 0.22 + smoothstep(0.45, 1.0, vLeafUv.y) * 0.06;
+        float cuticle = pow(max(dot(lWn, lH), 0.0), 26.0) * 0.14;
+        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.6) * 0.16;
         vec3 lEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-        totalEmissiveRadiance += (vec3(0.68, 0.92, 0.34) * subsurf + uSkyColor * cuticle)
-          * clamp(dot(lEnergy, vec3(0.333)) * 1.4, 0.04, 1.15);`,
+        totalEmissiveRadiance += (vec3(0.58, 0.72, 0.30) * subsurf + uSkyColor * cuticle)
+          * clamp(dot(lEnergy, vec3(0.333)) * 1.35, 0.04, 1.05);`,
       );
   };
   return material;
 }
 
 /** Leaves around the bowl and the path, out of the way of who walks there and of the view of the falls. */
-function buildPlants(leaf: THREE.BufferGeometry, count: number, sizes: [number, number], seed: number, skyColor: THREE.Color, pinnate: number): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildPlants(leaf: THREE.BufferGeometry, texture: THREE.Texture, count: number, sizes: [number, number], seed: number, skyColor: THREE.Color): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(seed);
   const [small, big] = sizes;
   const spots: THREE.Matrix4[] = [];
@@ -700,8 +879,8 @@ function buildPlants(leaf: THREE.BufferGeometry, count: number, sizes: [number, 
     const size = small + rand() * (big - small);
     spots.push(placeAt(x, y - 0.06, z, [(rand() - 0.5) * 0.2, rand() * 6, (rand() - 0.5) * 0.2], [size, size, size]));
   }
-  const mesh = new THREE.InstancedMesh(leaf, makeFoliageMaterial(skyColor, pinnate), spots.length);
-  const greens = [colour('#7cb860'), colour('#96cb6c'), colour('#649c50'), colour('#aad472')];
+  const mesh = new THREE.InstancedMesh(leaf, makeFoliageMaterial(texture, skyColor), spots.length);
+  const greens = [colour('#99ab78'), colour('#a9b682'), colour('#869a6a'), colour('#b6be8e')];
   spots.forEach((matrix, i) => {
     mesh.setMatrixAt(i, matrix);
     mesh.setColorAt(i, greens[i % greens.length]);
@@ -777,8 +956,10 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const noise = makeNoiseTexture();
   const rock = paintTexture(512, 512, 31, paintRock);
   const moss = paintTexture(512, 512, 12, paintMoss);
-  moss.wrapS = moss.wrapT = THREE.ClampToEdgeWrapping;
-  moss.anisotropy = rock.anisotropy = 1;
+  const fernTex = paintTexture(256, 256, 41, paintFernFrond);
+  const taroTex = paintTexture(256, 256, 42, paintTaroLeaf);
+  moss.wrapS = moss.wrapT = fernTex.wrapS = fernTex.wrapT = taroTex.wrapS = taroTex.wrapT = THREE.ClampToEdgeWrapping;
+  moss.anisotropy = rock.anisotropy = fernTex.anisotropy = taroTex.anisotropy = 1;
   const strands = paintTexture(512, 512, 5, paintStrands);
   strands.colorSpace = THREE.NoColorSpace;
   const soft = paintTexture(128, 128, 1, paintMist);
@@ -799,8 +980,8 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
     stones: buildStones(rock, horizon),
     path: new THREE.Mesh(buildPath(), makeMatte({ map: hillside, vertexColors: true, side: THREE.DoubleSide })),
     visitor: new THREE.Mesh(buildVisitor(), makeMatte({ vertexColors: true })),
-    ferns: buildPlants(makeFernClumpGeometry(), Math.round(90 * plants), [0.9, 1.8], 61, skyColor, 1),
-    leaves: buildPlants(makeBroadleafClusterGeometry(), Math.round(60 * plants), [0.9, 1.9], 62, skyColor, 0),
+    ferns: buildPlants(makeCutoutClumpGeometry(7, 0.78, 0.36, 0.72, 0.04), fernTex, Math.round(90 * plants), [0.9, 1.8], 61, skyColor),
+    leaves: buildPlants(makeCutoutClumpGeometry(5, 0.86, 0.62, 0.56, 0.1), taroTex, Math.round(60 * plants), [0.9, 1.9], 62, skyColor),
     pool: new THREE.Mesh(buildPool(), pool),
     falls: new THREE.Mesh(buildFalls(), makeFallsMaterial(strands, time, skyColor)),
     mist: new THREE.Mesh(buildMist(), mist),
@@ -836,6 +1017,7 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
         if (part instanceof THREE.InstancedMesh) part.dispose();
       });
       [noise, rock, moss, strands, soft].forEach((texture) => texture.dispose());
+      [fernTex, taroTex].forEach((texture) => texture.dispose());
     },
   };
 }
