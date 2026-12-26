@@ -517,10 +517,10 @@ export function GardenHero({
             </div>
           )}
 
-          <div className={cn('flex gap-2 lg:items-center', exploring && 'w-full')}>
+          <div className={cn('flex gap-1.5 min-[360px]:gap-2 lg:items-center', exploring && 'w-full')}>
             {exploring && (
-              <button {...menuButton('places')} className={cn(paperLabel, 'flex-1 whitespace-nowrap px-2 min-[360px]:px-4')}>
-                <Signpost className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <button {...menuButton('places')} className={cn(paperLabel, 'min-w-0 flex-1 whitespace-nowrap px-1.5 text-[13px] min-[360px]:px-2 min-[360px]:text-sm sm:px-4')}>
+                <Signpost className="h-4 w-4 shrink-0 max-[359px]:hidden" aria-hidden="true" />
                 {t('Pergi ke', 'Go to')}
               </button>
             )}
@@ -530,13 +530,13 @@ export function GardenHero({
               onClick={(event) => onToggleCameraMode(event.nativeEvent)}
               className={cn(
                 exploring
-                  ? cn(paperLabel, 'px-2 min-[360px]:px-4')
+                  ? cn(paperLabel, 'min-w-0 px-1.5 text-[13px] min-[360px]:px-2 min-[360px]:text-sm sm:px-4')
                   : cn(mainLabel, 'disabled:cursor-not-allowed disabled:opacity-60 lg:flex-none'),
                 'flex-1 whitespace-nowrap',
               )}
             >
               {exploring ? (
-                <Armchair className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <Armchair className="h-4 w-4 shrink-0 max-[359px]:hidden" aria-hidden="true" />
               ) : (
                 <Footprints className="h-5 w-5 shrink-0" aria-hidden="true" />
               )}
@@ -553,7 +553,7 @@ export function GardenHero({
                 type="button"
                 aria-pressed={flashlightOn}
                 onClick={onToggleFlashlight}
-                className={cn(paperLabel, 'min-h-[44px] min-w-[44px] shrink-0 px-2.5 md:px-4', flashlightOn && labelOn)}
+                className={cn(paperLabel, 'w-11 shrink-0 px-0 md:w-auto md:px-4 [@media(max-height:500px)]:w-11 [@media(max-height:500px)]:px-0', flashlightOn && labelOn)}
               >
                 {flashlightOn ? (
                   <Flashlight className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -563,7 +563,7 @@ export function GardenHero({
                 <span className="sr-only md:not-sr-only [@media(max-height:500px)]:sr-only">{t('Senter', 'Flashlight')}</span>
               </button>
             )}
-            <button {...menuButton('settings')} className={cn(paperLabel, 'relative w-12 shrink-0 px-0 md:w-auto md:px-4 [@media(max-height:500px)]:w-12 [@media(max-height:500px)]:px-0')}>
+            <button {...menuButton('settings')} className={cn(paperLabel, 'relative w-11 shrink-0 px-0 min-[360px]:w-12 md:w-auto md:px-4 [@media(max-height:500px)]:w-12 [@media(max-height:500px)]:px-0')}>
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="sr-only md:not-sr-only [@media(max-height:500px)]:sr-only">{t('Pengaturan', 'Settings')}</span>
               {player.playing && (

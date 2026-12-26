@@ -2022,7 +2022,7 @@ export function TamanStage({
     scene.add(fill);
 
     // Always mounted with intensity 0 so toggling never triggers a shader recompile
-    const torch = new THREE.SpotLight('#fff0c8', 0, 26, Math.PI / 5.5, 0.58, 1.35);
+    const torch = new THREE.SpotLight('#fff0c8', 0, 36, Math.PI / 6.2, 0.56, 1.2);
     scene.add(torch, torch.target);
     worldHandle.setFlashlightTaken(propsRef.current.hasFlashlight);
 
@@ -2693,9 +2693,9 @@ export function TamanStage({
       const torchTarget =
         isExplore && propsRef.current.hasFlashlight && propsRef.current.flashlightOn
           ? targetResolved === 'malam'
-            ? 18
+            ? 28
             : targetResolved === 'sore'
-              ? 10
+              ? 12
               : 4.5
           : 0;
       torch.intensity = reduced ? torchTarget : damp(torch.intensity, torchTarget, 12, dt);
@@ -3269,13 +3269,14 @@ export function TamanStage({
       document.removeEventListener('visibilitychange', onVisibility);
       reducedMedia.removeEventListener('change', onReducedChange);
 
-      scene.remove(worldHandle.group, riceValley.group, canal.group, feederCanal.group, waterfall.group);
+      scene.remove(worldHandle.group, riceValley.group, canal.group, feederCanal.group, waterfall.group, torch, torch.target);
       worldHandle.dispose();
       riceValley.dispose();
       canal.dispose();
       feederCanal.dispose();
       waterfall.dispose();
       ridges.forEach((ridge) => ridge.dispose());
+      torch.dispose();
 
       const disposeMaterial = (mat: THREE.Material) => {
         if (mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshBasicMaterial || mat instanceof THREE.PointsMaterial || mat instanceof THREE.SpriteMaterial) {
