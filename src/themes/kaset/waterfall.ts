@@ -78,21 +78,37 @@ function cliffTopY(angle: number): number {
 }
 
 function paintRock(ctx: CanvasRenderingContext2D, rand: () => number) {
-  ctx.fillStyle = '#c9c9bd';
+  ctx.fillStyle = '#b9bbb1';
   ctx.fillRect(0, 0, 512, 512);
-  for (let i = 0; i < 2600; i++) {
-    const v = 110 + rand() * 145;
-    ctx.fillStyle = `rgba(${v},${v},${v - 16},0.2)`;
-    ctx.fillRect(rand() * 512, rand() * 512, 1 + rand() * 4, 8 + rand() * 60);
-  }
-  for (let i = 0; i < 240; i++) {
-    ctx.strokeStyle = `rgba(34,34,26,${0.15 + rand() * 0.35})`;
-    ctx.lineWidth = 1 + rand() * 3;
+  // Stratified volcanic rock blocks for crisp geological facets
+  for (let i = 0; i < 160; i++) {
     const x = rand() * 512;
     const y = rand() * 512;
+    const w = 18 + rand() * 72;
+    const h = 10 + rand() * 34;
+    const v = 138 + rand() * 82;
+    ctx.fillStyle = `rgba(${v},${v + 2},${v - 8},${0.16 + rand() * 0.22})`;
+    ctx.fillRect(x, y, w, h);
+  }
+  // Vertical wet seepage streaks and mineral speckles
+  for (let i = 0; i < 2800; i++) {
+    const v = 95 + rand() * 155;
+    ctx.fillStyle = `rgba(${v},${v},${v - 14},0.19)`;
+    ctx.fillRect(rand() * 512, rand() * 512, 1 + rand() * 3.5, 6 + rand() * 54);
+  }
+  // Crisp dark rock fractures
+  for (let i = 0; i < 320; i++) {
+    ctx.strokeStyle = `rgba(24,27,21,${0.18 + rand() * 0.36})`;
+    ctx.lineWidth = 0.8 + rand() * 2.2;
+    let x = rand() * 512;
+    let y = rand() * 512;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.lineTo(x + (rand() - 0.5) * 26, y + 20 + rand() * 70);
+    for (let s = 0; s < 3; s++) {
+      x += (rand() - 0.5) * 22;
+      y += 10 + rand() * 28;
+      ctx.lineTo(x, y);
+    }
     ctx.stroke();
   }
 }
@@ -101,9 +117,9 @@ function buildCliff(): THREE.BufferGeometry {
   const ACROSS = 96;
   const UP = 34;
   const SPAN = 1.72;
-  const rock = [colour('#6d6a58'), colour('#565546'), colour('#857d66')];
-  const moss = [colour('#6f9a36'), colour('#8fbd45'), colour('#4c7a2c')];
-  const wet = colour('#2f3228');
+  const rock = [colour('#605e50'), colour('#47473c'), colour('#7c7663')];
+  const moss = [colour('#659631'), colour('#8cc240'), colour('#3f6c25')];
+  const wet = colour('#22261f');
   const grass = colour('#2b4a20');
   const sheet = new Sheet();
   // The last three rows lie back over the top, like the grass above a cliff
@@ -131,22 +147,44 @@ function buildCliff(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** Strings of leaves of different lengths, thickest in the middle, so that no card shows its edge. */
+/** Strings of leaves of different lengths with tapered tips, so that no card shows a flat edge. */
 function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
-  for (let i = 0; i < 120; i++) {
-    const x = 10 + rand() * 236;
-    const middle = 1 - Math.abs(x - 128) / 128;
-    const from = rand() * 60 * (1.5 - middle);
-    const length = (40 + rand() * 190) * (0.35 + 0.65 * middle);
+  // Irregular upper foliage cushion so the top never forms a horizontal bar
+  for (let i = 0; i < 55; i++) {
+    const u = rand() * 2 - 1;
+    const x = 128 + u * 96;
+    const arch = (1 - u * u) * 0.7 + 0.3;
+    const y = 32 + (1 - arch) * 58 + rand() * 72;
     const shade = rand();
-    const base = shade > 0.66 ? [156, 196, 78] : shade > 0.33 ? [104, 150, 52] : [70, 112, 42];
-    for (let down = 0; down < length; down += 4) {
+    const base = shade > 0.6 ? [146, 188, 62] : shade > 0.28 ? [92, 144, 42] : [50, 88, 30];
+    ctx.fillStyle = `rgba(${base[0]},${base[1]},${base[2]},0.85)`;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 5 + rand() * 11 * arch, 4 + rand() * 9, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Distinct hanging vine tendrils tapering to separated fine tips
+  for (let i = 0; i < 86; i++) {
+    const x = 18 + rand() * 220;
+    const middle = clamp(1 - Math.abs(x - 128) / 114, 0, 1);
+    const from = 16 + (1 - middle) * 74 + rand() * 68;
+    const length = Math.min(498 - from, (68 + rand() * 345) * (0.28 + 0.72 * middle));
+    if (length < 24) continue;
+    const shade = rand();
+    const base = shade > 0.64 ? [166, 206, 72] : shade > 0.3 ? [104, 156, 48] : [54, 96, 36];
+    let sway = (rand() - 0.5) * 3;
+    for (let down = 0; down < length; down += 4.5) {
+      const t = down / length;
       const y = from + down;
-      ctx.fillStyle = `rgb(${base.map((channel) => Math.round(channel * (0.72 + 0.4 * rand()))).join(',')})`;
+      // Sparse lower droplets so the curtain bottom breaks into wispy points
+      if (t > 0.68 && rand() < (t - 0.65) * 1.15) continue;
+      sway += (rand() - 0.5) * 2.2;
+      const taper = 1 - smoothstep(t, 0.48, 1);
+      const light = 0.68 + 0.44 * (1 - t * 0.45) * rand();
+      ctx.fillStyle = `rgba(${base.map((ch) => Math.min(255, Math.round(ch * light))).join(',')},${clamp(1.05 - t * 0.35, 0.35, 1)})`;
       ctx.beginPath();
       ctx.ellipse(
-        x + Math.sin(y * 0.05 + i) * 4 + (rand() - 0.5) * 5, y,
-        1.6 + (1 - down / length) * 6 * rand(), 3 + rand() * 3, (rand() - 0.5) * 2.4, 0, Math.PI * 2,
+        clamp(x + Math.sin(y * 0.045 + i) * 4 + sway, 8, 248), y,
+        0.9 + taper * (1.8 + rand() * 3.4), 1.6 + taper * (1.8 + rand() * 2.8), (rand() - 0.5) * 2.2, 0, Math.PI * 2,
       );
       ctx.fill();
     }
@@ -161,12 +199,13 @@ function buildMoss(texture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeom
     const top = cliffTopY(angle);
     if (inFall(angle) > 0.35) continue;
     const y = lerp(1.6, top + 0.35, rand() ** 0.7);
-    const { x, z } = onCliff(angle, y, 0.22);
-    const width = 1.5 + rand() * 2.2;
-    const height = Math.min(y + 0.2, 1.8 + rand() * 3);
+    const narrowPillar = inFall(angle) > 0.04 || Math.abs(angle) < 0.09;
+    const { x, z } = onCliff(angle, y, narrowPillar ? 0.09 + rand() * 0.06 : 0.08 + rand() * 0.14);
+    const width = narrowPillar ? 0.72 + rand() * 0.68 : 1.3 + rand() * 1.9;
+    const height = Math.min(y + 0.18, narrowPillar ? 1.5 + rand() * 2.1 : 1.8 + rand() * 3.0);
     cards.push({
-      matrix: placeAt(x, y, z, [0.06, angle + Math.PI + (rand() - 0.5) * 0.7, 0], [width, height, 1]),
-      tint: new THREE.Color().setHSL(0.22 + rand() * 0.08, 0.5 * rand(), 0.5 + rand() * 0.45),
+      matrix: placeAt(x, y, z, [0.06 + (rand() - 0.5) * 0.08, angle + Math.PI + (rand() - 0.5) * 0.65, (rand() - 0.5) * 0.14], [width, height, 1]),
+      tint: new THREE.Color().setHSL(0.22 + rand() * 0.08, 0.38 + 0.28 * rand(), 0.54 + rand() * 0.42),
     });
   }
   // Nearest first: leaves behind other leaves are then skipped, and most of the moss lies behind other moss
@@ -183,17 +222,18 @@ function buildMoss(texture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeom
   return mesh;
 }
 
-/** Long soft strands, light and dark. */
+/** Long soft strands and fine silk water filaments, light and dark. */
 function paintStrands(ctx: CanvasRenderingContext2D, rand: () => number) {
-  ctx.fillStyle = '#777';
-  ctx.fillRect(0, 0, 256, 512);
-  for (let i = 0; i < 420; i++) {
-    const v = rand() > 0.45 ? 255 : 30;
-    const alpha = 0.1 + rand() * 0.3;
-    const x = rand() * 256;
+  ctx.fillStyle = '#707478';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 560; i++) {
+    const fine = rand() > 0.35;
+    const v = rand() > 0.4 ? 255 : 26;
+    const alpha = fine ? 0.14 + rand() * 0.34 : 0.08 + rand() * 0.22;
+    const x = rand() * 512;
     const y = rand() * 512;
-    const height = 90 + rand() * 330;
-    const width = 3 + rand() * rand() * 34;
+    const height = fine ? 70 + rand() * 290 : 120 + rand() * 340;
+    const width = fine ? 1.5 + rand() * 5.5 : 8 + rand() * rand() * 28;
     const strand = ctx.createLinearGradient(x, 0, x + width, 0);
     strand.addColorStop(0, `rgba(${v},${v},${v},0)`);
     strand.addColorStop(0.5, `rgba(${v},${v},${v},${alpha})`);
@@ -242,13 +282,15 @@ function makeFallsMaterial(strands: THREE.Texture, time: { value: number }): THR
         `
         float t = vColor.g;
         vec2 at = vec2(vMapUv.x * max(0.35, vColor.r), vMapUv.y);
-        float slow = texture2D(map, vec2(at.x * 1.1, at.y * 0.55 - uTime * 0.42)).r;
-        float quick = texture2D(map, vec2(at.x * 1.9 + 0.4, at.y * 0.8 - uTime * 0.68)).r;
-        float strand = smoothstep(0.36, 0.68, (slow + quick) * 0.55 + t * 0.07);
-        float edge = smoothstep(0.0, 0.17, vMapUv.x + (slow - 0.5) * 0.22)
-          * smoothstep(0.0, 0.17, 1.0 - vMapUv.x + (quick - 0.5) * 0.22);
-        diffuseColor.rgb = mix(vec3(0.38, 0.56, 0.62), vec3(0.97, 1.0, 1.0), strand);
-        diffuseColor.a = edge * clamp(0.5 + strand * 0.5 + t * 0.15, 0.0, 1.0);`,
+        float slow = texture2D(map, vec2(at.x * 1.15, at.y * 0.52 - uTime * 0.42)).r;
+        float quick = texture2D(map, vec2(at.x * 2.15 + 0.4, at.y * 0.85 - uTime * 0.7)).r;
+        float silk = pow(clamp((slow + quick) * 0.55 + t * 0.08, 0.0, 1.0), 1.25);
+        float strand = smoothstep(0.33, 0.72, silk);
+        float spray = smoothstep(0.76, 1.0, t) * 0.25;
+        float edge = smoothstep(0.0, 0.18, vMapUv.x + (slow - 0.5) * 0.24)
+          * smoothstep(0.0, 0.18, 1.0 - vMapUv.x + (quick - 0.5) * 0.24);
+        diffuseColor.rgb = mix(vec3(0.41, 0.62, 0.68), vec3(0.98, 1.0, 1.0), clamp(strand + spray, 0.0, 1.0));
+        diffuseColor.a = edge * clamp(0.46 + strand * 0.52 + t * 0.18, 0.0, 1.0);`,
       )
       // Water scatters light: it is never dark on the side away from the sun
       .replace(
@@ -283,13 +325,15 @@ function buildPool(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-function paintMist(ctx: CanvasRenderingContext2D) {
-  const soft = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-  soft.addColorStop(0, 'rgba(255,255,255,0.8)');
-  soft.addColorStop(0.45, 'rgba(255,255,255,0.32)');
-  soft.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = soft;
-  ctx.fillRect(0, 0, 64, 64);
+function paintMist(ctx: CanvasRenderingContext2D, rand: () => number) {
+  for (const [ox, oy, rad, alpha] of [[64, 66, 54, 0.72], [44, 62, 34, 0.45], [84, 62, 34, 0.45], [64, 48, 36, 0.4]]) {
+    const soft = ctx.createRadialGradient(ox + (rand() - 0.5) * 4, oy, 0, ox, oy, rad);
+    soft.addColorStop(0, `rgba(245,252,255,${alpha})`);
+    soft.addColorStop(0.5, `rgba(240,250,255,${alpha * 0.36})`);
+    soft.addColorStop(1, 'rgba(240,250,255,0)');
+    ctx.fillStyle = soft;
+    ctx.fillRect(0, 0, 128, 128);
+  }
 }
 
 function buildMist(): THREE.BufferGeometry {
@@ -310,7 +354,7 @@ function buildMist(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-function buildStones(): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildStones(rockTexture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(808);
   const stones: THREE.Matrix4[] = [];
   const stone = (x: number, z: number, size: number, lift = 0, tall = 1) => {
@@ -331,7 +375,29 @@ function buildStones(): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material
     if (Math.hypot(x - CURUG_VIEW.x, z - CURUG_VIEW.z) < CURUG_VIEW.radius + 0.5) continue;
     stone(x, z, 0.35 + rand() * 0.6);
   }
-  const mesh = new THREE.InstancedMesh(makeMossyBoulderGeometry(), makeMatte({ vertexColors: true }), stones.length);
+  const geo = makeMossyBoulderGeometry();
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  const norm = geo.attributes.normal as THREE.BufferAttribute;
+  const col = geo.attributes.color as THREE.BufferAttribute;
+  const uvs = new Float32Array(pos.count * 2);
+  const darkRock = colour('#393f38');
+  const midRock = colour('#595e54');
+  const mossShade = colour('#5e902e');
+  const mossBright = colour('#93c746');
+  const tmp = new THREE.Color();
+  for (let i = 0; i < pos.count; i++) {
+    const [vx, vy, vz] = [pos.getX(i), pos.getY(i), pos.getZ(i)];
+    const side = clamp(1 - Math.abs(norm.getY(i)), 0, 1);
+    uvs[i * 2] = vx * 1.1 + vz * 0.85;
+    uvs[i * 2 + 1] = lerp(vz * 1.15, vy * 1.25, side);
+    const up = clamp((norm.getY(i) - 0.12) * 1.45, 0, 1);
+    const patch = fbm2(vx * 3.8 + 4, vz * 3.8 + 9);
+    tmp.copy(darkRock).lerp(midRock, patch);
+    tmp.lerp(mossShade.clone().lerp(mossBright, clamp(up * 0.8 + patch * 0.4, 0, 1)), clamp(up * (0.7 + 0.45 * patch), 0, 1));
+    col.setXYZ(i, tmp.r, tmp.g, tmp.b);
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+  const mesh = new THREE.InstancedMesh(geo, makeMatte({ map: rockTexture, vertexColors: true }), stones.length);
   stones.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
   return mesh;
 }
@@ -429,21 +495,22 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const time = { value: 0 };
   const noise = makeNoiseTexture();
   const rock = paintTexture(512, 512, 31, paintRock);
-  const moss = paintTexture(256, 256, 12, paintMoss);
+  const moss = paintTexture(256, 512, 12, paintMoss);
+  moss.wrapS = moss.wrapT = THREE.ClampToEdgeWrapping;
   moss.anisotropy = rock.anisotropy = 1;
-  const strands = paintTexture(256, 512, 5, paintStrands);
+  const strands = paintTexture(512, 512, 5, paintStrands);
   strands.colorSpace = THREE.NoColorSpace;
-  const soft = paintTexture(64, 64, 1, paintMist);
-  const pool = makeWaterMaterial({ deep: '#057f83', horizon, noise, time, shine: 0.17, waves: 1 });
+  const soft = paintTexture(128, 128, 1, paintMist);
+  const pool = makeWaterMaterial({ deep: '#04767a', horizon, noise, time, shine: 0.14, waves: 1.35 });
   const mist = new THREE.MeshBasicMaterial({
-    map: soft, color: horizon.clone(), transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
+    map: soft, color: horizon.clone(), transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide,
   });
   const white = colour('#ffffff');
 
   const parts: Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>> = {
     cliff: new THREE.Mesh(buildCliff(), makeMatte({ map: rock, vertexColors: true, side: THREE.DoubleSide })),
     moss: buildMoss(moss),
-    stones: buildStones(),
+    stones: buildStones(rock),
     path: new THREE.Mesh(buildPath(), makeMatte({ map: hillside, vertexColors: true, side: THREE.DoubleSide })),
     visitor: new THREE.Mesh(buildVisitor(), makeMatte({ vertexColors: true })),
     ferns: buildPlants(makeFernClumpGeometry(), Math.round(90 * plants), [0.9, 1.8], 61),
