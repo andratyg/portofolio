@@ -3221,8 +3221,7 @@ export function buildBogorOutdoorWorld(
     tree.y = rootY(tree.x, tree.z);
   }
 
-  const besideTerraces = ({ x, z }: { x: number; z: number }) =>
-    !isOnPaddySlope(x, z) && !isNearFeederCanal(x, z, 0.65);
+  const besideTerraces = ({ x, z }: { x: number; z: number }) => !isOnPaddySlope(x, z);
   forestPositions.splice(0, Infinity, ...forestPositions.filter(besideTerraces));
 
   const backHills = plantBackHills(plants, forestPositions);
@@ -3250,11 +3249,15 @@ export function buildBogorOutdoorWorld(
     makeMatte({ map: foliageTex, alphaTest: 0.42, vertexColors: true, side: THREE.DoubleSide }, true),
   );
 
-  const trees0 = forestPositions.filter((t) => t.variant === 0);
-  const trees1 = forestPositions.filter((t) => t.variant === 1);
+  // Filter out feeder-canal trees only after keeping the original RNG tilt and palette index for all others
+  const treeDraws = forestPositions
+    .map((tp, idx) => ({ tp, idx, tilt: (forestRand() - 0.5) * 0.06 }))
+    .filter(({ tp }) => !isNearFeederCanal(tp.x, tp.z, 0.65));
+  const trees0 = treeDraws.filter(({ tp }) => tp.variant === 0);
+  const trees1 = treeDraws.filter(({ tp }) => tp.variant === 1);
   const fTrunkMesh0 = new THREE.InstancedMesh(trunkArch0.geometry, fTrunkMat, trees0.length);
   const fTrunkMesh1 = new THREE.InstancedMesh(trunkArch1.geometry, fTrunkMat, trees1.length);
-  const crownCount = forestPositions.length * 5;
+  const crownCount = treeDraws.length * 5;
   const fCrownMesh = new THREE.InstancedMesh(foliageClusterGeo, fCrownMat, crownCount + backHills.bushes.length);
 
   const fPalette = [
@@ -3266,9 +3269,9 @@ export function buildBogorOutdoorWorld(
 
   let idx0 = 0;
   let idx1 = 0;
-  forestPositions.forEach((tp, idx) => {
+  treeDraws.forEach(({ tp, idx, tilt }, drawIdx) => {
     dummy.position.set(tp.x, tp.y, tp.z);
-    dummy.rotation.set(0, tp.ry, (forestRand() - 0.5) * 0.06);
+    dummy.rotation.set(0, tp.ry, tilt);
     dummy.scale.set(tp.s, tp.h, tp.s);
     dummy.updateMatrix();
     if (tp.variant === 0) {
@@ -3289,7 +3292,7 @@ export function buildBogorOutdoorWorld(
       dummy.rotation.set(tip.rx, tp.ry + ti * 1.25, tip.rz);
       dummy.scale.set(cs, cs * 0.9, cs);
       dummy.updateMatrix();
-      const ci = idx * 5 + ti;
+      const ci = drawIdx * 5 + ti;
       fCrownMesh.setMatrixAt(ci, dummy.matrix);
       fCrownMesh.setColorAt(ci, fPalette[(idx + ti) % fPalette.length]);
     });
