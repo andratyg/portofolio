@@ -50,6 +50,8 @@ export interface TamanStageProps {
   flipped: boolean;
   workspaceOpen?: boolean;
   cameraMode?: CameraMode;
+  hasFlashlight?: boolean;
+  flashlightOn?: boolean;
   moveInputRef?: MutableRefObject<{ x: number; y: number }>;
   /** Filled in while the scene is running. */
   apiRef?: MutableRefObject<StageApi | null>;
@@ -62,6 +64,8 @@ export interface TamanStageProps {
   onCameraModeChange?: (mode: CameraMode) => void;
   onNearbyTargetChange?: (target: InteractTarget | null) => void;
   onPointerLockChange?: (locked: boolean) => void;
+  onPickupFlashlight?: () => void;
+  onToggleFlashlight?: () => void;
   onEasterEgg?: () => void;
   onStatusChange?: (status: StageStatus) => void;
 }
@@ -1635,6 +1639,8 @@ export function TamanStage({
   flipped,
   workspaceOpen = false,
   cameraMode = 'seated',
+  hasFlashlight = false,
+  flashlightOn = false,
   moveInputRef,
   apiRef,
   soundPlay,
@@ -1646,6 +1652,8 @@ export function TamanStage({
   onCameraModeChange,
   onNearbyTargetChange,
   onPointerLockChange,
+  onPickupFlashlight,
+  onToggleFlashlight,
   onEasterEgg,
   onStatusChange,
 }: TamanStageProps) {
@@ -1662,6 +1670,8 @@ export function TamanStage({
     flipped,
     workspaceOpen,
     cameraMode,
+    hasFlashlight,
+    flashlightOn,
     moveInputRef,
     apiRef,
     soundPlay,
@@ -1673,6 +1683,8 @@ export function TamanStage({
     onCameraModeChange,
     onNearbyTargetChange,
     onPointerLockChange,
+    onPickupFlashlight,
+    onToggleFlashlight,
     onEasterEgg,
     onStatusChange,
   });
@@ -1683,6 +1695,8 @@ export function TamanStage({
     flipped,
     workspaceOpen,
     cameraMode,
+    hasFlashlight,
+    flashlightOn,
     moveInputRef,
     apiRef,
     soundPlay,
@@ -1694,6 +1708,8 @@ export function TamanStage({
     onCameraModeChange,
     onNearbyTargetChange,
     onPointerLockChange,
+    onPickupFlashlight,
+    onToggleFlashlight,
     onEasterEgg,
     onStatusChange,
   };
@@ -1713,6 +1729,7 @@ export function TamanStage({
     onWorkspaceToggle?: (open: boolean) => void;
     onCameraModeSwitch?: (mode: CameraMode) => void;
     setResolvedTime?: (rt: ResolvedTime) => void;
+    setFlashlightTaken?: (taken: boolean) => void;
   }>({});
 
   // Sync resolved time mode
@@ -1750,6 +1767,12 @@ export function TamanStage({
     hooksRef.current.onCameraModeSwitch?.(cameraMode);
     hooksRef.current.requestRender?.();
   }, [cameraMode]);
+
+  // Hide the world pickup once taken, and redraw when toggled
+  useEffect(() => {
+    hooksRef.current.setFlashlightTaken?.(hasFlashlight);
+    hooksRef.current.requestRender?.();
+  }, [hasFlashlight, flashlightOn]);
 
   // Refresh dynamic stationery textures when portfolio data updates
   useEffect(() => {
@@ -1997,6 +2020,11 @@ export function TamanStage({
     const fill = new THREE.DirectionalLight('#d7ebe5', FILL_INTENSITY);
     fill.position.set(4, 3.5, 6);
     scene.add(fill);
+
+    // Always mounted with intensity 0 so toggling never triggers a shader recompile
+    const torch = new THREE.SpotLight('#fff0c8', 0, 26, Math.PI / 5.5, 0.58, 1.35);
+    scene.add(torch, torch.target);
+    worldHandle.setFlashlightTaken(propsRef.current.hasFlashlight);
 
     // Wooden terrace desk surface (top y = 0)
     const deskMat = new THREE.MeshStandardMaterial({
@@ -2365,9 +2393,10 @@ export function TamanStage({
       requestRender();
     };
 
-    /** What E does next to a sign or the chair. */
+    /** What E does next to a sign, the flashlight pickup, or the chair. */
     const pressNearby = () => {
       if (activeNearbyTarget?.kind === 'workspace') propsRef.current.onOpenWorkspace?.(activeNearbyTarget.tab);
+      else if (activeNearbyTarget?.kind === 'flashlight') propsRef.current.onPickupFlashlight?.();
       else if (activeNearbyTarget) propsRef.current.onCameraModeChange?.('seated');
     };
 
@@ -2595,11 +2624,12 @@ export function TamanStage({
         playerPos.y = reduced ? targetGroundY : damp(playerPos.y, targetGroundY, 12.0, dt);
         groundSettling = !reduced && Math.abs(playerPos.y - targetGroundY) > 0.002;
 
-        // Proximity interactable check (workspace signposts & desk chair)
+        // Proximity interactable check (workspace signposts, flashlight pickup & desk chair)
         let bestId: string | null = null;
         let bestTarget: InteractTarget | null = null;
         let bestDist = Infinity;
         for (const item of worldHandle.interactables) {
+          if (item.id === 'pickup-flashlight' && propsRef.current.hasFlashlight) continue;
           const dist = Math.hypot(playerPos.x - item.position.x, playerPos.z - item.position.z);
           if (dist <= item.radius && dist < bestDist) {
             bestDist = dist;
@@ -2660,9 +2690,24 @@ export function TamanStage({
       camera.getWorldDirection(tmpForward);
       tmpRight.crossVectors(tmpForward, camera.up).normalize();
 
+      const torchTarget =
+        isExplore && propsRef.current.hasFlashlight && propsRef.current.flashlightOn
+          ? targetResolved === 'malam'
+            ? 18
+            : targetResolved === 'sore'
+              ? 10
+              : 4.5
+          : 0;
+      torch.intensity = reduced ? torchTarget : damp(torch.intensity, torchTarget, 12, dt);
+      if (torch.intensity > 0.01) {
+        torch.position.copy(camera.position).addScaledVector(tmpRight, 0.24).addScaledVector(camera.up, -0.18);
+        torch.target.position.copy(camera.position).addScaledVector(tmpForward, 12);
+      }
+
       // Update inspectable props
       const isFlipped = propsRef.current.flipped;
       let moving =
+        Math.abs(torch.intensity - torchTarget) > 0.05 ||
         Math.abs(curLaptopHover - laptopHoverTarget) > 0.002 ||
         Math.abs(exploreBlend - exploreTarget) > 0.002 ||
         Math.abs(seatedYaw - seatedYawTarget) > 0.001 ||
@@ -2936,8 +2981,11 @@ export function TamanStage({
       if (wasDrag || propsRef.current.workspaceOpen) return;
 
       if (propsRef.current.cameraMode === 'explore') {
-        // While the mouse turns the view, there is no cursor to press the button under the sign with
-        if (isPointerLocked && activeNearbyTarget?.kind === 'workspace' && isFacingSign(activeNearbyTarget.tab)) pressNearby();
+        // While the mouse turns the view, there is no cursor to press the button under the prompt with
+        if (isPointerLocked && activeNearbyTarget) {
+          if (activeNearbyTarget.kind === 'flashlight') pressNearby();
+          else if (activeNearbyTarget.kind === 'workspace' && isFacingSign(activeNearbyTarget.tab)) pressNearby();
+        }
         return;
       }
 
@@ -3011,6 +3059,7 @@ export function TamanStage({
           return;
         }
         if (e.code === 'KeyE') pressNearby();
+        else if (e.code === 'KeyF' && !e.repeat && propsRef.current.hasFlashlight) propsRef.current.onToggleFlashlight?.();
         else if (e.code === 'KeyR') propsRef.current.onCameraModeChange?.('seated');
         return;
       }
@@ -3086,6 +3135,11 @@ export function TamanStage({
       requestRender,
       setResolvedTime: (rt) => {
         targetResolved = rt;
+        requestRender();
+      },
+      setFlashlightTaken: (taken) => {
+        worldHandle.setFlashlightTaken(taken);
+        if (taken && activeNearbyId === 'pickup-flashlight') setNearby(null, null);
         requestRender();
       },
       onInspectPropChange: (id) => {

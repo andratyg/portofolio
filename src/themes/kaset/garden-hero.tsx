@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Armchair, ExternalLink, Footprints, Loader2, Music, Pause, Play, Signpost, SlidersHorizontal } from 'lucide-react';
+import { Armchair, ExternalLink, Flashlight, FlashlightOff, Footprints, Loader2, Music, Pause, Play, Signpost, SlidersHorizontal } from 'lucide-react';
 import { useAudioFX } from '@/components/providers/AudioFXContext';
 import { useT } from '@/components/site/ui';
 import { useFavouriteSong, useSpotifyPlayer, type Song } from '@/components/site/use-spotify-player';
@@ -34,12 +34,16 @@ export interface GardenHeroProps {
   cameraMode: CameraMode;
   pointerLocked: boolean;
   nearbyTarget: InteractTarget | null;
+  hasFlashlight: boolean;
+  flashlightOn: boolean;
   onTimeChange: (mode: TimeMode) => void;
   onToggleFlip: () => void;
   onPutBack: () => void;
   onQuickInspect: (id: InspectableId) => void;
   /** With the click itself, because the browser only gives the mouse away inside one. */
   onToggleCameraMode: (event: MouseEvent) => void;
+  onPickupFlashlight: () => void;
+  onToggleFlashlight: () => void;
   onMoveInput: (x: number, y: number) => void;
   onGoTo: (place: PlaceId, event: MouseEvent) => void;
   onOpenWorkspace: (tab: WorkspaceTab) => void;
@@ -341,11 +345,15 @@ export function GardenHero({
   cameraMode,
   pointerLocked,
   nearbyTarget,
+  hasFlashlight,
+  flashlightOn,
   onTimeChange,
   onToggleFlip,
   onPutBack,
   onQuickInspect,
   onToggleCameraMode,
+  onPickupFlashlight,
+  onToggleFlashlight,
   onMoveInput,
   onGoTo,
   onOpenWorkspace,
@@ -363,6 +371,8 @@ export function GardenHero({
   const exploring = cameraMode === 'explore';
   const held = DESK_PROPS.find(({ id }) => id === inspectedId);
   const nearbySign = exploring && nearbyTarget?.kind === 'workspace' ? nearbyTarget : null;
+  const nearbyFlashlight = exploring && !hasFlashlight && nearbyTarget?.kind === 'flashlight' ? nearbyTarget : null;
+  const shownKeys = hasFlashlight ? [...KEYS.slice(0, 3), ['F', 'senter', 'flashlight'] as const, ...KEYS.slice(3)] : KEYS;
 
   // A menu belongs to the board it was opened from
   useEffect(() => setMenu(null), [cameraMode, inspectedId, pointerLocked]);
@@ -452,7 +462,7 @@ export function GardenHero({
   } else if (pointerLocked) {
     board = (
       <p className={cn(woodBoard, 'mx-auto flex flex-wrap justify-center gap-x-5 gap-y-1 px-4 py-2.5 text-sm shadow-ink [@media(max-height:500px)]:w-fit')}>
-        {KEYS.map(([key, id, en]) => (
+        {shownKeys.map(([key, id, en]) => (
           <span key={key}>
             <kbd className="mr-1.5 font-code font-bold text-pop">{key}</kbd>
             {t(id, en)}
@@ -538,6 +548,21 @@ export function GardenHero({
                 {t('Karya', 'Work')}
               </button>
             )}
+            {exploring && hasFlashlight && (
+              <button
+                type="button"
+                aria-pressed={flashlightOn}
+                onClick={onToggleFlashlight}
+                className={cn(paperLabel, 'min-h-[44px] min-w-[44px] shrink-0 px-2.5 md:px-4', flashlightOn && labelOn)}
+              >
+                {flashlightOn ? (
+                  <Flashlight className="h-4 w-4 shrink-0" aria-hidden="true" />
+                ) : (
+                  <FlashlightOff className="h-4 w-4 shrink-0" aria-hidden="true" />
+                )}
+                <span className="sr-only md:not-sr-only [@media(max-height:500px)]:sr-only">{t('Senter', 'Flashlight')}</span>
+              </button>
+            )}
             <button {...menuButton('settings')} className={cn(paperLabel, 'relative w-12 shrink-0 px-0 md:w-auto md:px-4 [@media(max-height:500px)]:w-12 [@media(max-height:500px)]:px-0')}>
               <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="sr-only md:not-sr-only [@media(max-height:500px)]:sr-only">{t('Pengaturan', 'Settings')}</span>
@@ -602,6 +627,21 @@ export function GardenHero({
                     E
                   </kbd>
                   {t(`Buka ${nearbySign.labelId}`, `Open ${nearbySign.labelEn}`)}
+                </button>
+              )}
+              {!nearbySign && nearbyFlashlight && (
+                <button
+                  type="button"
+                  onClick={onPickupFlashlight}
+                  className={cn(mainLabel, 'pointer-events-auto')}
+                >
+                  <kbd
+                    aria-hidden="true"
+                    className="rounded-sm border-2 border-ink bg-sheet px-1.5 font-code text-sm leading-snug [@media(pointer:coarse)]:hidden"
+                  >
+                    E
+                  </kbd>
+                  {t(nearbyFlashlight.labelId, nearbyFlashlight.labelEn)}
                 </button>
               )}
             </div>

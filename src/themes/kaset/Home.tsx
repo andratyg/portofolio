@@ -89,6 +89,8 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
   const [cameraMode, setCameraMode] = useState<CameraMode>('seated');
   const [nearbyTarget, setNearbyTarget] = useState<InteractTarget | null>(null);
   const [pointerLocked, setPointerLocked] = useState(false);
+  const [hasFlashlight, setHasFlashlight] = useState(false);
+  const [flashlightOn, setFlashlightOn] = useState(false);
   const moveInputRef = useRef({ x: 0, y: 0 });
   const stageRef = useRef<StageApi | null>(null);
 
@@ -230,8 +232,22 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
 
   const toggleCameraMode = (event: MouseEvent) => {
     setInspectedId(null);
-    setCameraMode(cameraMode === 'seated' ? 'explore' : 'seated');
-    if (cameraMode === 'seated' && isMouseClick(event)) stageRef.current?.takeMouse();
+    const next = cameraMode === 'seated' ? 'explore' : 'seated';
+    setCameraMode(next);
+    if (next === 'seated') setFlashlightOn(false);
+    if (next === 'explore' && isMouseClick(event)) stageRef.current?.takeMouse();
+    play('toggle');
+  };
+
+  const pickupFlashlight = () => {
+    setHasFlashlight(true);
+    setFlashlightOn(true);
+    play('toggle');
+  };
+
+  const toggleFlashlight = () => {
+    if (!hasFlashlight) return;
+    setFlashlightOn((v) => !v);
     play('toggle');
   };
 
@@ -266,14 +282,21 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
               flipped={flipped}
               workspaceOpen={workspaceOpen}
               cameraMode={cameraMode}
+              hasFlashlight={hasFlashlight}
+              flashlightOn={flashlightOn}
               moveInputRef={moveInputRef}
               apiRef={stageRef}
               soundPlay={play}
               onInspectChange={setInspectedId}
               onHoverChange={setHoveredId}
-              onCameraModeChange={setCameraMode}
+              onCameraModeChange={(mode) => {
+                setCameraMode(mode);
+                if (mode === 'seated') setFlashlightOn(false);
+              }}
               onNearbyTargetChange={setNearbyTarget}
               onPointerLockChange={setPointerLocked}
+              onPickupFlashlight={pickupFlashlight}
+              onToggleFlashlight={toggleFlashlight}
               onOpenWorkspace={openWorkspace}
               onEasterEgg={() => setEasterEggOpen(true)}
               onStatusChange={setStatus}
@@ -292,11 +315,15 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
             cameraMode={cameraMode}
             pointerLocked={pointerLocked}
             nearbyTarget={nearbyTarget}
+            hasFlashlight={hasFlashlight}
+            flashlightOn={flashlightOn}
             onTimeChange={changeTime}
             onToggleFlip={toggleFlip}
             onPutBack={putBack}
             onQuickInspect={inspect}
             onToggleCameraMode={toggleCameraMode}
+            onPickupFlashlight={pickupFlashlight}
+            onToggleFlashlight={toggleFlashlight}
             onMoveInput={(x, y) => {
               moveInputRef.current = { x, y };
             }}
