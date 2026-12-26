@@ -27,7 +27,8 @@ export const DESTINATIONS: readonly { id: PlaceId; labelId: string; labelEn: str
 
 export type InteractTarget =
   | { kind: 'workspace'; tab: WorkspaceTab; labelId: string; labelEn: string }
-  | { kind: 'seat'; labelId: string; labelEn: string };
+  | { kind: 'seat'; labelId: string; labelEn: string }
+  | { kind: 'flashlight'; labelId: string; labelEn: string };
 
 export interface TerraceData {
   language: 'id' | 'en';

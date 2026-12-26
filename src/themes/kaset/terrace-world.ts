@@ -52,10 +52,15 @@ export interface BogorWorldHandle {
   update: (elapsed: number, dt: number, mood: TerraceWorldMood, reducedMotion: boolean, viewer: THREE.Vector3) => void;
   getGroundHeight: (x: number, z: number) => number;
   clampPlayerPosition: (pos: THREE.Vector3) => void;
+  /** Hide the pickup mesh once the visitor takes the flashlight (stand stays). */
+  setFlashlightTaken: (taken: boolean) => void;
   /** The grass on the hills. */
   hillside: THREE.Texture;
   dispose: () => void;
 }
+
+/** Small wooden stand beside the left exit doorway holding the pickup flashlight. */
+export const FLASHLIGHT_SPOT = { x: -11.6, z: 7.35 } as const;
 
 const FONT_SANS = '"Plus Jakarta Sans", "Inter", system-ui, -apple-system, sans-serif';
 const FONT_MONO = '"JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, monospace';
@@ -5324,6 +5329,73 @@ export function buildBogorOutdoorWorld(
     },
   ];
 
+  // Small wooden stand & glowing pickup flashlight inside the left doorway toward jalan tikus & curug
+  const flX = FLASHLIGHT_SPOT.x;
+  const flZ = FLASHLIGHT_SPOT.z;
+  const flStand = new THREE.Group();
+  flStand.position.set(flX, TERRACE_Y, flZ);
+  const flTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.46, 0.06, 0.46)), teakMat);
+  flTop.position.y = 0.78;
+  flTop.castShadow = true;
+  flTop.receiveShadow = true;
+  flStand.add(flTop);
+  const flLegGeo = trackGeo(new THREE.BoxGeometry(0.06, 0.76, 0.06));
+  [
+    [-0.17, -0.17],
+    [0.17, -0.17],
+    [-0.17, 0.17],
+    [0.17, 0.17],
+  ].forEach(([lx, lz]) => {
+    const leg = new THREE.Mesh(flLegGeo, darkWoodMat);
+    leg.position.set(lx, 0.38, lz);
+    flStand.add(leg);
+  });
+  group.add(flStand);
+
+  const flBodyMat = trackMat(new THREE.MeshStandardMaterial({ color: '#1f2328', roughness: 0.38, metalness: 0.72 }));
+  const flRingMat = trackMat(new THREE.MeshStandardMaterial({ color: '#d4a33a', roughness: 0.32, metalness: 0.78 }));
+  const flLensMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: '#fff6d8',
+      emissive: new THREE.Color('#ffe9a8'),
+      emissiveIntensity: 0.85,
+      roughness: 0.18,
+    }),
+  );
+  const flashlightGroup = new THREE.Group();
+  flashlightGroup.name = 'pickup-flashlight';
+  const flBaseY = TERRACE_Y + 0.94;
+  flashlightGroup.position.set(flX, flBaseY, flZ);
+  const flBarrel = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.045, 0.04, 0.28, 10)), flBodyMat);
+  flBarrel.rotation.z = Math.PI / 2;
+  flashlightGroup.add(flBarrel);
+  const flHead = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.072, 0.048, 0.11, 10)), flRingMat);
+  flHead.rotation.z = Math.PI / 2;
+  flHead.position.x = -0.17;
+  flashlightGroup.add(flHead);
+  const flGrip = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.05, 0.05, 10)), flRingMat);
+  flGrip.rotation.z = Math.PI / 2;
+  flGrip.position.x = 0.06;
+  flashlightGroup.add(flGrip);
+  const flLens = new THREE.Mesh(trackGeo(new THREE.CircleGeometry(0.064, 10)), flLensMat);
+  flLens.rotation.y = -Math.PI / 2;
+  flLens.position.x = -0.228;
+  flashlightGroup.add(flLens);
+  group.add(flashlightGroup);
+
+  let flashlightTaken = false;
+  const setFlashlightTaken = (taken: boolean) => {
+    flashlightTaken = taken;
+    flashlightGroup.visible = !taken;
+  };
+  interactables.push({
+    id: 'pickup-flashlight',
+    position: new THREE.Vector3(flX, TERRACE_Y + 0.9, flZ),
+    radius: 2.6,
+    target: { kind: 'flashlight', labelId: 'Ambil Senter', labelEn: 'Take Flashlight' },
+    mesh: flashlightGroup,
+  });
+
   const pinMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: '#eebe54',
@@ -5431,11 +5503,15 @@ export function buildBogorOutdoorWorld(
 
     swingBulbs(elapsed);
 
-    // Floating signpost pins
+    // Floating signpost pins & uncollected flashlight bob/turn
     animatedPins.forEach((p) => {
       p.mesh.position.y = p.baseY + Math.sin(elapsed * 2.1 + p.phase) * 0.06;
       p.mesh.rotation.y = elapsed * 1.2 + p.phase;
     });
+    if (!flashlightTaken) {
+      flashlightGroup.position.y = flBaseY + Math.sin(elapsed * 2.2) * 0.04;
+      flashlightGroup.rotation.y = elapsed * 0.9;
+    }
 
     // Slow drifting valley mist
     mistSprites.forEach((m) => {
@@ -5443,7 +5519,9 @@ export function buildBogorOutdoorWorld(
     });
   };
 
-  mergeStaticMeshes(group, new Set(animatedPins.map((pin) => pin.mesh))).forEach((mesh) => {
+  const keepMoving = new Set<THREE.Object3D>(animatedPins.map((pin) => pin.mesh));
+  flashlightGroup.traverse((child) => keepMoving.add(child));
+  mergeStaticMeshes(group, keepMoving).forEach((mesh) => {
     trackGeo(mesh.geometry);
     trackMat(mesh.material as THREE.Material);
   });
@@ -5458,5 +5536,5 @@ export function buildBogorOutdoorWorld(
     ownedTexs.forEach((t) => t.dispose());
   };
 
-  return { group, interactables, update, getGroundHeight, clampPlayerPosition, hillside: hillsideTex.map, dispose };
+  return { group, interactables, update, getGroundHeight, clampPlayerPosition, setFlashlightTaken, hillside: hillsideTex.map, dispose };
 }
