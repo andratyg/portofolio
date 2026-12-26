@@ -186,18 +186,18 @@ describe('Feeder canal ground, bridge and plants', () => {
   it('carves the open feeder trench below water while keeping road and trail crossings above it', () => {
     const buried: string[] = [];
     for (const { x, z, y } of [
-      FEEDER_CANAL_POINTS[1],
       FEEDER_CANAL_POINTS[3],
       FEEDER_CANAL_POINTS[4],
       FEEDER_CANAL_POINTS[5],
       FEEDER_CANAL_POINTS[6],
+      FEEDER_CANAL_POINTS[7],
     ]) {
       const ground = groundAt(x, z);
       if (ground >= y) buried.push(`${x}, ${z}: ground ${ground.toFixed(2)} >= water ${y.toFixed(2)}`);
     }
     expect(buried).toEqual([]);
 
-    for (const [x, z] of [[-17.4, 8.2], [-43.6, 15.6]]) {
+    for (const [x, z] of [[-18.2, 7.1], [-43.6, 15.6]]) {
       const waterY = closestOnFeederCanal(x, z).y;
       expect(sampleGroundHeight(x, z), `${x}, ${z}`).toBeGreaterThan(waterY + 0.15);
     }
@@ -221,18 +221,19 @@ describe('Feeder canal ground, bridge and plants', () => {
       }
     };
 
-    walkRoute([TRAIL_WAYPOINTS[1], { x: -17.4, z: 8.2 }, TRAIL_WAYPOINTS[2], TRAIL_WAYPOINTS[3]]);
-    walkRoute([PARKING_ENTRY_WAYPOINT, { x: -17.4, z: 8.2 }, TRAIL_WAYPOINTS[2]]);
+    walkRoute([TRAIL_WAYPOINTS[1], TRAIL_WAYPOINTS[2], { x: -18.2, z: 7.1 }, TRAIL_WAYPOINTS[3]]);
+    walkRoute([PARKING_ENTRY_WAYPOINT, TRAIL_WAYPOINTS[2], { x: -18.2, z: 7.1 }, TRAIL_WAYPOINTS[3]]);
     expect(jumpsFrom(walkedPlaces())).toEqual([]);
 
     const wet: string[] = [];
-    for (const [x, z] of [[-18.8, 8.7], [-16.1, 7.2], [-21.6, 9.6], [-31.5, 11.8], [-36.5, 12.8]]) {
+    for (const [x, z] of [[-19.8, 7.2], [-16.4, 7.0], [-24.0, 8.0], [-31.5, 11.4], [-36.5, 12.8]]) {
       const v = new THREE.Vector3(x, 0, z);
       clampExplorePosition(v);
       const f = closestOnFeederCanal(v.x, v.z);
       if (f.dist < FEEDER_HALF) wet.push(`${x}, ${z} -> ${v.x.toFixed(2)}, ${v.z.toFixed(2)} (dist ${f.dist.toFixed(2)})`);
     }
     expect(wet).toEqual([]);
+    expect(isNearFeederCanal(-20.5, 9.7, 0.5)).toBe(false);
   });
 
   it('keeps trees, undergrowth and palms out of the feeder canal', () => {

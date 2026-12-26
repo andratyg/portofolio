@@ -2247,12 +2247,12 @@ function pushOutOfSigns(pos: THREE.Vector3): void {
   }
 }
 
-/** Trail bridge over the feeder canal between the doorway landing and W2. */
+/** Trail bridge over the feeder canal between W2 and W3. */
 const FEEDER_BRIDGE = (() => {
-  const len = Math.hypot(TRAIL_WAYPOINTS[2].x - TRAIL_WAYPOINTS[1].x, TRAIL_WAYPOINTS[2].z - TRAIL_WAYPOINTS[1].z);
-  const tx = (TRAIL_WAYPOINTS[2].x - TRAIL_WAYPOINTS[1].x) / len;
-  const tz = (TRAIL_WAYPOINTS[2].z - TRAIL_WAYPOINTS[1].z) / len;
-  return { x: -17.4, z: 8.2, tx, tz, nx: -tz, nz: tx, turn: Math.atan2(tx, tz) };
+  const len = Math.hypot(TRAIL_WAYPOINTS[3].x - TRAIL_WAYPOINTS[2].x, TRAIL_WAYPOINTS[3].z - TRAIL_WAYPOINTS[2].z);
+  const tx = (TRAIL_WAYPOINTS[3].x - TRAIL_WAYPOINTS[2].x) / len;
+  const tz = (TRAIL_WAYPOINTS[3].z - TRAIL_WAYPOINTS[2].z) / len;
+  return { x: -18.2, z: 7.1, tx, tz, nx: -tz, nz: tx, turn: Math.atan2(tx, tz) };
 })();
 
 /** Keeps walkers off the open feeder canal walls/water while letting them cross the trail bridge. */
@@ -2266,9 +2266,9 @@ function clampFeederCanalGap(pos: THREE.Vector3): void {
   const along = dx * FEEDER_BRIDGE.tx + dz * FEEDER_BRIDGE.tz;
   const across = dx * FEEDER_BRIDGE.nx + dz * FEEDER_BRIDGE.nz;
   if (Math.abs(along) <= 1.15) {
-    if (Math.abs(across) <= 0.78) return;
-    if (Math.abs(across) <= 1.05) {
-      const clampedAcross = Math.sign(across) * 0.78;
+    if (Math.abs(across) <= 0.82) return;
+    if (Math.abs(across) <= 1.1) {
+      const clampedAcross = Math.sign(across) * 0.82;
       pos.x = FEEDER_BRIDGE.x + FEEDER_BRIDGE.tx * along + FEEDER_BRIDGE.nx * clampedAcross;
       pos.z = FEEDER_BRIDGE.z + FEEDER_BRIDGE.tz * along + FEEDER_BRIDGE.nz * clampedAcross;
       return;
@@ -4624,17 +4624,20 @@ export function buildBogorOutdoorWorld(
       const px = THREE.MathUtils.lerp(a.x, b.x, t);
       const pz = THREE.MathUtils.lerp(a.z, b.z, t);
       const py = THREE.MathUtils.lerp(a.y, b.y, t);
-      const paver = new THREE.Mesh(trailPaverGeo, s % 2 === 0 ? stoneMat : retainingStoneMat);
-      paver.position.set(px + (s % 2 === 0 ? 0.1 : -0.1), py - 0.01, pz);
-      paver.rotation.y = i * 0.9 + s * 0.6;
-      paver.scale.set(1.12, 1, 0.88);
-      paver.receiveShadow = true;
-      group.add(paver);
+      if (Math.hypot(px - FEEDER_BRIDGE.x, pz - FEEDER_BRIDGE.z) >= 0.95) {
+        const paver = new THREE.Mesh(trailPaverGeo, s % 2 === 0 ? stoneMat : retainingStoneMat);
+        paver.position.set(px + (s % 2 === 0 ? 0.1 : -0.1), py - 0.01, pz);
+        paver.rotation.y = i * 0.9 + s * 0.6;
+        paver.scale.set(1.12, 1, 0.88);
+        paver.receiveShadow = true;
+        group.add(paver);
+      }
 
       if (s % 2 === 0) {
         [-1.18, 1.18].forEach((sideOffset) => {
           const cx = px + nx * sideOffset;
           const cz = pz + nz * sideOffset;
+          if (isNearFeederCanal(cx, cz, 0.2)) return;
           const curb = new THREE.Mesh(trailCurbGeo, retainingStoneMat);
           curb.position.set(cx, sampleTerrainY(cx, cz) + 0.04, cz);
           curb.rotation.y = s * 0.7;
@@ -4645,16 +4648,16 @@ export function buildBogorOutdoorWorld(
       }
     }
   }
-  // Small stone/concrete bridge slab + low side curbs carrying the trail over the feeder canal at (-17.4, 8.2)
+  // Small stone/concrete bridge slab + low side curbs carrying the trail over the feeder canal at (-18.2, 7.1)
   const bridgeGroup = new THREE.Group();
   bridgeGroup.position.set(FEEDER_BRIDGE.x, sampleGroundHeight(FEEDER_BRIDGE.x, FEEDER_BRIDGE.z), FEEDER_BRIDGE.z);
   bridgeGroup.rotation.y = FEEDER_BRIDGE.turn;
-  const bridgeDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.85, 0.16, 2.35)), stoneMat);
+  const bridgeDeck = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.9, 0.16, 2.3)), stoneMat);
   bridgeDeck.position.y = -0.06;
   bridgeDeck.receiveShadow = true;
   bridgeGroup.add(bridgeDeck);
-  const bridgeCurbGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.2, 2.35));
-  [-0.85, 0.85].forEach((cx) => {
+  const bridgeCurbGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.2, 2.3));
+  [-0.88, 0.88].forEach((cx) => {
     const curb = new THREE.Mesh(bridgeCurbGeo, retainingStoneMat);
     curb.position.set(cx, 0.06, 0);
     curb.castShadow = true;
