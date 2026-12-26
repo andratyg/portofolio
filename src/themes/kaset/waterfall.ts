@@ -77,49 +77,55 @@ function cliffTopY(angle: number): number {
 
 function paintRock(ctx: CanvasRenderingContext2D, rand: () => number) {
   ctx.fillStyle = '#adb0a6';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 1024, 1024);
   // Stratified volcanic rock blocks for crisp geological facets
-  for (let i = 0; i < 180; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const w = 16 + rand() * 68;
-    const h = 9 + rand() * 30;
-    const v = 124 + rand() * 88;
-    ctx.fillStyle = `rgba(${v},${v + 2},${v - 7},${0.18 + rand() * 0.24})`;
+  for (let i = 0; i < 360; i++) {
+    const x = rand() * 1024;
+    const y = rand() * 1024;
+    const w = 24 + rand() * 120;
+    const h = 14 + rand() * 52;
+    const v = 118 + rand() * 94;
+    ctx.fillStyle = `rgba(${v},${v + 2},${v - 7},${0.16 + rand() * 0.24})`;
     ctx.fillRect(x, y, w, h);
   }
-  // Vertical wet seepage streaks and mineral speckles
-  for (let i = 0; i < 3000; i++) {
-    const v = 86 + rand() * 160;
-    ctx.fillStyle = `rgba(${v},${v},${v - 12},0.18)`;
-    ctx.fillRect(rand() * 512, rand() * 512, 1 + rand() * 3.2, 5 + rand() * 48);
+  // Vertical wet seepage streaks and fine mineral pores
+  for (let i = 0; i < 6200; i++) {
+    const v = 78 + rand() * 168;
+    ctx.fillStyle = `rgba(${v},${v},${v - 12},${0.14 + rand() * 0.1})`;
+    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 4.5, 4 + rand() * 68);
   }
-  // Fine quartz / basalt veins for wet cliff highlight contrast
-  for (let i = 0; i < 70; i++) {
-    ctx.strokeStyle = `rgba(224,228,218,${0.12 + rand() * 0.2})`;
-    ctx.lineWidth = 0.7 + rand() * 1.4;
-    let x = rand() * 512;
-    let y = rand() * 512;
+  // Fine basalt mineral grain speckles
+  for (let i = 0; i < 5500; i++) {
+    const v = rand() > 0.5 ? 215 + rand() * 35 : 22 + rand() * 32;
+    ctx.fillStyle = `rgba(${v},${v},${v - 6},${0.12 + rand() * 0.18})`;
+    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 2.5, 1 + rand() * 2.5);
+  }
+  // Fine quartz / mineral veins for wet cliff highlight contrast
+  for (let i = 0; i < 120; i++) {
+    ctx.strokeStyle = `rgba(226,230,220,${0.12 + rand() * 0.22})`;
+    ctx.lineWidth = 1 + rand() * 2;
+    let x = rand() * 1024;
+    let y = rand() * 1024;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    for (let s = 0; s < 3; s++) {
-      x += (rand() - 0.5) * 28;
-      y += 8 + rand() * 24;
+    for (let s = 0; s < 4; s++) {
+      x += (rand() - 0.5) * 44;
+      y += 14 + rand() * 36;
       ctx.lineTo(x, y);
     }
     ctx.stroke();
   }
   // Crisp dark rock fractures
-  for (let i = 0; i < 340; i++) {
-    ctx.strokeStyle = `rgba(20,23,18,${0.22 + rand() * 0.38})`;
-    ctx.lineWidth = 0.8 + rand() * 2.2;
-    let x = rand() * 512;
-    let y = rand() * 512;
+  for (let i = 0; i < 620; i++) {
+    ctx.strokeStyle = `rgba(18,21,16,${0.2 + rand() * 0.38})`;
+    ctx.lineWidth = 1 + rand() * 3.2;
+    let x = rand() * 1024;
+    let y = rand() * 1024;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    for (let s = 0; s < 3; s++) {
-      x += (rand() - 0.5) * 22;
-      y += 10 + rand() * 28;
+    for (let s = 0; s < 4; s++) {
+      x += (rand() - 0.5) * 34;
+      y += 16 + rand() * 44;
       ctx.lineTo(x, y);
     }
     ctx.stroke();
@@ -127,8 +133,8 @@ function paintRock(ctx: CanvasRenderingContext2D, rand: () => number) {
 }
 
 function buildCliff(): THREE.BufferGeometry {
-  const ACROSS = 96;
-  const UP = 34;
+  const ACROSS = 84;
+  const UP = 30;
   const SPAN = 1.72;
   const rock = [colour('#525046'), colour('#3b3c34'), colour('#6d6859')];
   const moss = [colour('#4d6832'), colour('#647e39'), colour('#314924')];
@@ -161,8 +167,10 @@ function buildCliff(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** 2x2 botanical atlas of Indonesian rainforest cliff flora with airy cutouts and lateral twigs. */
+/** 1024x1024 (512x512 per quadrant) 2x2 botanical atlas of Indonesian rainforest cliff flora. */
 function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
+  ctx.save();
+  ctx.scale(2, 2);
   const leafShape = (x: number, y: number, w: number, h: number, rot: number, color: string, vein?: string) => {
     ctx.save();
     ctx.translate(x, y);
@@ -175,10 +183,17 @@ function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
     ctx.fill();
     if (vein) {
       ctx.strokeStyle = vein;
-      ctx.lineWidth = Math.max(0.6, w * 0.08);
+      ctx.lineWidth = Math.max(0.45, w * 0.065);
       ctx.beginPath();
       ctx.moveTo(0, -h * 0.34);
-      ctx.lineTo(0, h * 0.5);
+      ctx.lineTo(0, h * 0.52);
+      for (let v = -1; v <= 1; v++) {
+        const vy = v * h * 0.16;
+        ctx.moveTo(0, vy);
+        ctx.lineTo(w * 0.32, vy - h * 0.08);
+        ctx.moveTo(0, vy);
+        ctx.lineTo(-w * 0.32, vy - h * 0.08);
+      }
       ctx.stroke();
     }
     ctx.restore();
@@ -355,6 +370,7 @@ function paintMoss(ctx: CanvasRenderingContext2D, rand: () => number) {
     }
     ctx.restore();
   }
+  ctx.restore();
 }
 
 const MOSS_TILES: readonly [number, number][] = [
@@ -505,24 +521,24 @@ function buildMoss(texture: THREE.Texture, skyColor: THREE.Color, time: { value:
   return mesh;
 }
 
-/** Organic frothy plumes and wavy interlaced water ribbons (seamless in X and Y, zero straight-bar striping). */
+/** 1024x1024 organic frothy plumes and wavy interlaced water ribbons (seamless in X and Y). */
 function paintStrands(ctx: CanvasRenderingContext2D, rand: () => number) {
   ctx.fillStyle = '#4e5860';
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, 1024, 1024);
 
   // Soft billowing aerated sheets wrapped in both axes for seamless scrolling
-  for (let i = 0; i < 160; i++) {
-    const cx = rand() * 512;
-    const cy = rand() * 512;
-    const rx = 18 + rand() * 58;
-    const ry = 28 + rand() * 88;
-    const light = rand() > 0.35 ? 235 + Math.floor(rand() * 20) : 45 + Math.floor(rand() * 45);
+  for (let i = 0; i < 240; i++) {
+    const cx = rand() * 1024;
+    const cy = rand() * 1024;
+    const rx = 28 + rand() * 98;
+    const ry = 48 + rand() * 148;
+    const light = rand() > 0.35 ? 235 + Math.floor(rand() * 20) : 42 + Math.floor(rand() * 46);
     const alpha = 0.08 + rand() * 0.16;
-    for (const ox of [-512, 0, 512]) {
-      for (const oy of [-512, 0, 512]) {
+    for (const ox of [-1024, 0, 1024]) {
+      for (const oy of [-1024, 0, 1024]) {
         const px = cx + ox;
         const py = cy + oy;
-        if (px + rx < 0 || px - rx > 512 || py + ry < 0 || py - ry > 512) continue;
+        if (px + rx < 0 || px - rx > 1024 || py + ry < 0 || py - ry > 1024) continue;
         const g = ctx.createRadialGradient(px, py, 0, px, py, Math.max(rx, ry));
         g.addColorStop(0, `rgba(${light},${light},${light},${alpha})`);
         g.addColorStop(0.6, `rgba(${light},${light},${light},${alpha * 0.35})`);
@@ -536,20 +552,20 @@ function paintStrands(ctx: CanvasRenderingContext2D, rand: () => number) {
   }
 
   // Wavy organic flow ribbons breaking into frothy bursts
-  for (let i = 0; i < 240; i++) {
-    const startX = rand() * 512;
-    const startY = rand() * 512;
-    const height = 70 + rand() * 240;
-    const sway1 = (rand() - 0.5) * 28;
-    const sway2 = (rand() - 0.5) * 24;
-    const v = rand() > 0.32 ? 255 : 32;
+  for (let i = 0; i < 420; i++) {
+    const startX = rand() * 1024;
+    const startY = rand() * 1024;
+    const height = 110 + rand() * 410;
+    const sway1 = (rand() - 0.5) * 48;
+    const sway2 = (rand() - 0.5) * 44;
+    const v = rand() > 0.3 ? 255 : 28;
     const alpha = 0.12 + rand() * 0.28;
-    const lw = 2 + rand() * rand() * 16;
+    const lw = 2.2 + rand() * rand() * 22;
     ctx.strokeStyle = `rgba(${v},${v},${v},${alpha})`;
     ctx.lineWidth = lw;
     ctx.lineCap = 'round';
-    for (const ox of [-512, 0, 512]) {
-      for (const oy of [-512, 0]) {
+    for (const ox of [-1024, 0, 1024]) {
+      for (const oy of [-1024, 0]) {
         ctx.beginPath();
         ctx.moveTo(startX + ox, startY + oy);
         ctx.bezierCurveTo(
@@ -563,13 +579,13 @@ function paintStrands(ctx: CanvasRenderingContext2D, rand: () => number) {
   }
 
   // Fine spray droplets and lacy foam breakup
-  for (let i = 0; i < 900; i++) {
-    const x = rand() * 512;
-    const y = rand() * 512;
-    const bright = rand() > 0.28 ? 255 : 60;
-    ctx.fillStyle = `rgba(${bright},${bright},${bright},${0.08 + rand() * 0.22})`;
+  for (let i = 0; i < 2000; i++) {
+    const x = rand() * 1024;
+    const y = rand() * 1024;
+    const bright = rand() > 0.26 ? 255 : 54;
+    ctx.fillStyle = `rgba(${bright},${bright},${bright},${0.09 + rand() * 0.24})`;
     ctx.beginPath();
-    ctx.ellipse(x, y, 0.8 + rand() * 3.2, 1.5 + rand() * 9.5, (rand() - 0.5) * 0.35, 0, Math.PI * 2);
+    ctx.ellipse(x, y, 1 + rand() * 4.5, 2.2 + rand() * 16, (rand() - 0.5) * 0.35, 0, Math.PI * 2);
     ctx.fill();
   }
 }
@@ -623,20 +639,26 @@ function makeFallsMaterial(strands: THREE.Texture, time: { value: number }, skyC
         float swell = texture2D(map, vec2(at.x * 0.55, at.y * 0.30 - uTime * 0.46) + flowWarp * 0.5).r;
         float mainFlow = texture2D(map, vec2(at.x * 0.95 + 0.11, at.y * 0.54 - uTime * 0.56) + flowWarp).r;
         float fineSpray = texture2D(map, vec2(at.x * 1.95 + 0.47, at.y * 0.92 - uTime * 0.84) + flowWarp * 1.3).r;
-        // Horizontal surge waves break up vertical continuity like cascading sheets of water
+        // Horizontal surge waves & mid-fall stepped splash breaks
         float surge = smoothstep(0.28, 0.78, swell * 0.65 + warpB * 0.35);
-        float body = mainFlow * 0.48 + fineSpray * 0.30 + surge * 0.28;
+        float stepBreak = smoothstep(0.32, 0.78, sin(t * 9.2 + warpA * 4.2 - uTime * 2.4) * 0.5 + 0.5)
+          * smoothstep(0.18, 0.82, t) * (0.16 + 0.22 * fineSpray);
+        float body = mainFlow * 0.48 + fineSpray * 0.30 + surge * 0.28 + stepBreak;
         float foam = smoothstep(0.34, 0.72, body + t * 0.14);
         float crest = smoothstep(0.18, 0.0, t) * (0.45 + 0.55 * fineSpray);
         float splashMist = smoothstep(0.66, 1.0, t) * (0.34 + 0.24 * fineSpray);
         float edge = smoothstep(0.0, 0.22, vMapUv.x + (warpA - 0.5) * 0.28 + (mainFlow - 0.5) * 0.16)
           * smoothstep(0.0, 0.22, 1.0 - vMapUv.x + (warpB - 0.5) * 0.28 + (fineSpray - 0.5) * 0.16);
         vec3 fallEye = normalize(cameraPosition - vFallWorldPos);
+        vec3 sunDir = normalize(vec3(0.45, 0.72, 0.52));
+        float daySpark = smoothstep(0.22, 0.76, dot(uSkyColor, vec3(0.3, 0.59, 0.11)));
+        float sunGlint = pow(max(dot(reflect(-sunDir, vec3(0.0, 0.28, -0.96)), fallEye), 0.0), 18.0)
+          * fineSpray * daySpark * 0.32;
         float rimSpark = pow(1.0 - abs(fallEye.y), 2.0) * (0.12 + 0.18 * fineSpray);
-        vec3 thinWater = mix(vec3(0.24, 0.48, 0.54), uSkyColor * 0.38 + vec3(0.28, 0.52, 0.56), 0.45);
-        vec3 brightFoam = vec3(0.95, 0.99, 1.0);
-        diffuseColor.rgb = mix(thinWater, brightFoam, clamp(foam + crest * 0.65 + splashMist * 0.55 + rimSpark * 0.35, 0.0, 1.0));
-        float density = clamp(0.34 + foam * 0.56 + crest * 0.28 + splashMist * 0.24 - smoothstep(0.86, 1.0, t) * 0.12, 0.0, 0.96);
+        vec3 thinWater = mix(vec3(0.14, 0.30, 0.36), uSkyColor * 0.34 + vec3(0.20, 0.40, 0.46), 0.42);
+        vec3 brightFoam = vec3(0.96, 0.99, 1.0);
+        diffuseColor.rgb = mix(thinWater, brightFoam, clamp(foam + crest * 0.65 + splashMist * 0.55 + rimSpark * 0.35 + sunGlint, 0.0, 1.0));
+        float density = clamp(0.32 + foam * 0.58 + crest * 0.28 + splashMist * 0.24 - smoothstep(0.86, 1.0, t) * 0.12, 0.0, 0.97);
         diffuseColor.a = edge * density;`,
       )
       // Water scatters light: it is never dark on the side away from the sun
@@ -709,8 +731,8 @@ function buildMist(): THREE.BufferGeometry {
 
 /** Smooth-shaded indexed river boulder sculpted by multi-octave 3D displacement (no flat low-poly facets). */
 function makeSmoothBoulderGeometry(): THREE.BufferGeometry {
-  const W = 10;
-  const H = 6;
+  const W = 14;
+  const H = 8;
   const geo = new THREE.SphereGeometry(0.57, W, H);
   const pos = geo.attributes.position as THREE.BufferAttribute;
   for (let i = 0; i < pos.count; i++) {
@@ -783,7 +805,7 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
   };
   BOULDERS.forEach((boulder) => stone(...boulder));
   // Small ones along both sides of the path
-  for (let i = 0; i < 26; i++) {
+  for (let i = 0; i < 16; i++) {
     const along = rand() * (CURUG_PATH.length - 1);
     const a = CURUG_PATH[Math.floor(along)];
     const b = CURUG_PATH[Math.floor(along) + 1];
@@ -797,7 +819,7 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
   const geo = makeSmoothBoulderGeometry();
   const material = makeSculptedSurfaceMaterial(
     { map: rockTexture, vertexColors: true },
-    { wetLevel: 0.32, wetBand: 0.85, wetSheen: 0.4, bumpScale: 1.05, bumpStrength: 0.34, splashZone: [CURUG.x, 0.2, 32.2, 8.0], horizon },
+    { wetLevel: 0.32, wetBand: 0.85, wetSheen: 0.44, bumpScale: 1.65, bumpStrength: 0.44, splashZone: [CURUG.x, 0.2, 32.2, 8.0], horizon },
   );
   const mesh = new THREE.InstancedMesh(geo, material, stones.length);
   stones.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
@@ -805,23 +827,25 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
 }
 
 function paintFernFrond(ctx: CanvasRenderingContext2D, rand: () => number) {
+  ctx.save();
+  ctx.scale(2, 2);
   ctx.strokeStyle = 'rgba(42,60,26,0.95)';
-  ctx.lineWidth = 3.2;
+  ctx.lineWidth = 3.0;
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.moveTo(128, 250);
   ctx.quadraticCurveTo(127, 130, 128, 12);
   ctx.stroke();
 
-  const pairs = 15;
+  const pairs = 17;
   for (let i = 0; i < pairs; i++) {
     const t = i / (pairs - 1);
-    const y = lerp(236, 20, t);
+    const y = lerp(236, 18, t);
     const reach = Math.sin(Math.pow(1 - t, 0.58) * Math.PI * 0.92) * (98 + (rand() - 0.5) * 14);
     if (reach < 6) continue;
-    const width = (1 - t * 0.38) * 12;
+    const width = (1 - t * 0.38) * 11.5;
     for (const side of [-1, 1]) {
-      const py = y + side * 2.2;
+      const py = y + side * 2.1;
       const tilt = side * (1.28 - t * 0.34) + (rand() - 0.5) * 0.06;
       const col = t > 0.65 ? '#759642' : t > 0.3 ? '#4d7330' : '#304e23';
       ctx.save();
@@ -830,21 +854,38 @@ function paintFernFrond(ctx: CanvasRenderingContext2D, rand: () => number) {
       ctx.fillStyle = col;
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      ctx.quadraticCurveTo(width * 0.78, -reach * 0.34, 0, -reach);
-      ctx.quadraticCurveTo(-width * 0.82, -reach * 0.42, 0, 0);
+      // Finely serrated leaflet margin
+      const notches = 5;
+      for (let n = 1; n <= notches; n++) {
+        const nt = n / notches;
+        const w = Math.sin(nt * Math.PI * 0.92) * width * 0.65;
+        ctx.lineTo(w * 1.15, -reach * (nt - 0.06));
+        ctx.lineTo(w * 0.86, -reach * nt);
+      }
+      ctx.lineTo(0, -reach);
+      for (let n = notches; n >= 1; n--) {
+        const nt = n / notches;
+        const w = Math.sin(nt * Math.PI * 0.92) * width * 0.68;
+        ctx.lineTo(-w * 0.86, -reach * nt);
+        ctx.lineTo(-w * 1.15, -reach * (nt - 0.06));
+      }
+      ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = 'rgba(130,158,76,0.34)';
-      ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(134,162,78,0.42)';
+      ctx.lineWidth = 0.85;
       ctx.beginPath();
       ctx.moveTo(0, -2);
-      ctx.lineTo(0, -reach * 0.8);
+      ctx.lineTo(0, -reach * 0.84);
       ctx.stroke();
       ctx.restore();
     }
   }
+  ctx.restore();
 }
 
 function paintTaroLeaf(ctx: CanvasRenderingContext2D, rand: () => number) {
+  ctx.save();
+  ctx.scale(2, 2);
   // Slight central petiole entering the heart base
   ctx.strokeStyle = 'rgba(46,66,28,0.92)';
   ctx.lineWidth = 5;
@@ -854,47 +895,61 @@ function paintTaroLeaf(ctx: CanvasRenderingContext2D, rand: () => number) {
   ctx.stroke();
 
   const grad = ctx.createLinearGradient(128, 224, 128, 18);
-  grad.addColorStop(0, '#2d4b23');
-  grad.addColorStop(0.55, '#4c7231');
-  grad.addColorStop(1, '#7a9644');
+  grad.addColorStop(0, '#2a4720');
+  grad.addColorStop(0.52, '#4a702f');
+  grad.addColorStop(1, '#799743');
   ctx.fillStyle = grad;
   ctx.beginPath();
-  ctx.moveTo(128, 16);
-  ctx.bezierCurveTo(176, 58, 224, 112, 212, 158);
-  ctx.bezierCurveTo(222, 184, 206, 220, 178, 224);
-  ctx.bezierCurveTo(156, 228, 138, 212, 128, 194);
-  ctx.bezierCurveTo(118, 212, 100, 228, 78, 224);
-  ctx.bezierCurveTo(50, 220, 34, 184, 44, 158);
-  ctx.bezierCurveTo(32, 112, 80, 58, 128, 16);
+  ctx.moveTo(128, 15);
+  ctx.bezierCurveTo(164, 48, 198, 86, 210, 124);
+  ctx.bezierCurveTo(222, 148, 218, 174, 208, 196);
+  ctx.bezierCurveTo(198, 222, 162, 230, 128, 194);
+  ctx.bezierCurveTo(94, 230, 58, 222, 48, 196);
+  ctx.bezierCurveTo(38, 174, 34, 148, 46, 124);
+  ctx.bezierCurveTo(58, 86, 92, 48, 128, 15);
   ctx.fill();
 
-  // Natural subtle mottled shade spots along blade edges
-  for (let i = 0; i < 22; i++) {
-    ctx.fillStyle = rand() > 0.5 ? 'rgba(28,48,20,0.16)' : 'rgba(136,158,72,0.12)';
+  // Natural subtle mottled shade spots & wet dew sheen patches
+  for (let i = 0; i < 28; i++) {
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(26,46,19,0.16)' : 'rgba(148,172,82,0.14)';
     ctx.beginPath();
-    ctx.ellipse(62 + rand() * 132, 68 + rand() * 132, 10 + rand() * 18, 6 + rand() * 12, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
+    ctx.ellipse(58 + rand() * 140, 56 + rand() * 144, 8 + rand() * 18, 5 + rand() * 11, (rand() - 0.5) * 1.4, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Crisp midrib and arched pinnate lateral veins
-  ctx.strokeStyle = 'rgba(146,168,88,0.52)';
-  ctx.lineWidth = 3.2;
+  // Crisp primary midrib, secondary arched veins, and fine tertiary veinlets
+  ctx.strokeStyle = 'rgba(154,176,92,0.58)';
+  ctx.lineWidth = 2.8;
   ctx.beginPath();
   ctx.moveTo(128, 198);
-  ctx.lineTo(128, 28);
+  ctx.lineTo(128, 24);
   ctx.stroke();
 
-  ctx.lineWidth = 1.6;
-  for (let v = 0; v < 7; v++) {
-    const sy = 184 - v * 21;
-    const span = (1 - v / 7.8) * 74;
+  for (let v = 0; v < 8; v++) {
+    const sy = 188 - v * 20;
+    const span = (1 - v / 8.5) * 74;
     for (const side of [-1, 1]) {
+      const mx = 128 + side * span * 0.55;
+      const my = sy - 6;
+      const ex = 128 + side * span;
+      const ey = sy - 22;
+      ctx.strokeStyle = 'rgba(148,172,88,0.48)';
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
       ctx.moveTo(128, sy);
-      ctx.quadraticCurveTo(128 + side * span * 0.55, sy - 6, 128 + side * span, sy - 22);
+      ctx.quadraticCurveTo(mx, my, ex, ey);
+      ctx.stroke();
+      ctx.strokeStyle = 'rgba(144,168,84,0.24)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + side * 12, my - 12);
+      ctx.moveTo(mx, my);
+      ctx.lineTo(mx + side * 10, my + 7);
       ctx.stroke();
     }
   }
+  ctx.restore();
 }
 
 /** Asymmetric arching cutout clump of curved leaf cards sharing one geometry budget. */
@@ -988,8 +1043,8 @@ function makeFoliageMaterial(map: THREE.Texture, skyColor: THREE.Color, time: { 
         vec3 lSun = normalize(vec3(0.45, 0.72, 0.52));
         vec3 lH = normalize(lV + lSun);
         vec3 lWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float cuticle = pow(max(dot(lWn, lH), 0.0), 26.0) * 0.14;
-        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.6) * 0.16;
+        float cuticle = pow(max(dot(lWn, lH), 0.0), 22.0) * 0.26;
+        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.5) * 0.18;
         vec3 lEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
         totalEmissiveRadiance += (vec3(0.58, 0.72, 0.30) * subsurf + uSkyColor * cuticle)
           * clamp(dot(lEnergy, vec3(0.333)) * 1.35, 0.04, 1.05);`,
@@ -1028,12 +1083,16 @@ const UNDER_LANE = { x: -46.1, z: 15.84, y: -0.24 };
 
 function buildPath(): THREE.BufferGeometry {
   const sheet = new Sheet();
-  // The texture under it is grass, so the soil is redder than it looks
-  const [damp, dry] = [colour('#a5664a'), colour('#c88a6a')];
-  // Texture and colour come from the place on the ground, so that the path and the round place at its end show no seam
-  const onGround = (x: number, y: number, z: number): SheetPoint => ({
-    x, y, z, u: x * 0.3, v: z * 0.3, c: damp.clone().lerp(dry, clamp((fbm2(x * 0.9, z * 0.9) - 0.25) * 2, 0, 1)),
-  });
+  // Damp clay, sunlit gravel, and mossy verge blend so the trail and view pad look textured rather than flat brown
+  const [damp, dry, mossRim] = [colour('#7d4f38'), colour('#b98262'), colour('#4d5f34')];
+  const onGround = (x: number, y: number, z: number, edge = 0): SheetPoint => {
+    const pebble = fbm2(x * 1.1 + 3.2, z * 1.1 + 1.7);
+    const wet = smoothstep(-x, 51, 54.5) * smoothstep(z, 19.2, 22.8);
+    const c = damp.clone().lerp(dry, clamp((pebble - 0.24) * 2.1, 0, 1));
+    c.lerp(mossRim, clamp(edge * (0.38 + 0.45 * noise2(x * 2.8, z * 2.8)), 0, 0.72));
+    c.multiplyScalar(1 - wet * 0.16);
+    return { x, y, z, u: x * 0.36, v: z * 0.36, c };
+  };
   // It begins under the end of the lane: side by side, the grass would show between the two
   const line = new THREE.CatmullRomCurve3([UNDER_LANE, ...CURUG_PATH].map(({ x, y, z }) => new THREE.Vector3(x, y, z)));
   sheet.skin(Array.from({ length: 41 }, (_, i) => {
@@ -1050,6 +1109,7 @@ function buildPath(): THREE.BufferGeometry {
         // The sides go into the ground
         point.y + (Math.abs(across) > 1 ? -0.3 : 0.045) - under,
         point.z + (ahead.x / length) * out,
+        smoothstep(Math.abs(across), 0.55, 1.1),
       );
     });
   }), true);
@@ -1059,7 +1119,7 @@ function buildPath(): THREE.BufferGeometry {
     Array.from({ length: 25 }, (_, i) => {
       const turn = (i / 24) * Math.PI * 2;
       const r = reach * (1 + (noise2(i % 24, 3) - 0.5) * 0.18);
-      return onGround(x + Math.sin(turn) * r, y + lift, z + Math.cos(turn) * r);
+      return onGround(x + Math.sin(turn) * r, y + lift, z + Math.cos(turn) * r, smoothstep(reach, 1.4, 2.5));
     })));
   return sheet.toGeometry();
 }
@@ -1090,13 +1150,12 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   group.name = 'waterfall';
   const time = { value: 0 };
   const noise = makeNoiseTexture();
-  const rock = paintTexture(512, 512, 31, paintRock);
-  const moss = paintTexture(512, 512, 12, paintMoss);
-  const fernTex = paintTexture(256, 256, 41, paintFernFrond);
-  const taroTex = paintTexture(256, 256, 42, paintTaroLeaf);
+  const rock = paintTexture(1024, 1024, 31, paintRock);
+  const moss = paintTexture(1024, 1024, 12, paintMoss);
+  const fernTex = paintTexture(512, 512, 41, paintFernFrond);
+  const taroTex = paintTexture(512, 512, 42, paintTaroLeaf);
   moss.wrapS = moss.wrapT = fernTex.wrapS = fernTex.wrapT = taroTex.wrapS = taroTex.wrapT = THREE.ClampToEdgeWrapping;
-  moss.anisotropy = rock.anisotropy = fernTex.anisotropy = taroTex.anisotropy = 1;
-  const strands = paintTexture(512, 512, 5, paintStrands);
+  const strands = paintTexture(1024, 1024, 5, paintStrands);
   strands.colorSpace = THREE.NoColorSpace;
   const soft = paintTexture(128, 128, 1, paintMist);
   const pool = makeWaterMaterial({ deep: '#038184', horizon, noise, time, shine: 0.22, waves: 1.25 });
@@ -1106,7 +1165,11 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const skyColor = horizon.clone();
   const cliffMat = makeSculptedSurfaceMaterial(
     { map: rock, vertexColors: true, side: THREE.DoubleSide },
-    { wetLevel: 1.4, wetBand: 3.2, wetSheen: 0.42, bumpScale: 0.65, bumpStrength: 0.34, splashZone: [CURUG.x, 0.4, 32.2, 9.5], horizon },
+    { wetLevel: 1.4, wetBand: 3.2, wetSheen: 0.42, bumpScale: 1.55, bumpStrength: 0.46, splashZone: [CURUG.x, 0.4, 32.2, 9.5], horizon },
+  );
+  const pathMat = makeSculptedSurfaceMaterial(
+    { map: hillside, vertexColors: true, side: THREE.DoubleSide },
+    { wetLevel: 0.35, wetBand: 0.9, wetSheen: 0.25, bumpScale: 3.2, bumpStrength: 0.48, splashZone: [CURUG.x, 0.4, 32.2, 8.5], horizon },
   );
   const white = colour('#ffffff');
 
@@ -1114,10 +1177,10 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
     cliff: new THREE.Mesh(buildCliff(), cliffMat),
     moss: buildMoss(moss, skyColor, time),
     stones: buildStones(rock, horizon),
-    path: new THREE.Mesh(buildPath(), makeMatte({ map: hillside, vertexColors: true, side: THREE.DoubleSide })),
+    path: new THREE.Mesh(buildPath(), pathMat),
     visitor: new THREE.Mesh(buildVisitor(), makeMatte({ vertexColors: true })),
     ferns: buildPlants(makeCutoutClumpGeometry(7, 0.78, 0.36, 0.72, 0.04, 701), fernTex, Math.round(90 * plants), [0.9, 1.8], 61, skyColor, time),
-    leaves: buildPlants(makeCutoutClumpGeometry(5, 0.86, 0.62, 0.56, 0.1, 702), taroTex, Math.round(60 * plants), [0.9, 1.9], 62, skyColor, time),
+    leaves: buildPlants(makeCutoutClumpGeometry(5, 0.88, 0.58, 0.88, 0.08, 702), taroTex, Math.round(60 * plants), [0.9, 1.9], 62, skyColor, time),
     pool: new THREE.Mesh(buildPool(), pool),
     falls: new THREE.Mesh(buildFalls(), makeFallsMaterial(strands, time, skyColor)),
     mist: new THREE.Mesh(buildMist(), mist),
@@ -1144,6 +1207,7 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
       mist.color.copy(mood.horizon).lerp(white, 0.45);
       skyColor.copy(mood.horizon);
       (cliffMat.userData.skyColor as THREE.Color).copy(mood.horizon);
+      (pathMat.userData.skyColor as THREE.Color).copy(mood.horizon);
       (parts.stones.material.userData.skyColor as THREE.Color).copy(mood.horizon);
     },
     dispose() {
