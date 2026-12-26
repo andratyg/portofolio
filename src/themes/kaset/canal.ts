@@ -1,4 +1,4 @@
-/** The concrete irrigation canal beside the paddies and its feeder from the waterfall: walls, weirs, gate house, and flowing water. */
+/** The concrete irrigation canal beside the paddies and its curved feeder from the waterfall: walls, weirs, culverts, gate house, and flowing water. */
 import * as THREE from 'three';
 import {
   CANAL,
@@ -43,6 +43,7 @@ const STRANDED = [
 const TOP = new THREE.Color('#ffffff');
 const FACE = new THREE.Color('#d9d6cc');
 const DAMP = new THREE.Color('#8f8a78');
+const CULVERT_DARK = new THREE.Color('#1a1914');
 
 /** Old poured concrete: sharp formwork seams, seepage stains, rust, and dark wet moss along the waterline. */
 function paintConcrete(ctx: CanvasRenderingContext2D, rand: () => number) {
@@ -154,12 +155,15 @@ function buildConcrete(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** Roof frame, sluice rails & wheel, openings, and stranded stones with leaves and moss: painted, without a texture. */
+/** Roof frame, sluice rails & wheel, pipe collar, openings, and stranded stones with leaves and moss. */
 function buildFittings(): THREE.BufferGeometry {
   const sheet = new Sheet();
   const { z, y, depth } = GATE_HOUSE;
   const front = z + depth / 2;
-  sheet.add(new THREE.CircleGeometry(0.44, 20), '#15140f', placeAt(CANAL.x, -1.86, CANAL.start - 0.006, [0, Math.PI, 0]));
+  // Inlet culvert pipe opening, concrete/iron rim collar, and splash apron into CANAL.start
+  sheet.add(new THREE.CircleGeometry(0.44, 18), '#15140f', placeAt(CANAL.x, -1.86, CANAL.start - 0.006, [0, Math.PI, 0]));
+  sheet.add(new THREE.TorusGeometry(0.45, 0.045, 4, 12), '#5b5c56', placeAt(CANAL.x, -1.86, CANAL.start - 0.02));
+  sheet.add(new THREE.BoxGeometry(1.06, 0.12, 0.24), '#69685e', placeAt(CANAL.x, -2.02, CANAL.start - 0.1));
   sheet.add(new THREE.PlaneGeometry(CANAL.half * 2, 0.95), '#14130f', placeAt(CANAL.x, y + 0.1, front + 0.006));
   sheet.add(new THREE.PlaneGeometry(0.62, 0.46), '#23241f', placeAt(CANAL.x + 0.82, y + 1.35, front + 0.008));
   // Iron sluice guide rails, gate leaf, threaded lift stem and wheel shaft
@@ -217,10 +221,11 @@ function buildWater(): THREE.BufferGeometry {
     sheet.skin(Array.from({ length: steps + 1 }, (_, i): SheetPoint[] => {
       const z = lerp(reach.from + 0.2, edge, i / steps);
       const down = reach.from - z;
-      const baseFoam = n === 0 ? 0.82 * (1 - smoothstep(down, 0, 2.1)) : 0.7 * (1 - smoothstep(down, 0.2, 2.2));
+      const baseFoam = n === 0 ? 0.86 * (1 - smoothstep(down, 0, 2.3)) : 0.7 * (1 - smoothstep(down, 0.2, 2.2));
+      const mouthLift = n === 0 && z > reach.from - 0.15 ? 0.04 * (1 - smoothstep(reach.from - z, -0.2, 0.15)) : 0;
       return [-1, 0, 1].map((s) => ({
         x: CANAL.x + s * CANAL.half,
-        y: reach.water,
+        y: reach.water + (s === 0 ? mouthLift : mouthLift * 0.4),
         z,
         u: s * 0.4,
         v: z * 0.42,
@@ -290,65 +295,104 @@ interface FeederStation {
   arc: number;
   lx: number;
   lz: number;
+  innerHalf: number;
+  outerHalf: number;
   wallTop: number;
+  roadSpan: number;
+  bridgeSpan: number;
 }
 
-function sampleFeederStations(): FeederStation[] {
-  const segDirs = FEEDER_CANAL_POINTS.slice(0, -1).map((a, i) => {
-    const b = FEEDER_CANAL_POINTS[i + 1];
-    const len = Math.hypot(b.x - a.x, b.z - a.z);
-    return { tx: (b.x - a.x) / len, tz: (b.z - a.z) / len, len };
-  });
-  const cornerLeft = (idx: number): [number, number] => {
-    if (idx === 0) return [segDirs[0].tz, -segDirs[0].tx];
-    if (idx === FEEDER_CANAL_POINTS.length - 1) {
-      const last = segDirs[segDirs.length - 1];
-      return [last.tz, -last.tx];
-    }
-    const a = segDirs[idx - 1];
-    const b = segDirs[idx];
-    const lx = a.tz + b.tz;
-    const lz = -(a.tx + b.tx);
-    const mag = Math.hypot(lx, lz) || 1;
-    const nx = lx / mag;
-    const nz = lz / mag;
-    const scale = Math.min(1 / Math.max(nx * a.tz - nz * a.tx, 0.68), 1.38);
-    return [nx * scale, nz * scale];
-  };
+const FEEDER_CURVE_STEPS = 46;
 
+function sampleFeederStations(): FeederStation[] {
+  const curve = new THREE.CatmullRomCurve3(
+    FEEDER_CANAL_POINTS.map((p) => new THREE.Vector3(p.x, p.y, p.z)),
+    false,
+    'centripetal',
+    0.45,
+  );
   const stations: FeederStation[] = [];
   let arc = 0;
-  for (let i = 0; i < segDirs.length; i++) {
-    const a = FEEDER_CANAL_POINTS[i];
-    const b = FEEDER_CANAL_POINTS[i + 1];
-    const { tx, tz, len } = segDirs[i];
-    const steps = Math.max(2, Math.ceil(len / 2.2));
-    const [laX, laZ] = cornerLeft(i);
-    const [lbX, lbZ] = cornerLeft(i + 1);
-    const startIdx = i === 0 ? 0 : 1;
-    for (let s = startIdx; s <= steps; s++) {
-      const u = s / steps;
-      const x = lerp(a.x, b.x, u);
-      const z = lerp(a.z, b.z, u);
-      const waterY = lerp(a.y, b.y, u);
-      const [lx, lz] = s === 0 ? [laX, laZ] : s === steps ? [lbX, lbZ] : [tz, -tx];
-      // Lower walls under jalan tikus culvert (-43.6, 15.3) and trail bridge (-17.4, 8.2) so road surfaces stay clear
-      const nearRoad = Math.hypot(x + 43.6, z - 15.3) < 1.85;
-      const nearBridge = Math.hypot(x + 17.4, z - 8.2) < 1.65;
-      const clearance = nearRoad || nearBridge ? 0.22 : 0.34;
-      stations.push({ x, z, waterY, arc: arc + u * len, lx, lz, wallTop: waterY + clearance });
-    }
-    arc += len;
+  let prevY = FEEDER_CANAL_POINTS[0].y;
+  for (let i = 0; i <= FEEDER_CURVE_STEPS; i++) {
+    const u = i / FEEDER_CURVE_STEPS;
+    const pt = curve.getPointAt(u);
+    const tan = curve.getTangentAt(u);
+    const lenXZ = Math.hypot(tan.x, tan.z) || 1;
+    const tx = tan.x / lenXZ;
+    const tz = tan.z / lenXZ;
+    const lx = tz;
+    const lz = -tx;
+    if (i > 0) arc += Math.hypot(pt.x - stations[i - 1].x, pt.z - stations[i - 1].z);
+    const waterY = i === FEEDER_CURVE_STEPS ? FEEDER_CANAL_POINTS[FEEDER_CANAL_POINTS.length - 1].y : Math.min(prevY, pt.y);
+    prevY = waterY;
+
+    const roadDist = Math.hypot(pt.x + 43.6, pt.z - 15.3);
+    const bridgeDist = Math.hypot(pt.x + 18.2, pt.z - 7.1);
+    // Smooth culvert clearance under jalan tikus (-43.6, 15.3) and trail bridge (-18.2, 7.1)
+    const roadClear = 1 - smoothstep(roadDist, 1.15, 2.35);
+    const bridgeClear = 1 - smoothstep(bridgeDist, 1.15, 2.25);
+    const mouthApron = 1 - smoothstep(arc, 0.2, 2.3);
+    const wingFlare = Math.max(roadClear, bridgeClear);
+    const innerHalf = FEEDER_HALF * (1 + mouthApron * 0.36);
+    const outerHalf = innerHalf + FEEDER_WALL + wingFlare * 0.16;
+    const wallTop = waterY + lerp(0.34, 0.21, wingFlare) - mouthApron * 0.14;
+
+    stations.push({
+      x: pt.x,
+      z: pt.z,
+      waterY,
+      arc,
+      lx,
+      lz,
+      innerHalf,
+      outerHalf,
+      wallTop,
+      roadSpan: roadDist,
+      bridgeSpan: bridgeDist,
+    });
   }
   return stations;
 }
 
+/** Adds sloped culvert headwall collar + dark recessed tunnel faces at a road/bridge crossing inside `feeder-walls`. */
+function addCulvertCap(sheet: Sheet, stations: readonly FeederStation[], fromIdx: number, toIdx: number) {
+  if (toIdx <= fromIdx) return;
+  const span = stations.slice(fromIdx, toIdx + 1);
+  const roofRows = span.map(({ x, z, waterY, arc, lx, lz, outerHalf, wallTop }) => {
+    const capY = wallTop + 0.02;
+    return [-outerHalf, outerHalf].map((across): SheetPoint => ({
+      x: x + lx * across,
+      y: capY,
+      z: z + lz * across,
+      u: arc / 3.2,
+      v: 0.1,
+      c: across < 0 ? FACE : TOP,
+    }));
+  });
+  sheet.skin(roofRows, false);
+  // Dark culvert tunnel mouth faces at both ends of the crossing
+  for (const [idx, flip] of [[fromIdx, false], [toIdx, true]] as const) {
+    const { x, z, waterY, arc, lx, lz, innerHalf, wallTop } = stations[idx];
+    const mouth = [waterY - 0.04, wallTop + 0.01].map((y) =>
+      [-innerHalf, innerHalf].map((across): SheetPoint => ({
+        x: x + lx * across,
+        y,
+        z: z + lz * across,
+        u: arc / 3.2,
+        v: 0.6,
+        c: CULVERT_DARK,
+      })),
+    );
+    sheet.skin(mouth, flip);
+  }
+}
+
 function buildFeederConcrete(stations: readonly FeederStation[]): THREE.BufferGeometry {
   const sheet = new Sheet();
-  const outer = FEEDER_HALF + FEEDER_WALL;
-  const rows = stations.map(({ x, z, waterY, arc, lx, lz, wallTop }) => {
+  const rows = stations.map(({ x, z, waterY, arc, lx, lz, innerHalf, outerHalf, wallTop }) => {
     const floorY = waterY - 0.34;
-    const footY = waterY - 0.56;
+    const footY = waterY - 0.58;
     const at = (across: number, y: number, down: number, c: THREE.Color): SheetPoint => ({
       x: x + lx * across,
       y,
@@ -358,38 +402,44 @@ function buildFeederConcrete(stations: readonly FeederStation[]): THREE.BufferGe
       c,
     });
     return [
-      at(-outer, footY, 0.98, DAMP),
-      at(-outer, wallTop - 0.02, 0.25, FACE),
-      at(-(outer - 0.04), wallTop, 0.03, TOP),
-      at(-(FEEDER_HALF + 0.02), wallTop, 0.12, TOP),
-      at(-FEEDER_HALF, wallTop - 0.03, 0.2, FACE),
-      at(-FEEDER_HALF, floorY, 0.98, DAMP),
-      at(FEEDER_HALF, floorY, 0.98, DAMP),
-      at(FEEDER_HALF, wallTop - 0.03, 0.2, FACE),
-      at(FEEDER_HALF + 0.02, wallTop, 0.12, TOP),
-      at(outer - 0.04, wallTop, 0.03, TOP),
-      at(outer, wallTop - 0.02, 0.25, FACE),
-      at(outer, footY, 0.98, DAMP),
+      at(-outerHalf, footY, 0.98, DAMP),
+      at(-outerHalf, wallTop - 0.02, 0.25, FACE),
+      at(-(outerHalf - 0.04), wallTop, 0.03, TOP),
+      at(-(innerHalf + 0.02), wallTop, 0.12, TOP),
+      at(-innerHalf, wallTop - 0.03, 0.2, FACE),
+      at(-innerHalf, floorY, 0.98, DAMP),
+      at(innerHalf, floorY, 0.98, DAMP),
+      at(innerHalf, wallTop - 0.03, 0.2, FACE),
+      at(innerHalf + 0.02, wallTop, 0.12, TOP),
+      at(outerHalf - 0.04, wallTop, 0.03, TOP),
+      at(outerHalf, wallTop - 0.02, 0.25, FACE),
+      at(outerHalf, footY, 0.98, DAMP),
     ];
   });
   sheet.skin(rows, false);
+
+  const roadIndices = stations.map((s, i) => (s.roadSpan < 1.35 ? i : -1)).filter((i) => i >= 0);
+  if (roadIndices.length >= 2) addCulvertCap(sheet, stations, roadIndices[0], roadIndices[roadIndices.length - 1]);
+  const bridgeIndices = stations.map((s, i) => (s.bridgeSpan < 1.3 ? i : -1)).filter((i) => i >= 0);
+  if (bridgeIndices.length >= 2) addCulvertCap(sheet, stations, bridgeIndices[0], bridgeIndices[bridgeIndices.length - 1]);
+
   return sheet.toGeometry();
 }
 
 function buildFeederWater(stations: readonly FeederStation[]): THREE.BufferGeometry {
   const sheet = new Sheet();
   const totalArc = stations[stations.length - 1].arc || 1;
-  const rows = stations.map(({ x, z, waterY, arc, lx, lz }) => {
+  const rows = stations.map(({ x, z, waterY, arc, lx, lz, innerHalf }) => {
     const t = arc / totalArc;
-    // Foam at the waterfall pool overflow, the steep drop into the culvert, and the entry into the main canal
+    // Foam at the waterfall pool overflow apron, the steep drop into the culvert, and the entry into CANAL.start
     const overflowFoam = 0.56 * (1 - smoothstep(t, 0.02, 0.12));
     const cascadeFoam = 0.42 * smoothstep(t, 0.08, 0.16) * (1 - smoothstep(t, 0.24, 0.34));
-    const mouthFoam = 0.48 * smoothstep(t, 0.88, 0.98);
+    const mouthFoam = 0.52 * smoothstep(t, 0.88, 0.99);
     const foam = clamp(Math.max(overflowFoam, cascadeFoam, mouthFoam), 0, 0.85);
     return [-1, 0, 1].map((s): SheetPoint => ({
-      x: x + lx * (s * FEEDER_HALF),
+      x: x + lx * (s * innerHalf),
       y: waterY,
-      z: z + lz * (s * FEEDER_HALF),
+      z: z + lz * (s * innerHalf),
       u: s * 0.4,
       v: -arc * 0.42,
       c: waterAt(s === 0 ? foam : foam * 0.72, 0.85, 0),
@@ -399,7 +449,7 @@ function buildFeederWater(stations: readonly FeederStation[]): THREE.BufferGeome
   return sheet.toGeometry();
 }
 
-/** Feeder concrete channel connecting the waterfall pool's eastern overflow to the main canal head. */
+/** Curved feeder concrete channel connecting the waterfall pool's eastern overflow to the main canal head. */
 export function buildFeederCanal(horizon: THREE.Color): CanalHandle {
   const group = new THREE.Group();
   group.name = 'feeder-canal';
