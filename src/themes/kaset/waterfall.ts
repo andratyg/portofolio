@@ -40,9 +40,9 @@ export const FALLS = [
 
 /** x, z, size, how far it is lifted out of the ground, and how tall it is for its width. */
 const BOULDERS: readonly [x: number, z: number, size: number, lift: number, tall: number][] = [
-  [-49.8, 23.1, 2.8, 0.3, 1.1], [-57.3, 25.4, 2.3, 0.15, 1.1], [-59.4, 24.4, 3, 0.2, 1], [-54.2, 24.6, 0.9, 0, 1],
+  [-49.8, 23.1, 2.8, -0.08, 1.1], [-57.3, 25.4, 2.3, 0.15, 1.1], [-59.4, 24.4, 3, 0.2, 1], [-54.2, 24.6, 0.9, 0, 1],
   [-52.6, 24.3, 1.1, 0, 1], [-60.4, 26.6, 2.6, 0.3, 1.1], [-55.6, 24.9, 1.2, 0, 1], [-58.7, 27.2, 1.5, -0.1, 1],
-  [-51, 25.4, 1.5, 0, 1], [-49.2, 26.7, 2.7, 0.3, 1], [-61.4, 28.1, 2.7, 0.3, 1], [-49, 29.6, 2.4, 0.2, 1],
+  [-51, 25.4, 1.5, -0.04, 1], [-49.2, 26.7, 2.7, 0.3, 1], [-61.4, 28.1, 2.7, 0.3, 1], [-49, 29.6, 2.4, 0.2, 1],
   [-62, 31.3, 2.6, 0.3, 1], [-55.5, 34.6, 2.3, 0.1, 1], [-51.1, 34.2, 1.7, 0.1, 1], [-60.2, 33.4, 1.9, 0.2, 1],
   [-49.6, 32.4, 2.1, 0.2, 1], [-56.6, 34.1, 1.3, 0, 1],
 ];
@@ -216,12 +216,16 @@ function buildMoss(texture: THREE.Texture): THREE.InstancedMesh<THREE.BufferGeom
     if (inFall(angle) > 0.35) continue;
     const y = lerp(1.6, top + 0.35, rand() ** 0.7);
     const narrowPillar = inFall(angle) > 0.04 || Math.abs(angle) < 0.09;
-    const { x, z } = onCliff(angle, y, narrowPillar ? 0.09 + rand() * 0.06 : 0.08 + rand() * 0.14);
+    const frameCanopy = !narrowPillar && Math.abs(angle) > 0.65 && y > 6.2;
+    const push = narrowPillar ? 0.09 + rand() * 0.06 : frameCanopy ? 0.36 + rand() * 0.34 : 0.08 + rand() * 0.14;
+    const { x, z } = onCliff(angle, y, push);
     const width = narrowPillar ? 0.72 + rand() * 0.68 : 1.3 + rand() * 1.9;
     const height = Math.min(y + 0.18, narrowPillar ? 1.5 + rand() * 2.1 : 1.8 + rand() * 3.0);
     const sunlit = clamp((y - 5.5) / 4.2, 0, 1);
+    const pitch = (frameCanopy ? 0.24 + rand() * 0.16 : 0.06) + (rand() - 0.5) * 0.08;
+    const yaw = angle + Math.PI + (frameCanopy ? (angle > 0 ? -0.32 : 0.32) : 0) + (rand() - 0.5) * 0.65;
     cards.push({
-      matrix: placeAt(x, y, z, [0.06 + (rand() - 0.5) * 0.08, angle + Math.PI + (rand() - 0.5) * 0.65, (rand() - 0.5) * 0.14], [width, height, 1]),
+      matrix: placeAt(x, y, z, [pitch, yaw, (rand() - 0.5) * 0.14], [width, height, 1]),
       tint: new THREE.Color().setHSL(0.22 + rand() * 0.08, 0.4 + 0.28 * rand(), 0.48 + sunlit * 0.16 + rand() * 0.34),
     });
   }
@@ -346,7 +350,8 @@ function buildPool(): THREE.BufferGeometry {
     const deep = smoothstep(CURUG.pool - sampleTerrainY(x, z), 0, 1);
     const foam = Math.max(...FEET.map((foot) =>
       1 - smoothstep(Math.hypot((x - foot.x) / (foot.width * 0.62 + 0.6), (z - foot.z) / 1.9), 0.3, 1.2)));
-    return { x, y: CURUG.pool, z, u: 0, v: 0, c: waterAt(foam * 0.95 + (1 - deep) * 0.12, deep, 1) };
+    const spill = 0.2 * (1 - smoothstep(Math.hypot(x - -48.6, z - 25.1), 0.2, 1.6));
+    return { x, y: CURUG.pool, z, u: 0, v: 0, c: waterAt(Math.min(1, foam * 0.95 + (1 - deep) * 0.12 + spill), deep, 1) };
   })));
   return sheet.toGeometry();
 }
@@ -532,7 +537,7 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const strands = paintTexture(512, 512, 5, paintStrands);
   strands.colorSpace = THREE.NoColorSpace;
   const soft = paintTexture(128, 128, 1, paintMist);
-  const pool = makeWaterMaterial({ deep: '#037d81', horizon, noise, time, shine: 0.24, waves: 1.45 });
+  const pool = makeWaterMaterial({ deep: '#038184', horizon, noise, time, shine: 0.22, waves: 1.25 });
   const mist = new THREE.MeshBasicMaterial({
     map: soft, color: horizon.clone(), transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
   });
