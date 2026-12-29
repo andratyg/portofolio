@@ -162,52 +162,52 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     exposure: 1.02,
   },
   siang: {
-    zenith: new THREE.Color('#2b74c9'),
-    mid: new THREE.Color('#82bfe9'),
-    horizon: new THREE.Color('#e2f0f6'),
-    fog: new THREE.Color('#d6e7ee'),
-    fogDensity: 0.0105,
+    zenith: new THREE.Color('#0f4ea6'),
+    mid: new THREE.Color('#2c7cd1'),
+    horizon: new THREE.Color('#8bc4ed'),
+    fog: new THREE.Color('#c2def0'),
+    fogDensity: 0.0036,
     sunColor: new THREE.Color('#fff9ec'),
-    sunIntensity: 2.35,
+    sunIntensity: 2.5,
     sunPos: new THREE.Vector3(-3.8, 11.4, -5.0),
-    hemiSky: new THREE.Color('#e9f4ff'),
+    hemiSky: new THREE.Color('#e2f1ff'),
     hemiGround: new THREE.Color('#7c6750'),
-    hemiIntensity: 1.28,
+    hemiIntensity: 1.32,
     ridgeNear: new THREE.Color('#1f4e3c'),
-    ridgeFar: new THREE.Color('#5080a4'),
+    ridgeFar: new THREE.Color('#3b6e98'),
     mistColor: new THREE.Color('#eef6fa'),
-    mistOpacity: 0.20,
+    mistOpacity: 0.02,
     lampIntensity: 0,
     lampEmissive: 0.06,
     laptopGlow: 0.22,
     starOpacity: 0,
     fireflyMix: 0,
-    dustOpacity: 0.14,
-    exposure: 0.98,
+    dustOpacity: 0.12,
+    exposure: 0.99,
   },
   sore: {
-    zenith: new THREE.Color('#2a3b68'),
-    mid: new THREE.Color('#c2724d'),
-    horizon: new THREE.Color('#f6b974'),
-    fog: new THREE.Color('#d29e79'),
-    fogDensity: 0.0125,
-    sunColor: new THREE.Color('#ffba6e'),
-    sunIntensity: 2.45,
+    zenith: new THREE.Color('#2d396e'),
+    mid: new THREE.Color('#d4735a'),
+    horizon: new THREE.Color('#ffaa62'),
+    fog: new THREE.Color('#cf967b'),
+    fogDensity: 0.0115,
+    sunColor: new THREE.Color('#ffae64'),
+    sunIntensity: 2.5,
     sunPos: new THREE.Vector3(11.0, 3.8, -12.0),
-    hemiSky: new THREE.Color('#f5c9a8'),
+    hemiSky: new THREE.Color('#f7c3a8'),
     hemiGround: new THREE.Color('#5b4536'),
-    hemiIntensity: 0.92,
+    hemiIntensity: 0.94,
     ridgeNear: new THREE.Color('#1f3938'),
-    ridgeFar: new THREE.Color('#475c82'),
-    mistColor: new THREE.Color('#e7d8de'),
-    mistOpacity: 0.30,
+    ridgeFar: new THREE.Color('#5a587e'),
+    mistColor: new THREE.Color('#ecd2d4'),
+    mistOpacity: 0.26,
     lampIntensity: 1.65,
     lampEmissive: 0.82,
     laptopGlow: 0.65,
     starOpacity: 0.14,
     fireflyMix: 0.38,
-    dustOpacity: 0.38,
-    exposure: 1.02,
+    dustOpacity: 0.36,
+    exposure: 1.03,
   },
   malam: {
     zenith: new THREE.Color('#070d1b'),
@@ -292,6 +292,8 @@ function makeSkyDome(initial: MoodPalette) {
     uSunDir: { value: initial.sunPos.clone().normalize() },
     uSunColor: { value: initial.sunColor.clone() },
     uNightMix: { value: initial.starOpacity },
+    uDayMix: { value: 0 },
+    uDuskMix: { value: 0 },
     uTime: { value: 0 },
   };
   const mat = new THREE.ShaderMaterial({
@@ -313,6 +315,8 @@ function makeSkyDome(initial: MoodPalette) {
       uniform vec3 uSunDir;
       uniform vec3 uSunColor;
       uniform float uNightMix;
+      uniform float uDayMix;
+      uniform float uDuskMix;
       uniform float uTime;
       varying vec3 vDir;
 
@@ -336,10 +340,36 @@ function makeSkyDome(initial: MoodPalette) {
       float fbm(vec2 p) {
         float v = 0.0;
         float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
         for (int i = 0; i < 4; i++) {
           v += a * noise(p);
-          p *= 2.03;
+          p = rot * p * 2.04 + vec2(1.7, 9.2);
           a *= 0.5;
+        }
+        return v;
+      }
+
+      float fbmCloud(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 6; i++) {
+          v += a * noise(p);
+          p = rot * p * 2.08 + vec2(3.1, 7.4);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      // Billowy ridge value for crisp cauliflower cumulus lobes
+      float fbmBillow(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.8, 0.6, -0.6, 0.8);
+        for (int i = 0; i < 4; i++) {
+          v += a * (1.0 - abs(noise(p) * 2.0 - 1.0));
+          p = rot * p * 2.12 + vec2(4.3, -2.7);
+          a *= 0.48;
         }
         return v;
       }
@@ -347,47 +377,126 @@ function makeSkyDome(initial: MoodPalette) {
       void main() {
         vec3 d = normalize(vDir);
         float h = clamp(d.y, 0.0, 1.0);
-        vec3 col = mix(uHorizon, uMid, smoothstep(0.0, 0.30, h));
-        col = mix(col, uZenith, smoothstep(0.22, 0.90, h));
+        // Bring deep tropical cobalt blue down right behind the peaks at noon (photos 3 & 4)
+        float midTop = mix(0.30, 0.09, uDayMix);
+        float zenBot = mix(0.22, 0.05, uDayMix);
+        float zenTop = mix(0.90, 0.28, uDayMix);
+        vec3 col = mix(uHorizon, uMid, smoothstep(0.0, midTop, h));
+        col = mix(col, uZenith, smoothstep(zenBot, zenTop, h));
 
         // Atmospheric golden scattering bloom around sun direction
         float sunDot = max(dot(d, normalize(uSunDir)), 0.0);
-        float broadGlow = pow(sunDot, 4.0) * (1.0 - smoothstep(0.0, 0.55, h)) * (1.0 - uNightMix * 0.85);
-        float halo = pow(sunDot, 16.0) * (1.0 - uNightMix * 0.78);
+        float broadGlow = pow(sunDot, 4.0) * (1.0 - smoothstep(0.0, 0.55, h)) * (1.0 - uNightMix * 0.85) * (1.0 - uDayMix * 0.78);
+        float halo = pow(sunDot, 16.0) * (1.0 - uNightMix * 0.78) * (1.0 - uDayMix * 0.55);
         float disc = smoothstep(0.9968, 0.9993, sunDot) * (1.0 - uNightMix * 0.55);
         col += uSunColor * broadGlow * 0.26;
         col += uSunColor * halo * 0.42;
         col += mix(uSunColor, vec3(1.0), 0.55) * disc * 0.95;
 
-        // Subtle horizon atmospheric haze softening distant mountain bases
+        // Subtle horizon atmospheric haze softening distant mountain bases (minimal at noon)
         float horizHaze = (1.0 - smoothstep(0.0, 0.14, h)) * (1.0 - uNightMix * 0.65);
-        col = mix(col, mix(uHorizon, uMid, 0.25), horizHaze * 0.32);
+        col = mix(col, mix(uHorizon, uMid, 0.25), horizHaze * max(0.0, 0.32 - uDayMix * 0.30));
 
-        // Delicate highland cirrus & wispy morning/evening horizon bands
+        // Distinct fluffy white cumulus clouds with layered billowing texture (linear colors, photos 3 & 4)
+        if (uDayMix > 0.01 && d.y > 0.01) {
+          vec2 uvCum = vec2(d.x * 2.8, (d.y - 0.04) * 5.2) / (abs(d.z) + 0.55);
+          vec2 cumDrift = vec2(uTime * 0.008 + 1.9, -uTime * 0.002);
+          vec2 cumWarp = vec2(
+            fbm(uvCum * 1.15 + cumDrift * 0.7),
+            fbm(uvCum * 1.15 + vec2(5.2, 1.3) - cumDrift * 0.5)
+          ) - 0.5;
+          vec2 cw = uvCum + cumWarp * 0.52;
+          float cumBase = fbmCloud(cw * 0.92 + cumDrift);
+          float cumBillow = fbmBillow(cw * 1.95 + vec2(uTime * 0.011 + 3.6, 1.4));
+          float cumMicro = fbm(cw * 4.8 + vec2(-uTime * 0.006, 2.7));
+          float cumField = cumBase * 0.52 + cumBillow * 0.34 + cumMicro * 0.14;
+          float cumShape = smoothstep(0.51, 0.65, cumField);
+          float cumEdgeWisp = smoothstep(0.45, 0.62, cumField + (cumMicro - 0.5) * 0.24) * (1.0 - cumShape);
+          float cumBand = smoothstep(0.025, 0.075, d.y) * (1.0 - smoothstep(0.55, 0.88, d.y));
+          // Directional self-shadowing across cloud lobes for 3D puffiness
+          vec2 sunOff = normalize(vec2(uSunDir.x, max(uSunDir.y, 0.25))) * 0.22;
+          float litProbe = fbmCloud((cw + sunOff) * 0.92 + cumDrift) * 0.56 + fbmBillow((cw + sunOff * 0.6) * 1.95 + vec2(uTime * 0.011 + 3.6, 1.4)) * 0.44;
+          float shadeGrad = clamp((cumField - litProbe) * 2.8 + 0.52 + (d.y - 0.10) * 1.15, 0.0, 1.0);
+          float innerCrease = smoothstep(0.28, 0.72, cumBillow);
+          float rimLight = pow(1.0 - cumShape * 0.65, 2.0) * smoothstep(0.48, 0.78, cumMicro) * (0.45 + 0.55 * pow(sunDot, 3.0));
+          vec3 cumLit = vec3(0.95, 0.96, 0.99);
+          vec3 cumMid = vec3(0.62, 0.69, 0.79);
+          vec3 cumUnder = vec3(0.20, 0.28, 0.42);
+          vec3 cumCol = mix(cumUnder, cumMid, smoothstep(0.12, 0.52, shadeGrad));
+          cumCol = mix(cumCol, cumLit, smoothstep(0.48, 0.86, shadeGrad * 0.78 + innerCrease * 0.28));
+          cumCol += vec3(0.16, 0.16, 0.14) * rimLight;
+          col = mix(col, cumCol, clamp(cumShape * 0.96 + cumEdgeWisp * 0.42, 0.0, 1.0) * cumBand * uDayMix);
+
+          // Low cumulus bank hugging the distant horizon behind the peaks (photo 4)
+          vec2 uvBank = vec2(d.x * 4.5, d.y * 8.0) / (abs(d.z) + 0.55);
+          vec2 bankWarp = vec2(fbm(uvBank * 0.9 + vec2(1.1, 2.8)), fbm(uvBank * 0.9 - vec2(2.4, 0.6))) - 0.5;
+          float bankBase = fbmCloud(uvBank + bankWarp * 0.35 + vec2(uTime * 0.005 - 2.3, 0.4));
+          float bankPuff = fbmBillow(uvBank * 2.2 + vec2(0.7, -1.5));
+          float bankField = bankBase * 0.62 + bankPuff * 0.38;
+          float bankShape = smoothstep(0.47, 0.61, bankField) * smoothstep(0.0, 0.02, d.y) * (1.0 - smoothstep(0.055, 0.11, d.y));
+          float bankLit = smoothstep(0.25, 0.78, bankPuff * 0.6 + smoothstep(0.015, 0.075, d.y) * 0.4);
+          vec3 bankCol = mix(vec3(0.36, 0.46, 0.62), vec3(0.92, 0.94, 0.98), bankLit);
+          col = mix(col, bankCol, bankShape * uDayMix * 0.92);
+        }
+
+        // Rare iridescent pileus cloud arc behind the café (south sky, +z) during noon only (photo 2)
+        if (uDayMix > 0.01 && d.z > 0.25 && d.y > 0.02) {
+          vec3 irisDir = normalize(vec3(-0.18, 0.25, 0.95));
+          float aDist = length((d - irisDir) * vec3(1.08, 1.32, 1.0));
+          float upperArc = smoothstep(irisDir.y - 0.09, irisDir.y + 0.05, d.y);
+          float wispNoise = fbmCloud(d.xy * 7.8 + vec2(1.8, -0.7));
+          float bandArc = smoothstep(0.27, 0.185, aDist) * smoothstep(0.115, 0.17, aDist) * upperArc;
+          vec2 capWarp = vec2(fbm(d.xy * 4.2 + vec2(0.6, 1.9)), fbm(d.xy * 4.2 - vec2(1.3, 0.4))) - 0.5;
+          float capBillow = fbmBillow((d.xy + capWarp * 0.12) * 8.4 + vec2(2.1, -0.4));
+          float cloudWall = smoothstep(0.36, 0.62, wispNoise * 0.58 + capBillow * 0.42);
+          float hue = clamp((aDist - 0.115) / 0.155 + (wispNoise - 0.5) * 0.08, 0.0, 1.0);
+          vec3 rainbow = 0.5 + 0.48 * cos(6.28318 * (hue * 0.88 + vec3(0.0, 0.33, 0.67)));
+          rainbow = pow(clamp(rainbow, 0.0, 1.0), vec3(1.8));
+          float rimGlow = smoothstep(0.22, 0.13, aDist) * upperArc * (0.65 + 0.35 * capBillow);
+          float innerCloud = cloudWall * smoothstep(0.24, 0.03, aDist) * smoothstep(irisDir.y + 0.085, irisDir.y - 0.11, d.y);
+          float capShade = smoothstep(0.22, 0.78, capBillow * 0.62 + smoothstep(irisDir.y - 0.09, irisDir.y + 0.05, d.y) * 0.38);
+          vec3 capCol = mix(vec3(0.14, 0.21, 0.32), vec3(0.92, 0.94, 0.98), capShade);
+          col = mix(col, capCol, innerCloud * uDayMix * 0.95);
+          col += rainbow * bandArc * (0.60 + 0.55 * rimGlow) * (0.72 + 0.28 * wispNoise) * uDayMix * 0.88;
+        }
+
+        // Delicate highland cirrus & vivid peach-coral evening bands with fine wispy texture (photo 5)
         if (d.y > 0.015) {
           vec2 uvCirrus = d.xz / (d.y + 0.36) * vec2(1.55, 0.48);
-          float cHigh = fbm(uvCirrus + vec2(uTime * 0.006, -uTime * 0.002));
-          float cirrus = smoothstep(0.58, 0.86, cHigh) * smoothstep(0.14, 0.38, d.y) * (1.0 - smoothstep(0.60, 0.92, d.y));
+          vec2 cirWarp = vec2(fbm(uvCirrus * 1.1 + vec2(2.3, 0.8)), fbm(uvCirrus * 1.1 - vec2(1.2, 3.1))) - 0.5;
+          float cHigh = fbmCloud(uvCirrus + cirWarp * 0.36 + vec2(uTime * 0.006, -uTime * 0.002));
+          float cFine = fbm(uvCirrus * 3.8 + vec2(uTime * 0.004, 1.7));
+          float cirrus = smoothstep(0.54, 0.84, cHigh * 0.72 + cFine * 0.28) * smoothstep(0.14, 0.38, d.y) * (1.0 - smoothstep(0.60, 0.92, d.y));
           vec3 cirrusCol = mix(mix(uHorizon, vec3(0.97, 0.98, 1.0), 0.72), vec3(0.18, 0.25, 0.38), uNightMix);
-          col = mix(col, cirrusCol, cirrus * (0.24 - uNightMix * 0.16));
+          cirrusCol = mix(cirrusCol, mix(vec3(0.94, 0.48, 0.42), vec3(1.0, 0.74, 0.54), cFine), uDuskMix * 0.78);
+          col = mix(col, cirrusCol, cirrus * max(0.0, 0.28 + uDuskMix * 0.30 - uDayMix * 0.24 - uNightMix * 0.16));
 
-          vec2 uvHigh = d.xz / (d.y + 0.24) * vec2(0.68, 1.95);
-          float c1 = fbm(uvHigh + vec2(uTime * 0.009, uTime * 0.002));
-          float band1 = smoothstep(0.52, 0.80, c1) * smoothstep(0.03, 0.18, d.y) * (1.0 - smoothstep(0.40, 0.72, d.y));
-          float shadeGrad = clamp(fbm(uvHigh + vec2(0.0, 0.14)) - c1 + 0.5, 0.0, 1.0);
-          vec3 cloudLight = mix(uHorizon, vec3(0.99, 0.98, 0.95), 0.64);
-          vec3 cloudShade = mix(uMid * 0.86, vec3(0.52, 0.60, 0.72), 0.40);
-          vec3 cloudCol = mix(cloudLight, cloudShade, shadeGrad * 0.45);
-          cloudCol += uSunColor * pow(sunDot, 6.0) * 0.26 * (1.0 - uNightMix);
+          vec2 uvHigh = d.xz / (d.y + 0.22) * vec2(0.75, 2.25);
+          vec2 highWarp = vec2(fbm(uvHigh * 0.8 + vec2(0.4, 2.2)), fbm(uvHigh * 0.8 - vec2(1.9, 0.5))) - 0.5;
+          vec2 hw = uvHigh + highWarp * 0.42;
+          float c1 = fbmCloud(hw + vec2(uTime * 0.009, uTime * 0.002));
+          float c1Billow = fbmBillow(hw * 2.1 + vec2(uTime * 0.007, -0.9));
+          float c1Field = c1 * 0.64 + c1Billow * 0.36;
+          float band1 = smoothstep(mix(0.49, 0.39, uDuskMix), mix(0.78, 0.67, uDuskMix), c1Field) * smoothstep(0.02, 0.12, d.y) * (1.0 - smoothstep(0.38, 0.68, d.y));
+          float shadeGrad = clamp(fbmCloud(hw + vec2(0.0, 0.18)) - c1 + 0.52, 0.0, 1.0);
+          vec3 cloudLight = mix(uHorizon, vec3(0.99, 0.98, 0.95), 0.64 - uDuskMix * 0.42);
+          vec3 cloudShade = mix(uMid * 0.82, vec3(0.44, 0.52, 0.66), 0.46);
+          vec3 duskLit = mix(vec3(1.0, 0.54, 0.26), vec3(0.98, 0.62, 0.64), smoothstep(0.09, 0.28, d.y));
+          vec3 duskShade = mix(vec3(0.46, 0.26, 0.42), vec3(0.68, 0.34, 0.38), c1Billow);
+          vec3 duskStreak = mix(duskShade, duskLit, clamp(shadeGrad * 0.85 + c1Billow * 0.3, 0.0, 1.0));
+          vec3 cloudCol = mix(cloudLight, cloudShade, shadeGrad * 0.55);
+          cloudCol = mix(cloudCol, duskStreak, uDuskMix * 0.88);
+          cloudCol += uSunColor * pow(sunDot, 6.0) * 0.28 * (1.0 - uNightMix);
           cloudCol = mix(cloudCol, vec3(0.14, 0.21, 0.33), uNightMix);
-          col = mix(col, cloudCol, band1 * (0.36 - uNightMix * 0.20));
+          col = mix(col, cloudCol, band1 * max(0.0, 0.42 + uDuskMix * 0.44 - uDayMix * 0.36 - uNightMix * 0.20));
 
           // Delicate wispy horizon streaks behind mountain silhouettes
           vec2 uvLow = d.xz / (d.y + 0.11) * vec2(0.38, 2.8);
-          float c2 = fbm(uvLow * 1.15 - vec2(uTime * 0.006, 0.0));
-          float band2 = smoothstep(0.50, 0.78, c2) * smoothstep(0.015, 0.075, d.y) * (1.0 - smoothstep(0.11, 0.26, d.y));
+          float c2 = fbmCloud(uvLow * 1.15 + highWarp * 0.22 - vec2(uTime * 0.006, 0.0));
+          float band2 = smoothstep(0.48, 0.77, c2) * smoothstep(0.015, 0.075, d.y) * (1.0 - smoothstep(0.11, 0.26, d.y));
           vec3 wispCol = mix(mix(uHorizon, uSunColor, 0.35), vec3(0.20, 0.28, 0.40), uNightMix);
-          col = mix(col, wispCol, band2 * (0.32 - uNightMix * 0.16));
+          wispCol = mix(wispCol, mix(vec3(0.84, 0.38, 0.26), vec3(1.0, 0.66, 0.32), smoothstep(0.45, 0.8, c2)), uDuskMix * 0.76);
+          col = mix(col, wispCol, band2 * max(0.0, 0.36 + uDuskMix * 0.32 - uDayMix * 0.32 - uNightMix * 0.16));
         }
 
         // Subtle Milky Way dust band & faint highland cosmic glow on clear nights
@@ -697,6 +806,7 @@ function makeVolcanoRange(
     uHaze: { value: hazeStrength },
     uFogHeight: { value: fogHeight },
     uMorningMist: { value: 0 },
+    uDayClear: { value: 0 },
     uBaseY: { value: baseY },
     uSeed: { value: seed },
     uDetailScale: { value: detailScale },
@@ -739,6 +849,7 @@ function makeVolcanoRange(
       uniform float uHaze;
       uniform float uFogHeight;
       uniform float uMorningMist;
+      uniform float uDayClear;
       uniform float uBaseY;
       uniform sampler2D uRelief;
       varying float vRelH;
@@ -801,9 +912,9 @@ function makeVolcanoRange(
         float sunRim = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 3.0) * (1.0 - uNightMix);
         vec3 airTint = mix(mtnBlue, uHorizon, 0.12 + sunRim * 0.14);
         float ridgeContrastHold = 1.0 - lit * smoothstep(0.28, 0.85, vRelH) * 0.34;
-        col = mix(col, airTint, clamp(distFog * (0.38 + uHaze * 0.44 + uMorningMist * 0.26) * ridgeContrastHold, 0.0, 0.86));
+        col = mix(col, airTint, clamp(distFog * (0.38 + uHaze * 0.44 + uMorningMist * 0.26 - uDayClear * 0.26) * ridgeContrastHold, 0.0, 0.86));
 
-        // Distance-gated, altitude-faded sea-of-clouds valley mist (rises thicker in the morning)
+        // Distance-gated, altitude-faded sea-of-clouds valley mist (thick in morning, almost clear at noon)
         float distMistGate = smoothstep(mix(85.0, 46.0, uMorningMist), mix(195.0, 145.0, uMorningMist), camDist);
         float mistTop = uFogHeight + mix(10.5, 19.0, uMorningMist);
         float altMist = 1.0 - smoothstep(uFogHeight - 4.0 + vMistWave, mistTop + vMistWave, vWorldPos.y);
@@ -811,7 +922,7 @@ function makeVolcanoRange(
         vec3 mistTint = mix(vec3(0.84, 0.90, 0.96) * max(dayLum, 0.26), airTint, 0.36);
         mistTint = mix(mistTint, uHorizon, (0.14 + uMorningMist * 0.10) * (1.0 - uNightMix));
         mistTint = mix(mistTint, vec3(0.14, 0.21, 0.33), uNightMix);
-        col = mix(col, mistTint, clamp(valleyMist * (0.48 + uHaze * 0.34 + uMorningMist * 0.30), 0.0, 0.90));
+        col = mix(col, mistTint, clamp(valleyMist * max(0.0, 0.48 + uHaze * 0.34 + uMorningMist * 0.30 - uDayClear * 0.68), 0.0, 0.90));
 
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
@@ -2288,6 +2399,8 @@ export function TamanStage({
     const curMistCol = initialMood.mistColor.clone();
     let curMistOp = initialMood.mistOpacity;
     let curMorningMist = initialResolved === 'pagi' ? 1 : 0;
+    let curDayMix = initialResolved === 'siang' ? 1 : 0;
+    let curDuskMix = initialResolved === 'sore' ? 1 : 0;
     let curLampInt = initialMood.lampIntensity;
     let curLampEm = initialMood.lampEmissive;
     let curLaptopGlow = initialMood.laptopGlow;
@@ -2529,6 +2642,8 @@ export function TamanStage({
       curMistCol.lerp(mood.mistColor, 1 - Math.exp(-mLambda * dt));
       curMistOp = damp(curMistOp, mood.mistOpacity, mLambda, dt);
       curMorningMist = damp(curMorningMist, targetResolved === 'pagi' ? 1 : 0, mLambda, dt);
+      curDayMix = damp(curDayMix, targetResolved === 'siang' ? 1 : 0, mLambda, dt);
+      curDuskMix = damp(curDuskMix, targetResolved === 'sore' ? 1 : 0, mLambda, dt);
       curLampInt = damp(curLampInt, mood.lampIntensity, mLambda, dt);
       curLampEm = damp(curLampEm, mood.lampEmissive, mLambda, dt);
       curLaptopGlow = damp(curLaptopGlow, mood.laptopGlow, mLambda, dt);
@@ -2542,6 +2657,8 @@ export function TamanStage({
       sky.uniforms.uSunDir.value.copy(curSunPos).normalize();
       sky.uniforms.uSunColor.value.copy(curSunCol);
       sky.uniforms.uNightMix.value = curStarOp;
+      sky.uniforms.uDayMix.value = curDayMix;
+      sky.uniforms.uDuskMix.value = curDuskMix;
       sky.uniforms.uTime.value = reduced ? 0 : elapsed;
 
       fog.color.lerp(mood.fog, 1 - Math.exp(-mLambda * dt));
@@ -2571,18 +2688,21 @@ export function TamanStage({
       ridgeNear.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeNear.uniforms.uNightMix.value = curStarOp;
       ridgeNear.uniforms.uMorningMist.value = curMorningMist;
+      ridgeNear.uniforms.uDayClear.value = curDayMix;
       ridgeFar.uniforms.uMid.value.copy(curMid);
       ridgeFar.uniforms.uHorizon.value.copy(curHorizon);
       ridgeFar.uniforms.uSunColor.value.copy(curSunCol);
       ridgeFar.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeFar.uniforms.uNightMix.value = curStarOp;
       ridgeFar.uniforms.uMorningMist.value = curMorningMist;
+      ridgeFar.uniforms.uDayClear.value = curDayMix;
       ridgeDistant.uniforms.uMid.value.copy(curMid);
       ridgeDistant.uniforms.uHorizon.value.copy(curHorizon);
       ridgeDistant.uniforms.uSunColor.value.copy(curSunCol);
       ridgeDistant.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeDistant.uniforms.uNightMix.value = curStarOp;
       ridgeDistant.uniforms.uMorningMist.value = curMorningMist;
+      ridgeDistant.uniforms.uDayClear.value = curDayMix;
 
       const mistTime = reduced ? 0 : elapsed;
       mistC.uniforms.uColor.value.copy(curMistCol);

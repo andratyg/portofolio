@@ -143,7 +143,6 @@ export const PARKING_LOT_Y = -1.62;
 const PARKING_MOTOR_COLLIDERS: readonly Aabb2D[] = [
   { minX: -22.5, maxX: -20.5, minZ: 12.0, maxZ: 13.05 },
   { minX: -22.5, maxX: -20.5, minZ: 13.55, maxZ: 14.6 },
-  { minX: -22.5, maxX: -20.5, minZ: 15.1, maxZ: 16.15 },
   { minX: -22.5, maxX: -20.5, minZ: 16.65, maxZ: 17.7 },
   { minX: -17.3, maxX: -15.3, minZ: 16.4, maxZ: 17.45 },
 ];
@@ -3317,6 +3316,77 @@ export function buildBogorOutdoorWorld(
   if (fCrownMesh.instanceColor) fCrownMesh.instanceColor.needsUpdate = true;
   group.add(fTrunkMesh0, fTrunkMesh1, fCrownMesh);
 
+  // Iconic wide-crowned beringin (banyan) trees with hanging aerial roots (photo 5 silhouette)
+  const beringinSpots: Array<{ x: number; z: number; scale: number; ry: number }> = [
+    { x: -30.5, z: 25.0, scale: 1.25, ry: 0.4 },
+    { x: -11.5, z: 28.5, scale: 1.35, ry: 1.7 },
+    { x: 25.0, z: 16.5, scale: 1.2, ry: 2.5 },
+    { x: 20.0, z: -4.5, scale: 1.05, ry: 0.9 },
+  ];
+  const beringinBarkMat = trackMat(makeMatte({ color: '#3b3026' }));
+  const beringinRootMat = trackMat(makeMatte({ color: '#4d3e30' }));
+  const beringinLeafMat = trackMat(
+    makeMatte({ map: foliageTex, alphaTest: 0.42, vertexColors: true, side: THREE.DoubleSide }, true),
+  );
+  const beringinCol = ['#1f4623', '#2a582b', '#19391c', '#366830'];
+  beringinSpots.forEach(({ x, z, scale, ry }, bi) => {
+    const by = rootY(x, z);
+    const bGroup = new THREE.Group();
+    bGroup.name = `beringin-${bi}`;
+    bGroup.position.set(x, by, z);
+    bGroup.rotation.y = ry;
+    // Broad buttressed trunk + spreading main limbs
+    const trunk = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.46 * scale, 0.92 * scale, 3.6 * scale, 8)), beringinBarkMat);
+    trunk.position.y = 1.7 * scale;
+    bGroup.add(trunk);
+    for (let li = 0; li < 5; li++) {
+      const a = (li / 5) * Math.PI * 2 + bi * 0.6;
+      const limb = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.16 * scale, 0.30 * scale, 3.2 * scale, 6)), beringinBarkMat);
+      limb.position.set(Math.cos(a) * 1.15 * scale, 3.8 * scale, Math.sin(a) * 1.15 * scale);
+      limb.rotation.set(Math.sin(a) * 0.72, 0, -Math.cos(a) * 0.72);
+      bGroup.add(limb);
+      // Hanging aerial roots dropping down from the main branches
+      const rootLen = (2.8 + (li % 2) * 0.9) * scale;
+      const aRoot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.032 * scale, 0.052 * scale, rootLen, 5)), beringinRootMat);
+      aRoot.position.set(Math.cos(a) * 2.15 * scale, rootLen * 0.5, Math.sin(a) * 2.15 * scale);
+      bGroup.add(aRoot);
+      const aRoot2 = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.022 * scale, 0.035 * scale, rootLen * 0.82, 4)), beringinRootMat);
+      aRoot2.position.set(Math.cos(a + 0.32) * 1.65 * scale, rootLen * 0.59, Math.sin(a + 0.32) * 1.65 * scale);
+      bGroup.add(aRoot2);
+    }
+    // Dense wide umbrella canopy using existing foliageClusterGeo (zero extra textures)
+    const canopyCount = 14;
+    const canopy = new THREE.InstancedMesh(foliageClusterGeo, beringinLeafMat, canopyCount);
+    const crownOffsets: Array<[number, number, number, number, number]> = [
+      [0, 5.8, 0, 2.55, 2.05],
+      [0, 6.4, 0, 2.05, 1.85],
+      [-1.7, 5.4, -1.0, 2.05, 1.65],
+      [1.7, 5.3, -1.1, 2.15, 1.65],
+      [-1.9, 5.1, 1.1, 2.0, 1.6],
+      [1.8, 5.2, 1.2, 2.05, 1.65],
+      [0, 5.2, -2.0, 1.95, 1.55],
+      [0, 5.0, 2.1, 2.0, 1.55],
+      [-2.5, 4.7, 0, 1.75, 1.45],
+      [2.5, 4.8, 0.1, 1.8, 1.45],
+      [-1.2, 5.8, 1.4, 1.7, 1.55],
+      [1.3, 5.7, -1.4, 1.75, 1.55],
+      [-1.0, 4.3, -2.2, 1.55, 1.4],
+      [1.2, 4.4, 2.1, 1.55, 1.4],
+    ];
+    crownOffsets.forEach(([ox, oy, oz, sx, sy], ci) => {
+      dummy.position.set(ox * scale, oy * scale, oz * scale);
+      dummy.rotation.set((ci % 3 - 1) * 0.12, ci * 1.37, ((ci + 1) % 3 - 1) * 0.1);
+      dummy.scale.set(sx * scale, sy * scale, sx * scale);
+      dummy.updateMatrix();
+      canopy.setMatrixAt(ci, dummy.matrix);
+      canopy.setColorAt(ci, new THREE.Color(beringinCol[(ci + bi) % beringinCol.length]));
+    });
+    canopy.instanceMatrix.needsUpdate = true;
+    if (canopy.instanceColor) canopy.instanceColor.needsUpdate = true;
+    bGroup.add(canopy);
+    group.add(bGroup);
+  });
+
   // Undergrowth Layer 1-3: Tropical ferns (~300), broadleaf taro/heliconia (~200), mossy boulders (~60)
   const ugRand = seedRand(9191);
   const ugMat = trackMat(makeMatte({ vertexColors: true, side: THREE.DoubleSide }, true));
@@ -5156,10 +5226,9 @@ export function buildBogorOutdoorWorld(
     group.add(bike);
   };
 
-  // 5 parked motorcycles (strictly motorcycles, zero cars)
-  addMotorcycle(-21.5, 12.52, 0.04, '#1e7e46', '#1e7e46'); // Ojek scooter #1
-  addMotorcycle(-21.5, 14.07, -0.05, '#256c3f', '#1c2320'); // Ojek scooter #2
-  addMotorcycle(-21.5, 15.62, 0.06, '#b8322a', '#22262b'); // Visitor red scooter
+  // 4 parked motorcycles: 1 green ojek, 1 red, cream, dark matte (old red slot cleared)
+  addMotorcycle(-21.5, 12.52, 0.04, '#1e7e46', '#1e7e46'); // Ojek green scooter
+  addMotorcycle(-21.5, 14.07, -0.05, '#b8322a', '#22262b'); // Red scooter
   addMotorcycle(-21.5, 17.17, -0.04, '#e6e0d2', '#d49a4c'); // Visitor cream scooter
   addMotorcycle(-16.3, 16.92, Math.PI - 0.12, '#2d3748', '#2d3748'); // Visitor dark matte scooter
 
