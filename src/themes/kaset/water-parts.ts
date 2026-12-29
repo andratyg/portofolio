@@ -70,6 +70,66 @@ export function makeNoiseTexture(): THREE.DataTexture {
   return texture;
 }
 
+/**
+ * Derives a tangent-space normal map from an albedo canvas's luminance (Sobel 3x3).
+ * Gives real per-texel normal mapping on Lambert materials with zero extra image downloads.
+ */
+export function makeNormalMapFromTexture(
+  source: THREE.CanvasTexture,
+  strength = 2.6,
+): THREE.DataTexture {
+  const image = source.image as HTMLCanvasElement | undefined;
+  const width = image?.width ?? 0;
+  const height = image?.height ?? 0;
+  const ctx = image && typeof image.getContext === 'function' ? image.getContext('2d') : null;
+  const imageData = width && height && ctx && typeof ctx.getImageData === 'function'
+    ? ctx.getImageData(0, 0, width, height)
+    : null;
+  if (!imageData || !imageData.data?.length) {
+    const empty = new THREE.DataTexture(new Uint8Array([128, 128, 255, 255]), 1, 1);
+    empty.colorSpace = THREE.NoColorSpace;
+    empty.needsUpdate = true;
+    return empty;
+  }
+  const pixels = imageData.data;
+  const luma = (x: number, y: number) => {
+    const wx = (x + width) % width;
+    const wy = (y + height) % height;
+    const at = (wy * width + wx) * 4;
+    return (pixels[at] * 0.299 + pixels[at + 1] * 0.587 + pixels[at + 2] * 0.114) / 255;
+  };
+  const out = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dx =
+        (luma(x + 1, y - 1) + 2 * luma(x + 1, y) + luma(x + 1, y + 1)) -
+        (luma(x - 1, y - 1) + 2 * luma(x - 1, y) + luma(x - 1, y + 1));
+      const dy =
+        (luma(x - 1, y + 1) + 2 * luma(x, y + 1) + luma(x + 1, y + 1)) -
+        (luma(x - 1, y - 1) + 2 * luma(x, y - 1) + luma(x + 1, y - 1));
+      const nx = -dx * strength;
+      const ny = dy * strength;
+      const nz = 1;
+      const inv = 1 / Math.hypot(nx, ny, nz);
+      const at = (y * width + x) * 4;
+      out[at] = clamp(Math.round((nx * inv * 0.5 + 0.5) * 255), 0, 255);
+      out[at + 1] = clamp(Math.round((ny * inv * 0.5 + 0.5) * 255), 0, 255);
+      out[at + 2] = clamp(Math.round((nz * inv * 0.5 + 0.5) * 255), 0, 255);
+      out[at + 3] = 255;
+    }
+  }
+  const normalMap = new THREE.DataTexture(out, width, height);
+  normalMap.colorSpace = THREE.NoColorSpace;
+  normalMap.wrapS = source.wrapS;
+  normalMap.wrapT = source.wrapT;
+  normalMap.magFilter = THREE.LinearFilter;
+  normalMap.minFilter = THREE.LinearMipmapLinearFilter;
+  normalMap.anisotropy = source.anisotropy;
+  normalMap.generateMipmaps = true;
+  normalMap.needsUpdate = true;
+  return normalMap;
+}
+
 export function placeAt(x: number, y: number, z: number, turn: [number, number, number] = [0, 0, 0], size: [number, number, number] = [1, 1, 1]) {
   return new THREE.Matrix4().compose(
     new THREE.Vector3(x, y, z),
@@ -199,24 +259,24 @@ export function makeWaterMaterial(options: {
         float falling = (1.0 - still) * step(depth, 0.15);
         // Stretch UVs along the flow direction, then domain-warp them so ripples swirl naturally instead of striping
         vec2 qBase = mix(vFlow * vec2(mix(0.62, 0.92, falling), mix(1.85, 0.16, falling)), vPlace.xz * 0.145, still);
-        vec2 run = mix(vec2(0.0, uTime * mix(0.115, 0.145, falling)), vec2(uTime * 0.015, -uTime * 0.024), still);
-        vec2 warpSampleA = texture2D(uNoise, qBase * vec2(0.36, 0.42) - run * 0.55 + 0.17).rg - 0.5;
-        vec2 warpSampleB = texture2D(uNoise, qBase * vec2(0.72, 0.58) + vec2(0.43, -0.29) - run * 0.78).rg - 0.5;
+        vec2 run = mix(vec2(0.0, uTime * mix(0.115, 0.145, falling)), vec2(-uTime * 0.015, uTime * 0.024), still);
+        vec2 warpSampleA = texture2D(uNoise, qBase * vec2(0.36, 0.42) + run * 0.55 + 0.17).rg - 0.5;
+        vec2 warpSampleB = texture2D(uNoise, qBase * vec2(0.72, 0.58) + vec2(0.43, -0.29) + run * 0.78).rg - 0.5;
         vec2 q = qBase + (warpSampleA * 0.34 + warpSampleB * 0.14) * vec2(mix(0.85, 0.45, falling), mix(0.55, 0.3, falling));
-        float broad = texture2D(uNoise, q * uWaves - run).r;
-        float fine = texture2D(uNoise, q * uWaves * vec2(1.45, 1.75) - run * 1.55 + 0.37).g;
-        float swell = texture2D(uNoise, q * vec2(0.44, 0.58) - run * 0.85 + 0.13).r;
-        float cross = texture2D(uNoise, vec2(-q.x, q.y) * vec2(0.52, 0.64) - run * 1.18 + 0.61).r;
-        float microRipple = texture2D(uNoise, q * vec2(2.6, 3.1) + warpSampleB * 0.4 - run * 1.9 + 0.71).g;
+        float broad = texture2D(uNoise, q * uWaves + run).r;
+        float fine = texture2D(uNoise, q * uWaves * vec2(1.45, 1.75) + run * 1.55 + 0.37).g;
+        float swell = texture2D(uNoise, q * vec2(0.44, 0.58) + run * 0.85 + 0.13).r;
+        float cross = texture2D(uNoise, vec2(-q.x, q.y) * vec2(0.52, 0.64) + run * 1.18 + 0.61).r;
+        float microRipple = texture2D(uNoise, q * vec2(2.6, 3.1) + warpSampleB * 0.4 + run * 1.9 + 0.71).g;
         // Smooth domain-warped gradient normals for liquid sky reflections and soft highlights
         vec2 eps = vec2(0.048, 0.0);
         float nC = broad * 0.55 + swell * 0.30 + fine * 0.15;
-        float nX = texture2D(uNoise, (q + eps.xy) * uWaves - run).r * 0.55
-          + texture2D(uNoise, (q + eps.xy) * vec2(0.44, 0.58) - run * 0.85 + 0.13).r * 0.30
-          + texture2D(uNoise, (q + eps.xy) * uWaves * vec2(1.45, 1.75) - run * 1.55 + 0.37).g * 0.15;
-        float nZ = texture2D(uNoise, (q + eps.yx) * uWaves - run).r * 0.55
-          + texture2D(uNoise, (q + eps.yx) * vec2(0.44, 0.58) - run * 0.85 + 0.13).r * 0.30
-          + texture2D(uNoise, (q + eps.yx) * uWaves * vec2(1.45, 1.75) - run * 1.55 + 0.37).g * 0.15;
+        float nX = texture2D(uNoise, (q + eps.xy) * uWaves + run).r * 0.55
+          + texture2D(uNoise, (q + eps.xy) * vec2(0.44, 0.58) + run * 0.85 + 0.13).r * 0.30
+          + texture2D(uNoise, (q + eps.xy) * uWaves * vec2(1.45, 1.75) + run * 1.55 + 0.37).g * 0.15;
+        float nZ = texture2D(uNoise, (q + eps.yx) * uWaves + run).r * 0.55
+          + texture2D(uNoise, (q + eps.yx) * vec2(0.44, 0.58) + run * 0.85 + 0.13).r * 0.30
+          + texture2D(uNoise, (q + eps.yx) * uWaves * vec2(1.45, 1.75) + run * 1.55 + 0.37).g * 0.15;
         vec3 microN = normalize(vec3((nC - nX) * 1.35, 1.0, (nC - nZ) * 1.35));
         float wave = smoothstep(0.28, 0.72, mix(swell + cross, broad * 1.1 + swell * 0.9, still) * 0.5) - 0.5;
         vec3 eyeDir = normalize(vEye);
@@ -232,13 +292,17 @@ export function makeWaterMaterial(options: {
         vec3 shallowTint = mix(canalShallow, poolShallow, still);
         vec3 water = mix(shallowTint, uDeep * mix(0.82, 0.75, still), pow(depth, mix(0.88, 0.80, still)));
         water *= 1.0 + wave * mix(0.24, 0.32, still) + (microRipple - 0.5) * mix(0.09, 0.13, still);
-        // Crisper luminous underwater caustics net for the turquoise-emerald pool
-        vec2 causQ = vPlace.xz * 0.22 + warpSampleA * 0.28;
-        float causA = texture2D(uNoise, causQ + vec2(uTime * 0.024, -uTime * 0.019)).g;
-        float causB = texture2D(uNoise, causQ * 1.18 - vec2(uTime * 0.016, uTime * 0.026) + 0.41).r;
-        float causticNet = pow(clamp(1.0 - abs(causA - causB) * 3.1, 0.0, 1.0), 2.4);
-        float caustic = smoothstep(0.55, 0.92, causticNet) * still * (1.0 - depth * 0.48) * smoothstep(0.16, 0.72, dayLum);
-        water += mix(uDeep * vec3(0.42, 0.98, 0.86), vec3(0.58, 0.94, 0.88), 0.45) * caustic * 0.36;
+        // Sharper dual-layer underwater caustics net for both the turquoise pool and shallow flowing canals
+        vec2 causQ = mix(vFlow * vec2(0.75, 1.15), vPlace.xz * 0.24, still) + warpSampleA * 0.32 + warpSampleB * 0.14;
+        float causA = texture2D(uNoise, causQ + mix(vec2(0.0, run.y), vec2(uTime * 0.028, -uTime * 0.022), still)).g;
+        float causB = texture2D(uNoise, causQ * 1.24 + mix(vec2(0.0, run.y * 1.24), vec2(-uTime * 0.019, uTime * 0.031), still) + 0.41).r;
+        float causC = texture2D(uNoise, causQ * 1.72 + mix(vec2(0.0, run.y * 1.72), vec2(-uTime * 0.014, -uTime * 0.025), still) + 0.73).g;
+        float causticNet = pow(clamp(1.0 - abs(causA - causB) * 3.4, 0.0, 1.0), 2.8)
+          + pow(clamp(1.0 - abs(causB - causC) * 3.6, 0.0, 1.0), 3.1) * 0.55;
+        float causticMask = mix(0.28 * (1.0 - falling), 1.0 - depth * 0.44, still);
+        float caustic = smoothstep(0.42, 0.96, causticNet) * causticMask * smoothstep(0.14, 0.68, dayLum);
+        vec3 causticTint = mix(uDeep * vec3(0.55, 1.05, 0.92), vec3(0.66, 0.98, 0.92), 0.52);
+        water += causticTint * caustic * mix(0.32, 0.62, still);
         // Smooth meniscus darkening beside concrete walls and soft bright edge sheen in the pool
         float wallEdge = abs(vFlow.x);
         water *= mix(mix(0.36, 1.0, smoothstep(0.44, 0.18, wallEdge)), 1.0, max(still, falling));
@@ -279,10 +343,18 @@ export interface SculptedSurfaceOptions {
   bumpScale?: number;
   /** Micro-bump and crevice contrast strength. */
   bumpStrength?: number;
+  /** Baked ambient occlusion strength in crevices, base contact and overhangs. */
+  aoStrength?: number;
+  /** World Y height where ground/pool contact AO starts fading upward. */
+  aoBaseY?: number;
+  /** Enables animated water-reflected caustics dancing along wet rock and walls. */
+  causticStrength?: number;
   /** Optional splash sphere `[x, y, z, radius]` (e.g. waterfall foot). */
   splashZone?: readonly [number, number, number, number];
   /** Sky/horizon colour for wet Fresnel glint. */
   horizon?: THREE.Color;
+  /** Shared clock uniform driving projected water caustics when `causticStrength > 0`. */
+  time?: { value: number };
 }
 
 /**
@@ -300,8 +372,12 @@ export function makeSculptedSurfaceMaterial(
     wetSheen = 0.42,
     bumpScale = 3.2,
     bumpStrength = 0.28,
+    aoStrength = 0.55,
+    aoBaseY = wetLevel,
+    causticStrength = 0,
     splashZone = [0, -999, 0, 0],
     horizon,
+    time,
   } = options;
   const material = new THREE.MeshLambertMaterial(look);
   const skyColor = horizon ? horizon.clone() : new THREE.Color('#bcd8ea');
@@ -314,6 +390,10 @@ export function makeSculptedSurfaceMaterial(
       uWetSheen: { value: wetSheen },
       uBumpScale: { value: bumpScale },
       uBumpStrength: { value: bumpStrength },
+      uAoStrength: { value: aoStrength },
+      uAoBaseY: { value: aoBaseY },
+      uCausticStrength: { value: causticStrength },
+      uTime: time ?? { value: 0 },
       uSplashZone: { value: new THREE.Vector4(...splashZone) },
       uSkyColor: { value: skyColor },
     });
@@ -333,7 +413,7 @@ export function makeSculptedSurfaceMaterial(
         '#include <common>',
         `#include <common>
         varying vec3 vSculptWorldPos;
-        uniform float uWetLevel, uWetBand, uWetSheen, uBumpScale, uBumpStrength;
+        uniform float uWetLevel, uWetBand, uWetSheen, uBumpScale, uBumpStrength, uAoStrength, uAoBaseY, uCausticStrength, uTime;
         uniform vec4 uSplashZone;
         uniform vec3 uSkyColor;
         float sculptHash(vec3 p) {
@@ -389,6 +469,13 @@ export function makeSculptedSurfaceMaterial(
         float mossBlend = smoothstep(0.42, 0.78, mossPatch) * (0.28 + wetness * 0.34);
         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.84, 0.95, 0.80), mossBlend * uBumpStrength);
         diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.58, 0.63, 0.60), wetness * 0.54);
+        // Lightweight multi-scale Ambient Occlusion (crevices, micro-cracks, contact base, overhangs)
+        float baseAo = mix(0.52, 1.0, smoothstep(uAoBaseY - 0.55, uAoBaseY + 1.35, vSculptWorldPos.y));
+        vec3 nWorldAo = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
+        float hemiAo = mix(0.58, 1.0, clamp(nWorldAo.y * 0.5 + 0.5, 0.0, 1.0));
+        float creviceAo = clamp(mix(0.48, 1.0, crevice) * (1.0 - ridgeCrack * 0.52) * (1.0 - pore * 0.24), 0.38, 1.0);
+        float sculptAo = mix(1.0, clamp(creviceAo * mix(1.0, baseAo, 0.55) * mix(1.0, hemiAo, 0.42), 0.34, 1.0), uAoStrength);
+        diffuseColor.rgb *= sculptAo;
         diffuseColor.rgb += 0.016;`,
       )
       .replace(
@@ -397,12 +484,31 @@ export function makeSculptedSurfaceMaterial(
         vec3 sV = normalize(vViewPosition);
         vec3 sunV = normalize((viewMatrix * vec4(0.45, 0.72, 0.52, 0.0)).xyz);
         vec3 sH = normalize(sV + sunV);
-        float wetGloss = 1.0 - ridgeCrack * 0.45;
-        float wetSpec = (pow(max(dot(normal, sH), 0.0), 48.0) * 0.85 + pow(max(dot(normal, sH), 0.0), 14.0) * 0.25) * wetness * uWetSheen * wetGloss;
-        float wetFresnel = pow(1.0 - clamp(dot(normal, sV), 0.0, 1.0), 2.8) * wetness * uWetSheen * 0.54 * wetGloss;
+        float wetGloss = 1.0 - ridgeCrack * 0.42;
+        float wetSpec = (pow(max(dot(normal, sH), 0.0), 46.0) * 1.0 + pow(max(dot(normal, sH), 0.0), 12.0) * 0.32) * wetness * uWetSheen * wetGloss * mix(0.45, 1.0, sculptAo);
+        float wetFresnel = pow(1.0 - clamp(dot(normal, sV), 0.0, 1.0), 2.6) * wetness * uWetSheen * 0.64 * wetGloss;
         vec3 lightEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-        totalEmissiveRadiance += (uSkyColor * wetFresnel + vec3(1.0, 0.98, 0.94) * wetSpec)
-          * clamp(dot(lightEnergy, vec3(0.333)) * 1.45, 0.06, 1.35);`,
+        reflectedLight.indirectDiffuse *= mix(1.0, sculptAo, 0.55);
+        // Projected dual-wave water caustics dancing on wet cliff faces, boulders and canal walls
+        vec3 causticGlow = vec3(0.0);
+        if (uCausticStrength > 0.001) {
+          vec2 cUv = (vSculptWorldPos.xz + vSculptWorldPos.y * 0.42) * 0.58;
+          vec2 cWarp = vec2(
+            sculptNoise(vec3(cUv * 1.15, uTime * 0.28)),
+            sculptNoise(vec3(cUv * 1.15 + vec2(4.7, -3.1), uTime * 0.24))
+          ) - 0.5;
+          vec2 cq = cUv + cWarp * 0.55;
+          float c1 = abs(sin((cq.x + cq.y * 0.72) * 3.14 + uTime * 1.15));
+          float c2 = abs(sin((cq.x * 0.68 - cq.y) * 3.65 - uTime * 0.92 + 1.4));
+          float c3 = abs(sin((cq.x * 0.35 + cq.y * 1.12) * 4.2 + uTime * 0.78 + 2.7));
+          float cRidge = pow(1.0 - min(c1, min(c2, c3)), 4.6);
+          float cBand = (1.0 - smoothstep(uWetLevel - 0.25, uWetLevel + 1.85, vSculptWorldPos.y)) * (0.35 + 0.65 * wetness);
+          float cUp = smoothstep(-0.35, 0.55, nWorldAo.y);
+          float cLit = clamp(dot(lightEnergy, vec3(0.333)) * 1.35, 0.08, 1.3);
+          causticGlow = mix(vec3(0.45, 0.94, 0.92), uSkyColor, 0.32) * cRidge * cBand * (0.55 + 0.45 * cUp) * uCausticStrength * cLit;
+        }
+        totalEmissiveRadiance += causticGlow + (uSkyColor * wetFresnel + vec3(1.0, 0.98, 0.94) * wetSpec)
+          * clamp(dot(lightEnergy, vec3(0.333)) * 1.55, 0.08, 1.45);`,
       );
   };
   return material;

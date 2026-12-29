@@ -5269,7 +5269,7 @@ export function buildBogorOutdoorWorld(
     [-18.6, 0.2, -5.8, 12],
     [-18.6, -1.2, -12.4, 12],
     [-51.2, 2.2, 17, 12],
-    [-55.4, 3.4, 20.4, 16],
+    [-55.4, 3.4, 20.4, 18],
     [SAUNG_CENTER.x, SAUNG_FLOOR_Y + 2.6, SAUNG_CENTER.z, 14],
   ].forEach(([lx, ly, lz, dist]) => {
     const pl = new THREE.PointLight('#ffbd6b', Math.max(0.15, initialMood.lampEmissive * 1.65), dist, 1.5);
@@ -5277,6 +5277,10 @@ export function buildBogorOutdoorWorld(
     group.add(pl);
     trailGlowLights.push(pl);
   });
+  // Soft cool moonlit bounce over the waterfall pool & cliff face (lit via lamp pool, zero extra lights)
+  const curugPoolBounce = new THREE.PointLight('#7fd8e0', initialMood.lampEmissive > 0.45 ? initialMood.lampEmissive * 2.2 : 0.85, 22, 1.35);
+  curugPoolBounce.position.set(-55.4, 5.2, 29.8);
+  group.add(curugPoolBounce);
   const parkGlow = new THREE.PointLight('#ffca7a', Math.max(0.2, initialMood.lampEmissive * 1.9), 14, 1.4);
   parkGlow.position.set(-19.5, PARKING_LOT_Y + 3.3, 16.5);
   group.add(parkGlow);
@@ -5472,6 +5476,8 @@ export function buildBogorOutdoorWorld(
     for (const pl of trailGlowLights) {
       pl.intensity = trailInt;
     }
+    curugPoolBounce.intensity = curLampEmissive > 0.45 ? curLampEmissive * 2.4 : 0.9;
+    curugPoolBounce.color.copy(mood.horizon).lerp(new THREE.Color('#7fd8e0'), 0.45);
 
     // Water tint reflects current sky/horizon & sun color
     tmpWater1.copy(mood.horizon).lerp(new THREE.Color('#346a64'), 0.58);

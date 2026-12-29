@@ -76,7 +76,7 @@ function StageMissing({ onMount }: { onMount: () => void }) {
 export default function TamanHome({ initialProfile }: ThemeHomeProps) {
   const { profile, projects, experiences, certificates } = useProjectStore();
   const { language } = useLanguage();
-  const { play } = useAudioFX();
+  const { play, soundEnabled } = useAudioFX();
 
   const [status, setStatus] = useState<StageStatus>('loading');
   const [timeMode, setTimeMode] = useState<TimeMode>('auto');
@@ -287,6 +287,7 @@ export default function TamanHome({ initialProfile }: ThemeHomeProps) {
               moveInputRef={moveInputRef}
               apiRef={stageRef}
               soundPlay={play}
+              soundEnabled={soundEnabled}
               onInspectChange={setInspectedId}
               onHoverChange={setHoveredId}
               onCameraModeChange={(mode) => {

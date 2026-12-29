@@ -26,6 +26,7 @@ import { CURUG_ARRIVAL } from './curug-map';
 import { buildRiceValley } from './rice-valley';
 import { buildWaterfall } from './waterfall';
 import { SIGN_POSTS, buildBogorOutdoorWorld, buildThinkPadKeyboard } from './terrace-world';
+import { createWaterAudio } from './water-audio';
 import {
   makeDeskMatTexture,
   makeLaptopScreenController,
@@ -56,6 +57,7 @@ export interface TamanStageProps {
   /** Filled in while the scene is running. */
   apiRef?: MutableRefObject<StageApi | null>;
   soundPlay?: (kind: 'click' | 'hover' | 'toggle' | 'modal') => void;
+  soundEnabled?: boolean;
   onInspectChange: (id: InspectableId | null) => void;
   onInspectedSetChange?: (inspected: Record<InspectableId, boolean>) => void;
   onHoverChange?: (id: HoverTargetId | null) => void;
@@ -139,8 +141,8 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     zenith: new THREE.Color('#356aa8'),
     mid: new THREE.Color('#8ebcd4'),
     horizon: new THREE.Color('#f7cea1'),
-    fog: new THREE.Color('#dfe6de'),
-    fogDensity: 0.0115,
+    fog: new THREE.Color('#e4ebe7'),
+    fogDensity: 0.0225,
     sunColor: new THREE.Color('#ffe0ad'),
     sunIntensity: 2.35,
     sunPos: new THREE.Vector3(-9.8, 5.2, -16.0),
@@ -149,15 +151,15 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     hemiIntensity: 1.15,
     ridgeNear: new THREE.Color('#1e4637'),
     ridgeFar: new THREE.Color('#497494'),
-    mistColor: new THREE.Color('#edf3f7'),
-    mistOpacity: 0.30,
+    mistColor: new THREE.Color('#eef4f6'),
+    mistOpacity: 0.62,
     lampIntensity: 0.35,
     lampEmissive: 0.25,
     laptopGlow: 0.35,
     starOpacity: 0,
     fireflyMix: 0,
     dustOpacity: 0.35,
-    exposure: 1.04,
+    exposure: 1.02,
   },
   siang: {
     zenith: new THREE.Color('#2b74c9'),
@@ -181,7 +183,7 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     starOpacity: 0,
     fireflyMix: 0,
     dustOpacity: 0.14,
-    exposure: 1.02,
+    exposure: 0.98,
   },
   sore: {
     zenith: new THREE.Color('#2a3b68'),
@@ -205,7 +207,7 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     starOpacity: 0.14,
     fireflyMix: 0.38,
     dustOpacity: 0.38,
-    exposure: 1.04,
+    exposure: 1.02,
   },
   malam: {
     zenith: new THREE.Color('#070d1b'),
@@ -229,7 +231,7 @@ const MOODS: Record<ResolvedTime, MoodPalette> = {
     starOpacity: 0.92,
     fireflyMix: 1.0,
     dustOpacity: 0.85,
-    exposure: 1.08,
+    exposure: 1.06,
   },
 };
 
@@ -402,6 +404,8 @@ function makeSkyDome(initial: MoodPalette) {
         }
 
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -692,6 +696,7 @@ function makeVolcanoRange(
     uNightMix: { value: nightMix },
     uHaze: { value: hazeStrength },
     uFogHeight: { value: fogHeight },
+    uMorningMist: { value: 0 },
     uBaseY: { value: baseY },
     uSeed: { value: seed },
     uDetailScale: { value: detailScale },
@@ -733,6 +738,7 @@ function makeVolcanoRange(
       uniform float uNightMix;
       uniform float uHaze;
       uniform float uFogHeight;
+      uniform float uMorningMist;
       uniform float uBaseY;
       uniform sampler2D uRelief;
       varying float vRelH;
@@ -795,18 +801,21 @@ function makeVolcanoRange(
         float sunRim = pow(max(dot(-vD, sD) * 0.5 + 0.5, 0.0), 3.0) * (1.0 - uNightMix);
         vec3 airTint = mix(mtnBlue, uHorizon, 0.12 + sunRim * 0.14);
         float ridgeContrastHold = 1.0 - lit * smoothstep(0.28, 0.85, vRelH) * 0.34;
-        col = mix(col, airTint, clamp(distFog * (0.38 + uHaze * 0.44) * ridgeContrastHold, 0.0, 0.82));
+        col = mix(col, airTint, clamp(distFog * (0.38 + uHaze * 0.44 + uMorningMist * 0.26) * ridgeContrastHold, 0.0, 0.86));
 
-        // Distance-gated, altitude-faded sea-of-clouds valley mist (never covers foreground/midground foothills!)
-        float distMistGate = smoothstep(85.0, 195.0, camDist);
-        float altMist = 1.0 - smoothstep(uFogHeight - 4.0 + vMistWave, uFogHeight + 10.5 + vMistWave, vWorldPos.y);
+        // Distance-gated, altitude-faded sea-of-clouds valley mist (rises thicker in the morning)
+        float distMistGate = smoothstep(mix(85.0, 46.0, uMorningMist), mix(195.0, 145.0, uMorningMist), camDist);
+        float mistTop = uFogHeight + mix(10.5, 19.0, uMorningMist);
+        float altMist = 1.0 - smoothstep(uFogHeight - 4.0 + vMistWave, mistTop + vMistWave, vWorldPos.y);
         float valleyMist = distMistGate * altMist;
         vec3 mistTint = mix(vec3(0.84, 0.90, 0.96) * max(dayLum, 0.26), airTint, 0.36);
-        mistTint = mix(mistTint, uHorizon, 0.14 * (1.0 - uNightMix));
+        mistTint = mix(mistTint, uHorizon, (0.14 + uMorningMist * 0.10) * (1.0 - uNightMix));
         mistTint = mix(mistTint, vec3(0.14, 0.21, 0.33), uNightMix);
-        col = mix(col, mistTint, clamp(valleyMist * (0.48 + uHaze * 0.34), 0.0, 0.82));
+        col = mix(col, mistTint, clamp(valleyMist * (0.48 + uHaze * 0.34 + uMorningMist * 0.30), 0.0, 0.90));
 
         gl_FragColor = vec4(col, 1.0);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -930,6 +939,8 @@ function makeMistBand(
 
         vec3 col = mix(uColor * 0.94, mix(uColor, uSunColor, 0.22), smoothstep(0.38, 0.86, vUv.y));
         gl_FragColor = vec4(col, alpha);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -1644,6 +1655,7 @@ export function TamanStage({
   moveInputRef,
   apiRef,
   soundPlay,
+  soundEnabled = true,
   onInspectChange,
   onInspectedSetChange,
   onHoverChange,
@@ -1675,6 +1687,7 @@ export function TamanStage({
     moveInputRef,
     apiRef,
     soundPlay,
+    soundEnabled,
     onInspectChange,
     onInspectedSetChange,
     onHoverChange,
@@ -1700,6 +1713,7 @@ export function TamanStage({
     moveInputRef,
     apiRef,
     soundPlay,
+    soundEnabled,
     onInspectChange,
     onInspectedSetChange,
     onHoverChange,
@@ -1779,6 +1793,11 @@ export function TamanStage({
     hooksRef.current.refreshTextures?.(data);
     hooksRef.current.requestRender?.();
   }, [data]);
+
+  // Mute or resume water ambience right away when the sound switch changes
+  useEffect(() => {
+    hooksRef.current.requestRender?.();
+  }, [soundEnabled]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -1991,6 +2010,7 @@ export function TamanStage({
       sunColor: initialMood.sunColor,
       horizon: initialMood.horizon,
     }, preset.plants);
+    const waterAudio = createWaterAudio();
     scene.add(worldHandle.group);
     const riceValley = buildRiceValley(worldHandle.hillside, initialMood.horizon, preset.plants);
     const canal = buildCanal(initialMood.horizon);
@@ -2013,7 +2033,9 @@ export function TamanStage({
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
-    sun.shadow.bias = -0.0005;
+    sun.shadow.bias = -0.00035;
+    sun.shadow.normalBias = 0.025;
+    sun.shadow.radius = 3.2;
     scene.add(sun);
 
     const FILL_INTENSITY = 0.28;
@@ -2265,6 +2287,7 @@ export function TamanStage({
     const curSunCol = initialMood.sunColor.clone();
     const curMistCol = initialMood.mistColor.clone();
     let curMistOp = initialMood.mistOpacity;
+    let curMorningMist = initialResolved === 'pagi' ? 1 : 0;
     let curLampInt = initialMood.lampIntensity;
     let curLampEm = initialMood.lampEmissive;
     let curLaptopGlow = initialMood.laptopGlow;
@@ -2505,6 +2528,7 @@ export function TamanStage({
       curSunCol.lerp(mood.sunColor, 1 - Math.exp(-mLambda * dt));
       curMistCol.lerp(mood.mistColor, 1 - Math.exp(-mLambda * dt));
       curMistOp = damp(curMistOp, mood.mistOpacity, mLambda, dt);
+      curMorningMist = damp(curMorningMist, targetResolved === 'pagi' ? 1 : 0, mLambda, dt);
       curLampInt = damp(curLampInt, mood.lampIntensity, mLambda, dt);
       curLampEm = damp(curLampEm, mood.lampEmissive, mLambda, dt);
       curLaptopGlow = damp(curLaptopGlow, mood.laptopGlow, mLambda, dt);
@@ -2531,6 +2555,8 @@ export function TamanStage({
       sun.color.copy(curSunCol);
       sun.position.copy(curSunPos);
       sun.intensity = damp(sun.intensity, mood.sunIntensity, mLambda, dt);
+      // Soften penumbra at low sun angles (morning/dusk/night) and keep crisp-soft midday shadows
+      sun.shadow.radius = THREE.MathUtils.lerp(4.4, 2.4, THREE.MathUtils.clamp((curSunPos.y - 3.5) / 8.0, 0, 1));
 
       const curRidgeNear = ridgeNear.uniforms.uBaseColor.value;
       const curRidgeFar = ridgeFar.uniforms.uBaseColor.value;
@@ -2544,16 +2570,19 @@ export function TamanStage({
       ridgeNear.uniforms.uSunColor.value.copy(curSunCol);
       ridgeNear.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeNear.uniforms.uNightMix.value = curStarOp;
+      ridgeNear.uniforms.uMorningMist.value = curMorningMist;
       ridgeFar.uniforms.uMid.value.copy(curMid);
       ridgeFar.uniforms.uHorizon.value.copy(curHorizon);
       ridgeFar.uniforms.uSunColor.value.copy(curSunCol);
       ridgeFar.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeFar.uniforms.uNightMix.value = curStarOp;
+      ridgeFar.uniforms.uMorningMist.value = curMorningMist;
       ridgeDistant.uniforms.uMid.value.copy(curMid);
       ridgeDistant.uniforms.uHorizon.value.copy(curHorizon);
       ridgeDistant.uniforms.uSunColor.value.copy(curSunCol);
       ridgeDistant.uniforms.uSunDir.value.copy(curSunPos).normalize();
       ridgeDistant.uniforms.uNightMix.value = curStarOp;
+      ridgeDistant.uniforms.uMorningMist.value = curMorningMist;
 
       const mistTime = reduced ? 0 : elapsed;
       mistC.uniforms.uColor.value.copy(curMistCol);
@@ -2833,6 +2862,7 @@ export function TamanStage({
       canal.update(reduced ? 0 : elapsed, tmpWorldMood);
       feederCanal.update(reduced ? 0 : elapsed, tmpWorldMood);
       waterfall.update(reduced ? 0 : elapsed, tmpWorldMood);
+      waterAudio.update(camera.position.x, camera.position.z, propsRef.current.soundEnabled && !docHidden, dt);
       updateLamps(camera, dt, reduced);
 
       // Live typing laptop terminal
@@ -3275,6 +3305,7 @@ export function TamanStage({
       canal.dispose();
       feederCanal.dispose();
       waterfall.dispose();
+      waterAudio.dispose();
       ridges.forEach((ridge) => ridge.dispose());
       torch.dispose();
 
