@@ -10,6 +10,7 @@ import {
   Sheet,
   fbm2,
   makeNoiseTexture,
+  makeNormalMapFromTexture,
   makeSculptedSurfaceMaterial,
   makeWaterMaterial,
   noise2,
@@ -24,7 +25,7 @@ const { clamp, lerp, smoothstep } = THREE.MathUtils;
 export interface WaterfallHandle {
   group: THREE.Group;
   /** `elapsed` stays 0 for visitors who asked for less motion. */
-  update: (elapsed: number, mood: { horizon: THREE.Color }) => void;
+  update: (elapsed: number, mood: { horizon: THREE.Color; sunColor?: THREE.Color }) => void;
   dispose: () => void;
 }
 
@@ -78,31 +79,48 @@ function cliffTopY(angle: number): number {
 function paintRock(ctx: CanvasRenderingContext2D, rand: () => number) {
   ctx.fillStyle = '#adb0a6';
   ctx.fillRect(0, 0, 1024, 1024);
-  // Stratified volcanic rock blocks for crisp geological facets
-  for (let i = 0; i < 360; i++) {
+  // Stratified volcanic rock blocks with sunlit top lips and deep shaded undercuts
+  for (let i = 0; i < 420; i++) {
     const x = rand() * 1024;
     const y = rand() * 1024;
-    const w = 24 + rand() * 120;
-    const h = 14 + rand() * 52;
-    const v = 118 + rand() * 94;
+    const w = 24 + rand() * 136;
+    const h = 14 + rand() * 54;
+    const v = 114 + rand() * 98;
     ctx.fillStyle = `rgba(${v},${v + 2},${v - 7},${0.16 + rand() * 0.24})`;
     ctx.fillRect(x, y, w, h);
+    if (rand() > 0.45) {
+      ctx.fillStyle = `rgba(${Math.min(248, v + 42)},${Math.min(246, v + 40)},${Math.min(238, v + 28)},0.16)`;
+      ctx.fillRect(x, y, w, 2 + rand() * 3);
+      ctx.fillStyle = 'rgba(18,22,18,0.22)';
+      ctx.fillRect(x, y + h - 3, w, 3 + rand() * 3);
+    }
+  }
+  // Horizontal basalt bedding bands so cliff strata read crisply even from the pool
+  for (let band = 0; band < 18; band++) {
+    const by = rand() * 1024;
+    const bh = 6 + rand() * 18;
+    ctx.fillStyle = band % 2 === 0 ? `rgba(24,27,22,${0.12 + rand() * 0.14})` : `rgba(202,204,194,${0.08 + rand() * 0.1})`;
+    ctx.fillRect(0, by, 1024, bh);
   }
   // Vertical wet seepage streaks and fine mineral pores
-  for (let i = 0; i < 6200; i++) {
-    const v = 78 + rand() * 168;
-    ctx.fillStyle = `rgba(${v},${v},${v - 12},${0.14 + rand() * 0.1})`;
-    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 4.5, 4 + rand() * 68);
+  for (let i = 0; i < 6600; i++) {
+    const v = 74 + rand() * 172;
+    ctx.fillStyle = `rgba(${v},${v},${v - 12},${0.14 + rand() * 0.11})`;
+    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 4.5, 4 + rand() * 72);
   }
-  // Fine basalt mineral grain speckles
-  for (let i = 0; i < 5500; i++) {
-    const v = rand() > 0.5 ? 215 + rand() * 35 : 22 + rand() * 32;
-    ctx.fillStyle = `rgba(${v},${v},${v - 6},${0.12 + rand() * 0.18})`;
-    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 2.5, 1 + rand() * 2.5);
+  // Fine basalt mineral grain speckles and subtle lichen flecks
+  for (let i = 0; i < 6000; i++) {
+    const r = rand();
+    ctx.fillStyle = r > 0.92
+      ? `rgba(142,162,102,${0.12 + rand() * 0.16})`
+      : r > 0.48
+        ? `rgba(218,220,210,${0.12 + rand() * 0.18})`
+        : `rgba(22,25,20,${0.14 + rand() * 0.18})`;
+    ctx.fillRect(rand() * 1024, rand() * 1024, 1 + rand() * 2.8, 1 + rand() * 2.8);
   }
   // Fine quartz / mineral veins for wet cliff highlight contrast
-  for (let i = 0; i < 120; i++) {
-    ctx.strokeStyle = `rgba(226,230,220,${0.12 + rand() * 0.22})`;
+  for (let i = 0; i < 140; i++) {
+    ctx.strokeStyle = `rgba(228,232,222,${0.12 + rand() * 0.24})`;
     ctx.lineWidth = 1 + rand() * 2;
     let x = rand() * 1024;
     let y = rand() * 1024;
@@ -116,9 +134,9 @@ function paintRock(ctx: CanvasRenderingContext2D, rand: () => number) {
     ctx.stroke();
   }
   // Crisp dark rock fractures
-  for (let i = 0; i < 620; i++) {
-    ctx.strokeStyle = `rgba(18,21,16,${0.2 + rand() * 0.38})`;
-    ctx.lineWidth = 1 + rand() * 3.2;
+  for (let i = 0; i < 660; i++) {
+    ctx.strokeStyle = `rgba(16,19,15,${0.22 + rand() * 0.38})`;
+    ctx.lineWidth = 1 + rand() * 3.4;
     let x = rand() * 1024;
     let y = rand() * 1024;
     ctx.beginPath();
@@ -161,6 +179,10 @@ function buildCliff(): THREE.BufferGeometry {
       .lerp(rock[fbm2(angle * 9, y * 0.8) > 0.5 ? 1 : 2], fbm2(angle * 13, y) * 0.9)
       .lerp(green, mossy);
     if (j > UP - 1) c.lerp(grass, clamp((j - UP + 1) / 2, 0, 1));
+    // Deepen rock ambient occlusion behind the central divider, inside cliff hollows and at pool waterline
+    const cavity = clamp(Math.abs(point.y - top * 0.5) < top * 0.42 ? inFall(angle) * 0.32 : 0, 0, 0.32);
+    const baseShade = lerp(0.56, 1.0, smoothstep(y, -0.4, 2.2));
+    c.multiplyScalar(baseShade * (1 - cavity));
     c.lerp(wet, inFall(angle) * 0.78 + (1 - smoothstep(y, 0, 1.25)) * 0.48);
     return { x: point.x, y: point.y, z: point.z, u: (angle * CURUG.rx) / 5, v: y / 5, c };
   })), true);
@@ -380,8 +402,19 @@ const MOSS_TILES: readonly [number, number][] = [
   [0.5, 0],
 ];
 
-function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color, time: { value: number }): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ map: texture, alphaTest: 0.42, side: THREE.DoubleSide });
+function makeMossAtlasMaterial(
+  texture: THREE.Texture,
+  normalMap: THREE.Texture,
+  skyColor: THREE.Color,
+  time: { value: number },
+): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({
+    map: texture,
+    normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    alphaTest: 0.42,
+    side: THREE.DoubleSide,
+  });
   material.defines = { LEAF: '' };
   material.userData.skyColor = skyColor;
   material.customProgramCacheKey = () => 'waterfall-moss-atlas-v2';
@@ -390,7 +423,7 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color, ti
     shader.uniforms.uTime = time;
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nattribute vec2 aTile;\nuniform float uTime;\nvarying vec3 vMossWorldPos;\nvarying float vCardHang;')
-      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCardHang = 1.0 - uv.y;\nvMapUv = vMapUv * 0.45 + aTile + 0.025;')
+      .replace('#include <uv_vertex>', '#include <uv_vertex>\nvCardHang = 1.0 - uv.y;\nvMapUv = vMapUv * 0.45 + aTile + 0.025;\n#ifdef USE_NORMALMAP\nvNormalMapUv = vMapUv;\n#endif')
       .replace(
         '#include <begin_vertex>',
         `#include <begin_vertex>
@@ -436,17 +469,22 @@ function makeMossAtlasMaterial(texture: THREE.Texture, skyColor: THREE.Color, ti
         vec3 mSun = normalize(vec3(0.45, 0.72, 0.52));
         vec3 mH = normalize(mV + mSun);
         vec3 mWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float cuticle = pow(max(dot(mWn, mH), 0.0), 26.0) * 0.11;
-        float rimGlow = pow(1.0 - abs(dot(mWn, mV)), 2.8) * 0.11;
+        float cuticle = pow(max(dot(mWn, mH), 0.0), 22.0) * 0.2;
+        float rimGlow = pow(1.0 - abs(dot(mWn, mV)), 2.4) * 0.16;
         vec3 mEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-        totalEmissiveRadiance += (vec3(0.62, 0.74, 0.34) * rimGlow + uSkyColor * cuticle)
-          * clamp(dot(mEnergy, vec3(0.333)) * 1.35, 0.04, 1.05);`,
+        totalEmissiveRadiance += (vec3(0.68, 0.80, 0.36) * rimGlow + uSkyColor * cuticle)
+          * clamp(dot(mEnergy, vec3(0.333)) * 1.45, 0.05, 1.15);`,
       );
   };
   return material;
 }
 
-function buildMoss(texture: THREE.Texture, skyColor: THREE.Color, time: { value: number }): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildMoss(
+  texture: THREE.Texture,
+  normalMap: THREE.Texture,
+  skyColor: THREE.Color,
+  time: { value: number },
+): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(526);
   const cards: Array<{ matrix: THREE.Matrix4; tint: THREE.Color; tile: readonly [number, number] }> = [];
   for (let tries = 0; cards.length < 130 && tries < 3600; tries++) {
@@ -513,7 +551,7 @@ function buildMoss(texture: THREE.Texture, skyColor: THREE.Color, time: { value:
     tiles[i * 2 + 1] = tile[1];
   });
   card.setAttribute('aTile', new THREE.InstancedBufferAttribute(tiles, 2));
-  const mesh = new THREE.InstancedMesh(card, makeMossAtlasMaterial(texture, skyColor, time), cards.length);
+  const mesh = new THREE.InstancedMesh(card, makeMossAtlasMaterial(texture, normalMap, skyColor, time), cards.length);
   cards.forEach(({ matrix, tint }, i) => {
     mesh.setMatrixAt(i, matrix);
     mesh.setColorAt(i, tint);
@@ -612,20 +650,26 @@ function buildFalls(): THREE.BufferGeometry {
   return sheet.toGeometry();
 }
 
-/** Lit like everything else, so the falls turn golden in the evening and grey at night. */
-function makeFallsMaterial(strands: THREE.Texture, time: { value: number }, skyColor: THREE.Color): THREE.MeshLambertMaterial {
+/** Lit like everything else, so the falls turn golden in the evening and cool blue at night. */
+function makeFallsMaterial(
+  strands: THREE.Texture,
+  time: { value: number },
+  skyColor: THREE.Color,
+  sunColor: THREE.Color,
+): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({
     map: strands, vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   });
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = time;
     shader.uniforms.uSkyColor = { value: skyColor };
+    shader.uniforms.uSunColor = { value: sunColor };
     const fallVarying = 'varying vec3 vFallWorldPos;';
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', `#include <common>\n${fallVarying}`)
       .replace('#include <worldpos_vertex>', `#include <worldpos_vertex>\nvFallWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', `#include <common>\n${fallVarying}\nuniform float uTime;\nuniform vec3 uSkyColor;`)
+      .replace('#include <common>', `#include <common>\n${fallVarying}\nuniform float uTime;\nuniform vec3 uSkyColor;\nuniform vec3 uSunColor;`)
       .replace('#include <color_fragment>', '')
       .replace(
         '#include <map_fragment>',
@@ -652,12 +696,15 @@ function makeFallsMaterial(strands: THREE.Texture, time: { value: number }, skyC
         vec3 fallEye = normalize(cameraPosition - vFallWorldPos);
         vec3 sunDir = normalize(vec3(0.45, 0.72, 0.52));
         float daySpark = smoothstep(0.22, 0.76, dot(uSkyColor, vec3(0.3, 0.59, 0.11)));
-        float sunGlint = pow(max(dot(reflect(-sunDir, vec3(0.0, 0.28, -0.96)), fallEye), 0.0), 18.0)
-          * fineSpray * daySpark * 0.32;
-        float rimSpark = pow(1.0 - abs(fallEye.y), 2.0) * (0.12 + 0.18 * fineSpray);
-        vec3 thinWater = mix(vec3(0.14, 0.30, 0.36), uSkyColor * 0.34 + vec3(0.20, 0.40, 0.46), 0.42);
-        vec3 brightFoam = vec3(0.96, 0.99, 1.0);
+        float sunGlint = pow(max(dot(reflect(-sunDir, vec3(0.0, 0.28, -0.96)), fallEye), 0.0), 16.0)
+          * fineSpray * daySpark * 0.38;
+        float rimSpark = pow(1.0 - abs(fallEye.y), 2.0) * (0.14 + 0.22 * fineSpray);
+        // Backlit rim catches the sun/sky hue along the upper crest and aerated mist
+        float crestLight = smoothstep(0.36, 0.0, t) * (0.38 + 0.4 * fineSpray);
+        vec3 thinWater = mix(vec3(0.14, 0.30, 0.36), uSkyColor * 0.38 + vec3(0.18, 0.42, 0.48), 0.45);
+        vec3 brightFoam = mix(vec3(0.95, 0.99, 1.0), uSunColor * 0.96 + vec3(0.12), 0.28 + crestLight * 0.22);
         diffuseColor.rgb = mix(thinWater, brightFoam, clamp(foam + crest * 0.65 + splashMist * 0.55 + rimSpark * 0.35 + sunGlint, 0.0, 1.0));
+        diffuseColor.rgb += uSunColor * sunGlint * 0.22 + uSkyColor * smoothstep(0.72, 1.0, t) * 0.08;
         float density = clamp(0.32 + foam * 0.58 + crest * 0.28 + splashMist * 0.24 - smoothstep(0.86, 1.0, t) * 0.12, 0.0, 0.97);
         diffuseColor.a = edge * density;`,
       )
@@ -779,11 +826,13 @@ function makeSmoothBoulderGeometry(): THREE.BufferGeometry {
     const patch = fbm2(vx * 3.4 + 4.2, vz * 3.4 + 8.7);
     const grain = noise2(vx * 8.2 + 1.1, vy * 6.5 + vz * 4.4);
     tmp.copy(darkRock).lerp(slateRock, patch * 0.8 + grain * 0.25);
-    // Natural damp moss creeps unevenly over top ledges instead of forming a flat green cap
-    const upAmt = smoothstep(ny, 0.24, 0.78);
-    const mossMask = clamp(upAmt * (patch * 1.15 + grain * 0.35 - 0.12), 0, 0.88);
-    mossTmp.copy(deepMoss).lerp(oliveMoss, patch).lerp(warmMoss, clamp(upAmt * grain * 0.7, 0, 0.55));
+    // Damp moss clings unevenly with warm sunlit tops and deep wet seams
+    const upAmt = smoothstep(ny, 0.2, 0.76);
+    const mossMask = clamp(upAmt * (patch * 1.2 + grain * 0.35 - 0.1), 0, 0.9);
+    mossTmp.copy(deepMoss).lerp(oliveMoss, patch).lerp(warmMoss, clamp(upAmt * grain * 0.85, 0, 0.65));
     tmp.lerp(mossTmp, mossMask);
+    // Slight warm sunlit highlight lip on upper curved faces
+    tmp.multiplyScalar(0.92 + upAmt * 0.16);
     // Dark wet rim around the base touching the pool
     tmp.lerp(wetBase, (1 - smoothstep(vy, -0.22, 0.1)) * 0.62);
     cols[i * 3] = tmp.r;
@@ -795,7 +844,12 @@ function makeSmoothBoulderGeometry(): THREE.BufferGeometry {
   return geo;
 }
 
-function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildStones(
+  rockTexture: THREE.Texture,
+  rockNormal: THREE.Texture,
+  horizon: THREE.Color,
+  time: { value: number },
+): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(808);
   const stones: THREE.Matrix4[] = [];
   const stone = (x: number, z: number, size: number, lift = 0, tall = 1) => {
@@ -818,8 +872,8 @@ function buildStones(rockTexture: THREE.Texture, horizon: THREE.Color): THREE.In
   }
   const geo = makeSmoothBoulderGeometry();
   const material = makeSculptedSurfaceMaterial(
-    { map: rockTexture, vertexColors: true },
-    { wetLevel: 0.32, wetBand: 0.85, wetSheen: 0.44, bumpScale: 1.65, bumpStrength: 0.44, splashZone: [CURUG.x, 0.2, 32.2, 8.0], horizon },
+    { map: rockTexture, normalMap: rockNormal, normalScale: new THREE.Vector2(1.15, 1.15), vertexColors: true },
+    { wetLevel: 0.42, wetBand: 1.05, wetSheen: 0.6, bumpScale: 1.9, bumpStrength: 0.52, causticStrength: 0.65, time, splashZone: [CURUG.x, 0.25, 32.2, 9.2], horizon },
   );
   const mesh = new THREE.InstancedMesh(geo, material, stones.length);
   stones.forEach((matrix, i) => mesh.setMatrixAt(i, matrix));
@@ -991,8 +1045,20 @@ function makeCutoutClumpGeometry(blades: number, lenBase: number, widBase: numbe
   return sheet.toGeometry();
 }
 
-function makeFoliageMaterial(map: THREE.Texture, skyColor: THREE.Color, time: { value: number }): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ map, alphaTest: 0.35, vertexColors: true, side: THREE.DoubleSide });
+function makeFoliageMaterial(
+  map: THREE.Texture,
+  normalMap: THREE.Texture,
+  skyColor: THREE.Color,
+  time: { value: number },
+): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({
+    map,
+    normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    alphaTest: 0.35,
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
   material.defines = { LEAF: '' };
   material.userData.skyColor = skyColor;
   material.customProgramCacheKey = () => 'waterfall-foliage-cutout-v2';
@@ -1043,18 +1109,27 @@ function makeFoliageMaterial(map: THREE.Texture, skyColor: THREE.Color, time: { 
         vec3 lSun = normalize(vec3(0.45, 0.72, 0.52));
         vec3 lH = normalize(lV + lSun);
         vec3 lWn = normalize((vec4(normal, 0.0) * viewMatrix).xyz);
-        float cuticle = pow(max(dot(lWn, lH), 0.0), 22.0) * 0.26;
-        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.5) * 0.18;
+        float cuticle = pow(max(dot(lWn, lH), 0.0), 18.0) * 0.34;
+        float subsurf = pow(clamp(dot(-lV, lSun), 0.0, 1.0), 2.2) * 0.24;
         vec3 lEnergy = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
-        totalEmissiveRadiance += (vec3(0.58, 0.72, 0.30) * subsurf + uSkyColor * cuticle)
-          * clamp(dot(lEnergy, vec3(0.333)) * 1.35, 0.04, 1.05);`,
+        totalEmissiveRadiance += (vec3(0.64, 0.78, 0.32) * subsurf + uSkyColor * cuticle)
+          * clamp(dot(lEnergy, vec3(0.333)) * 1.45, 0.05, 1.15);`,
       );
   };
   return material;
 }
 
 /** Leaves around the bowl and the path, out of the way of who walks there and of the view of the falls. */
-function buildPlants(leaf: THREE.BufferGeometry, texture: THREE.Texture, count: number, sizes: [number, number], seed: number, skyColor: THREE.Color, time: { value: number }): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
+function buildPlants(
+  leaf: THREE.BufferGeometry,
+  texture: THREE.Texture,
+  normalMap: THREE.Texture,
+  count: number,
+  sizes: [number, number],
+  seed: number,
+  skyColor: THREE.Color,
+  time: { value: number },
+): THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material> {
   const rand = seedRand(seed);
   const [small, big] = sizes;
   const spots: THREE.Matrix4[] = [];
@@ -1070,7 +1145,7 @@ function buildPlants(leaf: THREE.BufferGeometry, texture: THREE.Texture, count: 
     const size = small + rand() * (big - small);
     spots.push(placeAt(x, y - 0.06, z, [(rand() - 0.5) * 0.2, rand() * 6, (rand() - 0.5) * 0.2], [size, size, size]));
   }
-  const mesh = new THREE.InstancedMesh(leaf, makeFoliageMaterial(texture, skyColor, time), spots.length);
+  const mesh = new THREE.InstancedMesh(leaf, makeFoliageMaterial(texture, normalMap, skyColor, time), spots.length);
   const greens = [colour('#99ab78'), colour('#a9b682'), colour('#869a6a'), colour('#b6be8e')];
   spots.forEach((matrix, i) => {
     mesh.setMatrixAt(i, matrix);
@@ -1222,10 +1297,15 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
   const time = { value: 0 };
   const noise = makeNoiseTexture();
   const rock = paintTexture(1024, 1024, 31, paintRock);
+  const rockNormal = makeNormalMapFromTexture(rock, 3.1);
   const moss = paintTexture(1024, 1024, 12, paintMoss);
+  const mossNormal = makeNormalMapFromTexture(moss, 2.2);
   const fernTex = paintTexture(512, 512, 41, paintFernFrond);
+  const fernNormal = makeNormalMapFromTexture(fernTex, 2.0);
   const taroTex = paintTexture(512, 512, 42, paintTaroLeaf);
+  const taroNormal = makeNormalMapFromTexture(taroTex, 2.2);
   moss.wrapS = moss.wrapT = fernTex.wrapS = fernTex.wrapT = taroTex.wrapS = taroTex.wrapT = THREE.ClampToEdgeWrapping;
+  mossNormal.wrapS = mossNormal.wrapT = fernNormal.wrapS = fernNormal.wrapT = taroNormal.wrapS = taroNormal.wrapT = THREE.ClampToEdgeWrapping;
   const strands = paintTexture(1024, 1024, 5, paintStrands);
   strands.colorSpace = THREE.NoColorSpace;
   const soft = paintTexture(128, 128, 1, paintMist);
@@ -1234,26 +1314,27 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
     map: soft, color: horizon.clone(), transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide,
   });
   const skyColor = horizon.clone();
+  const sunColor = new THREE.Color('#fff9ec');
   const cliffMat = makeSculptedSurfaceMaterial(
-    { map: rock, vertexColors: true, side: THREE.DoubleSide },
-    { wetLevel: 1.4, wetBand: 3.2, wetSheen: 0.42, bumpScale: 1.55, bumpStrength: 0.46, splashZone: [CURUG.x, 0.4, 32.2, 9.5], horizon },
+    { map: rock, normalMap: rockNormal, normalScale: new THREE.Vector2(1.35, 1.35), vertexColors: true, side: THREE.DoubleSide },
+    { wetLevel: 1.85, wetBand: 4.2, wetSheen: 0.62, bumpScale: 1.85, bumpStrength: 0.56, aoStrength: 0.72, aoBaseY: 0.3, causticStrength: 0.55, time, splashZone: [CURUG.x, 0.6, 32.2, 11.2], horizon },
   );
   const pathMat = makeSculptedSurfaceMaterial(
     { map: hillside, vertexColors: true, side: THREE.DoubleSide },
-    { wetLevel: 0.35, wetBand: 0.9, wetSheen: 0.25, bumpScale: 3.2, bumpStrength: 0.48, splashZone: [CURUG.x, 0.4, 32.2, 8.5], horizon },
+    { wetLevel: 0.38, wetBand: 1.0, wetSheen: 0.32, bumpScale: 3.4, bumpStrength: 0.54, aoStrength: 0.62, aoBaseY: 0.25, splashZone: [CURUG.x, 0.4, 32.2, 8.8], horizon },
   );
   const white = colour('#ffffff');
 
   const parts: Record<string, THREE.Mesh<THREE.BufferGeometry, THREE.Material>> = {
     cliff: new THREE.Mesh(buildCliff(), cliffMat),
-    moss: buildMoss(moss, skyColor, time),
-    stones: buildStones(rock, horizon),
+    moss: buildMoss(moss, mossNormal, skyColor, time),
+    stones: buildStones(rock, rockNormal, horizon, time),
     path: new THREE.Mesh(buildPath(), pathMat),
     visitor: new THREE.Mesh(buildVisitor(), makeMatte({ vertexColors: true })),
-    ferns: buildPlants(makeCutoutClumpGeometry(7, 0.78, 0.36, 0.72, 0.04, 701), fernTex, Math.round(90 * plants), [0.9, 1.8], 61, skyColor, time),
-    leaves: buildPlants(makeCutoutClumpGeometry(5, 0.88, 0.58, 0.88, 0.08, 702), taroTex, Math.round(60 * plants), [0.9, 1.9], 62, skyColor, time),
+    ferns: buildPlants(makeCutoutClumpGeometry(7, 0.78, 0.36, 0.72, 0.04, 701), fernTex, fernNormal, Math.round(90 * plants), [0.9, 1.8], 61, skyColor, time),
+    leaves: buildPlants(makeCutoutClumpGeometry(5, 0.88, 0.58, 0.88, 0.08, 702), taroTex, taroNormal, Math.round(60 * plants), [0.9, 1.9], 62, skyColor, time),
     pool: new THREE.Mesh(buildPool(), pool),
-    falls: new THREE.Mesh(buildFalls(), makeFallsMaterial(strands, time, skyColor)),
+    falls: new THREE.Mesh(buildFalls(), makeFallsMaterial(strands, time, skyColor, sunColor)),
     mist: new THREE.Mesh(buildMist(), mist),
   };
   Object.entries(parts).forEach(([name, part]) => {
@@ -1277,6 +1358,8 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
       pool.color.copy(mood.horizon);
       mist.color.copy(mood.horizon).lerp(white, 0.45);
       skyColor.copy(mood.horizon);
+      if (mood.sunColor) sunColor.copy(mood.sunColor);
+      else sunColor.copy(mood.horizon).lerp(white, 0.35);
       (cliffMat.userData.skyColor as THREE.Color).copy(mood.horizon);
       (pathMat.userData.skyColor as THREE.Color).copy(mood.horizon);
       (parts.stones.material.userData.skyColor as THREE.Color).copy(mood.horizon);
@@ -1287,8 +1370,8 @@ export function buildWaterfall(hillside: THREE.Texture, horizon: THREE.Color, pl
         part.material.dispose();
         if (part instanceof THREE.InstancedMesh) part.dispose();
       });
-      [noise, rock, moss, strands, soft].forEach((texture) => texture.dispose());
-      [fernTex, taroTex].forEach((texture) => texture.dispose());
+      [noise, rock, rockNormal, moss, mossNormal, strands, soft].forEach((texture) => texture.dispose());
+      [fernTex, fernNormal, taroTex, taroNormal].forEach((texture) => texture.dispose());
     },
   };
 }

@@ -14,6 +14,7 @@ import {
   FALLING,
   Sheet,
   makeNoiseTexture,
+  makeNormalMapFromTexture,
   makeSculptedSurfaceMaterial,
   makeWaterMaterial,
   noise2,
@@ -285,9 +286,10 @@ export function buildCanal(horizon: THREE.Color): CanalHandle {
   const time = { value: 0 };
   const noise = makeNoiseTexture();
   const concrete = paintTexture(1024, 1024, 77, paintConcrete);
+  const concreteNormal = makeNormalMapFromTexture(concrete, 2.4);
   const wallsMat = makeSculptedSurfaceMaterial(
-    { map: concrete, vertexColors: true },
-    { wetLevel: -2.35, wetBand: 1.2, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, horizon },
+    { map: concrete, normalMap: concreteNormal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true },
+    { wetLevel: -2.35, wetBand: 1.2, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, aoStrength: 0.68, aoBaseY: -2.4, causticStrength: 0.42, time, horizon },
   );
   const skyColor = wallsMat.userData.skyColor as THREE.Color;
   const water = makeWaterMaterial({ deep: '#4d3826', horizon, noise, time, shine: 0.28, waves: 0.9 });
@@ -318,6 +320,7 @@ export function buildCanal(horizon: THREE.Color): CanalHandle {
       });
       noise.dispose();
       concrete.dispose();
+      concreteNormal.dispose();
     },
   };
 }
@@ -490,9 +493,10 @@ export function buildFeederCanal(horizon: THREE.Color): CanalHandle {
   const flowTime = { value: 0 };
   const noise = makeNoiseTexture();
   const concrete = paintTexture(1024, 1024, 79, paintConcrete);
+  const concreteNormal = makeNormalMapFromTexture(concrete, 2.4);
   const wallsMat = makeSculptedSurfaceMaterial(
-    { map: concrete, vertexColors: true },
-    { wetLevel: -1.1, wetBand: 1.5, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, horizon },
+    { map: concrete, normalMap: concreteNormal, normalScale: new THREE.Vector2(0.9, 0.9), vertexColors: true },
+    { wetLevel: -1.1, wetBand: 1.5, wetSheen: 0.34, bumpStrength: 0.36, bumpScale: 1.15, aoStrength: 0.66, aoBaseY: -1.35, causticStrength: 0.38, time: flowTime, horizon },
   );
   const skyColor = wallsMat.userData.skyColor as THREE.Color;
   const water = makeWaterMaterial({ deep: '#4d3826', horizon, noise, time: flowTime, shine: 0.28, waves: 0.9 });
@@ -522,6 +526,7 @@ export function buildFeederCanal(horizon: THREE.Color): CanalHandle {
       });
       noise.dispose();
       concrete.dispose();
+      concreteNormal.dispose();
     },
   };
 }

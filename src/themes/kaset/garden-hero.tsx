@@ -255,7 +255,7 @@ function Settings({ timeMode, onTimeChange, song, player }: {
         }}
         className="flex min-h-[44px] w-full items-center justify-between gap-3 rounded-md text-left font-display text-sm font-extrabold"
       >
-        {t('Suara tombol', 'Button sounds')}
+        {t('Suara tombol & air', 'Button & water sounds')}
         <span
           aria-hidden="true"
           className={cn('h-7 w-12 shrink-0 rounded-full border-2 border-ink p-0.5', soundEnabled ? 'bg-pop' : 'bg-line')}
